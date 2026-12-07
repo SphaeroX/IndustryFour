@@ -1,0 +1,10 @@
+# Markdown is written by hand; the Roadmap templates must stay verbatim.
+*.md
+Roadmap/
+docs/
+package-lock.json
+dist/
+build/
+coverage/
+test-results/
+playwright-report/

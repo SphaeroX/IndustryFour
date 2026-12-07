@@ -1,0 +1,142 @@
+# Task_20: Markt und Kunden
+
+> ## ⚠️ PFLICHT – BEVOR DU IRGENDETWAS ANDERES TUST
+>
+> 1. **Lies als Allererstes die Datei `AGENTS.md` im übergeordneten Ordner `Roadmap/`** (von hier: `../AGENTS.md`) und befolge sie strikt.
+> 2. **Deine allererste Aktion** ist, diese Datei in `RUN_Task_20.md` umzubenennen, um den Task als laufend zu markieren. Das passiert **noch bevor irgendein Code geschrieben** wird.
+
+## Ziel
+
+Ein Regelwerk erzeugt für die simulierte Firma Nachfrage, Kundenanfragen und Bestellungen, abhängig von Produkt, Preis und Trend. Die KI formuliert nur den Wortlaut der Kundennachrichten. Der Marktforschungs-Agent kann Marktdaten abrufen. Damit hat die Firma eine Außenwelt, die auf ihre Entscheidungen reagiert.
+
+## Kontext & Abhängigkeiten
+
+- **Voraussetzung:** Task_18 ist archiviert (ebenso Task_19, das in der Reihenfolge davor liegt).
+- **Relevantes Vorwissen:** `docs/Konzept.md`, Abschnitte 3 (Leitprinzip 7), 6 (Bausteine Markt und Kunden, Vergleichsmaßstab), 7.6 (Vertrieb) und 8.1 (Marktanalyse).
+  - **Aus früheren Tasks:** Eingangsschnittstelle für Nachrichten und Einordnung (14), Schnittstelle „Markt“, Zeitschritt und Zufallsquelle (17), Szenario-Format (17).
+  - **Arbeitsannahme aus dem Konzept:** Der Markt ist in Version 1 vollständig simuliert, keine echte Web-Recherche.
+  - **Vorbilder nur als Idee:** veröffentlichte Simulationen von Geschäften mit KI-Agenten (Konzept, Abschnitt 11). Kein Code daraus.
+  - **Design:** Leitstand-Kachel „Auftragsbestand“ laut `docs/design.md`.
+
+## Umfang
+
+**Gehört dazu:**
+
+- Marktmodell als Regelwerk: Produktarten mit Grundnachfrage, Preisempfindlichkeit, Trend, Schwankung; Parameter im Szenario.
+- Wirkung von Angebotspreis, Bekanntheit (Marketing) und Lieferfähigkeit auf die Nachfrage.
+- Simulierte Kunden mit Eigenschaften (Größe, Preisbewusstsein, Geduld).
+- Erzeugung von Anfragen und Bestellungen im Zeitschritt; Zustellung als Nachricht an die Sammeladresse des Vertriebs über die Eingangsschnittstelle.
+- Wortlaut der Kundennachrichten über die Modell-Schicht; Mengen, Produkte und Preisvorstellungen kommen aus dem Regelwerk.
+- Kategorien „Anfrage“, „Bestellung“, „Reklamation“ für die Einordnung aus Task_14.
+- Werkzeug „Marktdaten abrufen“ für den Marktforschungs-Agenten: Schätzwerte mit Unschärfe zu Nachfrage, Preisniveau und Trend je Produktart.
+- Leitstand-Kachel „Auftragsbestand“ (zunächst Anfragen und Bestellwünsche).
+
+**Gehört nicht dazu:**
+
+- Angebote, Aufträge, Lieferung, Rechnung (Task_24). Hier entstehen nur die eingehenden Nachrichten und der Marktzugang.
+- Reklamationen aus tatsächlichem Ausschuss (die Kategorie existiert, ausgelöst wird sie ab Task_24 mit Daten aus Task_21).
+- Echte Web-Recherche zu realen Märkten.
+- Wettbewerber als eigene handelnde Firmen.
+
+## Research vorab
+
+Vom Nutzer für diesen Task gewählt. Vor dem ersten Code (aber nach der `RUN_`-Umbenennung) wird die Theorie aufgearbeitet. Erst wenn die Aufarbeitung steht, beginnen die Umsetzungsschritte.
+
+<!-- RESEARCH-OFFEN: Nach Abschluss der Aufarbeitung Link eintragen und diese Zeile löschen. -->
+
+- **Zu klärende Fragen:**
+  - Welches einfache, anerkannte Modell beschreibt Nachfrage in Abhängigkeit vom Preis (Preisempfindlichkeit)? Formel, Einheiten, sinnvolle Wertebereiche.
+  - Wie bildet man Trend, Saison und zufällige Schwankung ab, ohne dass das Ergebnis beliebig wird?
+  - Wie wirken Bekanntheit und Lieferfähigkeit plausibel auf die Nachfrage, und wie klingt eine Marketingwirkung wieder ab?
+  - Wie erzeugt man aus einer Nachfragemenge einzelne Anfragen und Bestellungen unterschiedlicher Kunden?
+  - Wie stimmt man die Parameter ab, sodass die Firma weder sicher scheitert noch sicher reich wird? Welche Prüfgrößen eignen sich?
+  - Wie leitet man aus den wahren Modellgrößen Marktdaten mit realistischer Unschärfe für die Marktforschung ab?
+  - Was lässt sich aus veröffentlichten Simulationen mit KI-geführten Geschäften über typische Schwächen lernen?
+- **Vorgegebene Quellen / Normen / Referenzwerte:** keine vorgegeben
+- **Freigabe durch den Nutzer vor der Umsetzung:** nein – nur informieren, wenn das Ergebnis vom Plan dieses Tasks abweicht
+
+Vorgehen:
+
+1. Recherchieren (Websuche, Fachliteratur, Dokumentation, Papers). Quellen mit Link notieren; keine Formel ohne Quelle oder eigene Herleitung übernehmen.
+2. Die Theorie in `docs/research/Task_20-markt-nachfrage.md` aufarbeiten: Modell und Formeln mit Einheiten, betrachtete Varianten mit Vor- und Nachteilen, gewählter Ansatz mit Begründung, Gültigkeitsgrenzen und Annahmen, numerische Fallstricke.
+3. **Testorakel ableiten:** Referenzwerte, analytische Lösungen, Grenzfälle oder Erhaltungsgrößen festhalten, gegen die die Tests in `tests/` prüfen. Die Tests prüfen gegen diese Werte, nicht gegen die eigene Implementierung.
+4. Weicht das Ergebnis vom Plan dieses Tasks ab, Umsetzungsschritte und Akzeptanzkriterien anpassen und den Nutzer informieren, bevor Code entsteht. Ist oben eine Freigabe verlangt, die Aufarbeitung dem Nutzer vorlegen und erst nach seiner ausdrücklichen Zustimmung mit der Umsetzung beginnen.
+5. Link auf die Aufarbeitung hier eintragen: **Aufarbeitung:** `docs/research/…`
+
+## Hinweise und Tipps
+
+- **Das Regelwerk entscheidet, ob, wie viel und zu welchem Preis.** Die KI bekommt die fertigen Zahlen und schreibt darum eine Mail. Ein Test belegt, dass eine „kreative“ Modellantwort mit anderen Mengen keine Wirkung hat.
+- **Eigenschaften testen, nicht nur Einzelwerte.** Höherer Preis führt nie zu mehr Nachfrage; null Bekanntheit führt zu sehr wenigen Anfragen; gleicher Startwert liefert exakt dieselben Bestellungen. Solche Tests überleben jede Parameteränderung.
+- **Die Marktforschung sieht Schätzungen, nicht die Wahrheit.** Bekäme der Agent die exakten Modellparameter, wäre die Marktanalyse aus Task_22 ein Abschreiben. Die Unschärfe ist Teil des Regelwerks und wiederholbar.
+- **Alle Stellgrößen ins Szenario.** Das Abstimmen der Parameter ist Feinarbeit über viele Läufe; es darf keine Code-Änderung brauchen.
+- **Mit einer einfachen Vergleichsstrategie abstimmen.** Eine feste Regel (Preis gleich Kosten mal Faktor) sollte in einem Jahr Simulationszeit weder pleitegehen noch davonziehen. Task_25 baut daraus die Vergleichsfirma; die Erfahrungen hier dort weitergeben.
+- **Kundennachrichten sind fremder Inhalt.** Sie laufen durch die Einordnung aus Task_14 und können, wie jede Nachricht, eingeschleuste Anweisungen enthalten. Ein simulierter „böswilliger Kunde“ im Testbestand ist sinnvoll.
+- **Kosten der Wortlaut-Erzeugung im Blick behalten.** Jede Kundenmail ist ein Modellaufruf. Kleines Modell verwenden, kurze Nachrichten, und im Test eine Obergrenze je Simulationstag prüfen.
+- **Kunden merken sich etwas.** Ein Kunde, der keine Antwort bekommt, fragt seltener an. Diese Gedächtniswirkung einfach halten, aber vorsehen; sie macht Vertriebsleistung messbar.
+- **Kategorien aus Task_14 als Einstellung ergänzen**, nicht im Code.
+
+## Umsetzungsschritte
+
+1. Research abschließen; Formeln, Wertebereiche und Prüfgrößen als Testorakel festhalten.
+2. Marktmodell als Regelwerk mit Parametern aus dem Szenario umsetzen.
+3. Simulierte Kunden und die Erzeugung von Anfragen und Bestellungen im Zeitschritt bauen.
+4. Wortlaut über die Modell-Schicht erzeugen; Zustellung über die Eingangsschnittstelle an die Sammeladresse des Vertriebs.
+5. Kategorien für die Einordnung ergänzen und dem Aufgabentyp „Kundenanfrage“ zuordnen.
+6. Werkzeug „Marktdaten abrufen“ mit Unschärfe bauen und der Vorlage Marktforschung zuordnen.
+7. Parameter des Szenarios mit der einfachen Vergleichsstrategie abstimmen; Leitstand-Kachel bauen.
+8. Tests schreiben.
+
+## Tests
+
+Alle Tests dieses Tasks werden permanent in `tests/` im Hauptverzeichnis des Projekts abgelegt (siehe `AGENTS.md`).
+
+- Die Rechenbeispiele aus dem Research ergeben exakt die erwarteten Nachfragemengen.
+- Eigenschaften: höherer Preis nie mehr Nachfrage; mehr Bekanntheit nie weniger; gleicher Startwert gleiche Bestellungen.
+- Eine Kundennachricht enthält die Mengen und Produkte aus dem Regelwerk; weicht der Text des Testmodells ab, gelten die Werte des Regelwerks.
+- Eine erzeugte Anfrage landet bei der Sammeladresse des Vertriebs, wird eingeordnet und erzeugt eine Aufgabe „Kundenanfrage“.
+- Das Werkzeug „Marktdaten abrufen“ liefert Werte innerhalb der festgelegten Unschärfe um die wahren Größen, wiederholbar je Startwert.
+- Die Zahl der Modellaufrufe für Kundennachrichten bleibt je Simulationstag unter der festgelegten Obergrenze.
+- Mit der einfachen Vergleichsstrategie bleibt die Firma über ein Simulationsjahr innerhalb der festgelegten Prüfgrößen.
+- Eine Kundennachricht mit eingeschleuster Anweisung löst keine Aktion aus.
+
+## Akzeptanzkriterien
+
+Der Task gilt erst als fertig, wenn alle Punkte erfüllt und durch Tests oder einen konkreten Befehl belegt sind:
+
+- [ ] Die Aufarbeitung liegt in `docs/research/` und ist oben verlinkt; die Rechenbeispiele liegen als Testdaten in `tests/`.
+- [ ] Alle unter „Tests“ genannten Fälle laufen mit dem Testmodell grün.
+- [ ] Im laufenden Szenario treffen Kundenanfragen im Postfach des Vertriebs ein und erscheinen als Aufgaben.
+- [ ] Die Leitstand-Kachel „Auftragsbestand“ entspricht dem abgenommenen Entwurf.
+- [ ] Alle Marktparameter stehen im Szenario; im Code gibt es keine fest eingetragenen Marktwerte (per Suche belegt).
+
+## Offene Fragen / Annahmen
+
+- Die Abstimmung der Parameter ist nach diesem Task vorläufig. Endgültig beurteilen lässt sie sich erst mit dem Gesamtdurchlauf in Task_25.
+- Annahme: Es gibt keine handelnden Wettbewerber; Wettbewerb steckt im Preisniveau des Markts.
+- Annahme: Solange die Firma noch kein Produkt anbietet (vor Task_22 bis 24), erzeugt der Markt nur allgemeine Anfragen zu den Produktarten des Szenarios.
+
+## Notizen zu diesem Task
+
+Taskspezifische Informationen während der Arbeit hier festhalten. Taskübergreifendes gehört in `Roadmap/README.md`.
+
+## Abschluss-Checkliste
+
+Reihenfolge und Details stehen in `AGENTS.md`, Abschnitt "Abschluss- und Archivierungs-Workflow".
+
+- [ ] Falls vorhanden: "Research vorab" abgeschlossen und verlinkt
+- [ ] Alle Akzeptanzkriterien erfüllt, Tests liegen permanent in `tests/` und laufen grün
+- [ ] Abschnitt "Erkenntnisse für Folge-Agenten" unten ausgefüllt
+- [ ] Folge-Tasks und `Roadmap/README.md` geprüft und bei Bedarf angepasst
+- [ ] Datei ohne `RUN_` nach `Roadmap/Archiv/` verschoben
+
+## Erkenntnisse für Folge-Agenten
+
+<!-- ERKENNTNISSE-OFFEN: Vor der Archivierung ausfüllen und diese Zeile löschen. -->
+
+Vor der Archivierung vom Agenten auszufüllen. Schreibe so, dass ein Agent, der diesen Task nie gesehen hat, davon bei späteren Tasks profitiert:
+
+- **Umgesetzt (und Abweichungen vom Plan):**
+- **Learnings & Stolpersteine:**
+- **Wichtige Entscheidungen und ihre Gründe:**
+- **Auswirkungen auf Folge-Tasks:**
+- **Hinweise zu Tests und Befehlen:**

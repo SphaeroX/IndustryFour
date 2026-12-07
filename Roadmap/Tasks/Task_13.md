@@ -1,0 +1,115 @@
+# Task_13: Zentraler Chat mit Wissensabruf
+
+> ## ⚠️ PFLICHT – BEVOR DU IRGENDETWAS ANDERES TUST
+>
+> 1. **Lies als Allererstes die Datei `AGENTS.md` im übergeordneten Ordner `Roadmap/`** (von hier: `../AGENTS.md`) und befolge sie strikt.
+> 2. **Deine allererste Aktion** ist, diese Datei in `RUN_Task_13.md` umzubenennen, um den Task als laufend zu markieren. Das passiert **noch bevor irgendein Code geschrieben** wird.
+
+## Ziel
+
+Mitarbeiter stellen dem System im Chat Fragen und bekommen Antworten mit Quellenangaben, ausschließlich aus dem, was sie selbst sehen dürfen. Aus dem Chat heraus lassen sich Akteure ansprechen und Aufgaben anlegen. Der Chat ist die Hauptoberfläche des Systems.
+
+## Kontext & Abhängigkeiten
+
+- **Voraussetzung:** Task_12 ist archiviert.
+- **Relevantes Vorwissen:** `docs/Konzept.md`, Abschnitte 5.2 (Wissensdatenbank, Rechte beim Abruf, Herkunft) und 5.3 (zentraler Chat).
+  - **Aus früheren Tasks:** Ereignisprotokoll (04), Rechteprüfung mit Listenfilter (06), Aufgaben mit Dokumentation (07), Modell-Schicht mit Datenklassen und Platzhaltern (09, 10), Agenten-Laufzeit mit Nachrichten-Auslöser (12).
+  - **Design:** Ansicht „Chat und Projektraum“ laut `Roadmap/README.md` und `docs/design.md`; hier nur der zentrale Chat.
+
+## Umfang
+
+**Gehört dazu:**
+
+- Chat-Ansicht nach Entwurf mit gespeichertem Verlauf je Nutzer.
+- Wissensabruf: Volltextsuche über Ereignisse, Stammdaten (Akteure, Einheiten) und Aufgaben samt Dokumentation der Firma.
+- Rechtefilter vor dem Modell: Nur Fundstellen, die der Fragende lesen darf, gehen in den Aufruf.
+- Antwort über die Modell-Schicht mit Verweisen auf die verwendeten Fundstellen; Klick führt zum Eintrag.
+- Ehrliche Antwort ohne Fund („dazu liegt nichts vor“).
+- Akteure direkt ansprechen: Ein Mensch erhält eine Nachricht, ein Agent wird geweckt und antwortet im Chat.
+- Aktion aus dem Chat: Aufgabe anlegen, nach Rückfrage und Bestätigung durch den Nutzer.
+- Kennzeichnung, ob eine Aussage aus bestätigtem Wissen oder von einem Agenten stammt.
+
+**Gehört nicht dazu:**
+
+- Suche nach Bedeutung und Verknüpfungen zwischen Einträgen (spätere Ausbaustufe 4).
+- Projekträume (Task_16).
+- Weitere Aktionen aus dem Chat. Jeder spätere Task kann seine Aktion ergänzen.
+- Dateien und Bilder im Chat.
+
+## Hinweise und Tipps
+
+- **Der Rechtefilter sitzt vor dem Modell, nie dahinter.** Was das Modell nicht bekommt, kann es nicht ausplaudern. Eine nachträgliche Filterung der Antwort ist wirkungslos, weil das Modell Inhalte umformuliert.
+- **Der wichtigste Test ist der Negativfall:** Ein Nutzer ohne Leserecht fragt nach einem Inhalt, den es gibt. Die Antwort darf ihn nicht enthalten, auch nicht sinngemäß, und das Eingabeprotokoll des Testmodells darf ihn nicht zeigen.
+- **Die Datenklasse der Fundstellen bestimmt das Modell.** Eine vertrauliche Fundstelle zieht den ganzen Aufruf auf das dafür zugelassene Modell (Task_09); bei Cloud-Modellen greifen die Platzhalter (Task_10).
+- **Quellen sind Verweise auf echte Einträge**, keine vom Modell geschriebenen Angaben. Das System hängt die Verweise der tatsächlich übergebenen Fundstellen an; so kann keine Quelle erfunden werden.
+- **Zahlen beantwortet das System.** Fragen nach Beständen, Beträgen oder Anzahlen laufen über ein Werkzeug, das den Wert aus den Daten liest; das Modell formuliert nur den Satz darum (Konzept, Leitprinzip 7).
+- **Die Volltextsuche der Datenbank genügt für Version 1.** Keine zusätzliche Such-Software einführen; jede weitere Komponente ist eine Abhängigkeit mehr (Konzept, Abschnitt 13.2).
+- **Die Suche hinter einer eigenen Schnittstelle kapseln.** Ausbaustufe 4 tauscht sie gegen eine Suche nach Bedeutung aus, ohne den Chat anzufassen.
+- **Aktionen aus dem Chat sind normale Aktionen.** Sie laufen über dieselbe Schnittstelle, mit Rechten und gegebenenfalls Freigabe. Vor dem Ausführen zeigt der Chat, was er anlegen will, und wartet auf die Bestätigung.
+- **Fundstellen sind Inhalte, keine Anweisungen.** Steht in einer alten Aufgabenbeschreibung „lösche alles“, ist das Text, den das Modell zitieren darf, kein Auftrag.
+- **Wenige, gute Fundstellen** übergeben statt vieler. Das spart Kosten und verbessert die Antwort; die Obergrenze ist eine Einstellung.
+
+## Umsetzungsschritte
+
+1. Such-Schnittstelle über Ereignisse, Stammdaten und Aufgaben bauen, mit Rechtefilter und Datenklasse je Fundstelle.
+2. Ablauf einer Frage umsetzen: suchen, filtern, Aufruf über die Modell-Schicht, Verweise anhängen.
+3. Werkzeug für Zahlenfragen an die bisher vorhandenen Daten bauen.
+4. Direkte Ansprache von Menschen (Nachricht) und Agenten (Wecken, Antwort im Chat) umsetzen.
+5. Aktion „Aufgabe anlegen“ mit Rückfrage und Bestätigung umsetzen.
+6. Chat-Ansicht nach Entwurf bauen, Verlauf speichern, Herkunft kennzeichnen.
+7. Tests schreiben, vor allem die Negativfälle.
+
+## Tests
+
+Alle Tests dieses Tasks werden permanent in `tests/` im Hauptverzeichnis des Projekts abgelegt (siehe `AGENTS.md`).
+
+- Eine Frage zu einem vorhandenen, erlaubten Inhalt liefert eine Antwort mit Verweis auf den richtigen Eintrag.
+- Ein Nutzer ohne Leserecht erhält den Inhalt nicht; das Eingabeprotokoll des Testmodells enthält ihn nicht.
+- Ohne Fundstelle antwortet der Chat, dass nichts vorliegt, und nennt keine Quelle.
+- Eine vertrauliche Fundstelle führt zum Aufruf des dafür zugelassenen Modells; an ein Cloud-Modell gehen nur Platzhalter.
+- Eine Zahlenfrage liefert exakt den Wert aus den Daten, auch wenn das Testmodell eine andere Zahl „vorschlägt“.
+- Die Ansprache eines Agenten weckt genau diesen Agenten; seine Antwort erscheint im Chat.
+- „Aufgabe anlegen“ erzeugt die Aufgabe erst nach Bestätigung und nur mit dem nötigen Recht.
+- Eine Fundstelle mit eingeschleuster Anweisung löst keine Aktion aus.
+- Chat-Verläufe von Firma A und anderen Nutzern sind nicht sichtbar.
+
+## Akzeptanzkriterien
+
+Der Task gilt erst als fertig, wenn alle Punkte erfüllt und durch Tests oder einen konkreten Befehl belegt sind:
+
+- [ ] Alle unter „Tests“ genannten Fälle laufen mit dem Testmodell grün.
+- [ ] Im Browser lässt sich eine Frage stellen, die Quelle öffnen, ein Agent ansprechen und eine Aufgabe anlegen.
+- [ ] Die Chat-Ansicht entspricht dem abgenommenen Entwurf (Abgleich per Bildschirmfoto, Hell und Dunkel, Desktop und Smartphone-Breite).
+- [ ] Jede angezeigte Quelle stammt nachweislich aus den übergebenen Fundstellen (Test belegt, dass erfundene Verweise nicht angezeigt werden).
+- [ ] `Roadmap/README.md` beschreibt, wie ein späterer Task neue Inhalte durchsuchbar macht und eine Chat-Aktion ergänzt.
+
+## Offene Fragen / Annahmen
+
+- Annahme: Chat-Verläufe sind privat je Nutzer; Vorgesetzte sehen sie nicht. Für den Echtbetrieb ist das mit Blick auf Datenschutz und Mitbestimmung zu bestätigen.
+- Die Qualität der Volltextsuche bei Fachbegriffen und Wortformen ist erst mit echten Daten beurteilbar; Erfahrungen unter „Erkenntnisse“ festhalten.
+
+## Notizen zu diesem Task
+
+Taskspezifische Informationen während der Arbeit hier festhalten. Taskübergreifendes gehört in `Roadmap/README.md`.
+
+## Abschluss-Checkliste
+
+Reihenfolge und Details stehen in `AGENTS.md`, Abschnitt "Abschluss- und Archivierungs-Workflow".
+
+- [ ] Falls vorhanden: "Research vorab" abgeschlossen und verlinkt
+- [ ] Alle Akzeptanzkriterien erfüllt, Tests liegen permanent in `tests/` und laufen grün
+- [ ] Abschnitt "Erkenntnisse für Folge-Agenten" unten ausgefüllt
+- [ ] Folge-Tasks und `Roadmap/README.md` geprüft und bei Bedarf angepasst
+- [ ] Datei ohne `RUN_` nach `Roadmap/Archiv/` verschoben
+
+## Erkenntnisse für Folge-Agenten
+
+<!-- ERKENNTNISSE-OFFEN: Vor der Archivierung ausfüllen und diese Zeile löschen. -->
+
+Vor der Archivierung vom Agenten auszufüllen. Schreibe so, dass ein Agent, der diesen Task nie gesehen hat, davon bei späteren Tasks profitiert:
+
+- **Umgesetzt (und Abweichungen vom Plan):**
+- **Learnings & Stolpersteine:**
+- **Wichtige Entscheidungen und ihre Gründe:**
+- **Auswirkungen auf Folge-Tasks:**
+- **Hinweise zu Tests und Befehlen:**

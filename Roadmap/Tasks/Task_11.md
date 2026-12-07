@@ -1,0 +1,137 @@
+# Task_11: Kostenzählung und Betriebsbudgets
+
+> ## ⚠️ PFLICHT – BEVOR DU IRGENDETWAS ANDERES TUST
+>
+> 1. **Lies als Allererstes die Datei `AGENTS.md` im übergeordneten Ordner `Roadmap/`** (von hier: `../AGENTS.md`) und befolge sie strikt.
+> 2. **Deine allererste Aktion** ist, diese Datei in `RUN_Task_11.md` umzubenennen, um den Task als laufend zu markieren. Das passiert **noch bevor irgendein Code geschrieben** wird.
+
+## Ziel
+
+Für jeden Modellaufruf steht fest, was er gekostet hat und wem er zuzurechnen ist: Agent, Aufgabe und Projekt. Jeder Agent hat ein monatliches Betriebsbudget; bei 80 % kommt eine Warnung, bei 100 % wird er gestoppt. So bleiben die KI-Kosten auch bei vielen Agenten unter Kontrolle.
+
+## Kontext & Abhängigkeiten
+
+- **Voraussetzung:** Task_09 ist archiviert.
+- **Relevantes Vorwissen:** `docs/Konzept.md`, Abschnitt 5.6 (Budget mit zwei getrennten Töpfen, Kosten ehrlich ausweisen) und Abschnitt 5.7 (Kostenzählung).
+  - **Aus früheren Tasks:** Ereignis je Modellaufruf mit Tokenverbrauch (09), Geldbeträge als ganze Zahl in kleinster Einheit (08), Uhr-Schnittstelle (04).
+  - **Abgrenzung:** Dieser Task betrifft nur das Betriebsbudget (KI-Kosten). Der Ausgabenrahmen für Einkäufe läuft über Freigaben und Dauerfreigaben (Task_08) und das Hauptbuch (Task_18).
+  - **Design:** Baustein „Budgetbalken“ und Organigramm laut `docs/design.md`.
+
+## Umfang
+
+**Gehört dazu:**
+
+- Preisliste je Modell als Einstellung mit Gültigkeitsdatum (Preis je Eingabe- und Ausgabe-Token).
+- Kostenbuchung je Aufruf, zugeordnet zu Agent, Aufgabe und Projekt, mit Kennzeichen gemessen, geschätzt oder unbekannt.
+- Monatliches Betriebsbudget je Agent; Verbrauchsstand je Zeitraum.
+- Warnung bei 80 %, Stopp bei 100 %: Der Agent erhält keine neuen Modellaufrufe mehr, bis ein Mensch das Budget erhöht oder der neue Zeitraum beginnt.
+- Budget erhöhen ist eine freigabepflichtige Aktion (Klasse „Rechte und Budgets ändern“).
+- Budgetbalken im Organigramm; Kostenübersicht je Agent, Aufgabe und Zeitraum.
+
+**Gehört nicht dazu:**
+
+- Ausgabenrahmen für Einkäufe der Firma.
+- Buchung der Kosten ins Hauptbuch (Task_18 übernimmt die Kostenereignisse).
+- Koppelung des Simulationstempos an Budgets (Task_17).
+
+## Research vorab
+
+Vom Nutzer für diesen Task gewählt. Vor dem ersten Code (aber nach der `RUN_`-Umbenennung) wird die Theorie aufgearbeitet. Erst wenn die Aufarbeitung steht, beginnen die Umsetzungsschritte.
+
+<!-- RESEARCH-OFFEN: Nach Abschluss der Aufarbeitung Link eintragen und diese Zeile löschen. -->
+
+- **Zu klärende Fragen:**
+  - Wie werden Kosten je Aufruf zuverlässig bestimmt: vom Anbieter gemeldete Tokenzahlen mal Preisliste? Was melden die beiden Anbindungen tatsächlich zurück?
+  - Wie bewertet man Aufrufe ohne Preis (lokales Modell) und Aufrufe mit unvollständiger Verbrauchsmeldung (abgebrochen, Zeitüberschreitung)?
+  - Wie verhindert man bei gleichzeitigen Läufen, dass ein Budget überzogen wird: Reservierung vor dem Aufruf mit späterer Abrechnung oder Prüfung danach? Vor- und Nachteile.
+  - Wie schätzt man die Kosten eines Aufrufs vorab, um reservieren zu können?
+  - Wie behandelt man Zeitraumgrenzen (Monatswechsel, Zeitzone, simulierte Zeit) sauber?
+  - Welche Vergünstigungen und Sonderpreise der Anbieter (etwa für zwischengespeicherte Eingaben) müssen in der Preisliste abbildbar sein?
+- **Vorgegebene Quellen / Normen / Referenzwerte:** keine vorgegeben
+- **Freigabe durch den Nutzer vor der Umsetzung:** nein – nur informieren, wenn das Ergebnis vom Plan dieses Tasks abweicht
+
+Vorgehen:
+
+1. Recherchieren (Websuche, Fachliteratur, Dokumentation, Papers). Quellen mit Link notieren; keine Formel ohne Quelle oder eigene Herleitung übernehmen.
+2. Die Theorie in `docs/research/Task_11-kostenzaehlung-budgets.md` aufarbeiten: Modell und Formeln mit Einheiten, betrachtete Varianten mit Vor- und Nachteilen, gewählter Ansatz mit Begründung, Gültigkeitsgrenzen und Annahmen, numerische Fallstricke.
+3. **Testorakel ableiten:** Referenzwerte, analytische Lösungen, Grenzfälle oder Erhaltungsgrößen festhalten, gegen die die Tests in `tests/` prüfen. Die Tests prüfen gegen diese Werte, nicht gegen die eigene Implementierung.
+4. Weicht das Ergebnis vom Plan dieses Tasks ab, Umsetzungsschritte und Akzeptanzkriterien anpassen und den Nutzer informieren, bevor Code entsteht. Ist oben eine Freigabe verlangt, die Aufarbeitung dem Nutzer vorlegen und erst nach seiner ausdrücklichen Zustimmung mit der Umsetzung beginnen.
+5. Link auf die Aufarbeitung hier eintragen: **Aufarbeitung:** `docs/research/…`
+
+## Hinweise und Tipps
+
+- **Geld ist eine ganze Zahl.** Preise je Token sind sehr klein; gerechnet wird in einer feinen festen Einheit, gerundet wird erst bei der Anzeige. Kommazahlen summieren sich über tausende Aufrufe zu sichtbaren Fehlern.
+- **Der Stopp greift vor dem nächsten Aufruf, nicht mitten im laufenden.** Ein laufender Aufruf kann das Budget noch leicht überziehen. Das ist bekannt und wird ehrlich ausgewiesen (Konzept, Abschnitt 5.6), nicht versteckt.
+- **Reservieren schlägt Hoffen.** Bei mehreren gleichzeitigen Läufen eines Agenten und seiner Helfer genügt eine Prüfung nach dem Aufruf nicht. Die Entscheidung aus dem Research gehört in `Roadmap/README.md`.
+- **Die Preisliste ist Einstellung mit Datum.** Ändert ein Anbieter seine Preise, kommt ein neuer Eintrag hinzu; alte Buchungen behalten ihren Preis.
+- **„Unbekannt“ ist ein zulässiges Kennzeichen.** Lieber ehrlich „unbekannt“ als eine erfundene Null. Das lokale Modell kostet kein Geld je Aufruf, aber Strom und Rechner; das Kennzeichen macht den Unterschied sichtbar.
+- **Zeiträume über die Uhr-Schnittstelle.** In der Simulation vergehen Monate in Minuten; der Zeitraumwechsel muss dort genauso funktionieren.
+- **Eine Warnung je Schwelle und Zeitraum**, nicht bei jedem weiteren Aufruf. Sonst wird sie überlesen.
+- **Der Stopp darf nichts Wichtiges blockieren.** Anhalten, Freigaben entscheiden und Budget erhöhen funktionieren auch bei leerem Budget.
+- **Kosten sind Ereignisse.** So kann Task_18 sie ohne Umbau als Kostenart ins Hauptbuch übernehmen.
+- **Helfer zählen beim Erzeuger.** Das Modell sieht vor, dass Kosten eines befristeten Hilfsagenten das Budget seines Erzeugers belasten (Task_15).
+
+## Umsetzungsschritte
+
+1. Research abschließen; Verfahren für Buchung, Reservierung und Zeitraumwechsel festlegen und Rechenbeispiele als Testorakel notieren.
+2. Preisliste mit Gültigkeitsdatum und Kostenbuchung je Aufruf anlegen.
+3. Zuordnung zu Agent, Aufgabe und Projekt aus dem Aufrufkontext übernehmen.
+4. Betriebsbudget und Verbrauchsstand je Agent und Zeitraum umsetzen, gegen Überziehen bei Gleichzeitigkeit gesichert.
+5. Schwellen 80 % und 100 % mit einmaliger Warnung und Stopp umsetzen.
+6. Budgetänderung als freigabepflichtige Aktion einhängen.
+7. Budgetbalken und Kostenübersicht nach Design bauen.
+8. Tests schreiben.
+
+## Tests
+
+Alle Tests dieses Tasks werden permanent in `tests/` im Hauptverzeichnis des Projekts abgelegt (siehe `AGENTS.md`).
+
+- Die Rechenbeispiele aus dem Research: Verbrauch mal Preis ergibt exakt die erwarteten Beträge.
+- Ein Aufruf nach einer Preisänderung nutzt den neuen Preis; alte Buchungen bleiben unverändert.
+- Aufrufe des lokalen Modells tragen das Kennzeichen „unbekannt“ oder „geschätzt“, nie eine erfundene Null als „gemessen“.
+- Bei 80 % entsteht genau eine Warnung; bei 100 % wird der nächste Aufruf abgelehnt.
+- Mehrere gleichzeitige Aufrufe überziehen das Budget höchstens um den dokumentierten Betrag.
+- Mit der Test-Uhr beginnt im neuen Zeitraum ein frischer Verbrauchsstand.
+- Budget erhöhen erzeugt einen Freigabeantrag; nach Genehmigung laufen Aufrufe wieder.
+- Trotz leerem Budget lässt sich der Agent anhalten und sein Budget ändern.
+
+## Akzeptanzkriterien
+
+Der Task gilt erst als fertig, wenn alle Punkte erfüllt und durch Tests oder einen konkreten Befehl belegt sind:
+
+- [ ] Die Aufarbeitung liegt in `docs/research/` und ist oben verlinkt; die Rechenbeispiele liegen als Testdaten in `tests/`.
+- [ ] Alle unter „Tests“ genannten Fälle laufen grün, ohne Netzverbindung.
+- [ ] Im Organigramm zeigt jeder Agent seinen Budgetbalken nach abgenommenem Design.
+- [ ] Jede Kostenanzeige trägt das Kennzeichen gemessen, geschätzt oder unbekannt.
+- [ ] `Roadmap/README.md` beschreibt das gewählte Verfahren gegen Überziehen und die mögliche Restüberziehung.
+
+## Offene Fragen / Annahmen
+
+- Im Konzept steht nur ein Budget je Agent. Eine zusätzliche Obergrenze für die ganze Firma wäre ein sinnvoller Schutz; sie ist nicht beschlossen. Als Annahme wird sie im Datenmodell vorgesehen und in Task_17 genutzt, um die Simulation bei erschöpftem Gesamtbudget anzuhalten. Dem Nutzer im Abschlussbericht nennen.
+- Annahme: Der Budgetzeitraum ist der Kalendermonat der jeweils gültigen Uhr.
+
+## Notizen zu diesem Task
+
+Taskspezifische Informationen während der Arbeit hier festhalten. Taskübergreifendes gehört in `Roadmap/README.md`.
+
+## Abschluss-Checkliste
+
+Reihenfolge und Details stehen in `AGENTS.md`, Abschnitt "Abschluss- und Archivierungs-Workflow".
+
+- [ ] Falls vorhanden: "Research vorab" abgeschlossen und verlinkt
+- [ ] Alle Akzeptanzkriterien erfüllt, Tests liegen permanent in `tests/` und laufen grün
+- [ ] Abschnitt "Erkenntnisse für Folge-Agenten" unten ausgefüllt
+- [ ] Folge-Tasks und `Roadmap/README.md` geprüft und bei Bedarf angepasst
+- [ ] Datei ohne `RUN_` nach `Roadmap/Archiv/` verschoben
+
+## Erkenntnisse für Folge-Agenten
+
+<!-- ERKENNTNISSE-OFFEN: Vor der Archivierung ausfüllen und diese Zeile löschen. -->
+
+Vor der Archivierung vom Agenten auszufüllen. Schreibe so, dass ein Agent, der diesen Task nie gesehen hat, davon bei späteren Tasks profitiert:
+
+- **Umgesetzt (und Abweichungen vom Plan):**
+- **Learnings & Stolpersteine:**
+- **Wichtige Entscheidungen und ihre Gründe:**
+- **Auswirkungen auf Folge-Tasks:**
+- **Hinweise zu Tests und Befehlen:**

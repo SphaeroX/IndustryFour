@@ -1,0 +1,118 @@
+# Task_25: Vergleichsfirma und Gesamtdurchlauf
+
+> ## ⚠️ PFLICHT – BEVOR DU IRGENDETWAS ANDERES TUST
+>
+> 1. **Lies als Allererstes die Datei `AGENTS.md` im übergeordneten Ordner `Roadmap/`** (von hier: `../AGENTS.md`) und befolge sie strikt.
+> 2. **Deine allererste Aktion** ist, diese Datei in `RUN_Task_25.md` umzubenennen, um den Task als laufend zu markieren. Das passiert **noch bevor irgendein Code geschrieben** wird.
+
+## Ziel
+
+Der Leitstand ist vollständig, eine regelbasierte Vergleichsfirma läuft unter denselben Bedingungen ohne KI mit, und ein automatischer Test spielt die ganze Kette von der Produktidee bis zum Zahlungseingang durch. Damit ist Version 1 abgeschlossen und es lässt sich ehrlich sagen, ob die Agenten besser wirtschaften als einfache Regeln.
+
+## Kontext & Abhängigkeiten
+
+- **Voraussetzung:** Task_24 ist archiviert.
+- **Relevantes Vorwissen:** `docs/Konzept.md`, Abschnitte 6 (Vergleichsmaßstab, Leitstand), 9 (Risiken: Kosten, Erwartungen an Agenten) und 10 (Ausbaustufe 3, Abschluss von Version 1).
+  - **Aus früheren Tasks:** alle. Besonders: Wiederholbarkeit (17), Prüfsummen (18), Abstimmung der Marktparameter mit einfacher Vergleichsstrategie (20), Schwellen für Auffälligkeiten (14), offene Frage zur Sprache der Agenten-Anweisungen (15), Kostenzählung mit Gesamtobergrenze (11).
+  - **Hintergrund:** Veröffentlichte Vergleiche zeigen, dass KI-Agenten in simulierten Geschäften oft schlechter abschneiden als einfache Regeln (Konzept, Abschnitt 11). Der Vergleich ist deshalb Pflicht und kein Zusatz.
+  - **Design:** Ansicht „Simulations-Leitstand“ vollständig laut `docs/design.md`.
+
+## Umfang
+
+**Gehört dazu:**
+
+- Leitstand vollständig nach Entwurf: Uhr, Kontostand, Auftragsbestand, Lager, Maschinen, Gesamtanlageneffektivität, Tätigkeit der Agenten, echte KI-Kosten des Laufs.
+- Vergleichsfirma: gleiches Szenario, gleicher Startwert, gleiche Außenwelt, Entscheidungen durch feste Regeln statt Agenten (Preis aus Kosten mal Faktor, Nachbestellung bei Mindestbestand, Annahme jedes machbaren Auftrags, Instandsetzung sofort).
+- Gegenüberstellung im Leitstand: Kontostand, Umsatz, Gesamtanlageneffektivität und Liefertreue beider Firmen im Verlauf.
+- Automatischer Gesamttest mit dem Testmodell: Idee, Marktbericht, Freigaben, Konstruktion bis Marktauftritt, Kundenanfrage, Angebot, Auftrag, Fertigung, Lieferung, Rechnung, Zahlung.
+- Prüfungen nach jedem Lauf: Hauptbuch ausgeglichen, kein negativer Bestand, keine echte Anbindung geladen, keine Daten außerhalb der Firma.
+- Dokumentierter Handlauf mit echten Modellen (Claude und lokales Modell), mit Kostenobergrenze und Auswertung.
+- Kurzanleitung „Simulation starten“ in `docs/`.
+- Nachstellen: Schwellen für Auffälligkeiten (Task_14), Marktparameter (Task_20), Vergleich deutscher und englischer Agenten-Anweisungen (Task_15).
+
+**Gehört nicht dazu:**
+
+- Neue Fachfunktionen. Was im Gesamtdurchlauf fehlt, wird als Folge-Task vorgeschlagen und nicht hier nachgebaut.
+- Die Ausbaustufen 4 bis 8.
+- Öffentliche Bestenlisten oder ein Vergleich vieler Modelle.
+
+## Hinweise und Tipps
+
+- **Gleiche Bedingungen, sonst ist der Vergleich wertlos.** Beide Firmen bekommen dieselbe Folge von Ereignissen der Außenwelt aus demselben Startwert. Sie dürfen sich nicht gegenseitig die Nachfrage wegnehmen: zwei getrennte Welten mit gleichem Startwert, nicht zwei Firmen in einer Welt.
+- **Die Vergleichsfirma nutzt denselben Kern.** Dieselben Aufgaben, Freigaben, Buchungen; nur die Entscheidung kommt aus einer Regel. Wer dafür eine zweite, vereinfachte Simulation schreibt, vergleicht Äpfel mit Birnen. Dauerfreigaben ersetzen in der Vergleichsfirma den Menschen.
+- **Ehrlich berichten.** Schneiden die Agenten schlechter ab als die Regeln, steht das so im Ergebnis. Das ist nach heutigem Stand wahrscheinlich und kein Makel des Projekts; es ist der Grund für menschliche Freigaben und die Grundlage für jede spätere Verbesserung. Nichts an den Regeln der Vergleichsfirma verschlechtern, damit das Ergebnis freundlicher aussieht.
+- **Der Gesamttest muss schnell und stabil sein.** Mit dem Testmodell und vorgegebenen Antworten in Minuten, ohne Wartezeiten, ohne Netz. Menschliche Freigaben beantwortet der Test über die Schnittstelle. Ein Test, der gelegentlich scheitert, wird ignoriert und ist dann wertlos.
+- **Der Handlauf mit echten Modellen ist kein Test im Testlauf.** Er wird von Hand gestartet, hat eine feste Kostenobergrenze, und sein Ergebnis wird als Bericht abgelegt (Dauer in Simulationszeit, Kosten, Kennzahlen, Auffälligkeiten). Vor dem Start die erwarteten Kosten grob abschätzen und dem Nutzer nennen.
+- **Kosten der Agenten gehören in den Vergleich.** Die Vergleichsfirma hat keine KI-Kosten. Ein Agent, der etwas mehr Umsatz macht und dafür ein Vielfaches kostet, hat verloren. Die offene Frage aus Task_18 (Agentenkosten eins zu eins im Hauptbuch) hier beantworten.
+- **Beobachtungen sammeln, nicht nur Zahlen.** Wo bleiben Agenten hängen, wo drehen sie Schleifen, wo erfinden sie etwas, wo warten sie auf Menschen? Diese Liste ist der wertvollste Ertrag des Tasks und gehört nach `Roadmap/README.md`.
+- **Nachstellen heißt Einstellungen ändern, nicht Code.** Schwellen, Marktparameter und Anweisungen stehen in Daten. Jede Änderung mit Grund festhalten.
+- **Der Leitstand zeigt echte Kosten getrennt vom Spielgeld.** Wer die Simulation laufen lässt, muss jederzeit sehen, was sie tatsächlich kostet.
+- **Abschluss von Version 1.** Am Ende steht in `Roadmap/README.md`, was erreicht ist, was offen blieb und womit Ausbaustufe 4 beginnen sollte. Die weiteren Stufen werden dann als eigene Roadmap-Erweiterung geplant, nicht aus dem Stand begonnen.
+
+## Umsetzungsschritte
+
+1. Leitstand nach Entwurf vervollständigen, einschließlich Tätigkeit der Agenten und echter Kosten.
+2. Regeln der Vergleichsfirma festlegen und als Entscheider in denselben Kern einhängen; getrennte Welt mit gleichem Startwert.
+3. Gegenüberstellung im Leitstand bauen.
+4. Automatischen Gesamttest mit dem Testmodell schreiben; Prüfungen nach dem Lauf einhängen.
+5. Handlauf mit echten Modellen vorbereiten: Kostenobergrenze, Abschätzung, Berichtsvorlage; nach Rücksprache mit dem Nutzer durchführen.
+6. Schwellen, Marktparameter und Anweisungssprache anhand der Läufe nachstellen und begründen.
+7. Kurzanleitung schreiben; Abschlussstand und Beobachtungen in `Roadmap/README.md` festhalten.
+
+## Tests
+
+Alle Tests dieses Tasks werden permanent in `tests/` im Hauptverzeichnis des Projekts abgelegt (siehe `AGENTS.md`).
+
+- Gesamttest: Die Kette von der Produktidee bis zum Zahlungseingang läuft mit dem Testmodell durch; jede Station ist mit der vorigen verknüpft.
+- Nach dem Lauf: Hauptbuch ausgeglichen, Bank stimmt mit dem Buch, kein negativer Bestand, Rechnungen gleich Zahlungen plus Forderungen.
+- Während des Laufs wurde keine echte Anbindung geladen und kein Aufruf an einen echten Modellanbieter gesendet.
+- Zwei Gesamtläufe mit gleichem Startwert liefern dieselben Kennzahlen.
+- Die Vergleichsfirma läuft ein Simulationsjahr ohne Modellaufruf durch und bleibt innerhalb der Prüfgrößen aus Task_20.
+- Beide Firmen erhalten bei gleichem Startwert dieselbe Folge von Ereignissen der Außenwelt.
+- Die Gegenüberstellung zeigt für einen festen Lauf die erwarteten Werte beider Firmen.
+- Bei Erreichen der Kostenobergrenze hält der Lauf an und meldet den Grund.
+- Der Gesamttest bleibt unter der festgelegten Laufzeit (Vorgabe: wenige Minuten).
+
+## Akzeptanzkriterien
+
+Der Task gilt erst als fertig, wenn alle Punkte erfüllt und durch Tests oder einen konkreten Befehl belegt sind:
+
+- [ ] Alle unter „Tests“ genannten Fälle laufen grün, der Gesamttest dreimal hintereinander ohne Ausfall.
+- [ ] Der Leitstand entspricht vollständig dem abgenommenen Entwurf, hell und dunkel, am Schreibtisch und am Handy (Abgleich per Bildschirmfoto).
+- [ ] Der Bericht zum Handlauf mit echten Modellen liegt in `docs/` und nennt Kosten, Kennzahlen beider Firmen und Beobachtungen, auch wenn die Agenten schlechter abschneiden.
+- [ ] Die Kurzanleitung „Simulation starten“ führt eine neue Person in wenigen Schritten zu einem laufenden Szenario.
+- [ ] `Roadmap/README.md` enthält den Abschlussstand von Version 1, die Liste der Beobachtungen und eine Empfehlung für den Einstieg in Ausbaustufe 4.
+- [ ] Die vollständige Lizenzprüfung und die Stückliste der Abhängigkeiten sind aktuell und ohne Befund (Konzept, Abschnitt 13).
+
+## Offene Fragen / Annahmen
+
+- Der Handlauf mit echten Modellen kostet echtes Geld. Vor dem Start Obergrenze und Dauer mit dem Nutzer abstimmen.
+- Annahme: Die Regeln der Vergleichsfirma bleiben bewusst einfach (vier Regeln, siehe „Im Umfang“). Verfeinerungen wären ein eigener Task.
+- Ob das lokale Modell den Gesamtdurchlauf überhaupt schafft, ist offen. Scheitert es, wird das im Bericht festgehalten und ist kein Grund, den Task nicht abzuschließen.
+- Was nach Version 1 kommt (Ausbaustufen 4 bis 8), wird nach diesem Task gemeinsam mit dem Nutzer als neue Roadmap-Runde geplant.
+
+## Notizen zu diesem Task
+
+Taskspezifische Informationen während der Arbeit hier festhalten. Taskübergreifendes gehört in `Roadmap/README.md`.
+
+## Abschluss-Checkliste
+
+Reihenfolge und Details stehen in `AGENTS.md`, Abschnitt "Abschluss- und Archivierungs-Workflow".
+
+- [ ] Falls vorhanden: "Research vorab" abgeschlossen und verlinkt
+- [ ] Alle Akzeptanzkriterien erfüllt, Tests liegen permanent in `tests/` und laufen grün
+- [ ] Abschnitt "Erkenntnisse für Folge-Agenten" unten ausgefüllt
+- [ ] Folge-Tasks und `Roadmap/README.md` geprüft und bei Bedarf angepasst
+- [ ] Datei ohne `RUN_` nach `Roadmap/Archiv/` verschoben
+
+## Erkenntnisse für Folge-Agenten
+
+<!-- ERKENNTNISSE-OFFEN: Vor der Archivierung ausfüllen und diese Zeile löschen. -->
+
+Vor der Archivierung vom Agenten auszufüllen. Schreibe so, dass ein Agent, der diesen Task nie gesehen hat, davon bei späteren Tasks profitiert:
+
+- **Umgesetzt (und Abweichungen vom Plan):**
+- **Learnings & Stolpersteine:**
+- **Wichtige Entscheidungen und ihre Gründe:**
+- **Auswirkungen auf Folge-Tasks:**
+- **Hinweise zu Tests und Befehlen:**

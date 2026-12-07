@@ -1,0 +1,144 @@
+# Task_17: Simulationsmandant, Szenario und Uhr
+
+> ## ⚠️ PFLICHT – BEVOR DU IRGENDETWAS ANDERES TUST
+>
+> 1. **Lies als Allererstes die Datei `AGENTS.md` im übergeordneten Ordner `Roadmap/`** (von hier: `../AGENTS.md`) und befolge sie strikt.
+> 2. **Deine allererste Aktion** ist, diese Datei in `RUN_Task_17.md` umzubenennen, um den Task als laufend zu markieren. Das passiert **noch bevor irgendein Code geschrieben** wird.
+
+## Ziel
+
+Eine Firma in der Betriebsart „Simulation“ startet aus einem Szenario, die Zeit läuft beschleunigt, lässt sich anhalten und schrittweise weiterschalten, und ein Lauf ist mit gleichem Startwert wiederholbar. Technisch ist ausgeschlossen, dass eine simulierte Firma etwas in der wirklichen Welt auslöst. Der Leitstand zeigt als Erstes die Uhr.
+
+## Kontext & Abhängigkeiten
+
+- **Voraussetzung:** Task_15 und Task_16 sind archiviert.
+- **Relevantes Vorwissen:** `docs/Konzept.md`, Abschnitte 3 (Leitprinzipien 6 und 7), 4 (Anbindungen mit simulierter und echter Variante), 5.8 (Zugangsverwaltung) und 6 (Simulationsmodus).
+  - **Aus früheren Tasks:** unveränderliche Betriebsart (03), Uhr-Schnittstelle (04), Fristen (07), Dauerfreigaben (08), Budgets mit vorgesehener Gesamtobergrenze (11), Wecken über die Uhr (12), Eingangsschnittstelle für Nachrichten (14), Agenten-Katalog (15).
+  - **Arbeitsannahme aus dem Konzept:** erstes Szenario ist ein Schraubenhersteller mit drei Maschinen.
+  - **Design:** Ansicht „Simulations-Leitstand“ laut `Roadmap/README.md` und `docs/design.md`; hier Gerüst und Kachel „Uhr“.
+
+## Umfang
+
+**Gehört dazu:**
+
+- Schnittstellen für Anbindungen nach außen: Bank, Nachrichten, Lieferanten, Maschinen, Markt. Je Schnittstelle ist eine simulierte Variante vorgesehen; gebaut werden die Varianten in den Tasks 18 bis 21.
+- Technische Sperre: In einer Simulationsfirma lassen sich nur simulierte Varianten laden und keine Zugangsdaten speichern.
+- Szenario als Datei: Startkapital, Maschinenpark, Branche, Startbelegschaft (Stellen und Agenten-Vorlagen), Parameter für Markt, Lieferanten und Produktion, Startwert für den Zufall.
+- Erstes Szenario „Schraubenhersteller“ mit drei Maschinen.
+- Simulationsuhr: starten, anhalten, einen Schritt weiter, Tempo wählen. Fristen, Dauerfreigaben, Budgetzeiträume und Agenten-Wecken laufen in Simulationszeit.
+- Ablauf eines Zeitschritts mit fester Reihenfolge, in die sich die Bausteine der Tasks 18 bis 21 einhängen.
+- Eine Zufallsquelle mit Startwert für alle Bausteine der Außenwelt.
+- Lauf speichern, zurücksetzen und mit gleichem Startwert wiederholen.
+- Die Uhr hält an, wenn das Gesamtbudget der Firma erschöpft ist.
+- Leitstand-Gerüst nach Entwurf mit der Kachel „Uhr“.
+
+**Gehört nicht dazu:**
+
+- Die Bausteine der Außenwelt selbst (Tasks 18 bis 21).
+- Echte Varianten der Anbindungen (spätere Ausbaustufe 8).
+- Mehrere Szenarien. Das Format erlaubt sie, geliefert wird eines.
+
+## Research vorab
+
+Vom Nutzer für diesen Task gewählt. Vor dem ersten Code (aber nach der `RUN_`-Umbenennung) wird die Theorie aufgearbeitet. Erst wenn die Aufarbeitung steht, beginnen die Umsetzungsschritte.
+
+<!-- RESEARCH-OFFEN: Nach Abschluss der Aufarbeitung Link eintragen und diese Zeile löschen. -->
+
+- **Zu klärende Fragen:**
+  - Zeitmodell: feste Zeitschritte, ereignisgesteuert oder eine Mischung? Was passt zu einer Firma mit Tagesgeschäft und zu Agenten, die unterschiedlich lange brauchen?
+  - Wie verhält sich die Uhr zu laufenden Agenten: Wartet ein Zeitschritt, bis alle geweckten Agenten fertig sind, oder läuft die Zeit weiter? Folgen für Kosten, Fairness und Wiederholbarkeit.
+  - Wie macht man den regelbasierten Teil exakt wiederholbar (eine Zufallsquelle, feste Reihenfolge, keine versteckten Zeit- oder Zufallsabhängigkeiten)?
+  - Wie geht man mit schwankenden KI-Antworten um? Aufzeichnen und Wiedergeben von Modellantworten für exakte Wiederholung: Aufwand, Grenzen, Speicherbedarf.
+  - Wie speichert und setzt man einen Lauf zurück: vollständige Kopie des Zustands oder Neuaufbau aus dem Ereignisprotokoll?
+  - Wie koppelt man Tempo und Budget so, dass ein unbeaufsichtigter Lauf keine unbegrenzten Kosten erzeugt?
+- **Vorgegebene Quellen / Normen / Referenzwerte:** keine vorgegeben
+- **Freigabe durch den Nutzer vor der Umsetzung:** nein – nur informieren, wenn das Ergebnis vom Plan dieses Tasks abweicht
+
+Vorgehen:
+
+1. Recherchieren (Websuche, Fachliteratur, Dokumentation, Papers). Quellen mit Link notieren; keine Formel ohne Quelle oder eigene Herleitung übernehmen.
+2. Die Theorie in `docs/research/Task_17-simulationsuhr-wiederholbarkeit.md` aufarbeiten: Modell und Formeln mit Einheiten, betrachtete Varianten mit Vor- und Nachteilen, gewählter Ansatz mit Begründung, Gültigkeitsgrenzen und Annahmen, numerische Fallstricke.
+3. **Testorakel ableiten:** Referenzwerte, analytische Lösungen, Grenzfälle oder Erhaltungsgrößen festhalten, gegen die die Tests in `tests/` prüfen. Die Tests prüfen gegen diese Werte, nicht gegen die eigene Implementierung.
+4. Weicht das Ergebnis vom Plan dieses Tasks ab, Umsetzungsschritte und Akzeptanzkriterien anpassen und den Nutzer informieren, bevor Code entsteht. Ist oben eine Freigabe verlangt, die Aufarbeitung dem Nutzer vorlegen und erst nach seiner ausdrücklichen Zustimmung mit der Umsetzung beginnen.
+5. Link auf die Aufarbeitung hier eintragen: **Aufarbeitung:** `docs/research/…`
+
+## Hinweise und Tipps
+
+- **Die Sperre ist baulich, nicht per Einstellung.** In einer Simulationsfirma existiert kein Weg, eine echte Anbindung zu laden oder Zugangsdaten abzulegen: Die Registrierung liefert sie schlicht nicht aus. Ein Schalter „Sperre aus“ darf es nicht geben. Der Test versucht den Übertritt auf jedem denkbaren Weg.
+- **Genau eine Zufallsquelle, überall durchgereicht.** Wer irgendwo die eingebaute Zufallsfunktion der Sprache oder die Systemzeit benutzt, zerstört die Wiederholbarkeit, und der Fehler fällt erst Wochen später auf. Eine automatische Prüfung findet solche Aufrufe im Simulationscode.
+- **Zahlen müssen wiederholbar sein, Texte nicht.** Gleicher Startwert und gleiche Entscheidungen ergeben exakt denselben Kontostand, Lagerbestand und Auftragsbestand. Der Wortlaut einer Kundenmail darf sich unterscheiden (Konzept, Leitprinzip 7).
+- **Vollständige Wiederholbarkeit gibt es nur mit dem Testmodell oder aufgezeichneten Antworten.** Mit echten Modellen schwanken die Entscheidungen der Agenten. Das ist kein Fehler, muss aber in der Oberfläche ehrlich benannt sein.
+- **Die Reihenfolge innerhalb eines Zeitschritts festschreiben** (zum Beispiel: Lieferungen, Produktion, Markt, Bank, dann Agenten wecken). Eine unbestimmte Reihenfolge ist eine versteckte Zufallsquelle.
+- **Jede simulierte Stunde kostet echtes Geld**, sobald echte Modelle laufen. Deshalb: Tempo begrenzen, Uhr bei erschöpftem Budget anhalten, und im Leitstand die bisherigen echten Kosten des Laufs zeigen.
+- **Das Szenario ist eine Datei.** Weitere Branchen entstehen später durch neue Dateien, ohne Code. Alle Zahlen, die das Verhalten der Welt bestimmen, stehen dort und nicht im Code.
+- **Alle zeitabhängigen Teile aus früheren Tasks prüfen.** Fristen, Dauerfreigaben, Budgetmonate und Wecker müssen jetzt in Simulationszeit laufen. Was dabei auffällt, in den jeweiligen Modulen beheben und in den Erkenntnissen vermerken.
+- **Ereignisse tragen ab jetzt beide Zeiten**, die echte und die simulierte (Feld aus Task_04).
+- **Zurücksetzen löscht nichts Fremdes.** Ein Zurücksetzen betrifft nur die eine Simulationsfirma; der Test prüft, dass eine zweite Firma unberührt bleibt.
+
+## Umsetzungsschritte
+
+1. Research abschließen; Zeitmodell, Verhältnis von Uhr und Agenten, Wiederholbarkeit und Speichern festlegen; Testorakel beschreiben.
+2. Schnittstellen der fünf Anbindungen und ihre Registrierung mit baulicher Sperre anlegen.
+3. Szenario-Format festlegen, Prüfung beim Laden bauen, Szenario „Schraubenhersteller“ schreiben.
+4. Simulationsuhr mit Starten, Anhalten, Schritt und Tempo bauen; als Uhr der Simulationsfirma einhängen.
+5. Ablauf eines Zeitschritts mit fester Reihenfolge und Einhängepunkten umsetzen; Zufallsquelle mit Startwert einführen.
+6. Speichern, Zurücksetzen und Wiederholen eines Laufs umsetzen; Budget-Kopplung der Uhr.
+7. Leitstand-Gerüst und Kachel „Uhr“ nach Entwurf bauen.
+8. Zeitabhängige Teile früherer Tasks in Simulationszeit prüfen; Tests schreiben.
+
+## Tests
+
+Alle Tests dieses Tasks werden permanent in `tests/` im Hauptverzeichnis des Projekts abgelegt (siehe `AGENTS.md`).
+
+- In einer Simulationsfirma lässt sich keine echte Anbindung laden und kein Zugang speichern, weder über die Oberfläche noch über die Schnittstelle noch über ein Agenten-Werkzeug.
+- Zwei Läufe mit gleichem Startwert und Testmodell liefern exakt dieselbe Ereignisfolge im regelbasierten Teil.
+- Ein anderer Startwert liefert eine andere Folge.
+- Anhalten stoppt die Zeit; ein Schritt schaltet genau einen Zeitschritt weiter; das Tempo ändert nur die Geschwindigkeit, nicht das Ergebnis.
+- Eine Aufgabenfrist, eine Dauerfreigabe und ein Budgetmonat laufen in Simulationszeit ab.
+- Bei erschöpftem Gesamtbudget hält die Uhr an und meldet den Grund.
+- Speichern und Zurücksetzen stellen den Ausgangszustand her; eine zweite Firma bleibt unberührt.
+- Ein fehlerhaftes Szenario wird beim Laden mit Angabe der Stelle abgelehnt.
+- Die automatische Prüfung findet einen Aufruf der eingebauten Zufalls- oder Zeitfunktion im Simulationscode (Gegenprobe).
+
+## Akzeptanzkriterien
+
+Der Task gilt erst als fertig, wenn alle Punkte erfüllt und durch Tests oder einen konkreten Befehl belegt sind:
+
+- [ ] Die Aufarbeitung liegt in `docs/research/` und ist oben verlinkt.
+- [ ] Alle unter „Tests“ genannten Fälle laufen mit dem Testmodell grün.
+- [ ] Im Browser lässt sich eine Simulationsfirma aus dem Szenario starten, die Uhr bedienen und der Lauf zurücksetzen.
+- [ ] Der Leitstand entspricht im Gerüst und in der Kachel „Uhr“ dem abgenommenen Entwurf (Abgleich per Bildschirmfoto).
+- [ ] Die Prüfung gegen eingebaute Zufalls- und Zeitfunktionen ist Teil des Standard-Testlaufs.
+- [ ] `Roadmap/README.md` beschreibt die Reihenfolge im Zeitschritt, das Szenario-Format und wie ein Baustein der Außenwelt sich einhängt.
+
+## Offene Fragen / Annahmen
+
+- Ob ein Zeitschritt auf die Agenten wartet, entscheidet das Research. Die Entscheidung prägt Kosten und Spielgefühl; weicht sie von der Erwartung „die Zeit läuft sichtbar weiter“ ab, den Nutzer informieren.
+- Annahme: Die kleinste Zeiteinheit ist eine Stunde eines Arbeitstags; das Research darf das begründet ändern.
+- Annahme: Die Gesamtobergrenze für KI-Kosten je Firma aus Task_11 wird beim Start eines Laufs abgefragt.
+
+## Notizen zu diesem Task
+
+Taskspezifische Informationen während der Arbeit hier festhalten. Taskübergreifendes gehört in `Roadmap/README.md`.
+
+## Abschluss-Checkliste
+
+Reihenfolge und Details stehen in `AGENTS.md`, Abschnitt "Abschluss- und Archivierungs-Workflow".
+
+- [ ] Falls vorhanden: "Research vorab" abgeschlossen und verlinkt
+- [ ] Alle Akzeptanzkriterien erfüllt, Tests liegen permanent in `tests/` und laufen grün
+- [ ] Abschnitt "Erkenntnisse für Folge-Agenten" unten ausgefüllt
+- [ ] Folge-Tasks und `Roadmap/README.md` geprüft und bei Bedarf angepasst
+- [ ] Datei ohne `RUN_` nach `Roadmap/Archiv/` verschoben
+
+## Erkenntnisse für Folge-Agenten
+
+<!-- ERKENNTNISSE-OFFEN: Vor der Archivierung ausfüllen und diese Zeile löschen. -->
+
+Vor der Archivierung vom Agenten auszufüllen. Schreibe so, dass ein Agent, der diesen Task nie gesehen hat, davon bei späteren Tasks profitiert:
+
+- **Umgesetzt (und Abweichungen vom Plan):**
+- **Learnings & Stolpersteine:**
+- **Wichtige Entscheidungen und ihre Gründe:**
+- **Auswirkungen auf Folge-Tasks:**
+- **Hinweise zu Tests und Befehlen:**

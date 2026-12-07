@@ -1,0 +1,32 @@
+# Abhängigkeiten
+node_modules/
+
+# Build-Ergebnisse
+dist/
+build/
+*.tsbuildinfo
+
+# Test-Ergebnisse (Bildvergleiche unter tests/e2e bleiben versioniert)
+coverage/
+test-results/
+playwright-report/
+blob-report/
+playwright/.cache/
+
+# Lokale Umgebung und Geheimnisse
+.env
+.env.*
+!.env.example
+
+# Protokolle
+*.log
+
+# Editor und Betriebssystem
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Lokale Agenten-Dateien
+CLAUDE.local.md
+.claude/settings.local.json

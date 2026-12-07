@@ -1,0 +1,145 @@
+# Task_21: Produktion, Störungen und Kennzahlen
+
+> ## ⚠️ PFLICHT – BEVOR DU IRGENDETWAS ANDERES TUST
+>
+> 1. **Lies als Allererstes die Datei `AGENTS.md` im übergeordneten Ordner `Roadmap/`** (von hier: `../AGENTS.md`) und befolge sie strikt.
+> 2. **Deine allererste Aktion** ist, diese Datei in `RUN_Task_21.md` umzubenennen, um den Task als laufend zu markieren. Das passiert **noch bevor irgendein Code geschrieben** wird.
+
+## Ziel
+
+Die Maschinen des Szenarios fertigen Aufträge, verbrauchen Material, liefern Maschinendaten, fallen gelegentlich aus und erzeugen Ausschuss. Eine Störung wird zur Störmeldung, die ein Instandhalter annimmt, behebt und im Logbuch dokumentiert. Das System berechnet daraus die Gesamtanlageneffektivität. Damit ist der Industriekern des Konzepts in der Simulation abgebildet.
+
+## Kontext & Abhängigkeiten
+
+- **Voraussetzung:** Task_19 ist archiviert (ebenso Task_20, das in der Reihenfolge davor liegt).
+- **Relevantes Vorwissen:** `docs/Konzept.md`, Abschnitte 6 (Baustein Produktion), 7.1 (Maschinendaten), 7.2 (Qualität und Gesamtanlageneffektivität) und 7.3 (Instandhaltung, Logbuch).
+  - **Aus früheren Tasks:** Aufgaben mit Annahme und Pflicht-Dokumentation (07), Geltungsbereich „Maschine“ im Rechtemodell vorgesehen (06), Schnittstelle „Maschinen“, Zeitschritt und Zufallsquelle (17), Lager (19), Vorlage Instandhalter (15), Suche (13).
+  - **Design:** Leitstand-Kacheln „Maschinen“ und „Gesamtanlageneffektivität“ laut `docs/design.md`.
+
+## Umfang
+
+**Gehört dazu:**
+
+- Maschinen aus dem Szenario: Art, Taktzeit, Kapazität, Ausfallverhalten, Grundausschuss.
+- Fertigungsaufträge: Produkt, Menge, Maschine, Materialbedarf laut Stückliste; Materialabgang aus dem Lager.
+- Simulierte Maschinen als Anbindung: Im Zeitschritt entstehen Maschinendaten (gefertigte Menge, Gutteile, Ausschuss, Laufzeit, Stillstand) als Ereignisse.
+- Störungen aus dem Regelwerk; daraus eine Aufgabe vom Typ „Störmeldung“, zugewiesen nach Regel an den Instandhalter (Mensch oder Agent), mit Annahme oder Ablehnung.
+- Behebung dauert Simulationszeit; Abschluss nur mit Logbucheintrag, der als Wissen zur Maschine durchsuchbar ist.
+- Beim Anlegen einer Störmeldung zeigt das System frühere Störungen derselben Maschine mit ihrer Lösung.
+- Manuelle Störmeldung durch einen Mitarbeiter über ein Formular.
+- Einflüsse auf den Ausschuss: Materiallieferant und Maschinenzustand, als Regeln im Szenario.
+- Gesamtanlageneffektivität je Maschine und Zeitraum, berechnet aus Verfügbarkeit, Leistung und Qualität.
+- Geltungsbereich „Maschine“ im Rechtemodell aktivieren.
+- Leitstand-Kacheln; Ansicht je Maschine mit Verlauf und Logbuch.
+
+**Gehört nicht dazu:**
+
+- Fotos an Störmeldungen und die Handy-Ansicht für die Werkhalle (spätere Ausbaustufe 6).
+- Anbindung echter Maschinen und Zugriff auf Steuerungen (spätere Ausbaustufen 6 und 8).
+- Fertigungsaufträge aus Kundenaufträgen (Task_24). Hier werden sie für die Tests direkt angelegt.
+- Automatische Ursachenforschung (spätere Ausbaustufe 7); hier entstehen nur die Daten dafür.
+
+## Research vorab
+
+Vom Nutzer für diesen Task gewählt. Vor dem ersten Code (aber nach der `RUN_`-Umbenennung) wird die Theorie aufgearbeitet. Erst wenn die Aufarbeitung steht, beginnen die Umsetzungsschritte.
+
+<!-- RESEARCH-OFFEN: Nach Abschluss der Aufarbeitung Link eintragen und diese Zeile löschen. -->
+
+- **Zu klärende Fragen:**
+  - Wie ist die Gesamtanlageneffektivität genau definiert: Formeln für Verfügbarkeit, Leistung und Qualität, die zugrunde liegenden Zeiten (geplante Belegungszeit, Stillstände, Rüstzeiten) und Mengen? Welche Norm oder anerkannte Quelle gilt, und wo weichen gängige Definitionen voneinander ab?
+  - Welche Rechenbeispiele mit bekannten Ergebnissen eignen sich als Testorakel?
+  - Wie modelliert man Ausfälle glaubwürdig: Abstände zwischen Ausfällen, Reparaturdauern, übliche Verteilungen und Größenordnungen?
+  - Wie modelliert man Ausschuss in Abhängigkeit von Material, Maschinenzustand und Parametern einfach, aber nachvollziehbar?
+  - Welche Struktur haben Maschinendaten in üblichen Industrieschnittstellen, damit die simulierten Daten später durch echte ersetzt werden können?
+  - Wie verdichtet man Maschinendaten, damit die Datenmenge beherrschbar bleibt, ohne die Kennzahl zu verfälschen?
+- **Vorgegebene Quellen / Normen / Referenzwerte:** keine vorgegeben
+- **Freigabe durch den Nutzer vor der Umsetzung:** nein – nur informieren, wenn das Ergebnis vom Plan dieses Tasks abweicht
+
+Vorgehen:
+
+1. Recherchieren (Websuche, Fachliteratur, Dokumentation, Papers). Quellen mit Link notieren; keine Formel ohne Quelle oder eigene Herleitung übernehmen.
+2. Die Theorie in `docs/research/Task_21-produktion-kennzahlen.md` aufarbeiten: Modell und Formeln mit Einheiten, betrachtete Varianten mit Vor- und Nachteilen, gewählter Ansatz mit Begründung, Gültigkeitsgrenzen und Annahmen, numerische Fallstricke.
+3. **Testorakel ableiten:** Referenzwerte, analytische Lösungen, Grenzfälle oder Erhaltungsgrößen festhalten, gegen die die Tests in `tests/` prüfen. Die Tests prüfen gegen diese Werte, nicht gegen die eigene Implementierung.
+4. Weicht das Ergebnis vom Plan dieses Tasks ab, Umsetzungsschritte und Akzeptanzkriterien anpassen und den Nutzer informieren, bevor Code entsteht. Ist oben eine Freigabe verlangt, die Aufarbeitung dem Nutzer vorlegen und erst nach seiner ausdrücklichen Zustimmung mit der Umsetzung beginnen.
+5. Link auf die Aufarbeitung hier eintragen: **Aufarbeitung:** `docs/research/…`
+
+## Hinweise und Tipps
+
+- **Die Kennzahl wird aus Rohdaten berechnet, nie gespeichert und nie von einem Modell geschätzt.** Das Testorakel sind Handrechnungen aus dem Research. Ein Berichtsagent darf die Zahl kommentieren, nicht ändern.
+- **Definition schriftlich festlegen.** Bei der Gesamtanlageneffektivität gibt es Auslegungsspielraum (zählt Rüsten als Stillstand, was ist geplante Zeit). Die gewählte Definition steht in der Aufarbeitung und in einem Hilfetext an der Kachel.
+- **Ursachen ins Regelwerk legen, nicht in den Zufall allein.** Wenn ein Lieferantenwechsel den Ausschuss hebt, entsteht genau die Art Zusammenhang, die das System später finden soll (Konzept, Abschnitt 7.5). Diese Regeln stehen im Szenario und sind in den Ereignissen nachvollziehbar, aber nicht offen als „Ursache“ etikettiert.
+- **Das Logbuch ist der Wissensgewinn.** Der Abschluss einer Störmeldung verlangt einen Eintrag mit Ursache und Maßnahme. Ein Agent als Instandhalter schreibt ihn aus dem, was er über Werkzeuge erfahren hat; erfundene Ursachen sind ein Risiko, deshalb trägt der Eintrag die Herkunft „Agent“ (Konzept, Abschnitt 5.2).
+- **„Ähnliche frühere Störungen“ einfach halten:** gleiche Maschine und gleiche Störungsart, neueste zuerst. Die Suche nach Bedeutung kommt in Ausbaustufe 4.
+- **Datenmenge begrenzen.** Ein Ereignis je Maschine und Zeitschritt mit verdichteten Werten genügt. Einzelne Takte als Ereignisse sprengen das Protokoll.
+- **Material wirklich verbrauchen.** Fertigung ohne Material steht; das erzeugt Stillstand, der in die Kennzahl eingeht, und zieht den Lager-Agenten aus Task_19 in den Kreislauf.
+- **Der Instandhalter kann ablehnen.** Bei hoher Auslastung geht die Störmeldung weiter (Task_07); die Maschine steht so lange. Diese Wartezeit ist gewollt und macht Personalentscheidungen sichtbar.
+- **Kein Schreibzugriff auf Steuerungen**, auch nicht simuliert als Agenten-Werkzeug. Der Grundsatz „Schreiben nur durch Menschen“ (Konzept, Abschnitt 9) soll gar nicht erst als Werkzeug existieren.
+- **Am Ende jedes Tests die Prüfsummen** aus Task_18 aufrufen, weil Materialverbrauch und Löhne das Hauptbuch berühren.
+
+## Umsetzungsschritte
+
+1. Research abschließen; Definition der Kennzahl, Ausfall- und Ausschussmodell festlegen; Handrechnungen als Testorakel notieren.
+2. Maschinen und Fertigungsaufträge anlegen; Materialabgang aus dem Lager.
+3. Simulierte Maschinen als Anbindung bauen: verdichtete Maschinendaten je Zeitschritt, Ausfälle und Ausschuss aus dem Regelwerk.
+4. Aufgabentyp „Störmeldung“ mit Zuweisungsregel, Behebungsdauer und Pflicht-Logbuch umsetzen; manuelles Formular.
+5. Frühere Störungen derselben Maschine beim Anlegen anzeigen; Logbuch durchsuchbar machen.
+6. Kennzahl aus den Rohdaten berechnen; Geltungsbereich „Maschine“ aktivieren.
+7. Werkzeuge für den Instandhalter-Agenten, Leitstand-Kacheln und Maschinenansicht bauen.
+8. Tests schreiben.
+
+## Tests
+
+Alle Tests dieses Tasks werden permanent in `tests/` im Hauptverzeichnis des Projekts abgelegt (siehe `AGENTS.md`).
+
+- Die Handrechnungen aus dem Research ergeben exakt die berechnete Kennzahl samt ihrer drei Faktoren.
+- Ein Fertigungsauftrag verbraucht Material laut Stückliste; ohne Material steht die Maschine und der Stillstand geht in die Verfügbarkeit ein.
+- Gleicher Startwert ergibt dieselben Ausfälle und denselben Ausschuss.
+- Ein Ausfall erzeugt genau eine Störmeldung, die nach Regel zugewiesen wird; nach Ablehnung geht sie an den nächsten Kandidaten.
+- Abschluss ohne Logbucheintrag wird abgelehnt; der Eintrag ist danach über die Suche zur Maschine auffindbar und trägt seine Herkunft.
+- Eine neue Störmeldung zeigt frühere Störungen derselben Maschine und Art.
+- Ein Wechsel des Materiallieferanten ändert den Ausschuss gemäß Szenario-Regel.
+- Ein Akteur mit Recht nur für Maschine A sieht keine Daten von Maschine B.
+- Je Maschine und Zeitschritt entsteht höchstens ein Maschinendaten-Ereignis.
+- Nach jedem Test gelten die Prüfsummen des Hauptbuchs.
+
+## Akzeptanzkriterien
+
+Der Task gilt erst als fertig, wenn alle Punkte erfüllt und durch Tests oder einen konkreten Befehl belegt sind:
+
+- [ ] Die Aufarbeitung liegt in `docs/research/` und ist oben verlinkt; sie nennt die gewählte Definition der Kennzahl und ihre Quelle.
+- [ ] Alle unter „Tests“ genannten Fälle laufen mit dem Testmodell grün.
+- [ ] Im laufenden Szenario lässt sich eine Störung von der Meldung über die Annahme bis zum Logbucheintrag verfolgen.
+- [ ] Die Leitstand-Kacheln entsprechen dem abgenommenen Entwurf; die Kachel der Kennzahl erklärt die Definition.
+- [ ] Unter den Werkzeugen der Agenten gibt es keines, das Maschinen oder Steuerungen verändert.
+
+## Offene Fragen / Annahmen
+
+- Annahme: Der Instandhalter ist im ersten Szenario ein Agent. Ob ein Agent glaubwürdige Logbucheinträge schreibt, zeigt sich im Lauf; Beobachtungen unter „Erkenntnisse“ festhalten.
+- Annahme: Qualitätsdaten sind in Version 1 Gutteile und Ausschuss je Auftrag. Einzelne Messwerte und Prüfpläne kommen später.
+- Die Stückliste eines Produkts entsteht fachlich erst in Task_23. Für diesen Task genügt eine Stückliste im Szenario für ein Beispielprodukt.
+
+## Notizen zu diesem Task
+
+Taskspezifische Informationen während der Arbeit hier festhalten. Taskübergreifendes gehört in `Roadmap/README.md`.
+
+## Abschluss-Checkliste
+
+Reihenfolge und Details stehen in `AGENTS.md`, Abschnitt "Abschluss- und Archivierungs-Workflow".
+
+- [ ] Falls vorhanden: "Research vorab" abgeschlossen und verlinkt
+- [ ] Alle Akzeptanzkriterien erfüllt, Tests liegen permanent in `tests/` und laufen grün
+- [ ] Abschnitt "Erkenntnisse für Folge-Agenten" unten ausgefüllt
+- [ ] Folge-Tasks und `Roadmap/README.md` geprüft und bei Bedarf angepasst
+- [ ] Datei ohne `RUN_` nach `Roadmap/Archiv/` verschoben
+
+## Erkenntnisse für Folge-Agenten
+
+<!-- ERKENNTNISSE-OFFEN: Vor der Archivierung ausfüllen und diese Zeile löschen. -->
+
+Vor der Archivierung vom Agenten auszufüllen. Schreibe so, dass ein Agent, der diesen Task nie gesehen hat, davon bei späteren Tasks profitiert:
+
+- **Umgesetzt (und Abweichungen vom Plan):**
+- **Learnings & Stolpersteine:**
+- **Wichtige Entscheidungen und ihre Gründe:**
+- **Auswirkungen auf Folge-Tasks:**
+- **Hinweise zu Tests und Befehlen:**

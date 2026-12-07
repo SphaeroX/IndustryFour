@@ -1,0 +1,114 @@
+# Task_08: Freigaben, Eskalation und Dauerfreigaben
+
+> ## ⚠️ PFLICHT – BEVOR DU IRGENDETWAS ANDERES TUST
+>
+> 1. **Lies als Allererstes die Datei `AGENTS.md` im übergeordneten Ordner `Roadmap/`** (von hier: `../AGENTS.md`) und befolge sie strikt.
+> 2. **Deine allererste Aktion** ist, diese Datei in `RUN_Task_08.md` umzubenennen, um den Task als laufend zu markieren. Das passiert **noch bevor irgendein Code geschrieben** wird.
+
+## Ziel
+
+Weitreichende Aktionen brauchen die Entscheidung eines Menschen: Ein Antrag geht an den nächsten menschlichen Vorgesetzten, der genehmigt, ablehnt oder eine Überarbeitung verlangt. Dauerfreigaben erlauben wiederkehrende Aktionen innerhalb eines einmal genehmigten Rahmens. Damit ist der Grundsatz „Geld und Personal entscheidet ein Mensch“ technisch durchgesetzt.
+
+## Kontext & Abhängigkeiten
+
+- **Voraussetzung:** Task_07 ist archiviert.
+- **Relevantes Vorwissen:** `docs/Konzept.md`, Abschnitte 3 (Leitprinzip 4) und 5.5 (Freigabe als Objekt, freigabepflichtige Klassen, Eskalationskette, Beschluss Dauerfreigaben).
+  - **Aus früheren Tasks:** Hierarchie mit menschlicher Spitze (05), Rechteprüfung (06), Aufgaben-Eingang (07), Uhr-Schnittstelle (04).
+  - **Design:** Ansicht „Aufgaben und Freigaben“ laut `Roadmap/README.md` und `docs/design.md`.
+
+## Umfang
+
+**Gehört dazu:**
+
+- Freigabe als eigenes Objekt: Antragsteller, beantragte Aktion mit festgehaltenen Angaben, Klasse, Entscheider, Zustand, Begründung, Verlauf.
+- Drei Ausgänge: genehmigen, ablehnen, Überarbeitung verlangen.
+- Freigabepflichtige Klassen aus dem Konzept: Geld ausgeben; Akteure einstellen oder entlassen; Rechte und Budgets ändern; Nachrichten an Externe im Namen der Firma; Änderungen an freigegebenen Produktionsständen. Je Firma erweiterbar.
+- Eskalationskette: Entscheider ist der nächste menschliche Vorgesetzte des Antragstellers in der Linie.
+- Dauerfreigabe: Klasse, Zweck oder Warengruppe, Gegenpartei, Obergrenze je Zeitraum, Ablaufdatum, jederzeit widerrufbar; jede Nutzung wird protokolliert und dem Genehmiger gemeldet.
+- Einhängen in Bestehendes: Akteur anlegen und deaktivieren (Task_05) sowie Rechte ändern (Task_06) laufen über eine Freigabe, wenn der Handelnde das Recht nur „mit Freigabe“ hat.
+- Freigaben-Teil der Ansicht nach Entwurf, mit Begründungsfeld und Verlauf.
+
+**Gehört nicht dazu:**
+
+- Automatische Einstufung durch die Decision-KI (Task_14). Hier gelten feste Regeln je Klasse.
+- Tatsächliche Zahlungen (Task_18) und Bestellungen (Task_19). Die Klasse „Geld ausgeben“ wird hier mit einer Test-Aktion belegt.
+- Agenten als Antragsteller im laufenden Betrieb (Task_12); das Modell lässt sie bereits zu.
+
+## Hinweise und Tipps
+
+- **Die genehmigte Aktion einfrieren.** Mit dem Antrag werden alle Angaben der Aktion gespeichert (was, an wen, welcher Betrag). Nach der Genehmigung wird genau das ausgeführt, nichts neu Berechnetes. Sonst genehmigt ein Mensch 200 € und ausgeführt werden 2.000 €.
+- **Niemand genehmigt den eigenen Antrag**, auch nicht der CEO über einen Umweg. Stellt die Spitze selbst einen Antrag, gilt er als entschieden und wird nur protokolliert; diese Ausnahme ausdrücklich bauen und testen.
+- **Die Kette endet sicher**, weil an der Spitze immer ein Mensch steht (Task_05). Ein Test mit einer Linie aus lauter Agenten belegt, dass der Antrag beim CEO ankommt.
+- **Ein Agent kann nie Entscheider einer Klasse sein, die Menschen vorbehalten ist.** Das erzwingt das Datenmodell, nicht eine Anweisung an das KI-Modell.
+- **Der Verbrauch einer Dauerfreigabe wird unteilbar gezählt.** Zwei gleichzeitige Nutzungen dürfen den Rahmen nicht gemeinsam sprengen. Test mit echter Gleichzeitigkeit.
+- **Geldbeträge als ganze Zahl in der kleinsten Einheit** (Cent) und mit Währung speichern, nie als Kommazahl. Das gilt ab hier im ganzen Projekt und gehört in `Roadmap/README.md`.
+- **Zeitraum und Ablauf über die Uhr-Schnittstelle.** Eine Dauerfreigabe „je Monat“ muss in der Simulation mit simulierten Monaten rechnen.
+- **„Überarbeitung verlangen“ ist keine Ablehnung.** Der Antrag geht mit Begründung zurück, der Antragsteller ändert ihn, der Verlauf bleibt vollständig erhalten.
+- **Widerruf wirkt sofort**, auch für bereits beantragte, noch nicht ausgeführte Nutzungen.
+- **Ausführung genau einmal.** Wird eine genehmigte Aktion nach einem Fehler wiederholt, darf sie nicht doppelt wirken.
+
+## Umsetzungsschritte
+
+1. Datenmodell für Freigaben, Klassen und Dauerfreigaben anlegen; Beträge in kleinster Einheit.
+2. Antrag mit eingefrorener Aktion und Ermittlung des Entscheiders über die Linie umsetzen.
+3. Die drei Ausgänge mit Begründung und Verlauf umsetzen; Ausführung der genehmigten Aktion genau einmal.
+4. Dauerfreigaben mit Rahmen, Zeitraum, Ablauf, Widerruf und unteilbarer Verbrauchszählung umsetzen.
+5. Rechte um die Stufe „nur mit Freigabe“ erweitern und Akteur- und Rechteänderungen einhängen.
+6. Benachrichtigung des Genehmigers bei jeder Nutzung einer Dauerfreigabe.
+7. Freigaben-Teil der Ansicht nach Entwurf bauen.
+8. Tests schreiben; Regel für Geldbeträge in `Roadmap/README.md` festhalten.
+
+## Tests
+
+Alle Tests dieses Tasks werden permanent in `tests/` im Hauptverzeichnis des Projekts abgelegt (siehe `AGENTS.md`).
+
+- Ein Antrag eines Akteurs mit Agenten als direkten Vorgesetzten landet beim nächsten Menschen in der Linie, notfalls bei der Spitze.
+- Genehmigen führt die eingefrorene Aktion genau einmal aus; nachträgliche Änderung der Angaben ist nicht möglich.
+- Ablehnen führt nichts aus; „Überarbeitung“ gibt den Antrag mit Begründung zurück und erhält den Verlauf.
+- Antragsteller und Entscheider sind nie dieselbe Person; ein Agent kann eine vorbehaltene Klasse nicht entscheiden.
+- Innerhalb einer Dauerfreigabe läuft eine Aktion ohne Einzelfreigabe; über dem Rahmen, bei anderer Gegenpartei, nach Ablauf und nach Widerruf entsteht ein Einzelantrag.
+- Zwei gleichzeitige Nutzungen, die zusammen den Rahmen überschreiten: genau eine läuft ohne Einzelantrag.
+- Mit der Test-Uhr beginnt im neuen Zeitraum ein frischer Rahmen.
+- Akteur anlegen durch jemanden mit Recht „nur mit Freigabe“ wird erst nach Genehmigung wirksam.
+- Jeder Schritt erzeugt ein Ereignis; die Nutzung einer Dauerfreigabe erreicht den Genehmiger als Meldung.
+
+## Akzeptanzkriterien
+
+Der Task gilt erst als fertig, wenn alle Punkte erfüllt und durch Tests oder einen konkreten Befehl belegt sind:
+
+- [ ] Alle unter „Tests“ genannten Fälle sind durch Tests in `tests/` belegt und laufen grün.
+- [ ] Im Browser lässt sich ein Antrag stellen, zur Überarbeitung zurückgeben, erneut einreichen und genehmigen; der Verlauf zeigt alle Schritte.
+- [ ] Die Ansicht entspricht dem abgenommenen Entwurf (Abgleich per Bildschirmfoto, Desktop und Smartphone-Breite).
+- [ ] Im Code werden Geldbeträge ausschließlich als ganze Zahl in kleinster Einheit geführt (per Suche und Typen belegt).
+- [ ] `Roadmap/README.md` beschreibt, wie ein späterer Task eine Aktion freigabepflichtig macht.
+
+## Offene Fragen / Annahmen
+
+- Annahme: Entscheidet der zuständige Mensch nicht innerhalb einer einstellbaren Frist, wandert der Antrag eine Ebene höher.
+- Annahme: Die Währung ist je Firma einheitlich (Euro im ersten Szenario).
+
+## Notizen zu diesem Task
+
+Taskspezifische Informationen während der Arbeit hier festhalten. Taskübergreifendes gehört in `Roadmap/README.md`.
+
+## Abschluss-Checkliste
+
+Reihenfolge und Details stehen in `AGENTS.md`, Abschnitt "Abschluss- und Archivierungs-Workflow".
+
+- [ ] Falls vorhanden: "Research vorab" abgeschlossen und verlinkt
+- [ ] Alle Akzeptanzkriterien erfüllt, Tests liegen permanent in `tests/` und laufen grün
+- [ ] Abschnitt "Erkenntnisse für Folge-Agenten" unten ausgefüllt
+- [ ] Folge-Tasks und `Roadmap/README.md` geprüft und bei Bedarf angepasst
+- [ ] Datei ohne `RUN_` nach `Roadmap/Archiv/` verschoben
+
+## Erkenntnisse für Folge-Agenten
+
+<!-- ERKENNTNISSE-OFFEN: Vor der Archivierung ausfüllen und diese Zeile löschen. -->
+
+Vor der Archivierung vom Agenten auszufüllen. Schreibe so, dass ein Agent, der diesen Task nie gesehen hat, davon bei späteren Tasks profitiert:
+
+- **Umgesetzt (und Abweichungen vom Plan):**
+- **Learnings & Stolpersteine:**
+- **Wichtige Entscheidungen und ihre Gründe:**
+- **Auswirkungen auf Folge-Tasks:**
+- **Hinweise zu Tests und Befehlen:**
