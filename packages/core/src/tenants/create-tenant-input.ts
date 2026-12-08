@@ -1,11 +1,12 @@
-import { readString, type FieldErrors, type ValidationResult } from '../validation/validation.ts';
+import { s } from '../validation/schema.ts';
+import type { ValidationResult } from '../validation/validation.ts';
 import {
   LOGIN_NAME_MAX_LENGTH,
   LOGIN_NAME_PATTERN,
   MAIL_DOMAIN_LABEL_PATTERN,
 } from './mail-domain.ts';
 import {
-  isOperatingMode,
+  OPERATING_MODES,
   SELECTABLE_OPERATING_MODES,
   type OperatingMode,
 } from './operating-mode.ts';
@@ -28,50 +29,38 @@ export interface CreateTenantInput {
 
 export type CreateTenantField = keyof CreateTenantInput;
 
+/** Input schema of the action `tenant.create` and of the signup form. */
+export const createTenantInputSchema = s.object({
+  tenantName: s.string({ maxLength: TENANT_NAME_MAX_LENGTH, description: 'Name of the company' }),
+  mailDomainLabel: s.string({
+    pattern: MAIL_DOMAIN_LABEL_PATTERN,
+    description: 'Label of the internal mail domain, becomes <label>.sim',
+  }),
+  operatingMode: s.string({ oneOf: OPERATING_MODES, selectable: SELECTABLE_OPERATING_MODES }),
+  displayName: s.string({
+    maxLength: DISPLAY_NAME_MAX_LENGTH,
+    description: 'Name of the master user',
+  }),
+  loginName: s.string({
+    maxLength: LOGIN_NAME_MAX_LENGTH,
+    pattern: LOGIN_NAME_PATTERN,
+    description: 'Part of the login address before the @',
+  }),
+  password: s.string({
+    trim: false,
+    minLength: PASSWORD_MIN_LENGTH,
+    maxLength: PASSWORD_MAX_LENGTH,
+    sensitive: true,
+  }),
+});
+
 export function validateCreateTenantInput(
   raw: unknown,
 ): ValidationResult<CreateTenantInput, CreateTenantField> {
-  const errors: FieldErrors<CreateTenantField> = {};
-
-  const tenantName = readString(raw, 'tenantName')?.trim() ?? '';
-  if (tenantName === '') errors.tenantName = 'required';
-  else if (tenantName.length > TENANT_NAME_MAX_LENGTH) errors.tenantName = 'too_long';
-
-  const mailDomainLabel = readString(raw, 'mailDomainLabel')?.trim() ?? '';
-  if (mailDomainLabel === '') errors.mailDomainLabel = 'required';
-  else if (!MAIL_DOMAIN_LABEL_PATTERN.test(mailDomainLabel))
-    errors.mailDomainLabel = 'invalid_format';
-
-  const operatingMode = readString(raw, 'operatingMode')?.trim() ?? '';
-  if (operatingMode === '') errors.operatingMode = 'required';
-  else if (!isOperatingMode(operatingMode)) errors.operatingMode = 'invalid_format';
-  else if (!SELECTABLE_OPERATING_MODES.includes(operatingMode))
-    errors.operatingMode = 'not_selectable';
-
-  const displayName = readString(raw, 'displayName')?.trim() ?? '';
-  if (displayName === '') errors.displayName = 'required';
-  else if (displayName.length > DISPLAY_NAME_MAX_LENGTH) errors.displayName = 'too_long';
-
-  const loginName = readString(raw, 'loginName')?.trim() ?? '';
-  if (loginName === '') errors.loginName = 'required';
-  else if (loginName.length > LOGIN_NAME_MAX_LENGTH) errors.loginName = 'too_long';
-  else if (!LOGIN_NAME_PATTERN.test(loginName)) errors.loginName = 'invalid_format';
-
-  const password = readString(raw, 'password') ?? '';
-  if (password === '') errors.password = 'required';
-  else if (password.length < PASSWORD_MIN_LENGTH) errors.password = 'too_short';
-  else if (password.length > PASSWORD_MAX_LENGTH) errors.password = 'too_long';
-
-  if (Object.keys(errors).length > 0) return { ok: false, errors };
+  const result = createTenantInputSchema.parse(raw);
+  if (!result.ok) return result;
   return {
     ok: true,
-    value: {
-      tenantName,
-      mailDomainLabel,
-      operatingMode: operatingMode as OperatingMode,
-      displayName,
-      loginName,
-      password,
-    },
+    value: { ...result.value, operatingMode: result.value.operatingMode as OperatingMode },
   };
 }

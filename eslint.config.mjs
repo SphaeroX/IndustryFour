@@ -46,6 +46,26 @@ export const webBoundary = {
   },
 };
 
+// Rule 3 (Roadmap/README.md): time only through the clock interface
+// (packages/core/src/clock). The system clock file is the single exception.
+export const clockBoundary = {
+  files: ['apps/**/*.{ts,tsx}', 'packages/**/*.{ts,tsx}', 'tools/**/*.ts'],
+  ignores: ['apps/server/src/clock/system-clock.ts'],
+  rules: {
+    'no-restricted-syntax': [
+      'error',
+      {
+        selector: "NewExpression[callee.name='Date'][arguments.length=0]",
+        message: 'Read the time from the clock interface (Clock.now()), not from the system.',
+      },
+      {
+        selector: "CallExpression[callee.object.name='Date'][callee.property.name='now']",
+        message: 'Read the time from the clock interface (Clock.now()), not from the system.',
+      },
+    ],
+  },
+};
+
 export default defineConfig(
   globalIgnores([
     '**/node_modules/',
@@ -63,5 +83,6 @@ export default defineConfig(
   },
   coreBoundary,
   webBoundary,
+  clockBoundary,
   prettierConfig,
 );
