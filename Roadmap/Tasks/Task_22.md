@@ -15,7 +15,7 @@ Der Geschäftsführer gibt eine Produktidee ein, ein Marktforschungs-Agent liefe
 - **Relevantes Vorwissen:** `docs/Konzept.md`, Abschnitte 5.3 (Projekträume, Übergabedokumente), 5.5 (Freigaben) und 8.1 (Produktentstehung, Stufen 1 bis 3).
   - **Aus früheren Tasks:** Aufgaben und Annahme (07), Freigaben mit eingefrorener Aktion (08), Agenten-Laufzeit und Werkzeuge (12), Chat (13), Vorlagen Marktforschung und Projektleiter (15), Projekträume und Dokumenttypen (16), Werkzeug „Marktdaten abrufen“ (20).
   - **Vorbild nur als Idee:** feste Dokumente als Übergabe zwischen Rollen (Konzept, Abschnitt 11).
-  - **Design:** Ansicht „Chat und Projektraum“ laut `docs/design.md`; die Stufenanzeige nutzt vorhandene Bausteine.
+  - **Design:** Ansicht „Chat und Projektraum“ laut `docs/design.md`; die Stufenanzeige nutzt vorhandene Bausteine. Screen: `docs/design/screens/projektraum.html` (Stufenanzeige „Stufe x von 10“).
 
 ## Umfang
 

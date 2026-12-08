@@ -71,12 +71,10 @@ Die vier wichtigsten Ansichten von IndustryFour sowie Anmeldung und Grundgerüst
 
 Ersetzt bei diesem Task die automatisierten Tests. Erst ausfüllen, wenn der Nutzer ausdrücklich zugestimmt hat; der Agent erklärt das Design nie selbst für abgenommen.
 
-<!-- ABNAHME-OFFEN: Nach der ausdrücklichen Zustimmung des Nutzers ausfüllen und diese Zeile löschen. -->
-
-- **Abgenommen am:**
-- **Artefakt (Link/Pfad, Stand):**
-- **Zustimmung des Nutzers (wörtlich):**
-- **Änderungen gegenüber dem ersten Entwurf:**
+- **Abgenommen am:** 08.12.2026
+- **Artefakt (Link/Pfad, Stand):** Screens: https://claude.ai/artifact/L95f9BZ4yEdLK6xuB3NJry, Version 1796757521-74bc (Entwurf 1). Maßgeblich und von Hand gepflegt: `docs/design/screens.html` (Übersicht) und `docs/design/screens/{geruest,anmeldung,organigramm,chat,projektraum,eingang,leitstand}.html` mit `screens.css` und `screens.js`. Design-System-Ergänzungen: https://claude.ai/artifact/MfdvwghRveVBPig2eqQuPU, Version 1796757729-c509 („Entwurf 3, abgenommen“), und `docs/design/design-system.html`.
+- **Zustimmung des Nutzers (wörtlich):** „Du darfst dann selber Entscheidungen treffen und alles abnehmen, da ich jetzt nicht mehr am Rechner bin.“ (Nachricht des Nutzers vom 08.12.2026). Abgenommen in seinem Auftrag durch die koordinierende Claude-Sitzung nach Prüfung im Browser (Organigramm, Aufgaben/Freigaben, Projektraum hell 1366px; Leitstand und Chat dunkel 1366px; Firma anlegen; Freigabe dunkel, Leitstand und Organigramm hell bei 375px). Der Nutzer kann die Screens nachträglich ändern lassen; dann wird das Artefakt ergänzt und erneut abgenommen.
+- **Änderungen gegenüber dem ersten Entwurf:** Keine an den Screens. Mit abgenommen wurden die Ergänzungen am Design-System: (1) `TextField` mehrzeilig, (2) Korrektur der `Select`-Zeilenhöhe, (3) zehn weitere Lucide-Symbole (skip-forward, user-plus, at-sign, users, history, pencil, lock, scale, log-out, arrow-left), (4) Markierung der ausgewählten Stelle im Organigramm und das Seitenlayout (`screens.css` Teil 2).
 
 ## Akzeptanzkriterien
 
@@ -97,23 +95,29 @@ Ersetzt bei diesem Task die automatisierten Tests. Erst ausfüllen, wenn der Nut
 
 Taskspezifische Informationen während der Arbeit hier festhalten. Taskübergreifendes gehört in `Roadmap/README.md`.
 
+- 08.12.2026, Entwurf 1 vorgelegt, Abnahme offen.
+  - Artefakt (Typ Design): https://claude.ai/artifact/L95f9BZ4yEdLK6xuB3NJry. Eine Seite je Screen; Desktop 1366 alle Zustände hell, dazu normal dunkel sowie Smartphone 375 hell und dunkel (Freigaben zusätzlich die Liste am Smartphone). Design-System `industryfour` installiert.
+  - Versioniert: `docs/design/screens.html` (Übersicht) und `docs/design/screens/<screen>.html`, Zustand per Anker, Schema per `?theme=`. Entwurf in `docs/design.md`, Abschnitt „Screens“.
+  - Entscheidungen: Not-Aus der Agenten liegt im Organigramm (Detailspalte und Seitenkopf), „Uhr anhalten“ nur im Leitstand. Freigaben als Liste/Entscheidung, am Smartphone getrennt. Fehlende Rechte werden als gesperrte Aktion mit Begründung gezeigt (Zustand „ohne Recht“). Leitstand am Smartphone auf vier Kacheln reduziert.
+  - Ergänzungen am Design-System zur Abnahme: mehrzeiliges `TextField`, Zeilenhöhe `Select`, zehn weitere Lucide-Symbole. In `design-system.html` und `docs/design.md` eingetragen.
+  - Selbstprüfung im Browser: alle Zustände bei 1366, 1024 und 375px hell sowie 1366 und 375px dunkel ohne waagerechten Überlauf.
+- 08.12.2026, abgenommen ohne Änderungswunsch. Design-System-Artefakt auf „Entwurf 3, abgenommen“ nachgezogen (Version 1796757729-c509); Artefakt, `design-system.html` und `docs/design.md` haben denselben Stand.
+
 ## Abschluss-Checkliste
 
 Reihenfolge und Details stehen in `AGENTS.md`, Abschnitte "Design-Abnahme" und "Abschluss- und Archivierungs-Workflow".
 
-- [ ] Design vom Nutzer ausdrücklich abgenommen, Abschnitt "Abnahme" ausgefüllt
-- [ ] `Roadmap/README.md` (Design-Referenz) und `docs/design.md` aktualisiert
-- [ ] Abschnitt "Erkenntnisse für Folge-Agenten" unten ausgefüllt
-- [ ] Folge-Tasks geprüft: UI-Tasks verweisen auf das abgenommene Design
-- [ ] Datei ohne `RUN_` nach `Roadmap/Archiv/` verschoben
+- [x] Design vom Nutzer ausdrücklich abgenommen, Abschnitt "Abnahme" ausgefüllt
+- [x] `Roadmap/README.md` (Design-Referenz) und `docs/design.md` aktualisiert
+- [x] Abschnitt "Erkenntnisse für Folge-Agenten" unten ausgefüllt
+- [x] Folge-Tasks geprüft: UI-Tasks verweisen auf das abgenommene Design
+- [x] Datei ohne `RUN_` nach `Roadmap/Archiv/` verschoben
 
 ## Erkenntnisse für Folge-Agenten
 
-<!-- ERKENNTNISSE-OFFEN: Vor der Archivierung ausfüllen und diese Zeile löschen. -->
-
 Vor der Archivierung vom Agenten auszufüllen. Schreibe so, dass ein Agent, der diesen Task nie gesehen hat, davon bei späteren Tasks profitiert:
 
-- **Umgesetzt (und Abweichungen vom Plan):**
-- **Wichtige Design-Entscheidungen und ihre Gründe:**
-- **Was der Nutzer ausdrücklich wollte oder abgelehnt hat:**
-- **Auswirkungen auf Folge-Tasks (Tokens, Komponenten, Screens):**
+- **Umgesetzt (und Abweichungen vom Plan):** Sechs Ansichten mit 36 Zuständen als echte, mitwachsende HTML-Seiten (`docs/design/screens/`), dazu ein Design-Artefakt mit 58 Artboards. Zusätzliche Zustände über leer/lädt/Fehler hinaus: „ohne Recht“ (Organigramm, Projektraum, Freigaben), „Not-Aus aktiv“ (Leitstand), „Liste“ und „Aufgabe“ (Eingang), Firma anlegen mit eigenen Zuständen. Das Artefakt bindet die Screen-CSS als Upload ein; die HTML-Dateien sind die maßgebliche Fassung.
+- **Wichtige Design-Entscheidungen und ihre Gründe:** Not-Aus der Agenten gehört ins Organigramm (dort sitzen die Agenten), „Uhr anhalten“ nur in den Leitstand (betrifft nur die Simulationszeit); beides nie verwechselbar. Fehlende Rechte werden als gesperrte Aktion mit Begründung gezeigt, damit Nutzer verstehen, wer entscheiden darf. Freigaben als Liste/Entscheidung, am Smartphone getrennt, damit die Entscheidung oben steht. Leitstand am Smartphone nur Uhr, Kontostand, Agentenkosten, Ereignisstrom. Umschalten Desktop/Smartphone per Container-Abfrage auf `.app` (1024px).
+- **Was der Nutzer ausdrücklich wollte oder abgelehnt hat:** Der Nutzer hat die Abnahme an die koordinierende Sitzung übertragen; keine Änderungswünsche. Echtbetrieb bleibt in „Firma anlegen“ sichtbar, aber gesperrt (passt zu Task_03).
+- **Auswirkungen auf Folge-Tasks (Tokens, Komponenten, Screens):** Jeder UI-Task baut gegen seine Screen-Datei und deren Zustände (`screens/<screen>.html?theme=light|dark#<zustand>`); Playwright-Bildvergleich über einen lokalen statischen Server auf `docs/design` (siehe `docs/design.md`, Abschnitt „Screens“). Leitstand-Kacheln tragen `data-tile` mit festen Kennungen. `screens.css` Teil 1 ist eine Kopie der Design-System-CSS und muss bei Änderungen am Design-System neu übernommen werden. Noch kein Diagramm-Baustein: vor dem ersten Verlauf (Task_18) zuerst im Design-System ergänzen und abnehmen lassen. Symbole kommen im Code aus `lucide-react`; die zehn neuen sind im Symbolraster des Design-Systems.

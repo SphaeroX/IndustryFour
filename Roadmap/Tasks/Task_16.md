@@ -14,7 +14,7 @@ Ein Projekt hat ein Ziel, Teilnehmer aus Menschen und Agenten, einen eigenen Cha
 - **Voraussetzung:** Task_13 ist archiviert.
 - **Relevantes Vorwissen:** `docs/Konzept.md`, Abschnitte 5.3 (Projekträume), 5.4 (Rückführbarkeit, strukturierte Übergaben) und 8.1 (Übergabedokumente der Produktentstehung).
   - **Aus früheren Tasks:** Rechtemodell mit vorgesehenem Geltungsbereich „Projekt“ (06), Aufgaben mit Bezug (07), Freigaben (08), Chat (13), Agenten-Wecken bei Ansprache (12).
-  - **Design:** Ansicht „Chat und Projektraum“ laut `Roadmap/README.md` und `docs/design.md`.
+  - **Design:** Ansicht „Chat und Projektraum“ laut `Roadmap/README.md` und `docs/design.md`. Screen: `docs/design/screens/projektraum.html` (Zustände `#normal`, `#ohne-recht`, `#leer`, `#laedt`, `#fehler`).
 
 ## Umfang
 

@@ -15,7 +15,7 @@ Die simulierte Firma hat ein fiktives Bankkonto und ein Hauptbuch, in dem jede G
 - **Relevantes Vorwissen:** `docs/Konzept.md`, Abschnitte 3 (Leitprinzip 7), 5.8 (Bank), 6 (Baustein Bank, nachvollziehbare Bücher), 7.7 (vereinfachter Gehaltslauf) und 7.8 (einfaches Hauptbuch).
   - **Aus früheren Tasks:** Geldbeträge als ganze Zahl (08), Freigaben und Dauerfreigaben (08), Kostenereignisse der Modellaufrufe (11), Schnittstelle „Bank“ und Zeitschritt (17), Vorlage Buchhaltung (15).
   - **Vorbild nur als Idee:** Kontostand als Maßstab eines simulierten Geschäfts (Konzept, Abschnitt 11).
-  - **Design:** Leitstand-Kachel „Kontostand“ laut `docs/design.md`.
+  - **Design:** Leitstand-Kachel „Kontostand“ laut `docs/design.md`. Screen: `docs/design/screens/leitstand.html`, Kachel `data-tile="kontostand"` (Zustände wie im Leitstand).
 
 ## Umfang
 
@@ -112,6 +112,7 @@ Der Task gilt erst als fertig, wenn alle Punkte erfüllt und durch Tests oder ei
 
 - Annahme: Agentenkosten gehen eins zu eins in der Währung des Szenarios ins Hauptbuch ein. Ob das die Simulation verzerrt (echte KI-Kosten gegen fiktive Gehälter), zeigt sich in Task_25.
 - Annahme: Gehälter werden ohne Abzüge gebucht.
+- Offen (aus Task_02): Für den Verlauf des Kontostands gibt es noch keinen Diagramm-Baustein. Vor dem Bau zuerst im Design-System ergänzen (`docs/design/design-system.html`, Artefakt, `docs/design.md`) und abnehmen lassen; Task_21 (Verlauf je Maschine) und Task_25 (Gegenüberstellung im Verlauf) nutzen ihn danach mit.
 - Annahme: Es gibt genau ein Bankkonto je Firma und keinen Kredit.
 
 ## Notizen zu diesem Task

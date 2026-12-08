@@ -15,7 +15,7 @@ Für jeden Modellaufruf steht fest, was er gekostet hat und wem er zuzurechnen i
 - **Relevantes Vorwissen:** `docs/Konzept.md`, Abschnitt 5.6 (Budget mit zwei getrennten Töpfen, Kosten ehrlich ausweisen) und Abschnitt 5.7 (Kostenzählung).
   - **Aus früheren Tasks:** Ereignis je Modellaufruf mit Tokenverbrauch (09), Geldbeträge als ganze Zahl in kleinster Einheit (08), Uhr-Schnittstelle (04).
   - **Abgrenzung:** Dieser Task betrifft nur das Betriebsbudget (KI-Kosten). Der Ausgabenrahmen für Einkäufe läuft über Freigaben und Dauerfreigaben (Task_08) und das Hauptbuch (Task_18).
-  - **Design:** Baustein „Budgetbalken“ und Organigramm laut `docs/design.md`.
+  - **Design:** Baustein „Budgetbalken“ und Organigramm laut `docs/design.md`. Screen: `docs/design/screens/organigramm.html` (Budgetbalken an den Agenten-Stellen, Warnung bei 85 %).
 
 ## Umfang
 

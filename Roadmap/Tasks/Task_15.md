@@ -14,7 +14,7 @@ Der CEO stellt fertige Standard-Agenten aus einem Katalog per Freigabe ein, und 
 - **Voraussetzung:** Task_12 ist archiviert.
 - **Relevantes Vorwissen:** `docs/Konzept.md`, Abschnitte 5.1 (Unternehmensberater), 5.6 (Standard-Agenten, Co-Worker) und 3 (Leitprinzip 5).
   - **Aus früheren Tasks:** Akteure (05), Rollenvorlagen und Delegationsregel (06), Einstellen als freigabepflichtige Aktion (08), Budgets mit Zurechnung zum Erzeuger (11), Agentendefinition und Werkzeuge (12).
-  - **Design:** Organigramm laut `docs/design.md`.
+  - **Design:** Organigramm laut `docs/design.md`. Screen: `docs/design/screens/organigramm.html` („Stelle besetzen“, Zustände `#leer` und `#ohne-recht`).
 
 ## Umfang
 

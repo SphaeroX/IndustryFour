@@ -14,7 +14,7 @@ Eine Kundenanfrage wird zum Angebot, zum Auftrag, zum Fertigungsauftrag, zur Lie
 - **Voraussetzung:** Task_21 und Task_23 sind archiviert.
 - **Relevantes Vorwissen:** `docs/Konzept.md`, Abschnitte 5.4 (Mensch zuerst, Annahme), 5.5 (Nachricht an Externe ist freigabepflichtig), 6 (Kunden), 7.6 (Vertrieb) und 8 (durchgängige Abläufe).
   - **Aus früheren Tasks:** Einordnung von Kundennachrichten und Aufgabentyp „Kundenanfrage“ (14, 20), Zuweisungsregeln (07), Freigaben und Dauerfreigaben (08), verkaufsfähiges Produkt mit Preis (23), Fertigungsaufträge und Ausschuss (21), Lager (19), Forderungen und Bank (18), Marktmodell mit Kundengedächtnis (20), Vorlage Vertrieb (15).
-  - **Design:** Leitstand-Kachel „Auftragsbestand“ vervollständigen; übrige Ansichten aus vorhandenen Bausteinen.
+  - **Design:** Leitstand-Kachel „Auftragsbestand“ vervollständigen; übrige Ansichten aus vorhandenen Bausteinen. Screen: `docs/design/screens/leitstand.html`, Kachel `data-tile="auftragsbestand"`.
 
 ## Umfang
 

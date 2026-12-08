@@ -15,7 +15,7 @@ Der Leitstand ist vollständig, eine regelbasierte Vergleichsfirma läuft unter 
 - **Relevantes Vorwissen:** `docs/Konzept.md`, Abschnitte 6 (Vergleichsmaßstab, Leitstand), 9 (Risiken: Kosten, Erwartungen an Agenten) und 10 (Ausbaustufe 3, Abschluss von Version 1).
   - **Aus früheren Tasks:** alle. Besonders: Wiederholbarkeit (17), Prüfsummen (18), Abstimmung der Marktparameter mit einfacher Vergleichsstrategie (20), Schwellen für Auffälligkeiten (14), offene Frage zur Sprache der Agenten-Anweisungen (15), Kostenzählung mit Gesamtobergrenze (11).
   - **Hintergrund:** Veröffentlichte Vergleiche zeigen, dass KI-Agenten in simulierten Geschäften oft schlechter abschneiden als einfache Regeln (Konzept, Abschnitt 11). Der Vergleich ist deshalb Pflicht und kein Zusatz.
-  - **Design:** Ansicht „Simulations-Leitstand“ vollständig laut `docs/design.md`.
+  - **Design:** Ansicht „Simulations-Leitstand“ vollständig laut `docs/design.md`. Screen: `docs/design/screens/leitstand.html` (Zustände `#normal`, `#notaus`, `#leer`, `#laedt`, `#fehler`), alle Kacheln laut Tabelle in `docs/design.md`; Aufruf und Bildvergleich dort im Abschnitt „Screens“.
 
 ## Umfang
 

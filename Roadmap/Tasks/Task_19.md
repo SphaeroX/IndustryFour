@@ -15,7 +15,7 @@ Die simulierte Firma hat ein Lager mit Beständen und Mindestbeständen sowie si
 - **Relevantes Vorwissen:** `docs/Konzept.md`, Abschnitte 5.5 (Dauerfreigaben), 5.8 (Zugangsdaten nie am Modell), 6 (Baustein Lieferanten) und 7.4 (Lager und Beschaffung).
   - **Aus früheren Tasks:** Dauerfreigaben mit unteilbarer Verbrauchszählung (08), Agenten-Laufzeit und Werkzeuge mit eindeutiger Aufrufkennung (12), Schnittstelle „Lieferanten“, Zeitschritt und Zufallsquelle (17), Hauptbuch mit offenen Posten und Zahlung (18).
   - **Offen aus Task_12:** Der Auslöser „neues Ereignis im eigenen Bereich“ wird hier gebaut.
-  - **Design:** Leitstand-Kachel „Lager“ laut `docs/design.md`; übrige Ansichten aus vorhandenen Bausteinen.
+  - **Design:** Leitstand-Kachel „Lager“ laut `docs/design.md`; übrige Ansichten aus vorhandenen Bausteinen. Screen: `docs/design/screens/leitstand.html`, Kachel `data-tile="lager"`.
 
 ## Umfang
 

@@ -15,7 +15,7 @@ Eine Firma in der Betriebsart „Simulation“ startet aus einem Szenario, die Z
 - **Relevantes Vorwissen:** `docs/Konzept.md`, Abschnitte 3 (Leitprinzipien 6 und 7), 4 (Anbindungen mit simulierter und echter Variante), 5.8 (Zugangsverwaltung) und 6 (Simulationsmodus).
   - **Aus früheren Tasks:** unveränderliche Betriebsart (03), Uhr-Schnittstelle (04), Fristen (07), Dauerfreigaben (08), Budgets mit vorgesehener Gesamtobergrenze (11), Wecken über die Uhr (12), Eingangsschnittstelle für Nachrichten (14), Agenten-Katalog (15).
   - **Arbeitsannahme aus dem Konzept:** erstes Szenario ist ein Schraubenhersteller mit drei Maschinen.
-  - **Design:** Ansicht „Simulations-Leitstand“ laut `Roadmap/README.md` und `docs/design.md`; hier Gerüst und Kachel „Uhr“.
+  - **Design:** Ansicht „Simulations-Leitstand“ laut `Roadmap/README.md` und `docs/design.md`; hier Gerüst und Kachel „Uhr“. Screen: `docs/design/screens/leitstand.html` (Zustände `#normal`, `#notaus`, `#leer`, `#laedt`, `#fehler`); Kachel `data-tile="uhr"`, Gerüst und Ereignisstrom.
 
 ## Umfang
 

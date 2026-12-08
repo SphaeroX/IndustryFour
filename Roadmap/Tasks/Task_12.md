@@ -15,7 +15,7 @@ Ein KI-Agent wird geweckt, übernimmt eine Aufgabe exklusiv, bearbeitet sie in m
 - **Relevantes Vorwissen:** `docs/Konzept.md`, Abschnitte 5.5 (Prüfpfad, Notbremse), 5.6 (woraus ein Agent besteht, Auslöser) und 9 (eingeschleuste Anweisungen).
   - **Aus früheren Tasks:** Aufgaben mit exklusiver Übernahme (07), Freigaben (08), Modell-Schicht mit Testmodell und Werkzeugaufrufen (09), Platzhalter (10), Budgets (11), Rechteprüfung (06).
   - **Vorbilder nur als Ideengeber:** Weckmodell und exklusive Übernahme stammen als Konzept aus Paperclip, das begrenzte Kerngedächtnis aus Hermes Agent (Konzept, Abschnitt 11). Kein Code aus diesen Projekten (Abschnitt 13.3).
-  - **Design:** Organigramm mit Status und laufender Aufgabe laut `docs/design.md`.
+  - **Design:** Organigramm mit Status und laufender Aufgabe laut `docs/design.md`. Screen: `docs/design/screens/organigramm.html` (Status, laufende Aufgabe, „Agent anhalten“ und „Alle Agenten anhalten“ als Not-Aus).
 
 ## Umfang
 

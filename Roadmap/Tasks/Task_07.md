@@ -14,7 +14,7 @@ Arbeit wird als Aufgabe erfasst, nach einer Regel einem Akteur zugewiesen, von i
 - **Voraussetzung:** Task_06 ist archiviert.
 - **Relevantes Vorwissen:** `docs/Konzept.md`, Abschnitt 5.4 (ein Aufgabenobjekt für alles, Annahme als eigener Schritt, Zuweisungsregeln, exklusive Übernahme, Rückführbarkeit).
   - **Aus früheren Tasks:** Akteure und Hierarchie (05), Rechteprüfung (06), Ereignisse und Uhr-Schnittstelle (04).
-  - **Design:** Ansicht „Aufgaben und Freigaben“ laut `Roadmap/README.md` und `docs/design.md`.
+  - **Design:** Ansicht „Aufgaben und Freigaben“ laut `Roadmap/README.md` und `docs/design.md`. Screen: `docs/design/screens/eingang.html` (Zustände `#aufgabe`, `#liste`, `#ohne-recht`, `#leer`, `#laedt`, `#fehler`); hier der Aufgaben-Teil.
 
 ## Umfang
 

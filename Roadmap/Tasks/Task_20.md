@@ -16,7 +16,7 @@ Ein Regelwerk erzeugt für die simulierte Firma Nachfrage, Kundenanfragen und Be
   - **Aus früheren Tasks:** Eingangsschnittstelle für Nachrichten und Einordnung (14), Schnittstelle „Markt“, Zeitschritt und Zufallsquelle (17), Szenario-Format (17).
   - **Arbeitsannahme aus dem Konzept:** Der Markt ist in Version 1 vollständig simuliert, keine echte Web-Recherche.
   - **Vorbilder nur als Idee:** veröffentlichte Simulationen von Geschäften mit KI-Agenten (Konzept, Abschnitt 11). Kein Code daraus.
-  - **Design:** Leitstand-Kachel „Auftragsbestand“ laut `docs/design.md`.
+  - **Design:** Leitstand-Kachel „Auftragsbestand“ laut `docs/design.md`. Screen: `docs/design/screens/leitstand.html`, Kachel `data-tile="auftragsbestand"`.
 
 ## Umfang
 

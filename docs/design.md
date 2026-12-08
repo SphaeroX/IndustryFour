@@ -1,13 +1,13 @@
 # Design-System
 
-> **Stand: abgenommen am 08.12.2026** (Entwurf 2, Task_01; abgenommen im Auftrag des Nutzers durch die koordinierende Claude-Sitzung). Verbindlich für alle Oberflächen-Tasks.
+> **Stand: Design-System abgenommen am 08.12.2026** (Entwurf 2, Task_01; Ergänzungen aus Task_02 als Entwurf 3, ebenfalls abgenommen am 08.12.2026). **Screens abgenommen am 08.12.2026** (Task_02, Abschnitt „Screens“). Beides abgenommen im Auftrag des Nutzers durch die koordinierende Claude-Sitzung. Verbindlich für alle Oberflächen-Tasks.
 >
 > Wann lesen: bevor du an der Oberfläche arbeitest.
 
 Quelle der Wahrheit für das Aussehen ist das abgenommene Design:
 
 - Versionierte Fassung: [`docs/design/design-system.html`](design/design-system.html) (eine Datei, ohne Netz, Hell/Dunkel, Dichte und Graustufen umschaltbar).
-- Claude-Design-Artefakt (Typ Design System): https://claude.ai/artifact/MfdvwghRveVBPig2eqQuPU, Stand „Entwurf 2, abgenommen“. Beide haben denselben Inhalt.
+- Claude-Design-Artefakt (Typ Design System): https://claude.ai/artifact/MfdvwghRveVBPig2eqQuPU, Stand „Entwurf 3, abgenommen“ (Version 1796757729-c509). Beide haben denselben Inhalt.
 
 **Maßgeblich ist `docs/design/design-system.html`**; sie wird ab jetzt von Hand gepflegt (das Generator-Skript aus Task_01 war nur ein Hilfsmittel und liegt nicht im Repository). Jede Änderung dort wird ins Artefakt übernommen und in dieser Datei nachgetragen.
 
@@ -164,8 +164,8 @@ Alle mit den Zuständen normal, Hover, Fokus, deaktiviert, Fehler, lädt, leer; 
 | Baustein | Kennung | Kurzregel |
 |---|---|---|
 | Schaltfläche | `Button` | Schaltfläche in vier Varianten (Haupt, Neben, leise, zerstörend) mit allen Zuständen. |
-| Eingabefeld | `TextField` | Einzeiliges Eingabefeld mit Beschriftung, Hilfetext und Fehlermeldung. |
-| Auswahl | `Select` | Auswahlliste auf Basis des nativen select, damit Tastatur und Handy ohne Zusatzcode funktionieren. |
+| Eingabefeld | `TextField` | Einzeiliges Eingabefeld mit Beschriftung, Hilfetext und Fehlermeldung. **Ergänzung Task_02:** mehrzeilige Variante (`.control-multiline` mit `textarea`, mindestens zwei Steuerhöhen, in der Höhe ziehbar) für Begründungen und Nachrichten. |
+| Auswahl | `Select` | Auswahlliste auf Basis des nativen select, damit Tastatur und Handy ohne Zusatzcode funktionieren. **Korrektur Task_02:** Zeilenhöhe an die Steuerhöhe gebunden, damit der Text bei 44px Touchhöhe mittig steht. |
 | Schalter | `Switch` | Schalter für sofort wirksame Ein/Aus-Einstellungen, mit Text zum Zustand. |
 | Status-Kennzeichen | `StatusBadge` | Fünf Status, jeder mit eigener Farbe, eigenem Symbol und Text; nie Farbe allein. |
 | Hinweis | `Alert` | Hinweis im Seitenfluss für die vier Statusarten plus neutral, optional mit Aktionen. |
@@ -183,6 +183,65 @@ Alle mit den Zuständen normal, Hover, Fokus, deaktiviert, Fehler, lädt, leer; 
 Einzelregeln je Baustein: siehe Abschnitt des Bausteins in `docs/design/design-system.html`.
 
 Navigation: Seitenleiste 248px ab 1024px Breite; darunter untere Leiste mit höchstens fünf Zielen. Die Betriebsart „Simulation“ steht als Kennzeichen sichtbar in der Navigation.
+
+## Screens
+
+> **Screens abgenommen am 08.12.2026** (Entwurf 1 ohne Änderungen, Task_02). Verbindlich für alle Oberflächen-Tasks.
+
+Fundorte:
+
+- Versionierte Fassung: [`docs/design/screens.html`](design/screens.html) (Übersicht mit Vorschau in beiden Breiten) und je Screen eine Seite unter `docs/design/screens/` (`geruest`, `anmeldung`, `organigramm`, `chat`, `projektraum`, `eingang`, `leitstand`). Ohne Netz; die Seiten wachsen mit: unter 1024px Breite gilt der Smartphone-Aufbau.
+- Claude-Design-Artefakt (Typ Design): https://claude.ai/artifact/L95f9BZ4yEdLK6xuB3NJry (Version 1796757521-74bc), eine Seite je Screen, Zustände als Artboards.
+
+**Maßgeblich sind die HTML-Dateien unter `docs/design/`**; sie werden ab jetzt von Hand gepflegt (das Generator-Skript aus Task_02 war nur ein Hilfsmittel und liegt nicht im Repository). Ändert sich ein Screen, wird das Artefakt ergänzt und erneut abgenommen.
+
+Pflege und Nutzung:
+
+- **Zustand aufrufen:** `docs/design/screens/<screen>.html?theme=light|dark#<zustand>`, z. B. `eingang.html?theme=dark#liste`. Ohne Anker erscheint `normal`. Die Zustände je Screen stehen in der Übersicht `screens.html` und als `data-state` an den Blöcken.
+- **`screens/screens.css`:** Teil 1 ist eine unveränderte Kopie der CSS aus `design-system.html` (Tokens und Bausteine). Ändert sich das Design-System, diesen Teil neu übernehmen, nie hier abweichen. Teil 2 ist das Seitenlayout, ausschließlich mit Tokens.
+- **Bildvergleich in späteren Tasks:** Die Seiten nutzen nur relative Pfade. Für Playwright `docs/design` über einen lokalen statischen Server bereitstellen (z. B. ein kleines Skript mit `node:http` als `webServer` in der Playwright-Konfiguration, ohne neue Abhängigkeit) und `screens/<screen>.html?theme=…#<zustand>` bei 1366px und 375px Breite gegen die gebaute Ansicht vergleichen. In einem normalen Browser lassen sich die Dateien auch direkt öffnen.
+
+### Aufbau (Grundgerüst)
+
+- Seitenleiste 248px ab 1024px Breite: Wortmarke mit Kennzeichen „Simulation“, Ziele Übersicht, Chat, Aufgaben, Freigaben (mit Zähler), Abschnitt „Firma“: Organigramm, Projekträume, Leitstand.
+- Kopfleiste: Firmenname, Umschalter Hell/Dunkel, angemeldete Person mit Stelle.
+- Unter 1024px: keine Seitenleiste, untere Leiste mit fünf Zielen (Start, Chat, Aufgaben, Freigaben, Mehr). Umgeschaltet wird über Container-Abfragen auf `.app`, nicht über die Fensterbreite.
+- Seitenkopf: Titel, Unterzeile, Aktionen rechts (am Smartphone darunter, umbrechend).
+- Jeder Screen hat die Zustände normal, leer, lädt (Platzhalter in Form des Inhalts) und Fehler (Hinweis mit „Erneut versuchen“, Inhalt bleibt, wo möglich, stehen). Wo Rechte fehlen, gibt es den Zustand „ohne Recht“: Aktionen fehlen nicht still, sondern sind sichtbar gesperrt mit Begründung („Nur der CEO …“).
+
+### Muster je Screen
+
+| Screen | Muster |
+|---|---|
+| Anmeldung, Firma anlegen | Zentrierte Karte ohne Navigation. Gleiche Fehlermeldung für unbekannte Adresse und falsches Passwort. Betriebsart „Simulation (Spielgeld)“; Echtbetrieb sichtbar, aber gesperrt. Sprache wählbar. |
+| Organigramm | Baum von oben nach unten mit Ästen je Bereich; jede Stelle zeigt Avatar (Mensch, Agent), Rolle, Tätigkeit und Budget. Ausgewählte Stelle: `surface-selected` mit Akzentrand; Details in einer Seitenspalte (am Smartphone darunter). Not-Aus gehört hierher: „Agent anhalten“ in der Detailspalte und „Alle Agenten anhalten“ im Seitenkopf, beide `action-danger`. |
+| Chat | Liste der Gespräche links, Verlauf rechts; Agentenantworten tragen nummerierte Quellen; @-Ansprache eines Agenten; Freigabebezug als Hinweis im Verlauf. Am Smartphone Liste und Verlauf nacheinander. |
+| Projektraum | Kopf mit Phase (Stufe x von 10), Beteiligten, Brett mit vier Spalten (Offen, In Arbeit, Wartet auf Freigabe, Erledigt), Raum-Chat und Übergabedokumente. Am Smartphone zuerst Chat, dann Brett. |
+| Aufgaben und Freigaben | Liste links, Entscheidung rechts. Freigabe mit eingefrorenen Werten, Pflicht-Begründung (mehrzeiliges Feld) und drei Aktionen: Ablehnen, Überarbeitung verlangen (beide neutral), Genehmigen (Hauptaktion). Verlauf mit Eskalation. Am Smartphone Liste und Entscheidung getrennt, Rücksprung „Alle Freigaben“. Geld und Personal entscheidet immer ein Mensch. |
+| Simulations-Leitstand | Einzige Ansicht mit `data-density="compact"`. Kennzeichen „Simulation“ am Titel. „Uhr anhalten“ steuert nur die Simulationszeit und ist bewusst getrennt vom Not-Aus der Agenten (Organigramm); ist der Not-Aus aktiv, zeigt der Leitstand das als Hinweis mit Weg ins Organigramm. 12-Spalten-Raster; am Smartphone nur Uhr, Kontostand, Agentenkosten und Ereignisstrom plus Hinweis auf die Desktop-Ansicht. |
+
+### Kacheln des Leitstands (Attribut `data-tile`)
+
+| Kennung | Kachel | Baut | Inhalt |
+|---|---|---|---|
+| `uhr` | Uhr | Task_17 | Simulationszeit, Status, Not-Aus-Anzeige; Uhr anhalten/fortsetzen, Ein Schritt, Tempo |
+| `kontostand` | Kontostand | Task_18 | Spielgeld aus dem Hauptbuch, Veränderung zum Vortag |
+| `agentenkosten` | Agentenkosten (echtes Geld) | Task_17/25 | echte Modellkosten des Laufs gegen die Obergrenze; gemessen und geschätzt getrennt |
+| `auftragsbestand` | Auftragsbestand | Task_20/24 | Stückzahl, Anfragen, offene Angebote, Aufträge, Umsatz |
+| `lager` | Lager | Task_19 | Bestand und Reichweite je Artikel |
+| `maschinen` | Maschinen | Task_21 | drei Maschinen mit Status und Leistung |
+| `oee` | Gesamtanlageneffektivität | Task_21 | Wert, Ziel, Definition als Hilfetext |
+| `agenten` | Tätigkeit der Agenten | Task_25 | Agenten nach Zustand: arbeiten, warten, ruhen, angehalten |
+| `ereignisstrom` | Ereignisstrom | Task_17 | jüngste Ereignisse mit Verursacher |
+| `vergleich` | Vergleichsfirma | Task_25 | Agenten-Firma, Regel-Firma, Firma ohne Handeln |
+
+Noch nicht entworfen: ein Diagramm-Baustein für Verläufe (Kontostand, Kosten über die Zeit). Er wird vor Task_18 (Verlauf des Kontostands) im Design-System ergänzt und abgenommen, bevor er gebaut wird; Task_21 und Task_25 nutzen ihn mit.
+
+### Ergänzungen am Design-System aus Task_02 (mit abgenommen)
+
+- `TextField` mehrzeilig und Korrektur der `Select`-Zeilenhöhe (siehe Bausteine).
+- Weitere Lucide-Symbole, nachgezeichnet und im Symbolraster von `design-system.html` ergänzt: skip-forward, user-plus, at-sign, users, history, pencil, lock, scale, log-out, arrow-left.
+- Ausgewählte Stelle im Organigramm (`surface-selected` + Akzentrand) und das Seitenlayout aus `screens.css` Teil 2.
 
 ## Kontraste (gemessen, WCAG 2.1)
 

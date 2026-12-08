@@ -14,7 +14,7 @@ Mitarbeiter stellen dem System im Chat Fragen und bekommen Antworten mit Quellen
 - **Voraussetzung:** Task_12 ist archiviert.
 - **Relevantes Vorwissen:** `docs/Konzept.md`, Abschnitte 5.2 (Wissensdatenbank, Rechte beim Abruf, Herkunft) und 5.3 (zentraler Chat).
   - **Aus früheren Tasks:** Ereignisprotokoll (04), Rechteprüfung mit Listenfilter (06), Aufgaben mit Dokumentation (07), Modell-Schicht mit Datenklassen und Platzhaltern (09, 10), Agenten-Laufzeit mit Nachrichten-Auslöser (12).
-  - **Design:** Ansicht „Chat und Projektraum“ laut `Roadmap/README.md` und `docs/design.md`; hier nur der zentrale Chat.
+  - **Design:** Ansicht „Chat und Projektraum“ laut `Roadmap/README.md` und `docs/design.md`; hier nur der zentrale Chat. Screen: `docs/design/screens/chat.html` (Zustände `#normal`, `#leer`, `#laedt`, `#fehler`).
 
 ## Umfang
 

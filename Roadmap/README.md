@@ -16,12 +16,12 @@ Das vollständige Konzept steht in [`docs/Konzept.md`](../docs/Konzept.md). Es i
 
 ## Aktueller Status
 
-Stand: 08.12.2026 – Task_01 (Design-System) abgenommen und archiviert; nächster Task ist Task_02.
+Stand: 08.12.2026 – Task_01 (Design-System) und Task_02 (Kern-Screens) abgenommen und archiviert; nächster Task ist Task_03.
 
 | Task | Titel | Status |
 |---|---|---|
 | 01 | Design-System festlegen (Abnahme) | erledigt |
-| 02 | Kern-Screens entwerfen (Abnahme) | offen |
+| 02 | Kern-Screens entwerfen (Abnahme) | erledigt |
 | 03 | Durchstich: Firma anlegen und anmelden | offen |
 | 04 | Ereignisprotokoll und Prüfpfad | offen |
 | 05 | Akteure und Organigramm | offen |
@@ -58,8 +58,8 @@ Die Tasks gliedern sich in drei Abschnitte, die den Ausbaustufen 1 bis 3 des Kon
 
 Verbindlich für alle Oberflächen-Tasks (Regeln: [AGENTS.md](AGENTS.md), Abschnitt "Design-Abnahme"). Die abgenommenen Werte stehen in `docs/design.md`.
 
-- **Design-System:** abgenommen am 08.12.2026 (Task_01, Entwurf 2; im Auftrag des Nutzers durch die koordinierende Claude-Sitzung). Artefakt https://claude.ai/artifact/MfdvwghRveVBPig2eqQuPU (Version `1796756363-d9e5`, „Entwurf 2, abgenommen“). Maßgeblich ist die von Hand gepflegte Datei [`docs/design/design-system.html`](../docs/design/design-system.html); Tokens, Bausteine, Kontraste und Lizenzen in [`docs/design.md`](../docs/design.md).
-- **Kern-Screens:** noch nicht abgenommen – entstehen in Task_02.
+- **Design-System:** abgenommen am 08.12.2026 (Task_01, Entwurf 2; im Auftrag des Nutzers durch die koordinierende Claude-Sitzung). Ergänzungen aus Task_02 (mehrzeiliges Eingabefeld, Select-Zeilenhöhe, zehn Lucide-Symbole) als Entwurf 3, ebenfalls abgenommen am 08.12.2026. Artefakt https://claude.ai/artifact/MfdvwghRveVBPig2eqQuPU (Version `1796757729-c509`, „Entwurf 3, abgenommen“). Maßgeblich ist die von Hand gepflegte Datei [`docs/design/design-system.html`](../docs/design/design-system.html); Tokens, Bausteine, Kontraste und Lizenzen in [`docs/design.md`](../docs/design.md).
+- **Kern-Screens:** abgenommen am 08.12.2026 (Task_02, Entwurf 1 ohne Änderungen; im Auftrag des Nutzers durch die koordinierende Claude-Sitzung). Artefakt https://claude.ai/artifact/L95f9BZ4yEdLK6xuB3NJry (Version `1796757521-74bc`). Maßgeblich sind die von Hand gepflegten Dateien [`docs/design/screens.html`](../docs/design/screens.html) (Übersicht) und `docs/design/screens/<screen>.html`; ein Zustand wird mit `screens/<screen>.html?theme=light|dark#<zustand>` aufgerufen. Aufbau, Muster, Leitstand-Kacheln und Bildvergleich in [`docs/design.md`](../docs/design.md), Abschnitt „Screens“.
 
 Vorgaben aus dem Interview, die Task_01 und Task_02 umsetzen:
 
@@ -168,6 +168,7 @@ Entscheidungen in Version 1 sollen diese Stufen nicht verbauen. Wo ein Task eine
 ### Einträge aus den Tasks
 
 - **Design (Task_01):** Gestaltungswerte nur über Token-Namen aus `docs/design.md` (1:1 als CSS-Variablen; `[data-theme="dark"]` tauscht Werte, `[data-density="compact"]` nur im Leitstand). Status immer Farbe + Symbolform + Text; Mensch rund, KI-Agent eckig mit Kennzeichen „KI“, System gestrichelt. Rot (`action-danger`) nur für Unumkehrbares und Not-Aus; „Ablehnen“ ist eine Neben-Schaltfläche. Was fehlt, zuerst in `docs/design/design-system.html` und im Artefakt ergänzen und abnehmen lassen.
+- **Screens (Task_02):** Jeder UI-Task baut gegen seine Screen-Datei unter `docs/design/screens/` und deren Zustände (normal, leer, lädt, Fehler, wo vorhanden „ohne Recht“); Abgleich per Playwright-Bildvergleich bei 1366px und 375px über einen lokalen statischen Server auf `docs/design`. Fehlende Rechte als sichtbar gesperrte Aktion mit Begründung. Not-Aus der Agenten im Organigramm, „Uhr anhalten“ nur im Leitstand. `docs/design/screens/screens.css` Teil 1 ist eine Kopie der Design-System-CSS: bei Änderungen am Design-System neu übernehmen. Ein Diagramm-Baustein fehlt noch (offen in Task_18).
 - **Lizenz (Task_01):** Schriften dürfen zusätzlich unter SIL OFL 1.1 stehen (Ausnahme in `docs/architecture.md`, entschieden am 08.12.2026 in Vertretung des Nutzers). Betrifft Inter; Symbole kommen aus `lucide-react` (ISC).
 
 *Hier tragen die Agenten beim Archivieren ein, was für spätere Tasks gilt, zum Beispiel: Namensmuster der Ereignisse, gehashte Felder und Anlegen einer Aktion (Task_04), Anlegen eines neuen Einzelrechts (Task_06), eines Aufgabentyps (Task_07), einer freigabepflichtigen Aktion (Task_08), Aufruf der Modell-Schicht und des Testmodells (Task_09), Verfahren gegen Budgetüberziehung (Task_11), Anlegen eines Werkzeugs (Task_12), Reihenfolge im Zeitschritt und Szenario-Format (Task_17).*

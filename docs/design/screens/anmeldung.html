@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="de" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>IndustryFour – Anmeldung und „Firma anlegen“ (Entwurf 1)</title>
+<link rel="stylesheet" href="screens.css">
+</head>
+<body class="ds-page" data-density="comfortable">
+<!-- Kern-Screen „Anmeldung und „Firma anlegen““ (Task_02). Zustände: #normal, #laedt, #fehler, #firma, #firma-laedt, #firma-fehler. Schema: ?theme=light|dark. -->
+<div class="state-block" id="normal" data-state="normal" data-label="Anmelden (leer)">
+<div class="app"><div class="auth"><span class="wordmark" style="font-size:28px"><span>Industry</span><span class="wordmark-four">Four</span></span><form class="auth-card" novalidate onsubmit="return false"><div class="auth-head"><h1>Anmelden</h1><p class="page-sub">Mit der E-Mail-Adresse deiner Firma.</p></div>
+
+<div class="form">
+<div class="field"><label class="field-label" for="normal-li-mail">E-Mail-Adresse</label><span class="control"><input id="normal-li-mail" type="email" placeholder="name@firma.sim" autocomplete="username"></span></div>
+<div class="field"><label class="field-label" for="normal-li-pw">Passwort</label><span class="control"><input id="normal-li-pw" type="password" autocomplete="current-password"></span></div>
+<div class="form-actions"><button type="submit" class="btn">Anmelden</button></div>
+</div></form><div class="auth-foot"><span>Noch keine Firma? <a class="link" href="#firma">Firma anlegen</a></span><label class="control control-select" style="min-height:36px;width:auto"><select aria-label="Sprache"><option selected>Deutsch</option><option>English</option></select><svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></label></div></div></div>
+</div>
+<div class="state-block" id="laedt" data-state="laedt" data-label="Anmelden, lädt">
+<div class="app"><div class="auth"><span class="wordmark" style="font-size:28px"><span>Industry</span><span class="wordmark-four">Four</span></span><form class="auth-card" novalidate onsubmit="return false"><div class="auth-head"><h1>Anmelden</h1><p class="page-sub">Mit der E-Mail-Adresse deiner Firma.</p></div>
+
+<div class="form">
+<div class="field"><label class="field-label" for="laedt-li-mail">E-Mail-Adresse</label><span class="control is-disabled"><input id="laedt-li-mail" type="email" value="petra.lang@lindner-schrauben.sim" placeholder="name@firma.sim" autocomplete="username" disabled></span></div>
+<div class="field"><label class="field-label" for="laedt-li-pw">Passwort</label><span class="control is-disabled"><input id="laedt-li-pw" type="password" value="geheimgeheim" autocomplete="current-password" disabled></span></div>
+<div class="form-actions"><button type="submit" class="btn" aria-busy="true"><svg class="icon spin" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg>Wird angemeldet …</button></div>
+</div></form><div class="auth-foot"><span>Noch keine Firma? <a class="link" href="#firma">Firma anlegen</a></span><label class="control control-select" style="min-height:36px;width:auto"><select aria-label="Sprache"><option selected>Deutsch</option><option>English</option></select><svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></label></div></div></div>
+</div>
+<div class="state-block" id="fehler" data-state="fehler" data-label="Anmelden, Fehler">
+<div class="app"><div class="auth"><span class="wordmark" style="font-size:28px"><span>Industry</span><span class="wordmark-four">Four</span></span><form class="auth-card" novalidate onsubmit="return false"><div class="auth-head"><h1>Anmelden</h1><p class="page-sub">Mit der E-Mail-Adresse deiner Firma.</p></div>
+<div class="alert alert-error" role="alert"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 9-6 6"/><path d="M2.586 16.726A2 2 0 0 1 2 15.312V8.688a2 2 0 0 1 .586-1.414l4.688-4.688A2 2 0 0 1 8.688 2h6.624a2 2 0 0 1 1.414.586l4.688 4.688A2 2 0 0 1 22 8.688v6.624a2 2 0 0 1-.586 1.414l-4.688 4.688a2 2 0 0 1-1.414.586H8.688a2 2 0 0 1-1.414-.586z"/><path d="m9 9 6 6"/></svg><span class="alert-title">Anmeldung fehlgeschlagen</span><span class="alert-body">E-Mail-Adresse oder Passwort stimmt nicht.</span></div>
+<div class="form">
+<div class="field"><label class="field-label" for="fehler-li-mail">E-Mail-Adresse</label><span class="control"><input id="fehler-li-mail" type="email" value="petra.lang@lindner-schrauben.sim" placeholder="name@firma.sim" autocomplete="username"></span></div>
+<div class="field"><label class="field-label" for="fehler-li-pw">Passwort</label><span class="control"><input id="fehler-li-pw" type="password" value="geheimgeheim" autocomplete="current-password"></span></div>
+<div class="form-actions"><button type="submit" class="btn">Anmelden</button></div>
+</div></form><div class="auth-foot"><span>Noch keine Firma? <a class="link" href="#firma">Firma anlegen</a></span><label class="control control-select" style="min-height:36px;width:auto"><select aria-label="Sprache"><option selected>Deutsch</option><option>English</option></select><svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></label></div></div></div>
+</div>
+<div class="state-block" id="firma" data-state="firma" data-label="Firma anlegen (leer)">
+<div class="app"><div class="auth"><span class="wordmark" style="font-size:28px"><span>Industry</span><span class="wordmark-four">Four</span></span><form class="auth-card auth-card-wide" novalidate onsubmit="return false"><div class="auth-head"><h1>Firma anlegen</h1><p class="page-sub">Du wirst CEO und legst danach alle weiteren Stellen an.</p></div>
+
+<div class="form">
+<div class="field"><label class="field-label" for="firma-cf-name">Name der Firma</label><span class="control"><input id="firma-cf-name" type="text" placeholder="z. B. Schraubenwerk Lindner GmbH"></span></div>
+<div class="field"><label class="field-label" for="firma-cf-domain">Interne Mail-Domain</label><span class="control"><input id="firma-cf-domain" type="text" placeholder="lindner-schrauben" aria-describedby="firma-cf-domain-h"><span class="muted">.sim</span></span><span class="field-hint" id="firma-cf-domain-h">Jede Stelle bekommt hier eine Adresse, auch Agenten. Nur intern, kein echter Mailversand.</span></div>
+<div class="field"><label class="field-label" for="firma-cf-mode">Betriebsart</label><span class="control control-select"><select id="firma-cf-mode" aria-describedby="firma-cf-mode-h"><option selected>Simulation (Spielgeld)</option><option disabled>Echtbetrieb (noch nicht verfügbar)</option></select><svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span><span class="field-hint" id="firma-cf-mode-h">Lässt sich nach dem Anlegen nicht mehr ändern.</span></div>
+<div class="form-group"><h2 class="section-title">Dein Zugang als CEO</h2>
+<div class="field"><label class="field-label" for="firma-cf-person">Dein Name</label><span class="control"><input id="firma-cf-person" type="text" autocomplete="name"></span></div>
+<div class="field"><label class="field-label" for="firma-cf-mail">Deine Anmeldung</label><span class="control"><input id="firma-cf-mail" type="text" autocomplete="username" aria-describedby="firma-cf-mail-h"><span class="muted">@…</span></span><span class="field-hint" id="firma-cf-mail-h">Zugleich deine Adresse im internen Postfach.</span></div>
+<div class="field"><label class="field-label" for="firma-cf-pw">Passwort</label><span class="control"><input id="firma-cf-pw" type="password" autocomplete="new-password" aria-describedby="firma-cf-pw-h"></span><span class="field-hint" id="firma-cf-pw-h">Mindestens 12 Zeichen.</span></div>
+</div>
+<div class="form-actions"><button type="submit" class="btn">Firma anlegen</button></div>
+</div></form><div class="auth-foot"><span>Schon angelegt? <a class="link" href="#anmelden">Anmelden</a></span><label class="control control-select" style="min-height:36px;width:auto"><select aria-label="Sprache"><option selected>Deutsch</option><option>English</option></select><svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></label></div></div></div>
+</div>
+<div class="state-block" id="firma-laedt" data-state="firma-laedt" data-label="Firma anlegen, lädt">
+<div class="app"><div class="auth"><span class="wordmark" style="font-size:28px"><span>Industry</span><span class="wordmark-four">Four</span></span><form class="auth-card auth-card-wide" novalidate onsubmit="return false"><div class="auth-head"><h1>Firma anlegen</h1><p class="page-sub">Du wirst CEO und legst danach alle weiteren Stellen an.</p></div>
+
+<div class="form">
+<div class="field"><label class="field-label" for="firma-laedt-cf-name">Name der Firma</label><span class="control is-disabled"><input id="firma-laedt-cf-name" type="text" value="Schraubenwerk Lindner GmbH" placeholder="z. B. Schraubenwerk Lindner GmbH" disabled></span></div>
+<div class="field"><label class="field-label" for="firma-laedt-cf-domain">Interne Mail-Domain</label><span class="control is-disabled"><input id="firma-laedt-cf-domain" type="text" value="lindner-schrauben" placeholder="lindner-schrauben" disabled aria-describedby="firma-laedt-cf-domain-h"><span class="muted">.sim</span></span><span class="field-hint" id="firma-laedt-cf-domain-h">Jede Stelle bekommt hier eine Adresse, auch Agenten. Nur intern, kein echter Mailversand.</span></div>
+<div class="field"><label class="field-label" for="firma-laedt-cf-mode">Betriebsart</label><span class="control control-select is-disabled"><select id="firma-laedt-cf-mode" disabled aria-describedby="firma-laedt-cf-mode-h"><option selected>Simulation (Spielgeld)</option><option disabled>Echtbetrieb (noch nicht verfügbar)</option></select><svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span><span class="field-hint" id="firma-laedt-cf-mode-h">Lässt sich nach dem Anlegen nicht mehr ändern.</span></div>
+<div class="form-group"><h2 class="section-title">Dein Zugang als CEO</h2>
+<div class="field"><label class="field-label" for="firma-laedt-cf-person">Dein Name</label><span class="control is-disabled"><input id="firma-laedt-cf-person" type="text" value="Petra Lang" autocomplete="name" disabled></span></div>
+<div class="field"><label class="field-label" for="firma-laedt-cf-mail">Deine Anmeldung</label><span class="control is-disabled"><input id="firma-laedt-cf-mail" type="text" value="petra.lang" autocomplete="username" disabled aria-describedby="firma-laedt-cf-mail-h"><span class="muted">@lindner-schrauben.sim</span></span><span class="field-hint" id="firma-laedt-cf-mail-h">Zugleich deine Adresse im internen Postfach.</span></div>
+<div class="field"><label class="field-label" for="firma-laedt-cf-pw">Passwort</label><span class="control is-disabled"><input id="firma-laedt-cf-pw" type="password" value="kurz" autocomplete="new-password" disabled aria-describedby="firma-laedt-cf-pw-h"></span><span class="field-hint" id="firma-laedt-cf-pw-h">Mindestens 12 Zeichen.</span></div>
+</div>
+<div class="form-actions"><button type="submit" class="btn" aria-busy="true"><svg class="icon spin" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg>Firma wird angelegt …</button></div>
+</div></form><div class="auth-foot"><span>Schon angelegt? <a class="link" href="#anmelden">Anmelden</a></span><label class="control control-select" style="min-height:36px;width:auto"><select aria-label="Sprache"><option selected>Deutsch</option><option>English</option></select><svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></label></div></div></div>
+</div>
+<div class="state-block" id="firma-fehler" data-state="firma-fehler" data-label="Firma anlegen, Fehler">
+<div class="app"><div class="auth"><span class="wordmark" style="font-size:28px"><span>Industry</span><span class="wordmark-four">Four</span></span><form class="auth-card auth-card-wide" novalidate onsubmit="return false"><div class="auth-head"><h1>Firma anlegen</h1><p class="page-sub">Du wirst CEO und legst danach alle weiteren Stellen an.</p></div>
+<div class="alert alert-error" role="alert"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 9-6 6"/><path d="M2.586 16.726A2 2 0 0 1 2 15.312V8.688a2 2 0 0 1 .586-1.414l4.688-4.688A2 2 0 0 1 8.688 2h6.624a2 2 0 0 1 1.414.586l4.688 4.688A2 2 0 0 1 22 8.688v6.624a2 2 0 0 1-.586 1.414l-4.688 4.688a2 2 0 0 1-1.414.586H8.688a2 2 0 0 1-1.414-.586z"/><path d="m9 9 6 6"/></svg><span class="alert-title">Firma nicht angelegt</span><span class="alert-body">Bitte die markierten Felder prüfen.</span></div>
+<div class="form">
+<div class="field"><label class="field-label" for="firma-fehler-cf-name">Name der Firma</label><span class="control"><input id="firma-fehler-cf-name" type="text" value="Schraubenwerk Lindner GmbH" placeholder="z. B. Schraubenwerk Lindner GmbH"></span></div>
+<div class="field"><label class="field-label" for="firma-fehler-cf-domain">Interne Mail-Domain</label><span class="control is-invalid"><input id="firma-fehler-cf-domain" type="text" value="lindner schrauben" placeholder="lindner-schrauben" aria-invalid="true" aria-describedby="firma-fehler-cf-domain-e"><span class="muted">.sim</span></span><span class="field-error" id="firma-fehler-cf-domain-e"><svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 9-6 6"/><path d="M2.586 16.726A2 2 0 0 1 2 15.312V8.688a2 2 0 0 1 .586-1.414l4.688-4.688A2 2 0 0 1 8.688 2h6.624a2 2 0 0 1 1.414.586l4.688 4.688A2 2 0 0 1 22 8.688v6.624a2 2 0 0 1-.586 1.414l-4.688 4.688a2 2 0 0 1-1.414.586H8.688a2 2 0 0 1-1.414-.586z"/><path d="m9 9 6 6"/></svg>Nur Kleinbuchstaben, Ziffern und Bindestrich, keine Leerzeichen.</span></div>
+<div class="field"><label class="field-label" for="firma-fehler-cf-mode">Betriebsart</label><span class="control control-select"><select id="firma-fehler-cf-mode" aria-describedby="firma-fehler-cf-mode-h"><option selected>Simulation (Spielgeld)</option><option disabled>Echtbetrieb (noch nicht verfügbar)</option></select><svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span><span class="field-hint" id="firma-fehler-cf-mode-h">Lässt sich nach dem Anlegen nicht mehr ändern.</span></div>
+<div class="form-group"><h2 class="section-title">Dein Zugang als CEO</h2>
+<div class="field"><label class="field-label" for="firma-fehler-cf-person">Dein Name</label><span class="control"><input id="firma-fehler-cf-person" type="text" value="Petra Lang" autocomplete="name"></span></div>
+<div class="field"><label class="field-label" for="firma-fehler-cf-mail">Deine Anmeldung</label><span class="control"><input id="firma-fehler-cf-mail" type="text" value="petra.lang" autocomplete="username" aria-describedby="firma-fehler-cf-mail-h"><span class="muted">@lindner-schrauben.sim</span></span><span class="field-hint" id="firma-fehler-cf-mail-h">Zugleich deine Adresse im internen Postfach.</span></div>
+<div class="field"><label class="field-label" for="firma-fehler-cf-pw">Passwort</label><span class="control is-invalid"><input id="firma-fehler-cf-pw" type="password" value="kurz" autocomplete="new-password" aria-invalid="true" aria-describedby="firma-fehler-cf-pw-e"></span><span class="field-error" id="firma-fehler-cf-pw-e"><svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 9-6 6"/><path d="M2.586 16.726A2 2 0 0 1 2 15.312V8.688a2 2 0 0 1 .586-1.414l4.688-4.688A2 2 0 0 1 8.688 2h6.624a2 2 0 0 1 1.414.586l4.688 4.688A2 2 0 0 1 22 8.688v6.624a2 2 0 0 1-.586 1.414l-4.688 4.688a2 2 0 0 1-1.414.586H8.688a2 2 0 0 1-1.414-.586z"/><path d="m9 9 6 6"/></svg>Mindestens 12 Zeichen.</span></div>
+</div>
+<div class="form-actions"><button type="submit" class="btn">Firma anlegen</button></div>
+</div></form><div class="auth-foot"><span>Schon angelegt? <a class="link" href="#anmelden">Anmelden</a></span><label class="control control-select" style="min-height:36px;width:auto"><select aria-label="Sprache"><option selected>Deutsch</option><option>English</option></select><svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></label></div></div></div>
+</div>
+<script src="screens.js"></script>
+</body>
+</html>

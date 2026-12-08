@@ -14,7 +14,7 @@ Menschen und KI-Agenten lassen sich als Akteure mit Vorgesetztem, Bereich, Rolle
 - **Voraussetzung:** Task_04 ist archiviert.
 - **Relevantes Vorwissen:** `docs/Konzept.md`, Abschnitte 3 (Leitprinzip 3) und 5.1 (Akteur, Hierarchie, E-Mail-Adresse).
   - **Aus Task_03 und 04:** Firma, Master-User, Ereignis-Schreibfunktion, Uhr-Schnittstelle.
-  - **Design:** Ansicht „Organigramm mit Aktivität“ laut `Roadmap/README.md` und `docs/design.md`.
+  - **Design:** Ansicht „Organigramm mit Aktivität“ laut `Roadmap/README.md` und `docs/design.md`. Screen: `docs/design/screens/organigramm.html` (Zustände `#normal`, `#ohne-recht`, `#leer`, `#laedt`, `#fehler`).
 
 ## Umfang
 

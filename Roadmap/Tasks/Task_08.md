@@ -14,7 +14,7 @@ Weitreichende Aktionen brauchen die Entscheidung eines Menschen: Ein Antrag geht
 - **Voraussetzung:** Task_07 ist archiviert.
 - **Relevantes Vorwissen:** `docs/Konzept.md`, Abschnitte 3 (Leitprinzip 4) und 5.5 (Freigabe als Objekt, freigabepflichtige Klassen, Eskalationskette, Beschluss Dauerfreigaben).
   - **Aus früheren Tasks:** Hierarchie mit menschlicher Spitze (05), Rechteprüfung (06), Aufgaben-Eingang (07), Uhr-Schnittstelle (04).
-  - **Design:** Ansicht „Aufgaben und Freigaben“ laut `Roadmap/README.md` und `docs/design.md`.
+  - **Design:** Ansicht „Aufgaben und Freigaben“ laut `Roadmap/README.md` und `docs/design.md`. Screen: `docs/design/screens/eingang.html` (Zustände `#normal`, `#liste`, `#ohne-recht`, `#leer`, `#laedt`, `#fehler`); hier der Freigaben-Teil.
 
 ## Umfang
 
