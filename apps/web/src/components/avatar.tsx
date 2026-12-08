@@ -16,13 +16,13 @@ export function HumanAvatar({ name }: { name: string }) {
 interface ActorAvatarProps {
   kind: EventActorKind;
   name: string | null;
-  size?: 'sm' | 'md';
+  size?: 'sm' | 'md' | 'lg';
 }
 
 /** Avatar for human, AI agent or system: shape, content and label (design "Mensch, KI-Agent, System"). */
 export function ActorAvatar({ kind, name, size = 'sm' }: ActorAvatarProps) {
   const { t } = useI18n();
-  const sizeClass = size === 'sm' ? ' avatar-sm' : '';
+  const sizeClass = size === 'md' ? '' : ` avatar-${size}`;
   if (kind === 'human') {
     return (
       <span className={`avatar avatar-human${sizeClass}`} role="img" aria-label={t('actor.human')}>

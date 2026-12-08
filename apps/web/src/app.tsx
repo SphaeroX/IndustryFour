@@ -6,6 +6,7 @@ import { AuditTrailPage } from './pages/audit-trail-page.tsx';
 import { ComingSoonPage } from './pages/coming-soon-page.tsx';
 import { HomePage } from './pages/home-page.tsx';
 import { LoginPage } from './pages/login-page.tsx';
+import { OrganizationPage } from './pages/organization-page.tsx';
 import { SignupPage } from './pages/signup-page.tsx';
 import { useSession } from './session/session.tsx';
 
@@ -42,6 +43,8 @@ function AppRoutes() {
         <Route path="/" element={<HomePage session={session} />} />
         <Route path="/audit-trail" element={<AuditTrailPage />} />
         <Route path="/audit-trail/:eventId" element={<AuditTrailPage />} />
+        <Route path="/organization" element={<OrganizationPage />} />
+        <Route path="/organization/:actorId" element={<OrganizationPage />} />
         <Route path="/login" element={<Navigate to="/" replace />} />
         <Route path="/signup" element={<Navigate to="/" replace />} />
         <Route path="*" element={<ComingSoonPage />} />

@@ -1,0 +1,874 @@
+import {
+  ChevronDown,
+  ChevronRight,
+  CircleCheck,
+  Lock,
+  Network,
+  UserPlus,
+  Users,
+} from 'lucide-react';
+import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from 'react';
+import { Link, useNavigate, useParams } from 'react-router';
+import {
+  isWithin,
+  PASSWORD_MIN_LENGTH,
+  ROLE_TITLE_SUGGESTIONS,
+  type ActorView,
+  type FieldErrors,
+  type OrgChartNodeView,
+  type OrgChartView,
+  type OrgUnitView,
+} from '@industryfour/core';
+import { api, type ApiResult } from '../api/client.ts';
+import { Alert } from '../components/alert.tsx';
+import { ActorAvatar } from '../components/avatar.tsx';
+import { SelectField, TextField } from '../components/fields.tsx';
+import { useI18n } from '../i18n/i18n.tsx';
+import { countPositions, replaceSubtree, summaryText } from '../lib/org-chart.ts';
+import { fieldErrorText } from './field-errors.ts';
+
+type Load =
+  | { status: 'loading' }
+  | { status: 'error' }
+  | { status: 'ready'; chart: OrgChartView; actors: ActorView[] };
+
+/** Side panel next to the chart; without one it shows the selected position. */
+type Panel =
+  | { kind: 'create' }
+  | { kind: 'unit' }
+  | { kind: 'move'; actorId: string }
+  | { kind: 'deactivate'; actorId: string };
+
+type SaveError = 'forbidden' | 'unexpected' | null;
+
+/** Outcome of a save: field errors stay in the form, other failures show a notice. */
+function saveOutcome<T>(result: ApiResult<T>): { errors: FieldErrors<string>; failure: SaveError } {
+  if (result.ok) return { errors: {}, failure: null };
+  if (result.status === 422 && result.error.fields)
+    return { errors: result.error.fields, failure: null };
+  return { errors: {}, failure: result.status === 403 ? 'forbidden' : 'unexpected' };
+}
+
+/**
+ * Org chart (design "organigramm", states aufbau, aufbau-ohne-recht, aufbau-leer,
+ * anlegen, laedt, fehler). Every actor is a position; changes run as actions on
+ * the server (Task_05). Budget, status of work and emergency stop of agents
+ * follow with the agent runtime (Task_09 and later).
+ */
+export function OrganizationPage() {
+  const i18n = useI18n();
+  const { t } = i18n;
+  const navigate = useNavigate();
+  const { actorId: selectedId } = useParams();
+  const [load, setLoad] = useState<Load>({ status: 'loading' });
+  const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(new Set());
+  const [panel, setPanel] = useState<Panel | null>(null);
+
+  const reload = useCallback(async () => {
+    const [chart, actors] = await Promise.all([api.getOrgChart(), api.listActors()]);
+    if (!chart.ok || !actors.ok) return setLoad({ status: 'error' });
+    setLoad({ status: 'ready', chart: chart.data, actors: actors.data });
+  }, []);
+
+  useEffect(() => {
+    void reload();
+  }, [reload]);
+
+  if (load.status === 'loading') return <LoadingState />;
+  if (load.status === 'error') {
+    return (
+      <>
+        <PageHead />
+        <Alert
+          kind="error"
+          title={t('org.error.title')}
+          body={t('org.error.body')}
+          action={{
+            label: t('org.retry'),
+            onClick: () => {
+              setLoad({ status: 'loading' });
+              void reload();
+            },
+          }}
+        />
+      </>
+    );
+  }
+
+  const { chart, actors } = load;
+  const { permissions } = chart;
+  const readOnly = !Object.values(permissions).some(Boolean);
+  const root = chart.root;
+  const empty = !root || root.childCount === 0;
+
+  async function toggle(node: OrgChartNodeView) {
+    const open = node.children !== null && !collapsed.has(node.id);
+    const next = new Set(collapsed);
+    if (open) next.add(node.id);
+    else next.delete(node.id);
+    if (!open && node.children === null) {
+      const branch = await api.getOrgChart(node.id);
+      if (!branch.ok || !branch.data.root) return setLoad({ status: 'error' });
+      const loaded = branch.data.root;
+      setLoad((current) =>
+        current.status === 'ready' && current.chart.root
+          ? {
+              ...current,
+              chart: { ...current.chart, root: replaceSubtree(current.chart.root, loaded) },
+            }
+          : current,
+      );
+    }
+    setCollapsed(next);
+  }
+
+  /** After a change: fresh data, the panel closes, the changed position is selected. */
+  async function saved(actorId?: string) {
+    setPanel(null);
+    setCollapsed(new Set());
+    await reload();
+    if (actorId) navigate(`/organization/${actorId}`);
+  }
+
+  const selected = selectedId ? actors.find((actor) => actor.id === selectedId) : undefined;
+  const side = sidePanel();
+
+  return (
+    <>
+      <PageHead sub={summaryText(t, countPositions(actors))}>
+        {permissions.createOrgUnit || permissions.createActor ? (
+          <div className="page-actions">
+            {permissions.createOrgUnit ? (
+              <button
+                type="button"
+                className="btn btn-secondary"
+                onClick={() => setPanel({ kind: 'unit' })}
+              >
+                <Users className="icon" aria-hidden="true" />
+                {t('org.action.createUnit')}
+              </button>
+            ) : null}
+            {permissions.createActor ? (
+              <button type="button" className="btn" onClick={() => setPanel({ kind: 'create' })}>
+                <UserPlus className="icon" aria-hidden="true" />
+                {t('org.action.createActor')}
+              </button>
+            ) : null}
+          </div>
+        ) : null}
+      </PageHead>
+      {readOnly ? (
+        <Alert kind="info" title={t('org.readOnly.title')} body={t('org.readOnly.body')} />
+      ) : null}
+      {side ? (
+        <div className="org-layout">
+          {chartView()}
+          {side}
+        </div>
+      ) : (
+        chartView()
+      )}
+    </>
+  );
+
+  function chartView() {
+    return (
+      <div className="org-chart" aria-label={t('org.chart')}>
+        {root ? (
+          <div className="org-top">
+            <PositionCard
+              actor={root}
+              units={chart.units}
+              selected={root.id === selectedId}
+              alone={empty}
+            />
+          </div>
+        ) : null}
+        {empty ? (
+          <div className="card" style={{ width: '100%' }}>
+            <div className="empty">
+              <Network className="icon icon-lg" aria-hidden="true" />
+              <span className="empty-title">{t('org.empty.title')}</span>
+              <span style={{ fontSize: 14 }}>{t('org.empty.body')}</span>
+              {permissions.createActor ? (
+                <span
+                  className="row"
+                  style={{ justifyContent: 'center', marginTop: 'var(--space-2)' }}
+                >
+                  <button
+                    type="button"
+                    className="btn"
+                    onClick={() => setPanel({ kind: 'create' })}
+                  >
+                    <UserPlus className="icon" aria-hidden="true" />
+                    {t('org.action.createActor')}
+                  </button>
+                </span>
+              ) : null}
+            </div>
+          </div>
+        ) : (
+          <div className="org-branches">
+            {(root?.children ?? []).map((child) => (
+              <div className="org-branch" key={child.id}>
+                {branchContent(child)}
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  /** Card, toggle and (when open) the subordinates of one position. */
+  function branchContent(node: OrgChartNodeView): ReactNode {
+    const open = node.children !== null && !collapsed.has(node.id);
+    return (
+      <>
+        <PositionCard actor={node} units={chart.units} selected={node.id === selectedId} />
+        {node.childCount > 0 ? (
+          <button
+            type="button"
+            className="btn btn-ghost btn-sm org-toggle"
+            aria-expanded={open}
+            onClick={() => void toggle(node)}
+          >
+            {open ? (
+              <ChevronDown className="icon" aria-hidden="true" />
+            ) : (
+              <ChevronRight className="icon" aria-hidden="true" />
+            )}
+            {open ? t('org.toggle.collapse') : t('org.toggle.expand', { count: node.childCount })}
+          </button>
+        ) : null}
+        {open && node.children && node.children.length > 0 ? (
+          <div className="org-children">
+            {node.children.map((child) =>
+              child.childCount > 0 ? (
+                <div className="org-branch" key={child.id}>
+                  {branchContent(child)}
+                </div>
+              ) : (
+                <PositionCard
+                  key={child.id}
+                  actor={child}
+                  units={chart.units}
+                  selected={child.id === selectedId}
+                />
+              ),
+            )}
+          </div>
+        ) : null}
+      </>
+    );
+  }
+
+  function sidePanel(): ReactNode {
+    const close = () => setPanel(null);
+    if (panel?.kind === 'create') {
+      return (
+        <CreateActorPanel
+          actors={actors}
+          units={chart.units}
+          topId={root?.id}
+          onCancel={close}
+          onSaved={(id) => void saved(id)}
+        />
+      );
+    }
+    if (panel?.kind === 'unit') {
+      return <CreateUnitPanel units={chart.units} onCancel={close} onSaved={() => void saved()} />;
+    }
+    if (selectedId && !selected) {
+      return (
+        <aside className="card detail">
+          <p className="muted">{t('org.detail.notFound')}</p>
+        </aside>
+      );
+    }
+    if (!selected) {
+      return empty ? null : (
+        <aside className="card detail">
+          <p className="muted">{t('org.detail.noSelection')}</p>
+        </aside>
+      );
+    }
+    if (panel?.kind === 'move' && panel.actorId === selected.id) {
+      return (
+        <MovePanel
+          actor={selected}
+          actors={actors}
+          units={chart.units}
+          onCancel={close}
+          onSaved={() => void saved(selected.id)}
+        />
+      );
+    }
+    if (panel?.kind === 'deactivate' && panel.actorId === selected.id) {
+      return (
+        <DeactivatePanel
+          actor={selected}
+          actors={actors}
+          onCancel={close}
+          onSaved={() => void saved()}
+        />
+      );
+    }
+    const isTop = selected.supervisorId === null;
+    const canMove = permissions.moveActor && selected.status === 'active';
+    const canDeactivate = permissions.deactivateActor && selected.status === 'active' && !isTop;
+    return (
+      <ActorDetail actor={selected} actors={actors} units={chart.units}>
+        {canMove || canDeactivate ? (
+          <div className="detail-actions">
+            {canMove ? (
+              <button
+                type="button"
+                className="btn btn-secondary"
+                onClick={() => setPanel({ kind: 'move', actorId: selected.id })}
+              >
+                <Network className="icon" aria-hidden="true" />
+                {t('org.detail.move')}
+              </button>
+            ) : null}
+            {canDeactivate ? (
+              <button
+                type="button"
+                className="btn btn-secondary"
+                onClick={() => setPanel({ kind: 'deactivate', actorId: selected.id })}
+              >
+                <Lock className="icon" aria-hidden="true" />
+                {t('org.detail.deactivate')}
+              </button>
+            ) : null}
+          </div>
+        ) : readOnly ? (
+          <div className="detail-actions">
+            <Alert
+              kind="info"
+              title={t('org.detail.readOnly.title')}
+              body={t('org.detail.readOnly.body')}
+            />
+          </div>
+        ) : null}
+      </ActorDetail>
+    );
+  }
+}
+
+function PageHead({ sub, children }: { sub?: string; children?: ReactNode }) {
+  const { t } = useI18n();
+  return (
+    <div className="page-head">
+      <div className="page-head-text">
+        <h1 className="page-title">{t('org.title')}</h1>
+        {sub ? <p className="page-sub">{sub}</p> : null}
+      </div>
+      {children}
+    </div>
+  );
+}
+
+function SkeletonCard() {
+  return (
+    <div className="card position" aria-busy="true">
+      <span className="position-head">
+        <span className="avatar is-loading" />
+        <span className="stack" style={{ gap: 6, flex: 1 }}>
+          <span className="skeleton" style={{ width: '70%', height: 12 }} />
+          <span className="skeleton" style={{ width: '45%', height: 10 }} />
+        </span>
+      </span>
+      <span className="skeleton" style={{ width: '50%', height: 16 }} />
+    </div>
+  );
+}
+
+/** Design "organigramm#laedt". */
+function LoadingState() {
+  const { t } = useI18n();
+  return (
+    <>
+      <PageHead sub={t('org.loading')} />
+      <div className="org-chart">
+        <div className="org-top">
+          <SkeletonCard />
+        </div>
+        <div className="org-branches">
+          {[0, 1, 2].map((index) => (
+            <div className="org-branch" key={index}>
+              <SkeletonCard />
+            </div>
+          ))}
+        </div>
+      </div>
+    </>
+  );
+}
+
+function unitName(units: readonly OrgUnitView[], id: string | null): string | undefined {
+  return id ? units.find((unit) => unit.id === id)?.name : undefined;
+}
+
+function AgentTag() {
+  const { t } = useI18n();
+  return (
+    <span className="actor-tag" title={t('actor.agent')}>
+      {t('actor.agentTag')}
+    </span>
+  );
+}
+
+interface PositionCardProps {
+  actor: ActorView;
+  units: readonly OrgUnitView[];
+  selected: boolean;
+  /** The top without anybody below it (design "aufbau-leer"). */
+  alone?: boolean;
+}
+
+/** One position: a link that selects it. */
+function PositionCard({ actor, units, selected, alone }: PositionCardProps) {
+  const { t } = useI18n();
+  const unit = unitName(units, actor.orgUnitId);
+  const task = unit ?? (alone ? t('org.top.alone') : undefined);
+  return (
+    <Link
+      to={`/organization/${actor.id}`}
+      className="card card-interactive position"
+      aria-current={selected ? 'true' : undefined}
+    >
+      <span className="position-head">
+        <ActorAvatar kind={actor.kind} name={actor.displayName} size="md" />
+        <span className="stack" style={{ gap: 2 }}>
+          <span className="position-name">
+            {actor.displayName}
+            {actor.kind === 'agent' ? <AgentTag /> : null}
+          </span>
+          <span className="actor-role">{actor.roleTitle}</span>
+        </span>
+      </span>
+      <span className="row" style={{ gap: 'var(--space-2)' }}>
+        <span className="badge badge-ok">
+          <CircleCheck className="icon" aria-hidden="true" />
+          {t('org.status.active')}
+        </span>
+      </span>
+      {task ? <span className="position-task">{task}</span> : null}
+    </Link>
+  );
+}
+
+interface ActorDetailProps {
+  actor: ActorView;
+  actors: readonly ActorView[];
+  units: readonly OrgUnitView[];
+  children: ReactNode;
+}
+
+function ActorDetail({ actor, actors, units, children }: ActorDetailProps) {
+  const { t } = useI18n();
+  const supervisor = actors.find((candidate) => candidate.id === actor.supervisorId);
+  return (
+    <aside className="card detail" aria-labelledby="org-h-detail">
+      <div className="detail-head">
+        <ActorAvatar kind={actor.kind} name={actor.displayName} size="lg" />
+        <div className="stack" style={{ gap: 2 }}>
+          <h2 className="card-title" id="org-h-detail">
+            <span className="nowrap">
+              {actor.displayName}
+              {actor.kind === 'agent' ? (
+                <>
+                  {' '}
+                  <AgentTag />
+                </>
+              ) : null}
+            </span>
+          </h2>
+          <span className="actor-role">{actor.roleTitle}</span>
+        </div>
+      </div>
+      <dl className="facts">
+        <dt>{t('org.detail.address')}</dt>
+        <dd className="mono">{actor.email}</dd>
+        <dt>{t('org.detail.supervisor')}</dt>
+        <dd>{supervisor ? supervisor.displayName : t('org.detail.top')}</dd>
+        <dt>{t('org.detail.unit')}</dt>
+        <dd>{unitName(units, actor.orgUnitId) ?? t('org.detail.noUnit')}</dd>
+        <dt>{t('org.detail.status')}</dt>
+        <dd>{t(`org.status.${actor.status}`)}</dd>
+        <dt>{t('org.detail.login')}</dt>
+        <dd>{t(actor.kind === 'human' ? 'org.detail.login.human' : 'org.detail.login.agent')}</dd>
+      </dl>
+      {children}
+    </aside>
+  );
+}
+
+function SaveFailure({ failure }: { failure: SaveError }) {
+  const { t } = useI18n();
+  if (!failure) return null;
+  return (
+    <Alert
+      kind="error"
+      title={t('org.saveError.title')}
+      body={t(failure === 'forbidden' ? 'org.saveError.forbidden' : 'org.saveError.body')}
+    />
+  );
+}
+
+interface FormPanelProps {
+  title: string;
+  submitLabel: string;
+  submitIcon?: ReactNode;
+  danger?: boolean;
+  busy: boolean;
+  failure: SaveError;
+  onSubmit: () => void;
+  onCancel: () => void;
+  children: ReactNode;
+}
+
+/** Side panel with a form (design "organigramm#anlegen"). */
+function FormPanel(props: FormPanelProps) {
+  const { t } = useI18n();
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!props.busy) props.onSubmit();
+  }
+  return (
+    <aside className="card detail" aria-labelledby="org-h-form">
+      <h2 className="card-title" id="org-h-form">
+        {props.title}
+      </h2>
+      <form className="stack" noValidate onSubmit={submit}>
+        <SaveFailure failure={props.failure} />
+        {props.children}
+        <div className="detail-actions">
+          <button
+            type="submit"
+            className={props.danger ? 'btn btn-danger' : 'btn'}
+            aria-busy={props.busy || undefined}
+          >
+            {props.submitIcon}
+            {props.submitLabel}
+          </button>
+          <button type="button" className="btn btn-secondary" onClick={props.onCancel}>
+            {t('org.form.cancel')}
+          </button>
+        </div>
+      </form>
+    </aside>
+  );
+}
+
+function UnitOptions({ units }: { units: readonly OrgUnitView[] }) {
+  return units.map((unit) => (
+    <option key={unit.id} value={unit.id}>
+      {unit.name}
+    </option>
+  ));
+}
+
+function useSave() {
+  const [busy, setBusy] = useState(false);
+  const [errors, setErrors] = useState<FieldErrors<string>>({});
+  const [failure, setFailure] = useState<SaveError>(null);
+  async function run<T>(call: () => Promise<ApiResult<T>>): Promise<T | undefined> {
+    setBusy(true);
+    setFailure(null);
+    const result = await call();
+    setBusy(false);
+    const outcome = saveOutcome(result);
+    setErrors(outcome.errors);
+    setFailure(outcome.failure);
+    return result.ok ? result.data : undefined;
+  }
+  return { busy, errors, failure, run };
+}
+
+interface CreateActorPanelProps {
+  actors: readonly ActorView[];
+  units: readonly OrgUnitView[];
+  topId: string | undefined;
+  onCancel: () => void;
+  onSaved: (actorId: string) => void;
+}
+
+function CreateActorPanel(props: CreateActorPanelProps) {
+  const i18n = useI18n();
+  const { t } = i18n;
+  const { busy, errors, failure, run } = useSave();
+  const [form, setForm] = useState({
+    kind: 'human',
+    displayName: '',
+    roleTitle: '',
+    supervisorId: props.topId ?? '',
+    orgUnitId: '',
+    loginName: '',
+    password: '',
+  });
+  const human = form.kind === 'human';
+
+  function bind(field: keyof typeof form) {
+    return {
+      value: form[field],
+      disabled: busy,
+      error: fieldErrorText(i18n, 'org.create', field, errors[field]),
+      onChange: (event: { target: { value: string } }) =>
+        setForm((current) => ({ ...current, [field]: event.target.value })),
+    };
+  }
+
+  async function submit() {
+    const input = Object.fromEntries(
+      Object.entries(form).filter(
+        ([field, value]) => value !== '' && (human || field !== 'password'),
+      ),
+    );
+    const data = await run(() => api.createActor(input));
+    if (data) props.onSaved(data.actor.id);
+  }
+
+  return (
+    <FormPanel
+      title={t('org.create.title')}
+      submitLabel={t('org.create.submit')}
+      submitIcon={<UserPlus className="icon" aria-hidden="true" />}
+      busy={busy}
+      failure={failure}
+      onSubmit={() => void submit()}
+      onCancel={props.onCancel}
+    >
+      <SelectField id="org-kind" label={t('org.create.kind')} {...bind('kind')}>
+        <option value="human">{t('org.create.kind.human')}</option>
+        <option value="agent">{t('org.create.kind.agent')}</option>
+      </SelectField>
+      <TextField
+        id="org-name"
+        type="text"
+        label={t('org.create.displayName')}
+        autoComplete="off"
+        {...bind('displayName')}
+      />
+      <TextField
+        id="org-role"
+        type="text"
+        label={t('org.create.roleTitle')}
+        hint={t('org.create.roleTitle.hint')}
+        list="org-roles"
+        autoComplete="off"
+        {...bind('roleTitle')}
+      />
+      <datalist id="org-roles">
+        {ROLE_TITLE_SUGGESTIONS.map((code) => (
+          <option key={code} value={t(`roleTitle.${code}`)} />
+        ))}
+      </datalist>
+      <SelectField
+        id="org-supervisor"
+        label={t('org.create.supervisorId')}
+        {...bind('supervisorId')}
+      >
+        {props.actors
+          .filter((actor) => actor.status === 'active')
+          .map((actor) => (
+            <option key={actor.id} value={actor.id}>
+              {actor.displayName}
+            </option>
+          ))}
+      </SelectField>
+      <SelectField id="org-unit" label={t('org.create.orgUnitId')} {...bind('orgUnitId')}>
+        <option value="">{t('org.detail.noUnit')}</option>
+        <UnitOptions units={props.units} />
+      </SelectField>
+      <TextField
+        id="org-login"
+        type="text"
+        label={t('org.create.loginName')}
+        hint={t('org.create.loginName.hint')}
+        autoComplete="off"
+        autoCapitalize="none"
+        spellCheck={false}
+        {...bind('loginName')}
+      />
+      {human ? (
+        <TextField
+          id="org-password"
+          type="password"
+          label={t('org.create.password')}
+          hint={t('org.create.password.hint', { min: PASSWORD_MIN_LENGTH })}
+          autoComplete="new-password"
+          {...bind('password')}
+        />
+      ) : (
+        <p className="field-hint">{t('org.create.agentHint')}</p>
+      )}
+    </FormPanel>
+  );
+}
+
+interface CreateUnitPanelProps {
+  units: readonly OrgUnitView[];
+  onCancel: () => void;
+  onSaved: () => void;
+}
+
+function CreateUnitPanel(props: CreateUnitPanelProps) {
+  const i18n = useI18n();
+  const { t } = i18n;
+  const { busy, errors, failure, run } = useSave();
+  const [name, setName] = useState('');
+  const [parentId, setParentId] = useState('');
+
+  async function submit() {
+    const data = await run(() => api.createOrgUnit({ name, ...(parentId ? { parentId } : {}) }));
+    if (data) props.onSaved();
+  }
+
+  return (
+    <FormPanel
+      title={t('org.unit.title')}
+      submitLabel={t('org.unit.submit')}
+      submitIcon={<Users className="icon" aria-hidden="true" />}
+      busy={busy}
+      failure={failure}
+      onSubmit={() => void submit()}
+      onCancel={props.onCancel}
+    >
+      <TextField
+        id="org-unit-name"
+        type="text"
+        label={t('org.unit.name')}
+        autoComplete="off"
+        value={name}
+        disabled={busy}
+        error={fieldErrorText(i18n, 'org.unit', 'name', errors.name)}
+        onChange={(event) => setName(event.target.value)}
+      />
+      <SelectField
+        id="org-unit-parent"
+        label={t('org.unit.parentId')}
+        value={parentId}
+        disabled={busy}
+        error={fieldErrorText(i18n, 'org.unit', 'parentId', errors.parentId)}
+        onChange={(event) => setParentId(event.target.value)}
+      >
+        <option value="">{t('org.unit.noParent')}</option>
+        <UnitOptions units={props.units} />
+      </SelectField>
+    </FormPanel>
+  );
+}
+
+interface MovePanelProps {
+  actor: ActorView;
+  actors: readonly ActorView[];
+  units: readonly OrgUnitView[];
+  onCancel: () => void;
+  onSaved: () => void;
+}
+
+function MovePanel({ actor, actors, units, onCancel, onSaved }: MovePanelProps) {
+  const i18n = useI18n();
+  const { t } = i18n;
+  const { busy, errors, failure, run } = useSave();
+  const isTop = actor.supervisorId === null;
+  const [supervisorId, setSupervisorId] = useState(actor.supervisorId ?? '');
+  const [orgUnitId, setOrgUnitId] = useState(actor.orgUnitId ?? '');
+  // Not below itself or one of its subordinates (the server refuses that, too).
+  const candidates = actors.filter(
+    (candidate) => candidate.status === 'active' && !isWithin(actors, actor.id, candidate.id),
+  );
+
+  async function submit() {
+    const data = await run(() =>
+      api.moveActor(actor.id, {
+        ...(isTop ? {} : { supervisorId }),
+        ...(orgUnitId ? { orgUnitId } : {}),
+      }),
+    );
+    if (data) onSaved();
+  }
+
+  return (
+    <FormPanel
+      title={t('org.move.title', { name: actor.displayName })}
+      submitLabel={t('org.move.submit')}
+      submitIcon={<Network className="icon" aria-hidden="true" />}
+      busy={busy}
+      failure={failure}
+      onSubmit={() => void submit()}
+      onCancel={onCancel}
+    >
+      {isTop ? (
+        <p className="field-hint">{t('org.move.topHint')}</p>
+      ) : (
+        <SelectField
+          id="org-move-supervisor"
+          label={t('org.create.supervisorId')}
+          value={supervisorId}
+          disabled={busy}
+          error={fieldErrorText(i18n, 'org.move', 'supervisorId', errors.supervisorId)}
+          onChange={(event) => setSupervisorId(event.target.value)}
+        >
+          {candidates.map((candidate) => (
+            <option key={candidate.id} value={candidate.id}>
+              {candidate.displayName}
+            </option>
+          ))}
+        </SelectField>
+      )}
+      <SelectField
+        id="org-move-unit"
+        label={t('org.create.orgUnitId')}
+        value={orgUnitId}
+        disabled={busy}
+        error={fieldErrorText(i18n, 'org.move', 'orgUnitId', errors.orgUnitId)}
+        onChange={(event) => setOrgUnitId(event.target.value)}
+      >
+        <option value="">{t('org.detail.noUnit')}</option>
+        <UnitOptions units={units} />
+      </SelectField>
+    </FormPanel>
+  );
+}
+
+interface DeactivatePanelProps {
+  actor: ActorView;
+  actors: readonly ActorView[];
+  onCancel: () => void;
+  onSaved: () => void;
+}
+
+/** Confirmation: deactivating cannot be undone (no reactivation in version 1). */
+function DeactivatePanel({ actor, actors, onCancel, onSaved }: DeactivatePanelProps) {
+  const { t } = useI18n();
+  const { busy, failure, run } = useSave();
+  const successor = actors.find((candidate) => candidate.id === actor.supervisorId);
+
+  async function submit() {
+    const data = await run(() => api.deactivateActor(actor.id));
+    if (data) onSaved();
+  }
+
+  return (
+    <FormPanel
+      title={t('org.deactivate.title', { name: actor.displayName })}
+      submitLabel={t('org.deactivate.confirm')}
+      submitIcon={<Lock className="icon" aria-hidden="true" />}
+      danger
+      busy={busy}
+      failure={failure}
+      onSubmit={() => void submit()}
+      onCancel={onCancel}
+    >
+      <p>
+        {t('org.deactivate.body', {
+          name: actor.displayName,
+          successor: successor?.displayName ?? t('org.detail.top'),
+        })}
+      </p>
+    </FormPanel>
+  );
+}

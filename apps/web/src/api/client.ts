@@ -5,6 +5,8 @@ import type {
   EventDetailView,
   EventPage,
   LoginInput,
+  OrgChartView,
+  OrgUnitView,
   SessionView,
 } from '@industryfour/core';
 
@@ -40,4 +42,18 @@ export const api = {
   listEvents: (query: string) => request<EventPage>('GET', `/api/events${query}`),
   getEvent: (id: string) =>
     request<EventDetailView>('GET', `/api/events/${encodeURIComponent(id)}`),
+  /** `root`: load the branch below this actor (collapsed branches load on demand). */
+  getOrgChart: (root?: string) =>
+    request<OrgChartView>(
+      'GET',
+      root ? `/api/org-chart?root=${encodeURIComponent(root)}` : '/api/org-chart',
+    ),
+  createActor: (input: Record<string, unknown>) =>
+    request<{ actor: ActorView }>('POST', '/api/actors', input),
+  moveActor: (id: string, input: { supervisorId?: string; orgUnitId?: string }) =>
+    request<{ actor: ActorView }>('POST', `/api/actors/${encodeURIComponent(id)}/move`, input),
+  deactivateActor: (id: string) =>
+    request<{ actor: ActorView }>('POST', `/api/actors/${encodeURIComponent(id)}/deactivate`, {}),
+  createOrgUnit: (input: { name: string; parentId?: string }) =>
+    request<OrgUnitView>('POST', '/api/org-units', input),
 };

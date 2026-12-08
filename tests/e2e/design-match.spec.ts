@@ -12,8 +12,8 @@ import { createTenantViaApi, loginAsLindner, uniqueLabel } from './support/tenan
 type Prepare = (page: Page) => Promise<string>;
 
 /** A fresh company of the design examples: two events, founder logged in by the sign-up. */
-async function newLindner(page: Page): Promise<void> {
-  await createTenantViaApi(page.request, {
+async function newLindner(page: Page): Promise<string> {
+  return await createTenantViaApi(page.request, {
     tenantName: 'Schraubenwerk Lindner GmbH',
     // Unique, but as long as "lindner-schrauben" in the design: the hidden
     // personal details then wrap the same way.
@@ -21,44 +21,159 @@ async function newLindner(page: Page): Promise<void> {
   });
 }
 
-const SCREENS: { name: string; design: string; state: string; prepare: Prepare; hide?: string }[] =
-  [
-    { name: 'login', design: 'anmeldung.html', state: 'normal', prepare: async () => '/login' },
-    { name: 'signup', design: 'anmeldung.html', state: 'firma', prepare: async () => '/signup' },
-    {
-      name: 'home',
-      design: 'geruest.html',
-      state: 'leer',
-      prepare: async (page) => {
-        await loginAsLindner(page);
-        return '/';
-      },
+async function post<T>(page: Page, url: string, data: Record<string, string>): Promise<T> {
+  const response = await page.request.post(url, { data });
+  expect(response.ok()).toBe(true);
+  return (await response.json()) as T;
+}
+
+/**
+ * The org chart of the design (organigramm#aufbau): Petra Lang on top, Jonas
+ * Krüger with the maintenance agent below him, purchasing and sales agent.
+ * Returns the login address of the founder and the id of the purchasing agent.
+ */
+async function lindnerOrgChart(page: Page): Promise<{ email: string; purchasingId: string }> {
+  const email = await newLindner(page);
+  const unit: Record<string, string> = {};
+  for (const name of ['Einkauf', 'Fertigung', 'Geschäftsführung', 'Vertrieb']) {
+    unit[name] = (await post<{ id: string }>(page, '/api/org-units', { name })).id;
+  }
+  const session = (await (await page.request.get('/api/session')).json()) as {
+    actor: { id: string };
+  };
+  await post(page, `/api/actors/${session.actor.id}/move`, { orgUnitId: unit.Geschäftsführung! });
+  type Created = { actor: { id: string } };
+  const jonas = await post<Created>(page, '/api/actors', {
+    displayName: 'Jonas Krüger',
+    roleTitle: 'Meister Fertigung',
+    orgUnitId: unit.Fertigung!,
+    password: ORG_PASSWORD,
+  });
+  await post(page, '/api/actors', {
+    kind: 'agent',
+    displayName: 'Instandhalter-Agent',
+    roleTitle: 'Instandhaltung',
+    supervisorId: jonas.actor.id,
+    orgUnitId: unit.Fertigung!,
+  });
+  const purchasing = await post<Created>(page, '/api/actors', {
+    kind: 'agent',
+    displayName: 'Einkauf-Agent',
+    roleTitle: 'Einkauf und Lager',
+    orgUnitId: unit.Einkauf!,
+  });
+  await post(page, '/api/actors', {
+    kind: 'agent',
+    displayName: 'Vertrieb-Agent',
+    roleTitle: 'Vertrieb',
+    orgUnitId: unit.Vertrieb!,
+  });
+  return { email, purchasingId: purchasing.actor.id };
+}
+const ORG_PASSWORD = 'jonas-geheim-12345';
+
+const SCREENS: {
+  name: string;
+  design: string;
+  state: string;
+  prepare: Prepare;
+  /** Steps in the app after it has loaded (e.g. open a form). */
+  act?: (page: Page) => Promise<void>;
+  hide?: string;
+}[] = [
+  { name: 'login', design: 'anmeldung.html', state: 'normal', prepare: async () => '/login' },
+  { name: 'signup', design: 'anmeldung.html', state: 'firma', prepare: async () => '/signup' },
+  {
+    name: 'home',
+    design: 'geruest.html',
+    state: 'leer',
+    prepare: async (page) => {
+      await loginAsLindner(page);
+      return '/';
     },
-    {
-      name: 'audit-trail',
-      design: 'pruefpfad.html',
-      state: 'neu',
-      prepare: async (page) => {
-        await newLindner(page);
-        return '/audit-trail';
-      },
-      // Date of the day heading: depends on when the test runs.
-      hide: '.audit-list time',
+  },
+  {
+    name: 'audit-trail',
+    design: 'pruefpfad.html',
+    state: 'neu',
+    prepare: async (page) => {
+      await newLindner(page);
+      return '/audit-trail';
     },
-    {
-      name: 'audit-trail-detail',
-      design: 'pruefpfad.html',
-      state: 'detail',
-      prepare: async (page) => {
-        await newLindner(page);
-        const response = await page.request.get('/api/events?name=tenant.created');
-        const { items } = (await response.json()) as { items: { id: string }[] };
-        return `/audit-trail/${items[0]!.id}`;
-      },
-      // Dates, ids and hashes differ in every run; their boxes keep their size.
-      hide: '.audit-list time, .audit-detail time, .audit-detail .mono',
+    // Date of the day heading: depends on when the test runs.
+    hide: '.audit-list time',
+  },
+  {
+    name: 'audit-trail-detail',
+    design: 'pruefpfad.html',
+    state: 'detail',
+    prepare: async (page) => {
+      await newLindner(page);
+      const response = await page.request.get('/api/events?name=tenant.created');
+      const { items } = (await response.json()) as { items: { id: string }[] };
+      return `/audit-trail/${items[0]!.id}`;
     },
-  ];
+    // Dates, ids and hashes differ in every run; their boxes keep their size.
+    hide: '.audit-list time, .audit-detail time, .audit-detail .mono',
+  },
+  {
+    name: 'org-chart',
+    design: 'organigramm.html',
+    state: 'aufbau',
+    prepare: async (page) => `/organization/${(await lindnerOrgChart(page)).purchasingId}`,
+    // The address contains the unique mail domain of the test company.
+    hide: '.detail dd.mono',
+  },
+  {
+    name: 'org-chart-read-only',
+    design: 'organigramm.html',
+    state: 'aufbau-ohne-recht',
+    prepare: async (page) => {
+      const { email, purchasingId } = await lindnerOrgChart(page);
+      await page.request.delete('/api/session');
+      const login = await page.request.post('/api/session', {
+        data: { email: `jonas.krueger@${email.split('@')[1]!}`, password: ORG_PASSWORD },
+      });
+      expect(login.status()).toBe(200);
+      return `/organization/${purchasingId}`;
+    },
+    hide: '.detail dd.mono',
+  },
+  {
+    name: 'org-chart-empty',
+    design: 'organigramm.html',
+    state: 'aufbau-leer',
+    prepare: async (page) => {
+      await newLindner(page);
+      return '/organization';
+    },
+  },
+  {
+    name: 'org-chart-create',
+    design: 'organigramm.html',
+    state: 'anlegen',
+    prepare: async (page) => {
+      await lindnerOrgChart(page);
+      return '/organization';
+    },
+    act: async (page) => {
+      await page.locator('.page-actions').getByRole('button', { name: 'Stelle besetzen' }).click();
+      await expect(page.getByRole('heading', { name: 'Stelle besetzen', level: 2 })).toBeVisible();
+    },
+  },
+  {
+    name: 'org-chart-error',
+    design: 'organigramm.html',
+    state: 'fehler',
+    prepare: async (page) => {
+      await newLindner(page);
+      await page.route('**/api/org-chart*', (route) => route.abort());
+      return '/organization';
+    },
+    // The design shows counters in the navigation that come with later tasks.
+    hide: '.nav-item .count',
+  },
+];
 const THEMES = ['light', 'dark'] as const;
 
 /** The time of the first event depends on when the test runs. */
@@ -105,6 +220,7 @@ for (const screen of SCREENS) {
       await page.goto(await screen.prepare(page));
       await expect(page.locator('h1')).toBeVisible();
       await expect(page.locator('[aria-busy="true"]')).toHaveCount(0);
+      if (screen.act) await screen.act(page);
       await settle(page);
       await hide(page, screen.hide);
       await expect(page).toHaveScreenshot(file(testInfo.project.name), {
