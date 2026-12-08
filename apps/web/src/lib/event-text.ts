@@ -8,10 +8,13 @@ export const EVENT_NAMES = [
   'actor.logged_in',
   'actor.login_failed',
   'actor.logged_out',
+  'actor.moved',
+  'actor.deactivated',
+  'org_unit.created',
 ] as const;
 
 /** Object types this version can name (filter "Objekt"). */
-export const SUBJECT_TYPES = ['tenant', 'actor'] as const;
+export const SUBJECT_TYPES = ['tenant', 'actor', 'org_unit'] as const;
 
 function isKey(key: string): key is MessageKey {
   return key in de;

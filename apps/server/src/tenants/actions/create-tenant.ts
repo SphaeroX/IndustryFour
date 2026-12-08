@@ -1,6 +1,6 @@
 import { createTenantInputSchema, internalMailDomain, loginEmailFor } from '@industryfour/core';
 import { defineAction } from '../../actions/catalog.ts';
-import { createHuman } from '../../actors/actions/create-actor.ts';
+import { insertActor } from '../../actors/actions/create-actor.ts';
 import { tenants } from '../../db/schema.ts';
 
 /** Role title of the master user, the first human actor of a tenant. */
@@ -38,11 +38,15 @@ export const createTenantAction = defineAction({
       payload: { operatingMode: input.operatingMode, masterActorId },
       details: { name: input.tenantName, mailDomain },
     });
-    await createHuman(ctx, {
+    // The master user is the top of the org chart: no supervisor, no org unit.
+    await insertActor(ctx, {
       id: masterActorId,
+      kind: 'human',
       displayName: input.displayName,
       email: loginEmailFor(input.loginName, input.mailDomainLabel),
       roleTitle: MASTER_USER_ROLE_TITLE,
+      supervisorId: null,
+      orgUnitId: null,
       password: input.password,
     });
     return { tenantId: ctx.scope.tenantId, actorId: masterActorId };

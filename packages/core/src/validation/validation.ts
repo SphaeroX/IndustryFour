@@ -1,6 +1,17 @@
 /** Error codes for a single form field. The UI maps them to text keys. */
 export type FieldErrorCode =
-  'required' | 'too_short' | 'too_long' | 'invalid_format' | 'not_selectable' | 'taken';
+  | 'required'
+  | 'too_short'
+  | 'too_long'
+  | 'invalid_format'
+  | 'not_selectable'
+  | 'taken'
+  // Rules of the org chart (Task_05): unknown or deactivated reference, a move
+  // that would create a cycle, the human top that stays in place.
+  | 'not_found'
+  | 'inactive'
+  | 'creates_cycle'
+  | 'top_fixed';
 
 export type FieldErrors<Field extends string> = Partial<Record<Field, FieldErrorCode>>;
 

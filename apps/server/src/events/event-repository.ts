@@ -2,7 +2,7 @@ import { and, desc, eq, gte, isNull, lt, sql, type SQL } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import type { EventDetailView, EventPage, EventQuery, EventView } from '@industryfour/core';
 import type { TenantScope } from '../db/database.ts';
-import { actors, events, tenants } from '../db/schema.ts';
+import { actors, events, orgUnits, tenants } from '../db/schema.ts';
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -17,7 +17,7 @@ function selectEvents(scope: TenantScope, where: SQL | undefined) {
       originatorName: originator.displayName,
       subjectLabel: sql<
         string | null
-      >`coalesce(${subjectActor.displayName}, case when ${events.subjectType} = 'tenant' then ${tenants.name} end)`,
+      >`coalesce(${subjectActor.displayName}, ${orgUnits.name}, case when ${events.subjectType} = 'tenant' then ${tenants.name} end)`,
     })
     .from(events)
     .leftJoin(
@@ -30,6 +30,14 @@ function selectEvents(scope: TenantScope, where: SQL | undefined) {
         eq(events.subjectType, 'actor'),
         eq(subjectActor.tenantId, events.tenantId),
         eq(sql`${subjectActor.id}::text`, events.subjectId),
+      ),
+    )
+    .leftJoin(
+      orgUnits,
+      and(
+        eq(events.subjectType, 'org_unit'),
+        eq(orgUnits.tenantId, events.tenantId),
+        eq(sql`${orgUnits.id}::text`, events.subjectId),
       ),
     )
     .leftJoin(

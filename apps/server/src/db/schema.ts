@@ -1,5 +1,5 @@
 import { bigint, jsonb, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core';
-import type { DataClass, EventActorKind, JsonObject } from '@industryfour/core';
+import type { ActorStatus, DataClass, EventActorKind, JsonObject } from '@industryfour/core';
 
 // TypeScript view of the tables created by the SQL files in ./migrations.
 // The SQL files are the source of truth (row level security, triggers, functions);
@@ -21,6 +21,21 @@ export const actors = pgTable('actors', {
   displayName: text('display_name').notNull(),
   email: text('email').notNull(),
   roleTitle: text('role_title').notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull(),
+  // Task_05 (0003_org_chart.sql): org chart and status. Actors are never deleted.
+  supervisorId: uuid('supervisor_id'),
+  orgUnitId: uuid('org_unit_id'),
+  status: text('status').$type<ActorStatus>().notNull().default('active'),
+  deactivatedAt: timestamp('deactivated_at', { withTimezone: true }),
+  createdSeq: bigint('created_seq', { mode: 'number' }).generatedAlwaysAsIdentity(),
+});
+
+/** Org units (departments, areas) as their own tree (0003_org_chart.sql). */
+export const orgUnits = pgTable('org_units', {
+  id: uuid('id').primaryKey(),
+  tenantId: uuid('tenant_id').notNull(),
+  name: text('name').notNull(),
+  parentId: uuid('parent_id'),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull(),
 });
 

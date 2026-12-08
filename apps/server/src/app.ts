@@ -1,16 +1,21 @@
 import cookie from '@fastify/cookie';
 import Fastify, { type FastifyInstance, type FastifyReply, type FastifyRequest } from 'fastify';
 import {
+  buildOrgTree,
+  ORG_CHART_DEFAULT_DEPTH,
+  ORG_CHART_MAX_DEPTH,
   parseEventQuery,
   validateLoginInput,
   type ApiError,
   type Clock,
   type FieldErrorCode,
+  type OrgChartView,
   type SessionView,
 } from '@industryfour/core';
-import { allowAll, type Authorizer } from './actions/catalog.ts';
+import type { ActionCatalog, Authorizer } from './actions/catalog.ts';
+import { masterUserOnly } from './actions/provisional-authorizer.ts';
 import { buildActionCatalog } from './actions/registry.ts';
-import { findActor, listActors } from './actors/actor-repository.ts';
+import { findActor, isUuid, listActors, listOrgUnits } from './actors/actor-repository.ts';
 import { login, logout } from './auth/login.ts';
 import {
   findSession,
@@ -52,7 +57,7 @@ export interface AppOptions {
   logger: boolean;
   /** Source of time; the system clock unless a test or the simulation passes another. */
   clock?: Clock;
-  /** Permission check of the action catalog (provisional until Task_06). */
+  /** Permission check of the action catalog (default: provisional `masterUserOnly` until Task_06). */
   authorize?: Authorizer;
 }
 
@@ -60,7 +65,7 @@ export async function buildApp(options: AppOptions): Promise<App> {
   const database = connectDatabase(options.appDatabaseUrl);
   const { db } = database;
   const clock = options.clock ?? systemClock;
-  const catalog = buildActionCatalog({ clock, authorize: options.authorize ?? allowAll });
+  const catalog = buildActionCatalog({ clock, authorize: options.authorize ?? masterUserOnly });
   const app = Fastify({ logger: options.logger, exposeHeadRoutes: false });
 
   app.decorate('routeCatalog', [] as RouteEntry[]);
@@ -145,6 +150,114 @@ export async function buildApp(options: AppOptions): Promise<App> {
     return actor ?? sendError(reply, 404, { error: 'not_found' });
   });
 
+  // Org chart (Task_05): the tree from the top, or a branch (`root`) loaded on demand.
+  app.get<{ Querystring: { root?: string; depth?: string } }>(
+    '/api/org-chart',
+    async (request, reply) => {
+      const { root, depth: depthText } = request.query;
+      const depth = depthText === undefined ? ORG_CHART_DEFAULT_DEPTH : Number(depthText);
+      if (!Number.isInteger(depth) || depth < 1 || depth > ORG_CHART_MAX_DEPTH) {
+        return sendValidationError(reply, { depth: 'invalid_format' });
+      }
+      if (root !== undefined && !isUuid(root)) return sendError(reply, 404, { error: 'not_found' });
+      const invocation = { actor: { kind: 'human' as const, id: authOf(request).actorId } };
+      const view = await inTenant(db, request, async (scope): Promise<OrgChartView | null> => {
+        const tree = buildOrgTree(await listActors(scope), { rootId: root?.toLowerCase(), depth });
+        if (!tree && root !== undefined) return null;
+        const allowed = async (name: string) =>
+          (await catalog.check(scope, invocation, name)).allowed;
+        return {
+          root: tree,
+          units: await listOrgUnits(scope),
+          permissions: {
+            createActor: await allowed('actor.create'),
+            moveActor: await allowed('actor.move'),
+            deactivateActor: await allowed('actor.deactivate'),
+            createOrgUnit: await allowed('org_unit.create'),
+          },
+        };
+      });
+      return view ?? sendError(reply, 404, { error: 'not_found' });
+    },
+  );
+
+  app.post('/api/actors', async (request, reply) => {
+    const outcome = await runAction<{ actorId: string }>(
+      catalog,
+      request,
+      reply,
+      'actor.create',
+      request.body,
+    );
+    if (!outcome) return reply;
+    const actor = await inTenant(db, request, (scope) => findActor(scope, outcome.actorId));
+    return reply.code(201).send({ actor });
+  });
+
+  app.post<{ Params: { id: string } }>('/api/actors/:id/move', async (request, reply) => {
+    const input = { ...bodyObject(request.body), actorId: request.params.id };
+    const outcome = await runAction<{ actorId: string }>(
+      catalog,
+      request,
+      reply,
+      'actor.move',
+      input,
+    );
+    if (!outcome) return reply;
+    return { actor: await inTenant(db, request, (scope) => findActor(scope, outcome.actorId)) };
+  });
+
+  app.post<{ Params: { id: string } }>('/api/actors/:id/deactivate', async (request, reply) => {
+    const input = { actorId: request.params.id };
+    const outcome = await runAction<{ actorId: string }>(
+      catalog,
+      request,
+      reply,
+      'actor.deactivate',
+      input,
+    );
+    if (!outcome) return reply;
+    return { actor: await inTenant(db, request, (scope) => findActor(scope, outcome.actorId)) };
+  });
+
+  app.post('/api/org-units', async (request, reply) => {
+    const outcome = await runAction<{ orgUnitId: string }>(
+      catalog,
+      request,
+      reply,
+      'org_unit.create',
+      request.body,
+    );
+    if (!outcome) return reply;
+    const units = await inTenant(db, request, listOrgUnits);
+    return reply.code(201).send(units.find((unit) => unit.id === outcome.orgUnitId));
+  });
+
+  /**
+   * Runs an action for the logged-in human. Sends the error itself and returns
+   * null when the action did not run; otherwise returns the result of the action.
+   */
+  async function runAction<Result>(
+    actions: ActionCatalog,
+    request: FastifyRequest,
+    reply: FastifyReply,
+    name: string,
+    input: unknown,
+  ): Promise<Result | null> {
+    const auth = authOf(request);
+    const outcome = await actions.run(
+      db,
+      auth.tenantId,
+      { actor: { kind: 'human', id: auth.actorId } },
+      name,
+      input,
+    );
+    if (outcome.status === 'done') return outcome.result as Result;
+    if (outcome.status === 'invalid') await sendValidationError(reply, outcome.errors);
+    else await sendError(reply, 403, { error: 'forbidden' });
+    return null;
+  }
+
   // Audit trail. Until Task_06 only the master user may read it.
   app.get('/api/events', async (request, reply) => {
     const query = parseEventQuery(request.query);
@@ -166,6 +279,12 @@ export async function buildApp(options: AppOptions): Promise<App> {
   });
 
   return app;
+}
+
+function bodyObject(body: unknown): Record<string, unknown> {
+  return typeof body === 'object' && body !== null && !Array.isArray(body)
+    ? (body as Record<string, unknown>)
+    : {};
 }
 
 function authOf(request: FastifyRequest): SessionIdentity {

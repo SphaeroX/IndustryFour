@@ -7,4 +7,7 @@ export * from './tenants/operating-mode.ts';
 export * from './tenants/mail-domain.ts';
 export * from './tenants/create-tenant-input.ts';
 export * from './auth/login-input.ts';
+export * from './actors/address.ts';
+export * from './actors/org-chart.ts';
+export * from './actors/actor-input.ts';
 export * from './api/views.ts';

@@ -82,8 +82,16 @@ export interface AuthorizationRequest {
 
 export type AuthorizationDecision = { allowed: true } | { allowed: false; reason: string };
 
+/** Where the check runs: the open transaction of the tenant, for checks that read data. */
+export interface AuthorizationContext {
+  scope: TenantScope;
+}
+
 /** Hook for the permission check. Task_06 replaces the provisional one. */
-export type Authorizer = (request: AuthorizationRequest) => Promise<AuthorizationDecision>;
+export type Authorizer = (
+  request: AuthorizationRequest,
+  context: AuthorizationContext,
+) => Promise<AuthorizationDecision>;
 
 /**
  * Provisional permission check until Task_06: allows everything. Safe only
@@ -131,6 +139,11 @@ export interface ActionCatalog {
     name: string,
     input: unknown,
   ): Promise<ActionOutcome>;
+  /**
+   * Asks the permission check whether the actor may run the action at all
+   * (without a concrete input), e.g. to show or lock a button.
+   */
+  check(scope: TenantScope, invocation: Invocation, name: string): Promise<AuthorizationDecision>;
   /** Opens a tenant transaction and runs one action in it. */
   run(
     db: Database,
@@ -145,6 +158,20 @@ export class UnknownActionError extends Error {
   constructor(name: string) {
     super(`Unknown action: ${name}`);
     this.name = 'UnknownActionError';
+  }
+}
+
+/**
+ * Thrown by a handler when the input breaks a business rule that only the
+ * data can tell (unknown supervisor, a cycle in the org chart). The catalog
+ * undoes the changes of the handler and answers `invalid` with these codes.
+ */
+export class InvalidInputError extends Error {
+  readonly errors: Record<string, FieldErrorCode>;
+  constructor(errors: Record<string, FieldErrorCode>) {
+    super(`Invalid input: ${JSON.stringify(errors)}`);
+    this.name = 'InvalidInputError';
+    this.errors = errors;
   }
 }
 
@@ -194,7 +221,7 @@ export function createActionCatalog(options: CatalogOptions): ActionCatalog {
       permission: action.permission,
       input: parsed.value,
     };
-    const decision = await options.authorize(request);
+    const decision = await options.authorize(request, { scope });
     if (!decision.allowed) return { status: 'denied', reason: decision.reason };
     if ((await approvalGate(action, request)) === 'approval_required') {
       return { status: 'approval_required' };
@@ -202,38 +229,51 @@ export function createActionCatalog(options: CatalogOptions): ActionCatalog {
 
     const secrets = sensitiveValues(action, parsed.value);
     const recorded: StoredEvent[] = [];
-    const ctx: ActionContext = {
-      scope,
-      actor: invocation.actor,
-      clock: options.clock,
-      async record(event) {
-        const eventName = event.name ?? action.events[0];
-        if (!action.events.includes(eventName)) {
-          throw new Error(`Action ${action.name} may not record ${eventName}`);
-        }
-        const payload = { action: action.name, ...event.payload };
-        const details = event.details ?? {};
-        const text = JSON.stringify([payload, details]);
-        if (secrets.some((secret) => text.includes(secret))) {
-          throw new Error(`Action ${action.name} tried to record the value of a sensitive field`);
-        }
-        const stored = await appendEvent(scope, options.clock, {
-          name: eventName,
+    let result: unknown;
+    try {
+      // A savepoint: a rejected input leaves no half change in a shared transaction.
+      result = await scope.tx.transaction(async (tx) => {
+        const inner: TenantScope = { tenantId: scope.tenantId, tx };
+        const ctx: ActionContext = {
+          scope: inner,
           actor: invocation.actor,
-          subject: event.subject,
-          // Follow-up events of the same action hang on its first event.
-          causedBy: recorded[0]?.id ?? invocation.causedBy ?? null,
-          dataClass: event.dataClass,
-          payload,
-          details,
-        });
-        recorded.push(stored);
-        return stored;
-      },
-    };
-    const result = await action.handler(ctx, parsed.value);
-    // Throwing rolls back the transaction of the caller, change included.
-    if (recorded.length === 0) throw new ActionWithoutEventError(action.name);
+          clock: options.clock,
+          async record(event) {
+            const eventName = event.name ?? action.events[0];
+            if (!action.events.includes(eventName)) {
+              throw new Error(`Action ${action.name} may not record ${eventName}`);
+            }
+            const payload = { action: action.name, ...event.payload };
+            const details = event.details ?? {};
+            const text = JSON.stringify([payload, details]);
+            if (secrets.some((secret) => text.includes(secret))) {
+              throw new Error(
+                `Action ${action.name} tried to record the value of a sensitive field`,
+              );
+            }
+            const stored = await appendEvent(inner, options.clock, {
+              name: eventName,
+              actor: invocation.actor,
+              subject: event.subject,
+              // Follow-up events of the same action hang on its first event.
+              causedBy: recorded[0]?.id ?? invocation.causedBy ?? null,
+              dataClass: event.dataClass,
+              payload,
+              details,
+            });
+            recorded.push(stored);
+            return stored;
+          },
+        };
+        const value = await action.handler(ctx, parsed.value);
+        // Throwing rolls back the change (and the transaction of the caller).
+        if (recorded.length === 0) throw new ActionWithoutEventError(action.name);
+        return value;
+      });
+    } catch (error) {
+      if (error instanceof InvalidInputError) return { status: 'invalid', errors: error.errors };
+      throw error;
+    }
     return { status: 'done', result, events: recorded };
   }
 
@@ -261,6 +301,20 @@ export function createActionCatalog(options: CatalogOptions): ActionCatalog {
         inputSchema: action.input.toJsonSchema(),
       })),
     execute,
+    async check(scope, invocation, name) {
+      const action = actions.get(name);
+      if (!action) throw new UnknownActionError(name);
+      return options.authorize(
+        {
+          tenantId: scope.tenantId,
+          actor: invocation.actor,
+          action: action.name,
+          permission: action.permission,
+          input: null,
+        },
+        { scope },
+      );
+    },
     run: (db, tenantId, invocation, name, input) =>
       withTenant(db, tenantId, (scope) => execute(scope, invocation, name, input)),
   };
