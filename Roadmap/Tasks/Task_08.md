@@ -14,6 +14,7 @@ Weitreichende Aktionen brauchen die Entscheidung eines Menschen: Ein Antrag geht
 - **Voraussetzung:** Task_07 ist archiviert.
 - **Relevantes Vorwissen:** `docs/Konzept.md`, Abschnitte 3 (Leitprinzip 4) und 5.5 (Freigabe als Objekt, freigabepflichtige Klassen, Eskalationskette, Beschluss Dauerfreigaben).
   - **Aus früheren Tasks:** Hierarchie mit menschlicher Spitze (05), Rechteprüfung (06), Aufgaben-Eingang (07), Uhr-Schnittstelle (04).
+  - **Andockpunkte aus Task_04 (Stand 08.12.2026):** Aktionen tragen `approval: 'none' | 'possible'`. Der Katalog (`apps/server/src/actions/catalog.ts`) hat den Einhängepunkt `approvalGate`; ohne ihn liefert eine Aktion mit `approval: 'possible'` immer `approval_required` und schreibt nichts. Hier den Gate bauen, der den Antrag mit der eingefrorenen, geprüften Eingabe anlegt; der Antrag selbst ist eine Aktion mit Ereignis, Anlass über `causedBy`.
   - **Design:** Ansicht „Aufgaben und Freigaben“ laut `Roadmap/README.md` und `docs/design.md`. Screen: `docs/design/screens/eingang.html` (Zustände `#normal`, `#liste`, `#ohne-recht`, `#leer`, `#laedt`, `#fehler`); hier der Freigaben-Teil.
 
 ## Umfang

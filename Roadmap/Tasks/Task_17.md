@@ -14,6 +14,7 @@ Eine Firma in der Betriebsart „Simulation“ startet aus einem Szenario, die Z
 - **Voraussetzung:** Task_15 und Task_16 sind archiviert.
 - **Relevantes Vorwissen:** `docs/Konzept.md`, Abschnitte 3 (Leitprinzipien 6 und 7), 4 (Anbindungen mit simulierter und echter Variante), 5.8 (Zugangsverwaltung) und 6 (Simulationsmodus).
   - **Aus früheren Tasks:** unveränderliche Betriebsart (03), Uhr-Schnittstelle (04), Fristen (07), Dauerfreigaben (08), Budgets mit vorgesehener Gesamtobergrenze (11), Wecken über die Uhr (12), Eingangsschnittstelle für Nachrichten (14), Agenten-Katalog (15).
+  - **Andockpunkte aus Task_04 (Stand 08.12.2026):** `Clock` aus `packages/core` (`now()`, dazu `manualClock` mit `advance`/`set`) wird an `buildApp({ clock })` übergeben und landet im Aktionskatalog. Die Spalte `events.simulated_at` existiert und ist gehasht (Regel `i4-event-v1`), wird aber noch nie gesetzt (`RecordEvent.simulatedAt`). Sitzungen laufen bewusst auf der echten Uhr, nie auf der Simulationszeit.
   - **Arbeitsannahme aus dem Konzept:** erstes Szenario ist ein Schraubenhersteller mit drei Maschinen.
   - **Design:** Ansicht „Simulations-Leitstand“ laut `Roadmap/README.md` und `docs/design.md`; hier Gerüst und Kachel „Uhr“. Screen: `docs/design/screens/leitstand.html` (Zustände `#normal`, `#notaus`, `#leer`, `#laedt`, `#fehler`); Kachel `data-tile="uhr"`, Gerüst und Ereignisstrom.
 

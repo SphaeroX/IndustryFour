@@ -89,12 +89,12 @@ Alle Tests dieses Tasks werden permanent in `tests/` im Hauptverzeichnis des Pro
 
 Der Task gilt erst als fertig, wenn alle Punkte erfüllt und durch Tests oder einen konkreten Befehl belegt sind:
 
-- [ ] Alle unter „Tests“ genannten Fälle sind durch Tests in `tests/` belegt und laufen grün.
-- [ ] Im gesamten Code gibt es genau eine Stelle, die Ereignisse schreibt; kein Modul liest die Systemzeit an der Uhr-Schnittstelle vorbei.
-- [ ] Fachliche Daten werden nur über Aktionen des Katalogs geschrieben; eine automatische Prüfung im Testlauf findet keine schreibenden Datenbankzugriffe außerhalb der Aktionen und des Ereignisspeichers.
-- [ ] Der Befehl für das Prüfprogramm ist in `docs/` dokumentiert und läuft gegen die Testdatenbank ohne Befund durch.
-- [ ] Die Prüfpfad-Ansicht entspricht dem abgenommenen Design (Abgleich per Bildschirmfoto).
-- [ ] `Roadmap/README.md` beschreibt das Namensmuster der Ereignisse, die Uhr-Schnittstelle, die gehashten Felder und das Anlegen einer Aktion.
+- [x] Alle unter „Tests“ genannten Fälle sind durch Tests in `tests/` belegt und laufen grün.
+- [x] Im gesamten Code gibt es genau eine Stelle, die Ereignisse schreibt; kein Modul liest die Systemzeit an der Uhr-Schnittstelle vorbei.
+- [x] Fachliche Daten werden nur über Aktionen des Katalogs geschrieben; eine automatische Prüfung im Testlauf findet keine schreibenden Datenbankzugriffe außerhalb der Aktionen und des Ereignisspeichers.
+- [x] Der Befehl für das Prüfprogramm ist in `docs/` dokumentiert und läuft gegen die Testdatenbank ohne Befund durch.
+- [x] Die Prüfpfad-Ansicht entspricht dem abgenommenen Design (Abgleich per Bildschirmfoto).
+- [x] `Roadmap/README.md` beschreibt das Namensmuster der Ereignisse, die Uhr-Schnittstelle, die gehashten Felder und das Anlegen einer Aktion.
 
 ## Offene Fragen / Annahmen
 
@@ -106,24 +106,36 @@ Der Task gilt erst als fertig, wenn alle Punkte erfüllt und durch Tests oder ei
 
 Taskspezifische Informationen während der Arbeit hier festhalten. Taskübergreifendes gehört in `Roadmap/README.md`.
 
+Commits: 4d22b29 (Uhr, Schema-Modul), 03f5817 (Ereignisprotokoll, Hash-Kette, Aktionskatalog, `tenant.create`/`actor.create`), 691feb4 (Prüfprogramm), dfd807b (Prüfung der Schreibwege), d0b821d (Prüfpfad-Ansicht und Design-Ergänzung), danach Doku und Archivierung.
+
+- Entscheidung in Vertretung des Nutzers, 08.12.2026: Eingabeschemas mit einem eigenen kleinen Schema-Modul in `packages/core/src/validation/` statt Zod oder Valibot. Grund: Die Anforderungen (Prüfen, Fehlercodes je Feld, JSON Schema für Task_12, Kennzeichen `sensitive`) passen in wenige hundert Zeilen; keine Abhängigkeit, volle Kontrolle über Fehlercodes und Schema-Ausgabe. Wird es zu klein, ist ein Wechsel auf eine Bibliothek mit MIT-Lizenz möglich, weil Aktionen nur die Schnittstelle `Schema` kennen.
+- Entscheidung in Vertretung des Nutzers, 08.12.2026: Standard-Datenklasse ist `confidential` (vertraulich). Grund: sicherer Standardwert; „öffentlich“ oder „intern“ muss eine Aktion ausdrücklich setzen.
+- Entscheidung in Vertretung des Nutzers, 08.12.2026: Anmelden, Abmelden und Anmeldung fehlgeschlagen sind Ereignisse, aber keine Aktionen (Annahme aus dem Task bestätigt). Grund: Sie ändern keine Fachdaten; Sitzungen sind technische Daten (`auth/sessions.ts`).
+- Entscheidung in Vertretung des Nutzers, 08.12.2026: Eine fehlgeschlagene Anmeldung mit unbekannter Adresse erzeugt kein Ereignis; mit bekannter Adresse ein Ereignis `actor.login_failed` in deren Firma. Grund: Ein Ereignis braucht eine Firma (Zeilenschutz, Kette je Firma); ein Protokoll über Firmen hinweg gibt es nicht. Schwäche: kleiner Laufzeitunterschied zwischen beiden Fällen (zusätzliches Schreiben), in `docs/architecture.md` vermerkt.
+- Entscheidung in Vertretung des Nutzers, 08.12.2026: Zusätzlich `actor.logged_out` beim Abmelden. Grund: vollständiger Sitzungsverlauf im Prüfpfad, kostet nichts.
+- Entscheidung in Vertretung des Nutzers, 08.12.2026: Sitzungen laufen immer auf der echten Uhr der Anwendung (`Clock`), nie auf der Simulationszeit; die Datenbank setzt keine fachlichen Zeitstempel mehr. Grund: Eine Sitzung ist eine reale Zeitspanne eines Menschen.
+- Entscheidung in Vertretung des Nutzers, 08.12.2026: Prüfpfad bis Task_06 nur für den Master-User (`tenants.master_actor_id`); andere sehen „ohne Recht“ (403). Grund: Umfang des Tasks („Bis dahin sieht ihn nur der Master-User“).
+- Entscheidung in Vertretung des Nutzers, 08.12.2026: Aktionen mit `approval: 'possible'` liefern bis Task_08 immer `approval_required` und schreiben nichts; ein Einhängepunkt `approvalGate` ist vorhanden. Grund: keine Abkürzung an der Freigabe vorbei.
+- Entscheidung in Vertretung des Nutzers, 08.12.2026: Keine nachträglichen `tenant.created`-Ereignisse für Firmen, die vor Task_04 in Entwicklungsdatenbanken angelegt wurden. Grund: Ein rückdatiertes Ereignis wäre eine erfundene Aufzeichnung; die Testdatenbank wird ohnehin neu aufgebaut. Solche Firmen haben eine leere, gültige Kette.
+- Entscheidung in Vertretung des Nutzers, 08.12.2026: Die Startseite liest „Firma angelegt“ und den Gründer aus dem Ereignis `tenant.created` statt aus `tenants.created_at`.
+- Entscheidung in Vertretung des Nutzers, 08.12.2026: Design-Ergänzung Screen „Prüfpfad“ (`docs/design/screens/pruefpfad.html`) und Link „Prüfpfad“ auf der Startseite im Auftrag des Nutzers abgenommen; nur vorhandene Token und Bausteine. Beschrieben in `docs/design.md`, Abschnitt „Ergänzungen aus Task_04“. Das Claude-Design-Artefakt ist nicht nachgezogen; maßgeblich sind die HTML-Dateien.
+
 ## Abschluss-Checkliste
 
 Reihenfolge und Details stehen in `AGENTS.md`, Abschnitt "Abschluss- und Archivierungs-Workflow".
 
-- [ ] Falls vorhanden: "Research vorab" abgeschlossen und verlinkt
-- [ ] Alle Akzeptanzkriterien erfüllt, Tests liegen permanent in `tests/` und laufen grün
-- [ ] Abschnitt "Erkenntnisse für Folge-Agenten" unten ausgefüllt
-- [ ] Folge-Tasks und `Roadmap/README.md` geprüft und bei Bedarf angepasst
-- [ ] Datei ohne `RUN_` nach `Roadmap/Archiv/` verschoben
+- [x] Falls vorhanden: "Research vorab" abgeschlossen und verlinkt
+- [x] Alle Akzeptanzkriterien erfüllt, Tests liegen permanent in `tests/` und laufen grün
+- [x] Abschnitt "Erkenntnisse für Folge-Agenten" unten ausgefüllt
+- [x] Folge-Tasks und `Roadmap/README.md` geprüft und bei Bedarf angepasst
+- [x] Datei ohne `RUN_` nach `Roadmap/Archiv/` verschoben
 
 ## Erkenntnisse für Folge-Agenten
 
-<!-- ERKENNTNISSE-OFFEN: Vor der Archivierung ausfüllen und diese Zeile löschen. -->
-
 Vor der Archivierung vom Agenten auszufüllen. Schreibe so, dass ein Agent, der diesen Task nie gesehen hat, davon bei späteren Tasks profitiert:
 
-- **Umgesetzt (und Abweichungen vom Plan):**
-- **Learnings & Stolpersteine:**
-- **Wichtige Entscheidungen und ihre Gründe:**
-- **Auswirkungen auf Folge-Tasks:**
-- **Hinweise zu Tests und Befehlen:**
+- **Umgesetzt (und Abweichungen vom Plan):** Uhr (`packages/core/src/clock`), Schema-Modul (`packages/core/src/validation`), Tabelle `events` mit Zeilenschutz, Triggern gegen Ändern, Löschen und Leeren und nur `select`/`insert` für `industryfour_app`; Schreiben nur über `apps/server/src/events/event-store.ts` (Hash-Kette `i4-event-v1`, Sperre je Firma). Aktionskatalog in `apps/server/src/actions/` mit `tenant.create` und `actor.create`; Ereignisse `tenant.created`, `actor.created`, `actor.logged_in`, `actor.login_failed`, zusätzlich `actor.logged_out`. Lesen über `GET /api/events` (Filter, Blättern per Cursor) und `GET /api/events/:id`. Prüfprogramm `npm run audit:verify` in `tools/audit/` ohne Import aus der Anwendung (ESLint `auditBoundary`). Prüfpfad-Ansicht `/audit-trail` und `/audit-trail/:eventId` mit Filtern in der Adresse. Abweichung: Das Prüfpfad-Design fehlte und wurde als Ergänzung im Auftrag des Nutzers entworfen und abgenommen.
+- **Learnings & Stolpersteine:** In SQL bezieht sich `order by seq` auf einen gleichnamigen Ausgabe-Alias, wenn es einen gibt: `select seq::text … order by seq` sortiert als Text (10 vor 2). Das Prüfprogramm meldete deshalb bei Ketten ab zehn Ereignissen eine falsche Bruchstelle; behoben mit `order by events.seq`, Test „reads a chain of ten and more events in numeric order“. Die Entwicklungsdatenbank muss nach neuen Migrationen mit `npm run db:migrate` nachgezogen werden, sonst meldet `audit:verify` „relation events does not exist“ (Exit-Code 2). Ein Test, der Ereignisse manipuliert, muss als Eigentümerrolle mit `session_replication_role = replica` arbeiten und danach wiederherstellen (`whileTampered` in `tests/support/events.ts`). Beim Bildvergleich verschieben unterschiedlich lange Texte (etwa die Mail-Domäne im JSON der Einzelheiten) das Layout; Testdaten gleich lang wie im Entwurf wählen und Veränderliches mit `hide` verdecken.
+- **Wichtige Entscheidungen und ihre Gründe:** siehe Notizen oben und `docs/architecture.md`, Abschnitt „Entschieden in Task_04“. Kern: eigenes Schema-Modul statt Zod; SHA-256 mit `pg_advisory_xact_lock` je Firma; `details` nicht gehasht für Personenbezogenes; Prüfprogramm mit eigener Hash-Umsetzung.
+- **Auswirkungen auf Folge-Tasks:** Task_05 legt Stellen und Akteure als Aktionen an (`actor.create` gibt es schon). Task_06 ersetzt den Platzhalter `authorize` im Katalog (`buildApp({ authorize })`) und die Master-User-Regel des Prüfpfads. Task_08 hängt sich an `approvalGate` (Aktionen mit `approval: 'possible'`). Task_12 nutzt `catalog.describe()` (JSON Schema, Geheimnisse als `writeOnly`) für die Werkzeugbeschreibung. Task_17 füllt `simulated_at` und übergibt eine eigene `Clock`. Die Folge-Tasks sind entsprechend ergänzt.
+- **Hinweise zu Tests und Befehlen:** `npm run audit:verify` (alle Firmen) bzw. `npm run audit:verify -- --tenant <id>`; Tests der Hash-Kette in `tests/integration/events/` und `tests/integration/audit/`, Schreibwege in `tests/unit/architecture/write-paths.test.ts`. Testserver mit `createTestApp({ clock, authorize })` aus `tests/support/`. Prüfpfad im Browser: `tests/e2e/audit-trail.spec.ts`, Bildvergleich in `tests/e2e/design-match.spec.ts` (`audit-trail`, `audit-trail-detail`).

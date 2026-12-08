@@ -14,6 +14,7 @@ Ein KI-Agent wird geweckt, übernimmt eine Aufgabe exklusiv, bearbeitet sie in m
 - **Voraussetzung:** Task_07, Task_08 und Task_11 sind archiviert (ebenso Task_09 und Task_10, auf denen sie aufbauen).
 - **Relevantes Vorwissen:** `docs/Konzept.md`, Abschnitte 5.5 (Prüfpfad, Notbremse), 5.6 (woraus ein Agent besteht, Auslöser) und 9 (eingeschleuste Anweisungen).
   - **Aus früheren Tasks:** Aufgaben mit exklusiver Übernahme (07), Freigaben (08), Modell-Schicht mit Testmodell und Werkzeugaufrufen (09), Platzhalter (10), Budgets (11), Rechteprüfung (06).
+  - **Andockpunkte aus Task_04 (Stand 08.12.2026):** `catalog.describe()` liefert je Aktion Name, Beschreibung, Eingabe als JSON Schema (`inputSchema`, Geheimnisfelder als `writeOnly`), Recht, Ereignisse, `effect` (`read`/`write`/`irreversible`), `external` und `approval`; daraus die Werkzeugbeschreibung bauen. Ausführen mit `catalog.run(db, tenantId, invocation, name, input)`, wobei `invocation.actor` der Agent ist (`kind: 'agent'`); Folgeereignisse tragen `causedBy`.
   - **Vorbilder nur als Ideengeber:** Weckmodell und exklusive Übernahme stammen als Konzept aus Paperclip, das begrenzte Kerngedächtnis aus Hermes Agent (Konzept, Abschnitt 11). Kein Code aus diesen Projekten (Abschnitt 13.3).
   - **Design:** Organigramm mit Status und laufender Aufgabe laut `docs/design.md`. Screen: `docs/design/screens/organigramm.html` (Status, laufende Aufgabe, „Agent anhalten“ und „Alle Agenten anhalten“ als Not-Aus).
 

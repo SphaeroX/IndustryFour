@@ -16,14 +16,14 @@ Das vollständige Konzept steht in [`docs/Konzept.md`](../docs/Konzept.md). Es i
 
 ## Aktueller Status
 
-Stand: 08.12.2026 – Task_01 (Design-System) und Task_02 (Kern-Screens) abgenommen und archiviert; Task_03 (Durchstich) archiviert. Nächster Task ist Task_04.
+Stand: 08.12.2026 – Task_01 (Design-System) und Task_02 (Kern-Screens) abgenommen und archiviert; Task_03 (Durchstich) und Task_04 (Ereignisprotokoll und Prüfpfad) archiviert. Nächster Task ist Task_05.
 
 | Task | Titel | Status |
 |---|---|---|
 | 01 | Design-System festlegen (Abnahme) | erledigt |
 | 02 | Kern-Screens entwerfen (Abnahme) | erledigt |
 | 03 | Durchstich: Firma anlegen und anmelden | erledigt |
-| 04 | Ereignisprotokoll und Prüfpfad | offen |
+| 04 | Ereignisprotokoll und Prüfpfad | erledigt |
 | 05 | Akteure und Organigramm | offen |
 | 06 | Rechtemodell (Research) | offen |
 | 07 | Aufgaben mit Zuweisung und Annahme | offen |
@@ -176,7 +176,14 @@ Entscheidungen in Version 1 sollen diese Stufen nicht verbauen. Wo ein Task eine
   - **Schema nur per neuer SQL-Migration** (`apps/server/src/db/migrations/000N_<thema>.sql`, dazu `db/schema.ts` anpassen); angewendete Migrationen nie ändern.
   - **Oberfläche:** nur Klassen aus `apps/web/src/styles/` (erzeugt aus `docs/design/screens/screens.css` mit `npm run design:sync`), Texte über `useI18n().t()`, Server nur über `apps/web/src/api/client.ts`. Jeder neue Screen kommt mit Bildvergleich in `tests/e2e/design-match.spec.ts`.
   - **Gemeinsame Typen und Eingabeprüfung** der Schnittstelle liegen in `packages/core`; Fehler als Codes (`{ error, fields }`), die Oberfläche übersetzt sie.
-  - **Vorläufig bis Task_04:** `createTenant()` schreibt direkt (kein Aktionskatalog, kein Ereignis); das Ereignis „Firma angelegt“ auf der Startseite ist aus `tenants.created_at` abgeleitet; Zeitstempel setzt die Datenbank (`now()`).
+  - ~~Vorläufig bis Task_04~~: erledigt in Task_04. Firma anlegen läuft über die Aktion `tenant.create` mit echtem Ereignis `tenant.created`; Zeitstempel kommen aus der Uhr.
+- **Ereignisprotokoll, Aktionen und Uhr (Task_04):** Aufbau und Entscheidungen in `docs/architecture.md`, Abschnitte „Ereignisprotokoll, Aktionskatalog und Uhr (Task_04)“ und „Entschieden in Task_04“. Verbindlich für jeden Task:
+  - **Ereignisnamen:** `<objekt>.<vorgang>` im Partizip, klein, Wörter mit Unterstrich (`tenant.created`, `actor.login_failed`), geprüft mit `EVENT_NAME_PATTERN` aus `packages/core`. Aktionsnamen `<objekt>.<verb>` (`tenant.create`). Jedes Ereignis trägt Urheber (`human`/`agent`/`system` plus Kennung), Objekt (`subject.type`, `subject.id`), Anlass (`causedBy`, Kennung des auslösenden Ereignisses), Datenklasse (Standard `confidential`), `occurred_at` aus der Uhr und `simulated_at` (bis Task_17 leer).
+  - **Gehashte Felder (Regel `i4-event-v1`):** SHA-256 über JSON mit sortierten Schlüsseln aus Version, Firma, laufender Nummer (als Text), Kennung, Name, Urheberart, Urheber, Objektart, Objekt, Anlass, Datenklasse, Nutzdaten (`payload`), `occurred_at`, `simulated_at` (ISO 8601 mit Millisekunden, UTC) und Vorgänger-Hash; Startwert 64 Nullen. **Nicht gehasht** ist `details`: Dorthin gehören Personenbezogenes (Namen, Mail-Adressen) und alles, was später gelöscht werden muss; in `payload` nur Kennungen und Codes. Eine neue Regel bekommt eine neue Version, alte Ereignisse behalten ihre. Prüfen mit `npm run audit:verify` (eigenständig in `tools/audit/`).
+  - **Uhr:** `Clock` aus `packages/core` (`now(): Date`); der Server bekommt sie als Abhängigkeit (`buildApp({ clock })`), Tests nutzen `fixedClock`/`manualClock`. `new Date()` ohne Argument und `Date.now()` sind außerhalb von `apps/server/src/clock/system-clock.ts` per ESLint verboten (`clockBoundary`).
+  - **Aktion anlegen:** (1) Datei `apps/server/src/<bereich>/actions/<verb>-<objekt>.ts` mit `defineAction({ name, description, input, permission, events, effect, external, approval, handler })` (Muster: `tenants/actions/create-tenant.ts`); `input` ist ein Schema aus `packages/core` (`object`, `string`, …; Geheimnisse mit `sensitive: true`). (2) Im Handler nur über `ctx.scope.tx` schreiben und jede Änderung mit `ctx.record({ name, subject, payload, details })` protokollieren; eine schreibende Aktion ohne Ereignis bricht mit `ActionWithoutEventError` ab, alles läuft in einem Datenbankschritt. (3) In `apps/server/src/actions/registry.ts` eintragen. (4) Oberfläche: Schlüssel `action.<name>` und `event.text.<ereignis>` in beiden Sprachdateien sowie den Namen in `EVENT_NAMES` (`apps/web/src/lib/event-text.ts`) ergänzen. Aufruf aus einer Route über den Katalog, den `buildApp` mit `buildActionCatalog()` erzeugt: `catalog.run(db, tenantId, invocation, name, input)`; Ergebnis `done`, `invalid`, `denied` oder `approval_required`. Das Recht prüft bis Task_06 der Platzhalter `authorize` (alles erlaubt), freigabepflichtige Aktionen (`approval: 'possible'`) halten bis Task_08 mit `approval_required` an.
+  - **Schreibwege:** `tests/unit/architecture/write-paths.test.ts` erlaubt Schreiben nur in `<bereich>/actions/*.ts`, `events/event-store.ts` (Ereignisse) und `auth/sessions.ts` (Sitzungen, kein Fachdatum). Die Tabelle `events` lässt in der Datenbank nur Einfügen und Lesen zu.
+  - **Prüfpfad:** `/audit-trail`, bis Task_06 nur für den Master-User (`tenants.master_actor_id`).
 
 *Hier tragen die Agenten beim Archivieren ein, was für spätere Tasks gilt, zum Beispiel: Namensmuster der Ereignisse, gehashte Felder und Anlegen einer Aktion (Task_04), Anlegen eines neuen Einzelrechts (Task_06), eines Aufgabentyps (Task_07), einer freigabepflichtigen Aktion (Task_08), Aufruf der Modell-Schicht und des Testmodells (Task_09), Verfahren gegen Budgetüberziehung (Task_11), Anlegen eines Werkzeugs (Task_12), Reihenfolge im Zeitschritt und Szenario-Format (Task_17).*
 

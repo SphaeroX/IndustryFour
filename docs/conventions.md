@@ -7,7 +7,8 @@
 - Dateien und Ordner: `kebab-case` (`standing-approval.ts`); React-Bausteine ebenfalls, der Baustein selbst heißt `PascalCase`.
 - Typen, Klassen, React-Bausteine: `PascalCase`. Funktionen und Variablen: `camelCase`. Unveränderliche Konstanten auf Modulebene: `UPPER_SNAKE_CASE`.
 - Tabellen und Spalten der Datenbank: `snake_case`. Jede Tabelle mit Firmendaten hat die Spalte `tenant_id`.
-- Ereignisnamen: Objekt und Vorgang, klein, mit Punkt (`tenant.created`, `task.accepted`). Task_04 legt das Muster verbindlich fest.
+- Ereignisnamen (verbindlich seit Task_04): `<objekt>.<vorgang>` im Partizip, klein, Wörter mit Unterstrich (`tenant.created`, `actor.login_failed`, `order.shipped`); Muster `EVENT_NAME_PATTERN` in `packages/core`, Einzelheiten in `Roadmap/README.md`.
+- Aktionsnamen: `<objekt>.<verb>` im Präsens (`tenant.create`, `actor.create`); die Aktion schreibt die passenden Ereignisse (`tenant.created`).
 - Einzelrechte: Objekt und Handlung (`order.place`). Task_06 legt das Muster verbindlich fest.
 - Textschlüssel der Oberfläche: Bereich und Bedeutung, mit Punkt (`tasks.accept.button`), nicht der deutsche Wortlaut. Fehlertexte zu Feldern: `<seite>.<feldname>.error.<code>` mit dem Feldnamen der Schnittstelle und dem Code aus `packages/core` (`signup.mailDomainLabel.error.taken`).
 - API-Pfade: `/api/<objekt im Plural>` bzw. `/api/<objekt>/:id`; Felder in JSON `camelCase`, Fehlercodes `snake_case`.
@@ -17,7 +18,7 @@
 ## Struktur und Organisation
 
 - Neue Fachlogik gehört nach `packages/core`, gegliedert nach Fachbereich (zum Beispiel `approvals`, `ledger`, `simulation`), nicht nach technischer Art.
-- Alles, was Datenbank, Netz oder Dateien berührt, gehört nach `apps/server`; dort ein Ordner je Fachbereich (`tenants/`, `auth/`, `actors/`), Datenbankschema als nummerierte SQL-Datei in `apps/server/src/db/migrations/` (`0002_<thema>.sql`). Eine angewendete Migration wird nie geändert, nur durch eine neue ergänzt.
+- Alles, was Datenbank, Netz oder Dateien berührt, gehört nach `apps/server`; dort ein Ordner je Fachbereich (`tenants/`, `auth/`, `actors/`). Jede Aktion liegt als eigene Datei in `<bereich>/actions/` (`tenants/actions/create-tenant.ts`) und wird in `apps/server/src/actions/registry.ts` eingetragen; nur dort dürfen Fachdaten geschrieben werden (automatische Prüfung). Datenbankschema als nummerierte SQL-Datei in `apps/server/src/db/migrations/` (`0002_<thema>.sql`). Eine angewendete Migration wird nie geändert, nur durch eine neue ergänzt.
 - Oberfläche: Seiten in `apps/web/src/pages/`, wiederverwendbare Bausteine in `apps/web/src/components/`, Serverzugriff nur über `apps/web/src/api/client.ts`.
 - Werkzeuge für Entwicklung und Prüfung in `tools/`, Startskripte in `scripts/`.
 - Ein Fachbereich gibt nach außen nur frei, was andere Bereiche brauchen (eine Eingangsdatei je Bereich). Andere Bereiche greifen nicht in dessen Innenleben.
@@ -27,7 +28,8 @@
 ## Best Practices (projektspezifisch)
 
 - **Neue Abhängigkeit:** erst Lizenz prüfen, dann Dokumentation lesen, dann installieren ([`architecture.md`](architecture.md), Abschnitt „Abhängigkeiten und Lizenzen“).
-- **Geheimnisse** (Schlüssel, Zugangsdaten) kommen nur aus der Umgebung. Sie stehen nie im Code, in Tests, in Protokollen, in Ereignissen oder in einer Nachricht an ein Modell.
+- **Geheimnisse** (Schlüssel, Zugangsdaten) kommen nur aus der Umgebung. Sie stehen nie im Code, in Tests, in Protokollen, in Ereignissen oder in einer Nachricht an ein Modell. Eingabefelder mit Geheimnissen tragen im Aktionsschema `sensitive: true`; der Katalog lehnt jedes Ereignis ab, das ihren Wert enthält.
+- **Personenbezogenes im Ereignis** nur in `details` (nicht gehasht), in den gehashten Nutzdaten nur Kennungen und Codes.
 - **Fehler an Nutzer** verraten nichts über fremde Firmen oder das Vorhandensein von Konten.
 - **Protokollausgaben** enthalten keine Inhalte der Datenklassen „vertraulich“ und „streng vertraulich“.
 - **Annahmen** nicht stillschweigend treffen: im laufenden Roadmap-Task unter „Offene Fragen / Annahmen“ festhalten.

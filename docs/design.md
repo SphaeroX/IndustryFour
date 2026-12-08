@@ -190,7 +190,7 @@ Navigation: Seitenleiste 248px ab 1024px Breite; darunter untere Leiste mit höc
 
 Fundorte:
 
-- Versionierte Fassung: [`docs/design/screens.html`](design/screens.html) (Übersicht mit Vorschau in beiden Breiten) und je Screen eine Seite unter `docs/design/screens/` (`geruest`, `anmeldung`, `organigramm`, `chat`, `projektraum`, `eingang`, `leitstand`). Ohne Netz; die Seiten wachsen mit: unter 1024px Breite gilt der Smartphone-Aufbau.
+- Versionierte Fassung: [`docs/design/screens.html`](design/screens.html) (Übersicht mit Vorschau in beiden Breiten) und je Screen eine Seite unter `docs/design/screens/` (`geruest`, `anmeldung`, `organigramm`, `chat`, `projektraum`, `eingang`, `leitstand`, seit Task_04 `pruefpfad`). Ohne Netz; die Seiten wachsen mit: unter 1024px Breite gilt der Smartphone-Aufbau.
 - Claude-Design-Artefakt (Typ Design): https://claude.ai/artifact/L95f9BZ4yEdLK6xuB3NJry (Version 1796757521-74bc), eine Seite je Screen, Zustände als Artboards.
 
 **Maßgeblich sind die HTML-Dateien unter `docs/design/`**; sie werden ab jetzt von Hand gepflegt (das Generator-Skript aus Task_02 war nur ein Hilfsmittel und liegt nicht im Repository). Ändert sich ein Screen, wird das Artefakt ergänzt und erneut abgenommen.
@@ -200,7 +200,7 @@ Pflege und Nutzung:
 - **Zustand aufrufen:** `docs/design/screens/<screen>.html?theme=light|dark#<zustand>`, z. B. `eingang.html?theme=dark#liste`. Ohne Anker erscheint `normal`. Die Zustände je Screen stehen in der Übersicht `screens.html` und als `data-state` an den Blöcken.
 - **`screens/screens.css`:** Teil 1 ist eine unveränderte Kopie der CSS aus `design-system.html` (Tokens und Bausteine). Ändert sich das Design-System, diesen Teil neu übernehmen, nie hier abweichen. Teil 2 ist das Seitenlayout, ausschließlich mit Tokens.
 - **Umsetzung in der Anwendung (seit Task_03):** `npm run design:sync` teilt `screens/screens.css` in `apps/web/src/styles/tokens.css`, `components.css` (Teil 1 ohne Token) und `layout.css` (Teil 2). Die Anwendung nutzt genau diese Klassen; ein Test schlägt fehl, wenn die erzeugten Dateien veraltet sind oder ein Token aus diesem Dokument fehlt.
-- **Bildvergleich:** `tests/e2e/design-match.spec.ts` stellt `docs/design` über `scripts/serve-design.ts` bereit, fotografiert `screens/<screen>.html?theme=…#<zustand>` bei 1366px und 375px Breite und vergleicht die Anwendung mit demselben Bild (Einzelheiten in [`testing.md`](testing.md)). Bisher verglichen: Anmeldung (`anmeldung#normal`, `#fehler`), Firma anlegen (`#anlegen`), Startseite (`geruest#normal`), je hell und dunkel. Neue Screens kommen mit ihrem Task in diese Datei.
+- **Bildvergleich:** `tests/e2e/design-match.spec.ts` stellt `docs/design` über `scripts/serve-design.ts` bereit, fotografiert `screens/<screen>.html?theme=…#<zustand>` bei 1366px und 375px Breite und vergleicht die Anwendung mit demselben Bild (Einzelheiten in [`testing.md`](testing.md)). Bisher verglichen: Anmeldung (`anmeldung#normal`), Firma anlegen (`anmeldung#firma`), Startseite (`geruest#leer`), Prüfpfad (`pruefpfad#neu`, `pruefpfad#detail`), je hell und dunkel. Neue Screens kommen mit ihrem Task in diese Datei.
 
 ### Aufbau (Grundgerüst)
 
@@ -251,6 +251,16 @@ In Vertretung des Nutzers am 08.12.2026 aufgenommen, klein gehalten, nur mit vor
 - **Kontomenü** (Zustand `geruest.html#konto`): Ein Klick auf die angemeldete Person in der Kopfleiste öffnet ein Menü (`.account-menu`, Fläche `surface-raised`, Schatten `shadow-2`) mit Name, Anmeldeadresse, Sprachwahl und „Abmelden“ (Symbol log-out). Grund: Das Grundgerüst zeigte die Person, aber keinen Ort für Abmelden und Sprache; beides verlangt Task_03.
 - **Wortmarke in Seitenleiste und Anmeldung** mit fester Größe (18px bzw. 28px) und Sprachwahl im Fuß der Anmeldekarte in Steuerhöhe 36px: setzt nur um, was die abgenommenen Screens schon zeigten, als Klassen statt Einzelwerte.
 - **Korrektur am Smartphone:** In der Liste „Erste Schritte“ (`geruest#normal`) wurde der Text bei 375px auf ein Wort je Zeile zusammengedrückt; die Aktion rutscht jetzt unter den Text (`.steps .list-item > .list-main`, volle Breite abzüglich Symbol). Am Schreibtisch unverändert.
+
+### Ergänzungen aus Task_04 (abgenommen am 08.12.2026 im Auftrag des Nutzers durch die koordinierende Claude-Sitzung)
+
+In Vertretung des Nutzers am 08.12.2026 aufgenommen, nur mit vorhandenen Token und Bausteinen (Eintrag im Ereignisstrom, Karte, Fakten, Auswahl, Eingabefeld, Hinweis, Schaltfläche):
+
+- **Screen „Prüfpfad“** (`screens/pruefpfad.html`, Zustände `normal`, `liste`, `neu`, `detail`, `leer`, `laedt`, `fehler`, `ohne-recht`): Seitenkopf; Filterleiste als Karte (Von, Bis, Urheber, Objekt, Ereignis, „Zurücksetzen“ als leise Schaltfläche, gesperrt ohne aktiven Filter); links die Ereignisse nach Tagen (Tagestitel im Stil `list-group-title`, darunter `.stream` mit `EventEntry`: Uhrzeit, Avatar, Satz mit fetten Namen, darunter Aktion bzw. Ereignisart und „Nr. n“), unten „Weitere laden“ (Neben-Schaltfläche) oder der Hinweis „Anfang des Protokolls“; rechts die Einzelheiten als Karte (Satz als Titel, Zeit mit Sekunden, Fakten: Ereignis als Code, Urheber, Objekt mit „Nur dieses Objekt“, Ausgelöst durch als Link, Aktion, Datenklasse, Laufende Nummer; Nutzdaten und personenbezogene Angaben als Codeblock; Hash-Kette mit Vorgänger und Hash). Ohne Auswahl steht dort ein Hinweis. Grund: Task_04 verlangt die Ansicht, der Entwurf hatte sie nicht.
+- **Smartphone:** Filter in zwei Spalten, Liste und Einzelheiten nacheinander wie im Eingang; die Einzelheiten haben den Rücksprung „Alle Ereignisse“.
+- **Gewähltes Ereignis:** `surface-selected` mit Akzentrand links, wie die ausgewählte Stelle im Organigramm.
+- **Neue Layoutklassen** in `screens.css` Teil 2: `.filter-bar`, `.filter-actions`, `.audit-layout` (1fr + 400px, zwischen 1024 und 1279px 340px), `.audit-list`, `.audit-detail`, `.audit-more`, `.audit-back`, `.audit-object`, `.payload`, `.facts dd.hash`, `.event[aria-current="true"]`.
+- **Startseite:** Die Karte „Was zuletzt geschah“ (`geruest#leer`, `#konto`) hat rechts den Link „Prüfpfad“, wie „Ereignisstrom“ in `geruest#normal`.
 
 ## Kontraste (gemessen, WCAG 2.1)
 

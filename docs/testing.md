@@ -49,16 +49,25 @@ npx playwright test design-match --update-snapshots -g "design reference"
 # Lizenzliste neu schreiben / Gestaltung aus dem Design übernehmen
 npm run licenses
 npm run design:sync
+
+# Hash-Kette des Ereignisprotokolls nachrechnen (ohne die Anwendung zu starten)
+npm run audit:verify                                   # alle Firmen der Entwicklungsdatenbank
+npm run audit:verify -- --tenant <firmen-id>           # eine Firma
+npm run audit:verify -- --database-url <url>           # andere Datenbank, z. B. industryfour_test
 ```
+
+Das Prüfprogramm meldet je Firma `OK` mit der Zahl der Ereignisse oder `BROKEN` mit der ersten Bruchstelle (Nummer, Ereignis, erwarteter und gefundener Hash); Rückgabewert 0, 1 (Bruch) oder 2 (Prüfung nicht möglich). Es braucht die Eigentümerrolle (`DATABASE_URL`). Nach einem Testlauf ist auch `industryfour_test` ohne Befund: Tests, die die Kette absichtlich brechen, stellen sie danach wieder her (`whileTampered()`).
 
 ### Testumgebung
 
 - **Datenbanken:** Die Integrationstests legen vor jedem Lauf die Datenbank `industryfour_test` neu an und wenden alle Migrationen an (`tests/integration/global-setup.ts`). Die Browser-Tests machen dasselbe mit `industryfour_e2e`. Die Entwicklungsdatenbank `industryfour` bleibt unberührt. Voraussetzung: `npm run db:up`.
-- **Hilfen:** `tests/support/database.ts` (Verbindung als Eigentümer und als Anwendungsrolle), `tests/support/app.ts` (`buildTestApp()`, `createTestTenant()` mit eindeutiger Mail-Domain je Test). Jeder Test arbeitet in einer eigenen Firma; die Dateien laufen parallel.
+- **Hilfen:** `tests/support/database.ts` (Verbindung als Eigentümer und als Anwendungsrolle), `tests/support/app.ts` (`createTestApp({ clock, authorize })`, `signUp()` mit eindeutiger Mail-Domain je Test), `tests/support/events.ts` (`eventsOf()` liest die Kette einer Firma als Eigentümer; `tamperWithEvents()` und `whileTampered()` ändern das Protokoll an der Schutzschicht vorbei, nur in dieser Transaktion, und stellen es wieder her). Jeder Test arbeitet in einer eigenen Firma; die Dateien laufen parallel.
+- **Zeit in Tests:** nie die Systemzeit. `createTestApp({ clock: manualClock('2026-12-08T08:00:00.000Z') })` und `clock.set()`/`clock.advance()` aus `packages/core`; Ereignisse tragen dann genau diese Zeit.
+- **Aktionen in Tests:** `buildActionCatalog({ clock, authorize })` mit `allowAll` oder einer verweigernden Prüfung; `catalog.run(db, tenantId, { actor }, name, input)`.
 - **Playwright startet seine Server selbst** (`playwright.config.ts`): API auf Port 3101 (`scripts/e2e-server.ts`), Oberfläche auf 5174 (Vite, leitet `/api` an 3101), abgenommene Design-Dateien auf 5175 (`scripts/serve-design.ts`). Laufende Entwicklungsserver (3000, 5173) stören nicht.
 - **Formate:** Projekt `desktop` (1366 × 900) und `mobile` (375 × 812, Pixel 5 mit Pixeldichte 1); Sprache `de-DE`, Zeitzone `Europe/Berlin`.
-- **Bildvergleich (`tests/e2e/design-match.spec.ts`):** Ein Test fotografiert den Zustand aus `docs/design/screens/` und speichert ihn als Referenz; ein zweiter fotografiert denselben Zustand der Anwendung und vergleicht ihn mit genau diesem Bild (gemeinsame Datei über `snapshotPathTemplate`, Ordner `tests/e2e/__screenshots__/`). Bewegliche Inhalte (Uhrzeit, Name) werden vorher auf die Werte des Designs gesetzt. Erlaubt sind 400 abweichende Bildpunkte (Kantenglättung der Symbole); Anmelden und Firma anlegen liegen bei 0, die Startseite bei etwa 150 bis 250.
-- **Firmen in Browser-Tests** über `tests/e2e/support/tenants.ts` mit der Fixture `request` anlegen, nicht mit `page.request` (das meldet die Seite an).
+- **Bildvergleich (`tests/e2e/design-match.spec.ts`):** Ein Test fotografiert den Zustand aus `docs/design/screens/` und speichert ihn als Referenz; ein zweiter fotografiert denselben Zustand der Anwendung und vergleicht ihn mit genau diesem Bild (gemeinsame Datei über `snapshotPathTemplate`, Ordner `tests/e2e/__screenshots__/`). Bewegliche Inhalte werden abgedeckt (`.event-time`) oder je Screen über `hide` unsichtbar gemacht (Datum, Kennungen, Hashes im Prüfpfad); die Kästen behalten ihre Größe, die Anordnung bleibt vergleichbar. Firmen für den Vergleich haben deshalb gleich lange Mail-Domains wie das Design. Erlaubt sind 400 abweichende Bildpunkte (Kantenglättung der Symbole); Anmelden und Firma anlegen liegen bei 0, die Startseite bei etwa 150 bis 250.
+- **Firmen in Browser-Tests** über `tests/e2e/support/tenants.ts` mit der Fixture `request` anlegen, wenn die Seite abgemeldet bleiben soll. Mit `page.request` meldet das Anlegen die Seite als Gründer an, ohne Anmelde-Ereignis (so hat eine neue Firma genau zwei Ereignisse; genutzt im Prüfpfad).
 
 ## Welche Tests wann ausführen
 
