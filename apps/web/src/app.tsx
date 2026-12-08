@@ -1,0 +1,56 @@
+import { useEffect } from 'react';
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router';
+import { AppShell } from './components/app-shell.tsx';
+import { useI18n } from './i18n/i18n.tsx';
+import { ComingSoonPage } from './pages/coming-soon-page.tsx';
+import { HomePage } from './pages/home-page.tsx';
+import { LoginPage } from './pages/login-page.tsx';
+import { SignupPage } from './pages/signup-page.tsx';
+import { useSession } from './session/session.tsx';
+
+function AppRoutes() {
+  const { state, logout } = useSession();
+  const { t } = useI18n();
+
+  useEffect(() => {
+    document.title = t('app.title');
+  }, [t]);
+
+  if (state.status === 'loading') {
+    return (
+      <div className="app" aria-busy="true">
+        <span className="sr-only">{t('app.loading')}</span>
+      </div>
+    );
+  }
+
+  if (state.status === 'anonymous') {
+    return (
+      <Routes>
+        <Route path="/login" element={<LoginPage />} />
+        <Route path="/signup" element={<SignupPage />} />
+        <Route path="*" element={<Navigate to="/login" replace />} />
+      </Routes>
+    );
+  }
+
+  const { session } = state;
+  return (
+    <AppShell session={session} onLogout={() => void logout()}>
+      <Routes>
+        <Route path="/" element={<HomePage session={session} />} />
+        <Route path="/login" element={<Navigate to="/" replace />} />
+        <Route path="/signup" element={<Navigate to="/" replace />} />
+        <Route path="*" element={<ComingSoonPage />} />
+      </Routes>
+    </AppShell>
+  );
+}
+
+export function App() {
+  return (
+    <BrowserRouter>
+      <AppRoutes />
+    </BrowserRouter>
+  );
+}

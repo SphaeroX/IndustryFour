@@ -1,0 +1,30 @@
+import type { ApiError, CreateTenantInput, LoginInput, SessionView } from '@industryfour/core';
+
+export type ApiResult<T> = { ok: true; data: T } | { ok: false; status: number; error: ApiError };
+
+async function request<T>(method: string, url: string, body?: unknown): Promise<ApiResult<T>> {
+  let response: Response;
+  try {
+    response = await fetch(url, {
+      method,
+      credentials: 'same-origin',
+      headers: body === undefined ? {} : { 'content-type': 'application/json' },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+  } catch {
+    return { ok: false, status: 0, error: { error: 'internal_error' } };
+  }
+  if (response.status === 204) return { ok: true, data: undefined as T };
+  const data: unknown = await response.json().catch(() => ({ error: 'internal_error' }));
+  return response.ok
+    ? { ok: true, data: data as T }
+    : { ok: false, status: response.status, error: data as ApiError };
+}
+
+/** The web UI talks to the server only through these calls (HTTP, JSON). */
+export const api = {
+  getSession: () => request<SessionView>('GET', '/api/session'),
+  login: (input: LoginInput) => request<SessionView>('POST', '/api/session', input),
+  logout: () => request<void>('DELETE', '/api/session'),
+  createTenant: (input: CreateTenantInput) => request<SessionView>('POST', '/api/tenants', input),
+};

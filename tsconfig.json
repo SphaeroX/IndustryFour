@@ -13,5 +13,13 @@
     "skipLibCheck": true,
     "types": ["node"]
   },
-  "include": ["tests", "tools", "scripts", "packages/core/src", "apps/server/src", "*.config.ts"]
+  "include": [
+    "tests",
+    "tools",
+    "scripts",
+    "packages/core/src",
+    "apps/server/src",
+    "apps/web/vite.config.ts",
+    "*.config.ts"
+  ]
 }

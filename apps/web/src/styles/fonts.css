@@ -1,0 +1,9 @@
+/* Inter 4.1 (SIL Open Font License 1.1, license text next to the file),
+   shipped with the app instead of loading it from a foreign server. */
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url('/fonts/inter/InterVariable.woff2') format('woff2');
+}

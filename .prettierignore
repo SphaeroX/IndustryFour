@@ -8,3 +8,8 @@ build/
 coverage/
 test-results/
 playwright-report/
+# Generated from docs/design/screens/screens.css by npm run design:sync (compared verbatim by a test).
+apps/web/src/styles/tokens.css
+apps/web/src/styles/components.css
+apps/web/src/styles/layout.css
+apps/web/dist/

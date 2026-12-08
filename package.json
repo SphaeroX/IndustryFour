@@ -13,17 +13,23 @@
     "packages/*"
   ],
   "scripts": {
+    "dev": "node scripts/dev.ts",
+    "start:server": "node --env-file-if-exists=.env apps/server/src/main.ts",
+    "build:web": "vite build --config apps/web/vite.config.ts",
     "test": "vitest run",
     "test:unit": "vitest run --project unit",
     "test:integration": "vitest run --project integration",
     "test:watch": "vitest",
     "test:e2e": "playwright test",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p apps/web",
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
+    "licenses": "node tools/licenses/cli.ts",
+    "design:sync": "node tools/design/sync-cli.ts",
     "db:up": "docker compose up -d --wait db",
-    "db:down": "docker compose down"
+    "db:down": "docker compose down",
+    "db:migrate": "node --env-file-if-exists=.env apps/server/src/db/migrate-cli.ts"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
