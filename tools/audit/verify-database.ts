@@ -30,9 +30,11 @@ const SELECT = `
          to_char(simulated_at at time zone 'UTC', ${ISO}) as simulated_at,
          prev_hash, hash
   from events
-  where tenant_id = $1 and seq > $2
-  order by seq
+  where tenant_id = $1 and events.seq > $2
+  order by events.seq
   limit ${BATCH}`;
+// "events.seq" on purpose: plain "seq" in order by would mean the text alias
+// above and sort 10 before 2.
 
 /**
  * Reads the chains straight from the database, as the owner role (past row

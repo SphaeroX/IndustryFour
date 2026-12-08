@@ -43,6 +43,19 @@ describe('audit program (npm run audit:verify)', () => {
     expect(await verify(tenantId)).toEqual({ tenantId, ok: true, events: 4 });
   });
 
+  it('reads a chain of ten and more events in numeric order', async () => {
+    const { session, email } = await signUp(app);
+    for (let i = 0; i < 10; i++) {
+      await app.inject({
+        method: 'POST',
+        url: '/api/session',
+        payload: { email, password: TEST_PASSWORD },
+      });
+    }
+    const tenantId = session.tenant.id;
+    expect(await verify(tenantId)).toEqual({ tenantId, ok: true, events: 12 });
+  });
+
   it('finds an event changed past the protection layer as the first break', async () => {
     const tenantId = await tenantWithFourEvents();
     const third = (await eventsOf(tenantId))[2]!;
