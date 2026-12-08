@@ -681,6 +681,8 @@ a.link { color: var(--accent-text); font-weight: 500; }
   .board-section { order: 2; }
   .steps .list-item { flex-wrap: wrap; }
   .steps .list-item > .btn, .steps .list-item > .badge { margin-left: 40px; }
+  /* Korrektur Task_03: Text nimmt die ganze Zeile, Aktion und Kennzeichen brechen darunter um (sonst bei 375px ein Wort je Zeile). */
+  .steps .list-item > .list-main { flex: 1 1 calc(100% - 40px); }
   .steps .list-meta { white-space: normal; }
   .tiles { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
   .tiles > .tile { grid-column: span 2; grid-row: auto; }
