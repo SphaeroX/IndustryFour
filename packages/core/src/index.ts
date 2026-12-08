@@ -15,3 +15,4 @@ export * from './permissions/permissions.ts';
 export * from './permissions/scope.ts';
 export * from './permissions/check.ts';
 export * from './permissions/role-templates.ts';
+export * from './permissions/permission-input.ts';

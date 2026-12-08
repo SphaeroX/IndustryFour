@@ -12,7 +12,7 @@ const ownerUrl = withDatabaseName(requireEnv('DATABASE_URL'), DATABASE);
 const appUrl = withDatabaseName(requireEnv('APP_DATABASE_URL'), DATABASE);
 
 await recreateDatabase(requireEnv('DATABASE_URL'), DATABASE);
-await migrate(ownerUrl, appUrl);
+await migrate(ownerUrl, appUrl, withDatabaseName(requireEnv('AUDIT_DATABASE_URL'), DATABASE));
 
 const app = await buildApp({ appDatabaseUrl: appUrl, secureCookies: false, logger: false });
 for (const signal of ['SIGINT', 'SIGTERM'] as const) {

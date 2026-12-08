@@ -1,5 +1,11 @@
 import { bigint, jsonb, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core';
-import type { ActorStatus, DataClass, EventActorKind, JsonObject } from '@industryfour/core';
+import type {
+  ActorStatus,
+  DataClass,
+  EventActorKind,
+  JsonObject,
+  ScopeType,
+} from '@industryfour/core';
 
 // TypeScript view of the tables created by the SQL files in ./migrations.
 // The SQL files are the source of truth (row level security, triggers, functions);
@@ -28,6 +34,20 @@ export const actors = pgTable('actors', {
   status: text('status').$type<ActorStatus>().notNull().default('active'),
   deactivatedAt: timestamp('deactivated_at', { withTimezone: true }),
   createdSeq: bigint('created_seq', { mode: 'number' }).generatedAlwaysAsIdentity(),
+  // Task_06 (0004_permissions.sql): template the actor started with; information only.
+  roleTemplate: text('role_template'),
+});
+
+/** Permissions of actors with their scope (0004_permissions.sql). */
+export const actorPermissions = pgTable('actor_permissions', {
+  id: uuid('id').primaryKey(),
+  tenantId: uuid('tenant_id').notNull(),
+  actorId: uuid('actor_id').notNull(),
+  permission: text('permission').notNull(),
+  scopeType: text('scope_type').$type<ScopeType>().notNull(),
+  scopeId: uuid('scope_id'),
+  grantedBy: uuid('granted_by'),
+  grantedAt: timestamp('granted_at', { withTimezone: true }).notNull(),
 });
 
 /** Org units (departments, areas) as their own tree (0003_org_chart.sql). */

@@ -30,12 +30,3 @@ export async function findTenantView(scope: TenantScope): Promise<TenantView | n
         : null,
   };
 }
-
-/** The master user of the tenant; until Task_06 the only actor who reads the audit trail. */
-export async function isMasterUser(scope: TenantScope, actorId: string): Promise<boolean> {
-  const [tenant] = await scope.tx
-    .select({ masterActorId: tenants.masterActorId })
-    .from(tenants)
-    .where(eq(tenants.id, scope.tenantId));
-  return tenant?.masterActorId === actorId;
-}

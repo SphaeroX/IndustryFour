@@ -6,6 +6,7 @@ import {
   type FieldErrorCode,
   type JsonObject,
   type JsonSchema,
+  type Scope,
   type ValidationResult,
 } from '@industryfour/core';
 import { withTenant, type Database, type TenantScope } from '../db/database.ts';
@@ -37,8 +38,14 @@ export interface ActionDefinition<Input = unknown, Result = unknown> {
   /** English, one or two sentences; becomes the tool description for agents (Task_12). */
   description: string;
   input: InputSchema<Input>;
-  /** Single permission the actor needs (placeholder until Task_06). */
+  /** Single permission the actor needs (Task_06; must be listed in `PERMISSIONS` of packages/core). */
   permission: string;
+  /**
+   * Places the action touches (target, new place, new supervisor): the actor's
+   * permission must cover every one of them. Without it the action lies on the
+   * company level, so only a company-wide permission allows it (stricter is safer).
+   */
+  locate?(scope: TenantScope, input: Input): Promise<Scope[]>;
   /** Events the action may record; the first is its main event. */
   events: readonly [string, ...string[]];
   effect: ActionEffect;
@@ -85,17 +92,22 @@ export type AuthorizationDecision = { allowed: true } | { allowed: false; reason
 /** Where the check runs: the open transaction of the tenant, for checks that read data. */
 export interface AuthorizationContext {
   scope: TenantScope;
+  /**
+   * Places the action touches (from `locate` of the action, otherwise the company
+   * level). Empty for `check()`: whether the actor may run the action anywhere.
+   */
+  locations(): Promise<Scope[]>;
 }
 
-/** Hook for the permission check. Task_06 replaces the provisional one. */
+/** Hook for the permission check; the application uses `rightsAuthorizer` (Task_06). */
 export type Authorizer = (
   request: AuthorizationRequest,
   context: AuthorizationContext,
 ) => Promise<AuthorizationDecision>;
 
 /**
- * Provisional permission check until Task_06: allows everything. Safe only
- * because no route offers actions to anyone but the master user yet.
+ * Allows everything. For tests of the catalog itself only; the application
+ * always runs with `rightsAuthorizer` (permissions/authorizer.ts).
  */
 export const allowAll: Authorizer = async () => ({ allowed: true });
 
@@ -175,6 +187,20 @@ export class InvalidInputError extends Error {
   }
 }
 
+/**
+ * Thrown by a handler when a permission rule that needs the data refuses the
+ * action (delegation rule: nobody gives more than he holds). The catalog undoes
+ * the changes of the handler and answers `denied` with this reason.
+ */
+export class ActionDeniedError extends Error {
+  readonly reason: string;
+  constructor(reason: string) {
+    super(`Action denied: ${reason}`);
+    this.name = 'ActionDeniedError';
+    this.reason = reason;
+  }
+}
+
 export class ActionWithoutEventError extends Error {
   constructor(name: string) {
     super(`Action ${name} changed data without recording its event`);
@@ -221,7 +247,11 @@ export function createActionCatalog(options: CatalogOptions): ActionCatalog {
       permission: action.permission,
       input: parsed.value,
     };
-    const decision = await options.authorize(request, { scope });
+    const decision = await options.authorize(request, {
+      scope,
+      locations: async () =>
+        action.locate ? action.locate(scope, parsed.value) : [{ type: 'tenant' }],
+    });
     if (!decision.allowed) return { status: 'denied', reason: decision.reason };
     if ((await approvalGate(action, request)) === 'approval_required') {
       return { status: 'approval_required' };
@@ -272,6 +302,7 @@ export function createActionCatalog(options: CatalogOptions): ActionCatalog {
       });
     } catch (error) {
       if (error instanceof InvalidInputError) return { status: 'invalid', errors: error.errors };
+      if (error instanceof ActionDeniedError) return { status: 'denied', reason: error.reason };
       throw error;
     }
     return { status: 'done', result, events: recorded };
@@ -283,6 +314,10 @@ export function createActionCatalog(options: CatalogOptions): ActionCatalog {
         throw new Error(`Invalid action name: ${action.name}`);
       }
       if (actions.has(action.name)) throw new Error(`Action ${action.name} is already registered`);
+      // Default deny: an action without a single permission cannot be registered.
+      if (!ACTION_NAME_PATTERN.test(action.permission ?? '')) {
+        throw new Error(`Action ${action.name} names no valid permission`);
+      }
       for (const event of action.events) {
         if (!isEventName(event)) throw new Error(`Invalid event name ${event} in ${action.name}`);
       }
@@ -312,7 +347,7 @@ export function createActionCatalog(options: CatalogOptions): ActionCatalog {
           permission: action.permission,
           input: null,
         },
-        { scope },
+        { scope, locations: async () => [] },
       );
     },
     run: (db, tenantId, invocation, name, input) =>

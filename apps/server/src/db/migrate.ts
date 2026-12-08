@@ -5,6 +5,8 @@ import { passwordOf, userOf } from './connection-urls.ts';
 
 /** Database role of the application. Fixed, because the migrations grant rights to it. */
 export const APP_ROLE = 'industryfour_app';
+/** Read-only role of the audit program (npm run audit:verify), created by 0004_permissions.sql. */
+export const AUDIT_ROLE = 'industryfour_audit';
 
 const MIGRATIONS_DIR = fileURLToPath(new URL('./migrations/', import.meta.url));
 /** Any constant works; it only keeps two migration runs from overlapping. */
@@ -12,11 +14,19 @@ const MIGRATION_LOCK_KEY = 4_031_003;
 
 /**
  * Creates or updates the application role and applies all pending SQL migrations
- * in file name order, each in its own transaction. Runs as the owner role.
+ * in file name order, each in its own transaction. Runs as the owner role. With
+ * `auditUrl` (AUDIT_DATABASE_URL) the audit role may log in with its password.
  */
-export async function migrate(ownerUrl: string, appUrl: string): Promise<string[]> {
+export async function migrate(
+  ownerUrl: string,
+  appUrl: string,
+  auditUrl?: string,
+): Promise<string[]> {
   if (userOf(appUrl) !== APP_ROLE) {
     throw new Error(`APP_DATABASE_URL must use the role ${APP_ROLE}`);
+  }
+  if (auditUrl !== undefined && userOf(auditUrl) !== AUDIT_ROLE) {
+    throw new Error(`AUDIT_DATABASE_URL must use the role ${AUDIT_ROLE}`);
   }
   const client = new pg.Client({ connectionString: ownerUrl });
   await client.connect();
@@ -47,6 +57,12 @@ export async function migrate(ownerUrl: string, appUrl: string): Promise<string[
         throw new Error(`Migration ${file} failed: ${(error as Error).message}`, { cause: error });
       }
       newlyApplied.push(file);
+    }
+    if (auditUrl !== undefined) {
+      // The role itself comes from the migration; here it only gets its login.
+      await client.query(
+        `alter role ${AUDIT_ROLE} with login password ${client.escapeLiteral(passwordOf(auditUrl))}`,
+      );
     }
     return newlyApplied;
   } finally {

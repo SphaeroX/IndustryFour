@@ -1,6 +1,8 @@
 import type { FieldErrorCode } from '../validation/validation.ts';
 import type { OperatingMode } from '../tenants/operating-mode.ts';
 import type { ActorKind, ActorStatus } from '../actors/org-chart.ts';
+import type { Grant } from '../permissions/check.ts';
+import type { Scope } from '../permissions/scope.ts';
 
 /** Shapes exchanged between server and web UI over the HTTP interface (JSON). */
 
@@ -63,6 +65,30 @@ export interface TenantView {
 export interface SessionView {
   actor: ActorView;
   tenant: TenantView;
+}
+
+/** GET /api/session/permissions: the permissions of the logged-in actor. */
+export interface OwnPermissionsView {
+  grants: Grant[];
+}
+
+/** One permission of an actor with its scope and origin. */
+export interface GrantView extends Grant {
+  /** Who gave it; null: with the role template at creation or the founding. */
+  grantedBy: { id: string; displayName: string } | null;
+  grantedAt: string;
+  /** Whether the viewer may take it away (delegation rule). */
+  revocable: boolean;
+}
+
+/** GET /api/actors/:id/permissions: an actor's permissions, as the viewer may change them. */
+export interface ActorPermissionsView {
+  actorId: string;
+  /** Template the actor started with (information only, never used for a decision). */
+  roleTemplate: string | null;
+  grants: GrantView[];
+  /** What the viewer may give this actor: per permission the scopes he could give. */
+  grantable: { permission: string; scopes: Scope[] }[];
 }
 
 /** Error codes returned by the API in `{ error: code }`. */

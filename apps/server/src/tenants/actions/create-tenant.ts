@@ -1,4 +1,9 @@
-import { createTenantInputSchema, internalMailDomain, loginEmailFor } from '@industryfour/core';
+import {
+  createTenantInputSchema,
+  internalMailDomain,
+  loginEmailFor,
+  resolveRoleTemplate,
+} from '@industryfour/core';
 import { defineAction } from '../../actions/catalog.ts';
 import { insertActor } from '../../actors/actions/create-actor.ts';
 import { tenants } from '../../db/schema.ts';
@@ -38,7 +43,11 @@ export const createTenantAction = defineAction({
       payload: { operatingMode: input.operatingMode, masterActorId },
       details: { name: input.tenantName, mailDomain },
     });
-    // The master user is the top of the org chart: no supervisor, no org unit.
+    // The master user is the top of the org chart: no supervisor, no org unit. It
+    // gets the template "CEO" (every permission for the whole company): nobody
+    // exists yet who could give it, so this is the one grant without a granter.
+    const ceo = resolveRoleTemplate('ceo', null);
+    if (!ceo.ok) throw new Error('Template ceo must not need an org unit');
     await insertActor(ctx, {
       id: masterActorId,
       kind: 'human',
@@ -48,6 +57,8 @@ export const createTenantAction = defineAction({
       supervisorId: null,
       orgUnitId: null,
       password: input.password,
+      roleTemplate: 'ceo',
+      grants: ceo.grants,
     });
     return { tenantId: ctx.scope.tenantId, actorId: masterActorId };
   },

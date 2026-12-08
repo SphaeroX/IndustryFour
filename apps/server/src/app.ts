@@ -2,6 +2,7 @@ import cookie from '@fastify/cookie';
 import Fastify, { type FastifyInstance, type FastifyReply, type FastifyRequest } from 'fastify';
 import {
   buildOrgTree,
+  checkPermission,
   ORG_CHART_DEFAULT_DEPTH,
   ORG_CHART_MAX_DEPTH,
   parseEventQuery,
@@ -13,7 +14,6 @@ import {
   type SessionView,
 } from '@industryfour/core';
 import type { ActionCatalog, Authorizer } from './actions/catalog.ts';
-import { masterUserOnly } from './actions/provisional-authorizer.ts';
 import { buildActionCatalog } from './actions/registry.ts';
 import { findActor, isUuid, listActors, listOrgUnits } from './actors/actor-repository.ts';
 import { login, logout } from './auth/login.ts';
@@ -26,13 +26,23 @@ import {
 import { connectDatabase, withTenant, type Database, type TenantScope } from './db/database.ts';
 import { systemClock } from './clock/system-clock.ts';
 import { findEvent, listEvents } from './events/event-repository.ts';
+import { rightsAuthorizer } from './permissions/authorizer.ts';
+import {
+  auditVisibility,
+  ownPermissionsView,
+  actorPermissionsView,
+} from './permissions/permission-views.ts';
+import { loadHolder } from './permissions/permission-repository.ts';
+import type { RouteAccess } from './permissions/route-access.ts';
 import { signUp } from './tenants/sign-up.ts';
-import { findTenantView, isMasterUser } from './tenants/tenant-repository.ts';
+import { findTenantView } from './tenants/tenant-repository.ts';
 
 declare module 'fastify' {
   interface FastifyContextConfig {
     /** Routes are protected unless they say otherwise. */
     public?: boolean;
+    /** Permission check of a protected route (Task_06); missing means refused. */
+    access?: RouteAccess;
   }
   interface FastifyRequest {
     auth: SessionIdentity | null;
@@ -47,6 +57,7 @@ export interface RouteEntry {
   method: string;
   url: string;
   public: boolean;
+  access?: RouteAccess;
 }
 
 export type App = FastifyInstance;
@@ -57,7 +68,7 @@ export interface AppOptions {
   logger: boolean;
   /** Source of time; the system clock unless a test or the simulation passes another. */
   clock?: Clock;
-  /** Permission check of the action catalog (default: provisional `masterUserOnly` until Task_06). */
+  /** Permission check of the action catalog (default: the rights model, `rightsAuthorizer`). */
   authorize?: Authorizer;
 }
 
@@ -65,14 +76,19 @@ export async function buildApp(options: AppOptions): Promise<App> {
   const database = connectDatabase(options.appDatabaseUrl);
   const { db } = database;
   const clock = options.clock ?? systemClock;
-  const catalog = buildActionCatalog({ clock, authorize: options.authorize ?? masterUserOnly });
+  const catalog = buildActionCatalog({ clock, authorize: options.authorize ?? rightsAuthorizer });
   const app = Fastify({ logger: options.logger, exposeHeadRoutes: false });
 
   app.decorate('routeCatalog', [] as RouteEntry[]);
   app.addHook('onRoute', (route) => {
     const methods = Array.isArray(route.method) ? route.method : [route.method];
     for (const method of methods) {
-      app.routeCatalog.push({ method, url: route.url, public: route.config?.public === true });
+      app.routeCatalog.push({
+        method,
+        url: route.url,
+        public: route.config?.public === true,
+        access: route.config?.access,
+      });
     }
   });
   app.addHook('onClose', () => database.close());
@@ -86,7 +102,26 @@ export async function buildApp(options: AppOptions): Promise<App> {
     const token = request.cookies[SESSION_COOKIE];
     request.auth = token ? await findSession(db, clock, token) : null;
     if (!request.auth) return sendError(reply, 401, { error: 'unauthenticated' });
+    // Central permission check (Task_06): default deny for undeclared routes.
+    if (!(await mayEnter(request, request.routeOptions.config.access))) {
+      return sendError(reply, 403, { error: 'forbidden' });
+    }
   });
+
+  /** Whether the logged-in actor passes the declared access of the route. */
+  async function mayEnter(request: FastifyRequest, access: RouteAccess | undefined) {
+    if (access === undefined) return false;
+    if (access === 'authenticated') return true;
+    const actor = { kind: 'human' as const, id: authOf(request).actorId };
+    return inTenant(db, request, async (scope) => {
+      if ('action' in access) {
+        if (!catalog.get(access.action)) return false;
+        return (await catalog.check(scope, { actor }, access.action)).allowed;
+      }
+      const holder = await loadHolder(scope, actor);
+      return holder !== null && checkPermission(holder, access.permission, [], []).allowed;
+    });
+  }
 
   app.setNotFoundHandler((_request, reply) => sendError(reply, 404, { error: 'not_found' }));
   app.setErrorHandler((error: { statusCode?: number }, request, reply) => {
@@ -125,27 +160,31 @@ export async function buildApp(options: AppOptions): Promise<App> {
     return sessionView(db, success.tenantId, success.actorId);
   });
 
-  app.get('/api/session', async (request, reply) => {
+  const anyone = { config: { access: 'authenticated' as const } };
+  const action = (name: string) => ({ config: { access: { action: name } } });
+
+  app.get('/api/session', anyone, async (request, reply) => {
     const auth = authOf(request);
     const view = await sessionView(db, auth.tenantId, auth.actorId);
     return view ?? sendError(reply, 401, { error: 'unauthenticated' });
   });
 
-  app.delete('/api/session', async (request, reply) => {
+  app.delete('/api/session', anyone, async (request, reply) => {
     const auth = authOf(request);
     await inTenant(db, request, (scope) => logout(scope, clock, auth));
     reply.clearCookie(SESSION_COOKIE, { path: '/' });
     return reply.code(204).send();
   });
 
-  app.get('/api/tenant', async (request, reply) => {
+  app.get('/api/tenant', anyone, async (request, reply) => {
     const tenant = await inTenant(db, request, findTenantView);
     return tenant ?? sendError(reply, 404, { error: 'not_found' });
   });
 
-  app.get('/api/actors', async (request) => inTenant(db, request, listActors));
+  // The org chart is readable for everybody logged in (Task_05); it shows no protected fields.
+  app.get('/api/actors', anyone, async (request) => inTenant(db, request, listActors));
 
-  app.get<{ Params: { id: string } }>('/api/actors/:id', async (request, reply) => {
+  app.get<{ Params: { id: string } }>('/api/actors/:id', anyone, async (request, reply) => {
     const actor = await inTenant(db, request, (scope) => findActor(scope, request.params.id));
     return actor ?? sendError(reply, 404, { error: 'not_found' });
   });
@@ -153,6 +192,7 @@ export async function buildApp(options: AppOptions): Promise<App> {
   // Org chart (Task_05): the tree from the top, or a branch (`root`) loaded on demand.
   app.get<{ Querystring: { root?: string; depth?: string } }>(
     '/api/org-chart',
+    anyone,
     async (request, reply) => {
       const { root, depth: depthText } = request.query;
       const depth = depthText === undefined ? ORG_CHART_DEFAULT_DEPTH : Number(depthText);
@@ -181,7 +221,7 @@ export async function buildApp(options: AppOptions): Promise<App> {
     },
   );
 
-  app.post('/api/actors', async (request, reply) => {
+  app.post('/api/actors', action('actor.create'), async (request, reply) => {
     const outcome = await runAction<{ actorId: string }>(
       catalog,
       request,
@@ -194,33 +234,41 @@ export async function buildApp(options: AppOptions): Promise<App> {
     return reply.code(201).send({ actor });
   });
 
-  app.post<{ Params: { id: string } }>('/api/actors/:id/move', async (request, reply) => {
-    const input = { ...bodyObject(request.body), actorId: request.params.id };
-    const outcome = await runAction<{ actorId: string }>(
-      catalog,
-      request,
-      reply,
-      'actor.move',
-      input,
-    );
-    if (!outcome) return reply;
-    return { actor: await inTenant(db, request, (scope) => findActor(scope, outcome.actorId)) };
-  });
+  app.post<{ Params: { id: string } }>(
+    '/api/actors/:id/move',
+    action('actor.move'),
+    async (request, reply) => {
+      const input = { ...bodyObject(request.body), actorId: request.params.id };
+      const outcome = await runAction<{ actorId: string }>(
+        catalog,
+        request,
+        reply,
+        'actor.move',
+        input,
+      );
+      if (!outcome) return reply;
+      return { actor: await inTenant(db, request, (scope) => findActor(scope, outcome.actorId)) };
+    },
+  );
 
-  app.post<{ Params: { id: string } }>('/api/actors/:id/deactivate', async (request, reply) => {
-    const input = { actorId: request.params.id };
-    const outcome = await runAction<{ actorId: string }>(
-      catalog,
-      request,
-      reply,
-      'actor.deactivate',
-      input,
-    );
-    if (!outcome) return reply;
-    return { actor: await inTenant(db, request, (scope) => findActor(scope, outcome.actorId)) };
-  });
+  app.post<{ Params: { id: string } }>(
+    '/api/actors/:id/deactivate',
+    action('actor.deactivate'),
+    async (request, reply) => {
+      const input = { actorId: request.params.id };
+      const outcome = await runAction<{ actorId: string }>(
+        catalog,
+        request,
+        reply,
+        'actor.deactivate',
+        input,
+      );
+      if (!outcome) return reply;
+      return { actor: await inTenant(db, request, (scope) => findActor(scope, outcome.actorId)) };
+    },
+  );
 
-  app.post('/api/org-units', async (request, reply) => {
+  app.post('/api/org-units', action('org_unit.create'), async (request, reply) => {
     const outcome = await runAction<{ orgUnitId: string }>(
       catalog,
       request,
@@ -258,24 +306,67 @@ export async function buildApp(options: AppOptions): Promise<App> {
     return null;
   }
 
-  // Audit trail. Until Task_06 only the master user may read it.
-  app.get('/api/events', async (request, reply) => {
+  // Permissions (Task_06): one's own, those of an actor, giving and taking them.
+  app.get('/api/session/permissions', anyone, async (request) =>
+    inTenant(db, request, (scope) => ownPermissionsView(scope, authOf(request).actorId)),
+  );
+
+  app.get<{ Params: { id: string } }>(
+    '/api/actors/:id/permissions',
+    // Own permissions for everybody, others' with `permission.read` for their place.
+    anyone,
+    async (request, reply) => {
+      const result = await inTenant(db, request, (scope) =>
+        actorPermissionsView(scope, authOf(request).actorId, request.params.id),
+      );
+      if (result === 'forbidden') return sendError(reply, 403, { error: 'forbidden' });
+      return result ?? sendError(reply, 404, { error: 'not_found' });
+    },
+  );
+
+  app.post<{ Params: { id: string } }>(
+    '/api/actors/:id/permissions',
+    action('permission.grant'),
+    async (request, reply) => {
+      const input = { ...bodyObject(request.body), actorId: request.params.id };
+      const outcome = await runAction(catalog, request, reply, 'permission.grant', input);
+      if (!outcome) return reply;
+      const view = await inTenant(db, request, (scope) =>
+        actorPermissionsView(scope, authOf(request).actorId, request.params.id),
+      );
+      return reply.code(201).send(view);
+    },
+  );
+
+  app.post<{ Params: { id: string } }>(
+    '/api/actors/:id/permissions/revoke',
+    action('permission.revoke'),
+    async (request, reply) => {
+      const input = { ...bodyObject(request.body), actorId: request.params.id };
+      const outcome = await runAction(catalog, request, reply, 'permission.revoke', input);
+      if (!outcome) return reply;
+      return inTenant(db, request, (scope) =>
+        actorPermissionsView(scope, authOf(request).actorId, request.params.id),
+      );
+    },
+  );
+
+  // Audit trail (Task_04): with `audit.read`, filtered to the scopes of that permission.
+  const auditRead = { config: { access: { permission: 'audit.read' } } };
+
+  app.get('/api/events', auditRead, async (request, reply) => {
     const query = parseEventQuery(request.query);
     if (!query.ok) return sendValidationError(reply, query.errors);
-    const page = await inTenant(db, request, async (scope) =>
-      (await isMasterUser(scope, authOf(request).actorId)) ? listEvents(scope, query.value) : null,
+    return inTenant(db, request, async (scope) =>
+      listEvents(scope, query.value, await auditVisibility(scope, authOf(request).actorId)),
     );
-    return page ?? sendError(reply, 403, { error: 'forbidden' });
   });
 
-  app.get<{ Params: { id: string } }>('/api/events/:id', async (request, reply) => {
-    const result = await inTenant(db, request, async (scope) =>
-      (await isMasterUser(scope, authOf(request).actorId))
-        ? { event: await findEvent(scope, request.params.id) }
-        : null,
+  app.get<{ Params: { id: string } }>('/api/events/:id', auditRead, async (request, reply) => {
+    const event = await inTenant(db, request, async (scope) =>
+      findEvent(scope, request.params.id, await auditVisibility(scope, authOf(request).actorId)),
     );
-    if (!result) return sendError(reply, 403, { error: 'forbidden' });
-    return result.event ?? sendError(reply, 404, { error: 'not_found' });
+    return event ?? sendError(reply, 404, { error: 'not_found' });
   });
 
   return app;

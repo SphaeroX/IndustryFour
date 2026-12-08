@@ -3,6 +3,7 @@ import { createOrgUnitInputSchema, type FieldErrorCode } from '@industryfour/cor
 import { defineAction, InvalidInputError } from '../../actions/catalog.ts';
 import { listOrgUnits } from '../../actors/actor-repository.ts';
 import { orgUnits } from '../../db/schema.ts';
+import { unitReference } from '../../permissions/permission-repository.ts';
 
 /**
  * Action "Bereich anlegen": an org unit (department, area) directly below the
@@ -18,6 +19,10 @@ export const createOrgUnitAction = defineAction({
   effect: 'write',
   external: false,
   approval: 'none',
+  // Below a unit inside the own scope; directly below the company: company level.
+  async locate(scope, input) {
+    return [await unitReference(scope, input.parentId)];
+  },
   async handler(ctx, input) {
     const units = await listOrgUnits(ctx.scope);
     const errors: Record<string, FieldErrorCode> = {};

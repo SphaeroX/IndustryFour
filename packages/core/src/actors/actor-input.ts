@@ -6,6 +6,7 @@ import {
 } from '../tenants/create-tenant-input.ts';
 import { LOGIN_NAME_MAX_LENGTH, LOGIN_NAME_PATTERN } from '../tenants/mail-domain.ts';
 import { ACTOR_KINDS } from './org-chart.ts';
+import { ROLE_TEMPLATE_CODES } from '../permissions/role-templates.ts';
 
 export const ROLE_TITLE_MAX_LENGTH = 100;
 export const ORG_UNIT_NAME_MAX_LENGTH = 100;
@@ -31,29 +32,50 @@ export const ROLE_TITLE_SUGGESTIONS = [
 ] as const;
 
 /** Input of the action `actor.create` (POST /api/actors). */
-export const createActorInputSchema = s.object({
-  kind: s.optional(s.string({ oneOf: ACTOR_KINDS, description: 'human or agent; default human' })),
-  displayName: s.string({ maxLength: DISPLAY_NAME_MAX_LENGTH }),
-  roleTitle: s.string({ maxLength: ROLE_TITLE_MAX_LENGTH }),
-  supervisorId: s.optional(s.uuid({ description: 'Default: the top of the org chart' })),
-  orgUnitId: s.optional(s.uuid({ description: 'Default: no org unit' })),
-  loginName: s.optional(
-    s.string({
-      maxLength: LOGIN_NAME_MAX_LENGTH,
-      pattern: LOGIN_NAME_PATTERN,
-      description: 'Local part of the address; default: derived from the name',
-    }),
-  ),
-  password: s.optional(
-    s.string({
-      trim: false,
-      minLength: PASSWORD_MIN_LENGTH,
-      maxLength: PASSWORD_MAX_LENGTH,
-      sensitive: true,
-      description: 'Required for humans; agents have no password',
-    }),
-  ),
-});
+export const createActorInputSchema = s.object(
+  {
+    kind: s.optional(
+      s.string({ oneOf: ACTOR_KINDS, description: 'human or agent; default human' }),
+    ),
+    displayName: s.string({ maxLength: DISPLAY_NAME_MAX_LENGTH }),
+    roleTitle: s.string({ maxLength: ROLE_TITLE_MAX_LENGTH }),
+    supervisorId: s.optional(s.uuid({ description: 'Default: the top of the org chart' })),
+    orgUnitId: s.optional(s.uuid({ description: 'Default: no org unit' })),
+    loginName: s.optional(
+      s.string({
+        maxLength: LOGIN_NAME_MAX_LENGTH,
+        pattern: LOGIN_NAME_PATTERN,
+        description: 'Local part of the address; default: derived from the name',
+      }),
+    ),
+    password: s.optional(
+      s.string({
+        trim: false,
+        minLength: PASSWORD_MIN_LENGTH,
+        maxLength: PASSWORD_MAX_LENGTH,
+        sensitive: true,
+        description: 'Required for humans; agents have no password',
+      }),
+    ),
+    roleTemplate: s.optional(
+      s.string({
+        oneOf: ROLE_TEMPLATE_CODES,
+        description:
+          'Role template whose permissions the actor gets (copied; scoped to its org unit ' +
+          'where the template says so). Default: no permissions.',
+      }),
+    ),
+  },
+  {
+    // A human logs in with a password, an agent never does (Task_05).
+    rules(value) {
+      const human = (value.kind ?? 'human') === 'human';
+      if (human && value.password === undefined) return { password: 'required' };
+      if (!human && value.password !== undefined) return { password: 'not_selectable' };
+      return {};
+    },
+  },
+);
 export type CreateActorInput = Infer<typeof createActorInputSchema>;
 
 /** Input of the action `actor.move` (POST /api/actors/:id/move). */

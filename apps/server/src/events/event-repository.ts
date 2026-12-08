@@ -1,4 +1,4 @@
-import { and, desc, eq, gte, isNull, lt, sql, type SQL } from 'drizzle-orm';
+import { and, desc, eq, gte, inArray, isNull, lt, or, sql, type SQL } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import type { EventDetailView, EventPage, EventQuery, EventView } from '@industryfour/core';
 import type { TenantScope } from '../db/database.ts';
@@ -47,6 +47,36 @@ function selectEvents(scope: TenantScope, where: SQL | undefined) {
     .where(and(eq(events.tenantId, scope.tenantId), where));
 }
 
+/**
+ * Which events an actor may see (Task_06): all, or those whose originator or
+ * subject lies in one of these org units (computed from the scopes of
+ * `audit.read`, units below included). Applied in the query, so pages stay full.
+ */
+export type EventVisibility = { all: true } | { unitIds: readonly string[] };
+
+function visibilityFilter(scope: TenantScope, visibility: EventVisibility): SQL | undefined {
+  if ('all' in visibility) return undefined;
+  const ids = [...visibility.unitIds];
+  if (ids.length === 0) return sql`false`;
+  const inUnits = and(eq(actors.tenantId, scope.tenantId), inArray(actors.orgUnitId, ids));
+  return or(
+    inArray(events.actorId, scope.tx.select({ id: actors.id }).from(actors).where(inUnits)),
+    and(
+      eq(events.subjectType, 'actor'),
+      inArray(
+        events.subjectId,
+        scope.tx
+          .select({ id: sql<string>`${actors.id}::text` })
+          .from(actors)
+          .where(inUnits),
+      ),
+    ),
+    and(eq(events.subjectType, 'org_unit'), inArray(events.subjectId, ids)),
+  );
+}
+
+const ALL: EventVisibility = { all: true };
+
 type Row = Awaited<ReturnType<typeof selectEvents>>[number];
 
 function toView({ event, originatorName, subjectLabel }: Row): EventView {
@@ -66,8 +96,13 @@ function toView({ event, originatorName, subjectLabel }: Row): EventView {
 }
 
 /** Audit trail: newest first, filtered, in pages that never repeat an event. */
-export async function listEvents(scope: TenantScope, query: EventQuery): Promise<EventPage> {
+export async function listEvents(
+  scope: TenantScope,
+  query: EventQuery,
+  visibility: EventVisibility = ALL,
+): Promise<EventPage> {
   const filters: (SQL | undefined)[] = [
+    visibilityFilter(scope, visibility),
     query.from ? gte(events.occurredAt, query.from) : undefined,
     query.to ? lt(events.occurredAt, query.to) : undefined,
     query.actor === 'system'
@@ -88,17 +123,29 @@ export async function listEvents(scope: TenantScope, query: EventQuery): Promise
   return { items, nextCursor };
 }
 
-async function findRow(scope: TenantScope, id: string): Promise<Row | undefined> {
+async function findRow(
+  scope: TenantScope,
+  id: string,
+  visibility: EventVisibility = ALL,
+): Promise<Row | undefined> {
   if (!UUID_PATTERN.test(id)) return undefined;
-  const [row] = await selectEvents(scope, eq(events.id, id.toLowerCase()));
+  const [row] = await selectEvents(
+    scope,
+    and(eq(events.id, id.toLowerCase()), visibilityFilter(scope, visibility)),
+  );
   return row;
 }
 
-export async function findEvent(scope: TenantScope, id: string): Promise<EventDetailView | null> {
-  const row = await findRow(scope, id);
+/** One event; outside the visible part it is as unknown as a missing one. */
+export async function findEvent(
+  scope: TenantScope,
+  id: string,
+  visibility: EventVisibility = ALL,
+): Promise<EventDetailView | null> {
+  const row = await findRow(scope, id, visibility);
   if (!row) return null;
   const view = toView(row);
-  const cause = view.causedBy ? await findRow(scope, view.causedBy) : undefined;
+  const cause = view.causedBy ? await findRow(scope, view.causedBy, visibility) : undefined;
   return {
     ...view,
     payload: row.event.payload,

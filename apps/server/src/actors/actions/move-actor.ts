@@ -2,6 +2,7 @@ import { and, eq } from 'drizzle-orm';
 import { checkMove, moveActorInputSchema, type FieldErrorCode } from '@industryfour/core';
 import { defineAction, InvalidInputError } from '../../actions/catalog.ts';
 import { actors } from '../../db/schema.ts';
+import { actorLocation, unitReference } from '../../permissions/permission-repository.ts';
 import { listActors, listOrgUnits } from '../actor-repository.ts';
 
 /**
@@ -20,6 +21,15 @@ export const moveActorAction = defineAction({
   effect: 'write',
   external: false,
   approval: 'none',
+  // Old place, new place (no unit given: company level) and new supervisor.
+  async locate(scope, input) {
+    const places = [
+      await actorLocation(scope, input.actorId),
+      await unitReference(scope, input.orgUnitId),
+    ];
+    if (input.supervisorId) places.push(await actorLocation(scope, input.supervisorId));
+    return places;
+  },
   async handler(ctx, input) {
     const members = await listActors(ctx.scope);
     const actor = members.find((member) => member.id === input.actorId);

@@ -3,14 +3,29 @@ import { eq } from 'drizzle-orm';
 import {
   addressLocalPartOf,
   checkSupervisor,
+  checkTemplate,
   createActorInputSchema,
+  resolveRoleTemplate,
+  scopeKey,
   uniqueLocalPart,
   type ActorKind,
   type FieldErrorCode,
+  type Grant,
 } from '@industryfour/core';
-import { defineAction, InvalidInputError, type ActionContext } from '../../actions/catalog.ts';
+import {
+  ActionDeniedError,
+  defineAction,
+  InvalidInputError,
+  type ActionContext,
+} from '../../actions/catalog.ts';
 import { hashPassword } from '../../auth/password.ts';
-import { actors, credentials, tenants } from '../../db/schema.ts';
+import { actorPermissions, actors, credentials, tenants } from '../../db/schema.ts';
+import {
+  actorLocation,
+  listUnitNodes,
+  loadHolder,
+  unitReference,
+} from '../../permissions/permission-repository.ts';
 import { addressesInUse, listActors, listOrgUnits } from '../actor-repository.ts';
 
 export interface NewActor {
@@ -24,6 +39,10 @@ export interface NewActor {
   orgUnitId: string | null;
   /** Humans only: they log in with address and password. */
   password?: string;
+  /** Role template the permissions were copied from (information only). */
+  roleTemplate: string | null;
+  /** Permissions copied from the role template (Task_06). */
+  grants: readonly Grant[];
 }
 
 /**
@@ -42,8 +61,21 @@ export async function insertActor(ctx: ActionContext, actor: NewActor): Promise<
     roleTitle: actor.roleTitle,
     supervisorId: actor.supervisorId,
     orgUnitId: actor.orgUnitId,
+    roleTemplate: actor.roleTemplate,
     createdAt,
   });
+  for (const grant of actor.grants) {
+    await ctx.scope.tx.insert(actorPermissions).values({
+      id: randomUUID(),
+      tenantId: ctx.scope.tenantId,
+      actorId: actor.id,
+      permission: grant.permission,
+      scopeType: grant.scope.type,
+      scopeId: grant.scope.type === 'tenant' ? null : grant.scope.id,
+      grantedBy: null,
+      grantedAt: createdAt,
+    });
+  }
   const canLogIn = actor.kind === 'human' && actor.password !== undefined;
   if (canLogIn) {
     const passwordHash = await hashPassword(actor.password!);
@@ -59,6 +91,9 @@ export async function insertActor(ctx: ActionContext, actor: NewActor): Promise<
       canLogIn,
       supervisorId: actor.supervisorId,
       orgUnitId: actor.orgUnitId,
+      // The permissions the actor starts with: the "after" state of its rights.
+      roleTemplate: actor.roleTemplate,
+      permissions: actor.grants.map((grant) => `${grant.permission}:${scopeKey(grant.scope)}`),
     },
     // Names and addresses are personal data: unhashed details, never the hashed payload.
     details: { displayName: actor.displayName, email: actor.email, roleTitle: actor.roleTitle },
@@ -83,6 +118,13 @@ export const createActorAction = defineAction({
   effect: 'write',
   external: false,
   approval: 'none',
+  // The new actor's place and its supervisor (default: the top, company level).
+  async locate(scope, input) {
+    return [
+      await unitReference(scope, input.orgUnitId),
+      input.supervisorId ? await actorLocation(scope, input.supervisorId) : { type: 'tenant' },
+    ];
+  },
   async handler(ctx, input) {
     const kind = input.kind ?? 'human';
     const [tenant] = await ctx.scope.tx
@@ -92,8 +134,6 @@ export const createActorAction = defineAction({
     if (!tenant?.masterActorId) throw new Error('Tenant of the scope has no master user');
 
     const errors: Record<string, FieldErrorCode> = {};
-    if (kind === 'human' && input.password === undefined) errors.password = 'required';
-    if (kind === 'agent' && input.password !== undefined) errors.password = 'not_selectable';
     const supervisorId = input.supervisorId ?? tenant.masterActorId;
     const supervisor = checkSupervisor(await listActors(ctx.scope), supervisorId);
     if (supervisor) errors.supervisorId = supervisor;
@@ -106,7 +146,19 @@ export const createActorAction = defineAction({
     if (input.loginName !== undefined && inUse.has(`${input.loginName}${domain}`)) {
       errors.loginName = 'taken';
     }
+    const template = input.roleTemplate
+      ? resolveRoleTemplate(input.roleTemplate, input.orgUnitId ?? null)
+      : ({ ok: true, grants: [] } as const);
+    if (!template.ok) errors.orgUnitId ??= template.code;
     if (Object.keys(errors).length > 0) throw new InvalidInputError(errors);
+    if (template.ok && template.grants.length > 0) {
+      // A template is a grant of all its permissions: only what the creator holds himself.
+      const creator = await loadHolder(ctx.scope, ctx.actor);
+      const decision = creator
+        ? checkTemplate(creator, template.grants, await listUnitNodes(ctx.scope))
+        : ({ allowed: false, reason: 'unknown_actor' } as const);
+      if (!decision.allowed) throw new ActionDeniedError(decision.reason);
+    }
 
     const taken = new Set(
       [...inUse]
@@ -123,6 +175,8 @@ export const createActorAction = defineAction({
       supervisorId,
       orgUnitId: input.orgUnitId ?? null,
       ...(kind === 'human' ? { password: input.password } : {}),
+      roleTemplate: input.roleTemplate ?? null,
+      grants: template.ok ? template.grants : [],
     });
     return { actorId: id };
   },

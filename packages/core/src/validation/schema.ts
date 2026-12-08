@@ -169,7 +169,16 @@ function optional<T>(field: FieldSchema<T, boolean>): FieldSchema<T, true> {
   return { ...field, optional: true };
 }
 
-function object<S extends Shape>(shape: S): ObjectSchema<S> {
+export interface ObjectOptions<S extends Shape> {
+  /**
+   * Rules across fields (a human needs a password). They see the fields that
+   * passed their own check and add errors for fields without one, so that all
+   * errors are reported at once.
+   */
+  rules?(value: Partial<ObjectValue<S>>): FieldErrors<keyof S & string>;
+}
+
+function object<S extends Shape>(shape: S, options: ObjectOptions<S> = {}): ObjectSchema<S> {
   const keys = Object.keys(shape) as (keyof S & string)[];
   return {
     shape,
@@ -186,6 +195,11 @@ function object<S extends Shape>(shape: S): ObjectSchema<S> {
         if (!result.ok) errors[key] = result.code;
         else if (result.value !== undefined) value[key] = result.value;
         else if (!field.optional) errors[key] = 'required';
+      }
+      const ruleErrors: FieldErrors<keyof S & string> =
+        options.rules?.(value as Partial<ObjectValue<S>>) ?? {};
+      for (const key of Object.keys(ruleErrors) as (keyof S & string)[]) {
+        errors[key] ??= ruleErrors[key];
       }
       if (Object.keys(errors).length > 0) return { ok: false, errors };
       return { ok: true, value: value as ObjectValue<S> };

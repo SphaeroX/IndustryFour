@@ -8,7 +8,11 @@ import { requireEnv } from '../apps/server/src/config.ts';
 if (existsSync('.env')) process.loadEnvFile('.env');
 else throw new Error('No .env found. Copy .env.example to .env first.');
 
-const applied = await migrate(requireEnv('DATABASE_URL'), requireEnv('APP_DATABASE_URL'));
+const applied = await migrate(
+  requireEnv('DATABASE_URL'),
+  requireEnv('APP_DATABASE_URL'),
+  process.env.AUDIT_DATABASE_URL,
+);
 if (applied.length > 0) console.log(`Migrations applied: ${applied.join(', ')}`);
 
 const children: ChildProcess[] = [

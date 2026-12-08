@@ -2,6 +2,7 @@ import { and, eq, inArray } from 'drizzle-orm';
 import { checkDeactivate, deactivateActorInputSchema } from '@industryfour/core';
 import { defineAction, InvalidInputError } from '../../actions/catalog.ts';
 import { actors } from '../../db/schema.ts';
+import { actorLocation } from '../../permissions/permission-repository.ts';
 import { listActors } from '../actor-repository.ts';
 
 /**
@@ -21,6 +22,9 @@ export const deactivateActorAction = defineAction({
   effect: 'write',
   external: false,
   approval: 'none',
+  async locate(scope, input) {
+    return [await actorLocation(scope, input.actorId)];
+  },
   async handler(ctx, input) {
     const members = await listActors(ctx.scope);
     const check = checkDeactivate(members, input.actorId);

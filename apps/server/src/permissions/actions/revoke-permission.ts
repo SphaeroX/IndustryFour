@@ -1,0 +1,68 @@
+import { and, eq, isNull } from 'drizzle-orm';
+import {
+  checkDelegation,
+  hasGrant,
+  permissionChangeInputSchema,
+  scopeKey,
+  scopeOfInput,
+} from '@industryfour/core';
+import { ActionDeniedError, defineAction, InvalidInputError } from '../../actions/catalog.ts';
+import { actorPermissions } from '../../db/schema.ts';
+import { listGrants, listUnitNodes, loadHolder } from '../permission-repository.ts';
+import { grantKey, locateTarget, prepareChange } from './permission-change.ts';
+
+/**
+ * Action "Recht entziehen": takes a single permission with exactly this scope
+ * from an actor. Same rule as giving: only what one could give oneself, never
+ * one's own permissions, nothing from the top of the org chart. Permissions the
+ * actor gave to others stay (docs/research/Task_06-rechtemodell.md, section 8).
+ */
+export const revokePermissionAction = defineAction({
+  name: 'permission.revoke',
+  description:
+    'Takes a single permission with exactly this scope from an actor. Only permissions the ' +
+    'taker holds himself in the same or a larger scope; nothing from the top of the org chart.',
+  input: permissionChangeInputSchema,
+  permission: 'permission.revoke',
+  events: ['permission.revoked'],
+  effect: 'write',
+  external: false,
+  approval: 'none',
+  locate: locateTarget,
+  async handler(ctx, input) {
+    const { target, before } = await prepareChange(ctx.scope, input);
+    const grant = { permission: input.permission, scope: scopeOfInput(input) };
+    const taker = await loadHolder(ctx.scope, ctx.actor);
+    if (!taker) throw new ActionDeniedError('unknown_actor');
+    const units = await listUnitNodes(ctx.scope);
+    const decision = checkDelegation({ mode: 'revoke', actor: taker, target, grant, units });
+    if (!decision.allowed) throw new ActionDeniedError(decision.reason);
+    if (!hasGrant(before, grant)) throw new InvalidInputError({ permission: 'not_found' });
+
+    await ctx.scope.tx
+      .delete(actorPermissions)
+      .where(
+        and(
+          eq(actorPermissions.tenantId, ctx.scope.tenantId),
+          eq(actorPermissions.actorId, target.id),
+          eq(actorPermissions.permission, grant.permission),
+          eq(actorPermissions.scopeType, grant.scope.type),
+          grant.scope.type === 'tenant'
+            ? isNull(actorPermissions.scopeId)
+            : eq(actorPermissions.scopeId, grant.scope.id),
+        ),
+      );
+    const after = await listGrants(ctx.scope, target.id);
+    await ctx.record({
+      subject: { type: 'actor', id: target.id },
+      dataClass: 'internal',
+      payload: {
+        permission: grant.permission,
+        scope: scopeKey(grant.scope),
+        before: before.map(grantKey),
+        after: after.map(grantKey),
+      },
+    });
+    return { actorId: target.id };
+  },
+});
