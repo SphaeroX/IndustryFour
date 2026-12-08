@@ -1,0 +1,79 @@
+import type { Grant } from './check.ts';
+import type { PermissionName } from './permissions.ts';
+
+/**
+ * Role templates (concept 5.1): bundles of permissions copied to an actor when
+ * it is created; afterwards only the actor's own grants count, the template is
+ * never consulted again (no role check anywhere in the code). A change of a
+ * template therefore affects newly created actors only (Roadmap/README.md).
+ *
+ * `scope: 'own_unit'` means the org unit of the new actor (and everything below);
+ * such templates need an org unit. Roles without permissions yet get theirs with
+ * the tasks that build their functions.
+ */
+export interface TemplateEntry {
+  permission: PermissionName;
+  scope: 'tenant' | 'own_unit';
+}
+
+const atTenant = (...permissions: PermissionName[]): TemplateEntry[] =>
+  permissions.map((permission) => ({ permission, scope: 'tenant' }));
+const inOwnUnit = (...permissions: PermissionName[]): TemplateEntry[] =>
+  permissions.map((permission) => ({ permission, scope: 'own_unit' }));
+
+export const ROLE_TEMPLATES = {
+  ceo: atTenant(
+    'actor.create',
+    'actor.move',
+    'actor.deactivate',
+    'org_unit.create',
+    'permission.grant',
+    'permission.revoke',
+    'permission.read',
+    'audit.read',
+    'tenant.update',
+  ),
+  manager: inOwnUnit(
+    'actor.create',
+    'actor.move',
+    'actor.deactivate',
+    'org_unit.create',
+    'permission.grant',
+    'permission.revoke',
+    'permission.read',
+    'audit.read',
+  ),
+  teamLead: inOwnUnit('actor.create', 'actor.move', 'permission.read'),
+  foreman: inOwnUnit('actor.create', 'actor.move', 'permission.read'),
+  maintenance: [],
+  employee: [],
+  hr: atTenant('actor.create', 'actor.move', 'actor.deactivate', 'permission.read'),
+  sales: [],
+  marketing: [],
+  accounting: [],
+  processEngineer: [],
+  projectManager: [],
+  /** Reads, never acts (concept 5.1). */
+  consultant: atTenant('audit.read'),
+} satisfies Record<string, TemplateEntry[]>;
+
+export type RoleTemplateCode = keyof typeof ROLE_TEMPLATES;
+export const ROLE_TEMPLATE_CODES = Object.keys(ROLE_TEMPLATES) as RoleTemplateCode[];
+
+export type ResolvedTemplate =
+  { ok: true; grants: Grant[] } | { ok: false; code: 'required' | 'invalid_format' };
+
+/** The grants a template gives an actor in this org unit (null: no unit). */
+export function resolveRoleTemplate(code: string, orgUnitId: string | null): ResolvedTemplate {
+  if (!Object.hasOwn(ROLE_TEMPLATES, code)) return { ok: false, code: 'invalid_format' };
+  const entries: TemplateEntry[] = ROLE_TEMPLATES[code as RoleTemplateCode];
+  const needsUnit = entries.some((entry) => entry.scope === 'own_unit');
+  if (needsUnit && !orgUnitId) return { ok: false, code: 'required' };
+  return {
+    ok: true,
+    grants: entries.map((entry) => ({
+      permission: entry.permission,
+      scope: entry.scope === 'tenant' ? { type: 'tenant' } : { type: 'org_unit', id: orgUnitId! },
+    })),
+  };
+}

@@ -11,3 +11,7 @@ export * from './actors/address.ts';
 export * from './actors/org-chart.ts';
 export * from './actors/actor-input.ts';
 export * from './api/views.ts';
+export * from './permissions/permissions.ts';
+export * from './permissions/scope.ts';
+export * from './permissions/check.ts';
+export * from './permissions/role-templates.ts';

@@ -42,7 +42,7 @@ Jeder Akteur darf nur sehen und tun, was ihm erlaubt ist: Rollen dienen als Vorl
 
 Vom Nutzer für diesen Task gewählt. Vor dem ersten Code (aber nach der `RUN_`-Umbenennung) wird die Theorie aufgearbeitet. Erst wenn die Aufarbeitung steht, beginnen die Umsetzungsschritte.
 
-<!-- RESEARCH-OFFEN: Nach Abschluss der Aufarbeitung Link eintragen und diese Zeile löschen. -->
+**Aufarbeitung:** [`docs/research/Task_06-rechtemodell.md`](../../docs/research/Task_06-rechtemodell.md); Entscheidungstabelle als Testdaten in `tests/fixtures/permissions/decision-table.ts`.
 
 - **Zu klärende Fragen:**
   - Welches Grundmodell passt: rollenbasiert mit Einzelabweichungen, attributbasiert oder beziehungsbasiert? Vor- und Nachteile für eine Hierarchie mit Bereichen.
@@ -62,7 +62,7 @@ Vorgehen:
 2. Die Theorie in `docs/research/Task_06-rechtemodell.md` aufarbeiten: Modell und Formeln mit Einheiten, betrachtete Varianten mit Vor- und Nachteilen, gewählter Ansatz mit Begründung, Gültigkeitsgrenzen und Annahmen, numerische Fallstricke.
 3. **Testorakel ableiten:** Referenzwerte, analytische Lösungen, Grenzfälle oder Erhaltungsgrößen festhalten, gegen die die Tests in `tests/` prüfen. Die Tests prüfen gegen diese Werte, nicht gegen die eigene Implementierung.
 4. Weicht das Ergebnis vom Plan dieses Tasks ab, Umsetzungsschritte und Akzeptanzkriterien anpassen und den Nutzer informieren, bevor Code entsteht. Ist oben eine Freigabe verlangt, die Aufarbeitung dem Nutzer vorlegen und erst nach seiner ausdrücklichen Zustimmung mit der Umsetzung beginnen.
-5. Link auf die Aufarbeitung hier eintragen: **Aufarbeitung:** `docs/research/…`
+5. Link auf die Aufarbeitung hier eintragen: **Aufarbeitung:** `docs/research/Task_06-rechtemodell.md`
 
 ## Hinweise und Tipps
 
