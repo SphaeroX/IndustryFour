@@ -60,3 +60,57 @@ export async function tamperWithEvents(sql: string, params: unknown[]): Promise<
     }
   });
 }
+
+const EVENT_COLUMNS = [
+  'tenant_id',
+  'seq',
+  'id',
+  'name',
+  'actor_kind',
+  'actor_id',
+  'subject_type',
+  'subject_id',
+  'caused_by',
+  'data_class',
+  'payload',
+  'details',
+  'occurred_at',
+  'simulated_at',
+  'prev_hash',
+  'hash',
+] as const;
+
+/**
+ * Tampers with the log of one tenant for the duration of `check`, then puts the
+ * original events back, so the test database still passes
+ * `npm run audit:verify` after a test run.
+ */
+export async function whileTampered(
+  tenantId: string,
+  sql: string,
+  check: () => Promise<void>,
+): Promise<void> {
+  const original = await eventsOf(tenantId);
+  await tamperWithEvents(sql, [tenantId]);
+  try {
+    await check();
+  } finally {
+    await withOwnerConnection(async (client) => {
+      await client.query('begin');
+      await client.query('set local session_replication_role = replica');
+      await client.query('delete from events where tenant_id = $1', [tenantId]);
+      const placeholders = EVENT_COLUMNS.map((_, index) => `$${index + 1}`).join(', ');
+      for (const row of original) {
+        await client.query(
+          `insert into events (${EVENT_COLUMNS.join(', ')}) values (${placeholders})`,
+          EVENT_COLUMNS.map((column) =>
+            column === 'payload' || column === 'details'
+              ? JSON.stringify(row[column])
+              : row[column],
+          ),
+        );
+      }
+      await client.query('commit');
+    });
+  }
+}

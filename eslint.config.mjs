@@ -46,6 +46,27 @@ export const webBoundary = {
   },
 };
 
+// Task_04: the audit program (npm run audit:verify) recomputes the hash chain
+// with its own code. Borrowing the application's code would let one bug hide
+// itself in both places. Counter-test: tests/unit/architecture/audit-boundary.test.ts.
+export const auditBoundary = {
+  files: ['tools/audit/**/*.ts'],
+  rules: {
+    'no-restricted-imports': [
+      'error',
+      {
+        patterns: [
+          {
+            regex: '(^@industryfour/|(^|/)(apps|packages)/)',
+            message:
+              'The audit program checks the application and must not reuse its code: only node modules, pg and its own files.',
+          },
+        ],
+      },
+    ],
+  },
+};
+
 // Rule 3 (Roadmap/README.md): time only through the clock interface
 // (packages/core/src/clock). The system clock file is the single exception.
 export const clockBoundary = {
@@ -83,6 +104,7 @@ export default defineConfig(
   },
   coreBoundary,
   webBoundary,
+  auditBoundary,
   clockBoundary,
   prettierConfig,
 );

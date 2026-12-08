@@ -29,7 +29,8 @@
     "design:sync": "node tools/design/sync-cli.ts",
     "db:up": "docker compose up -d --wait db",
     "db:down": "docker compose down",
-    "db:migrate": "node --env-file-if-exists=.env apps/server/src/db/migrate-cli.ts"
+    "db:migrate": "node --env-file-if-exists=.env apps/server/src/db/migrate-cli.ts",
+    "audit:verify": "node --env-file-if-exists=.env tools/audit/cli.ts"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
