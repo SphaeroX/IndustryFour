@@ -1,4 +1,5 @@
 import type {
+  ActorPermissionsView,
   ActorView,
   ApiError,
   CreateTenantInput,
@@ -7,6 +8,8 @@ import type {
   LoginInput,
   OrgChartView,
   OrgUnitView,
+  OwnPermissionsView,
+  Scope,
   SessionView,
 } from '@industryfour/core';
 
@@ -56,4 +59,26 @@ export const api = {
     request<{ actor: ActorView }>('POST', `/api/actors/${encodeURIComponent(id)}/deactivate`, {}),
   createOrgUnit: (input: { name: string; parentId?: string }) =>
     request<OrgUnitView>('POST', '/api/org-units', input),
+  /** Rights (Task_06): one's own, an actor's as the viewer may change them, giving and taking. */
+  getOwnPermissions: () => request<OwnPermissionsView>('GET', '/api/session/permissions'),
+  getActorPermissions: (id: string) =>
+    request<ActorPermissionsView>('GET', `/api/actors/${encodeURIComponent(id)}/permissions`),
+  grantPermission: (id: string, permission: string, scope: Scope) =>
+    request<unknown>(
+      'POST',
+      `/api/actors/${encodeURIComponent(id)}/permissions`,
+      changeInput(permission, scope),
+    ),
+  revokePermission: (id: string, permission: string, scope: Scope) =>
+    request<unknown>(
+      'POST',
+      `/api/actors/${encodeURIComponent(id)}/permissions/revoke`,
+      changeInput(permission, scope),
+    ),
 };
+
+function changeInput(permission: string, scope: Scope) {
+  return scope.type === 'tenant'
+    ? { permission, scopeType: 'tenant' }
+    : { permission, scopeType: scope.type, scopeId: scope.id };
+}

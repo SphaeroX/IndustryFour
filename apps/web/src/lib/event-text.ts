@@ -11,6 +11,8 @@ export const EVENT_NAMES = [
   'actor.moved',
   'actor.deactivated',
   'org_unit.created',
+  'permission.granted',
+  'permission.revoked',
 ] as const;
 
 /** Object types this version can name (filter "Objekt"). */

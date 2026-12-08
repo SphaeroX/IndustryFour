@@ -2,42 +2,59 @@ import {
   ChevronDown,
   ChevronRight,
   CircleCheck,
+  ListChecks,
   Lock,
   Network,
+  Plus,
   UserPlus,
   Users,
+  X,
 } from 'lucide-react';
-import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type FormEvent,
+  type ReactNode,
+  type RefObject,
+} from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import {
   isWithin,
   PASSWORD_MIN_LENGTH,
+  ROLE_TEMPLATE_CODES,
   ROLE_TITLE_SUGGESTIONS,
+  type ActorPermissionsView,
   type ActorView,
   type FieldErrors,
   type OrgChartNodeView,
   type OrgChartView,
   type OrgUnitView,
+  type OwnPermissionsView,
 } from '@industryfour/core';
 import { api, type ApiResult } from '../api/client.ts';
 import { Alert } from '../components/alert.tsx';
 import { ActorAvatar } from '../components/avatar.tsx';
 import { SelectField, TextField } from '../components/fields.tsx';
-import { useI18n } from '../i18n/i18n.tsx';
+import { useI18n, type I18n } from '../i18n/i18n.tsx';
 import { countPositions, replaceSubtree, summaryText } from '../lib/org-chart.ts';
+import { mayOpenRights, scopeOfValue, scopeText, scopeValue } from '../lib/rights.ts';
+import { useSession } from '../session/session.tsx';
 import { fieldErrorText } from './field-errors.ts';
 
 type Load =
   | { status: 'loading' }
   | { status: 'error' }
-  | { status: 'ready'; chart: OrgChartView; actors: ActorView[] };
+  | { status: 'ready'; chart: OrgChartView; actors: ActorView[]; own: OwnPermissionsView };
 
 /** Side panel next to the chart; without one it shows the selected position. */
 type Panel =
   | { kind: 'create' }
   | { kind: 'unit' }
   | { kind: 'move'; actorId: string }
-  | { kind: 'deactivate'; actorId: string };
+  | { kind: 'deactivate'; actorId: string }
+  | { kind: 'rights'; actorId: string };
 
 type SaveError = 'forbidden' | 'unexpected' | null;
 
@@ -63,16 +80,40 @@ export function OrganizationPage() {
   const [load, setLoad] = useState<Load>({ status: 'loading' });
   const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(new Set());
   const [panel, setPanel] = useState<Panel | null>(null);
+  const { state: session } = useSession();
+  const viewerId = session.status === 'authenticated' ? session.session.actor.id : '';
+  const detailRef = useRef<HTMLElement>(null);
+  const focusPending = useRef(false);
 
   const reload = useCallback(async () => {
-    const [chart, actors] = await Promise.all([api.getOrgChart(), api.listActors()]);
-    if (!chart.ok || !actors.ok) return setLoad({ status: 'error' });
-    setLoad({ status: 'ready', chart: chart.data, actors: actors.data });
+    const [chart, actors, own] = await Promise.all([
+      api.getOrgChart(),
+      api.listActors(),
+      api.getOwnPermissions(),
+    ]);
+    if (!chart.ok || !actors.ok || !own.ok) return setLoad({ status: 'error' });
+    setLoad({ status: 'ready', chart: chart.data, actors: actors.data, own: own.data });
   }, []);
 
   useEffect(() => {
     void reload();
   }, [reload]);
+
+  // After a click on a position its details come into view and get the focus
+  // (on a phone they stand below the chart). Only after a click, not on load.
+  useEffect(() => {
+    const element = detailRef.current;
+    if (!focusPending.current || !element) return;
+    focusPending.current = false;
+    const top = element.getBoundingClientRect().top;
+    if (top < 0 || top > window.innerHeight * 0.75) element.scrollIntoView({ block: 'start' });
+    element.focus({ preventScroll: true });
+  });
+
+  function selectPosition() {
+    focusPending.current = true;
+    setPanel(null);
+  }
 
   if (load.status === 'loading') return <LoadingState />;
   if (load.status === 'error') {
@@ -95,7 +136,7 @@ export function OrganizationPage() {
     );
   }
 
-  const { chart, actors } = load;
+  const { chart, actors, own } = load;
   const { permissions } = chart;
   const readOnly = !Object.values(permissions).some(Boolean);
   const root = chart.root;
@@ -181,6 +222,7 @@ export function OrganizationPage() {
               units={chart.units}
               selected={root.id === selectedId}
               alone={empty}
+              onSelect={selectPosition}
             />
           </div>
         ) : null}
@@ -225,7 +267,12 @@ export function OrganizationPage() {
     const open = node.children !== null && !collapsed.has(node.id);
     return (
       <>
-        <PositionCard actor={node} units={chart.units} selected={node.id === selectedId} />
+        <PositionCard
+          actor={node}
+          units={chart.units}
+          selected={node.id === selectedId}
+          onSelect={selectPosition}
+        />
         {node.childCount > 0 ? (
           <button
             type="button"
@@ -254,6 +301,7 @@ export function OrganizationPage() {
                   actor={child}
                   units={chart.units}
                   selected={child.id === selectedId}
+                  onSelect={selectPosition}
                 />
               ),
             )}
@@ -304,6 +352,17 @@ export function OrganizationPage() {
         />
       );
     }
+    if (panel?.kind === 'rights' && panel.actorId === selected.id) {
+      return (
+        <RightsPanel
+          actor={selected}
+          self={selected.id === viewerId}
+          units={chart.units}
+          panelRef={detailRef}
+          onClose={close}
+        />
+      );
+    }
     if (panel?.kind === 'deactivate' && panel.actorId === selected.id) {
       return (
         <DeactivatePanel
@@ -317,9 +376,20 @@ export function OrganizationPage() {
     const isTop = selected.supervisorId === null;
     const canMove = permissions.moveActor && selected.status === 'active';
     const canDeactivate = permissions.deactivateActor && selected.status === 'active' && !isTop;
+    const canSeeRights = mayOpenRights(own, viewerId, selected, chart.units);
+    const rightsButton = canSeeRights ? (
+      <button
+        type="button"
+        className="btn btn-secondary"
+        onClick={() => setPanel({ kind: 'rights', actorId: selected.id })}
+      >
+        <ListChecks className="icon" aria-hidden="true" />
+        {t('org.detail.rights')}
+      </button>
+    ) : null;
     return (
-      <ActorDetail actor={selected} actors={actors} units={chart.units}>
-        {canMove || canDeactivate ? (
+      <ActorDetail actor={selected} actors={actors} units={chart.units} panelRef={detailRef}>
+        {canMove || canDeactivate || (canSeeRights && !readOnly) ? (
           <div className="detail-actions">
             {canMove ? (
               <button
@@ -341,6 +411,7 @@ export function OrganizationPage() {
                 {t('org.detail.deactivate')}
               </button>
             ) : null}
+            {rightsButton}
           </div>
         ) : readOnly ? (
           <div className="detail-actions">
@@ -349,6 +420,7 @@ export function OrganizationPage() {
               title={t('org.detail.readOnly.title')}
               body={t('org.detail.readOnly.body')}
             />
+            {rightsButton}
           </div>
         ) : null}
       </ActorDetail>
@@ -425,10 +497,11 @@ interface PositionCardProps {
   selected: boolean;
   /** The top without anybody below it (design "aufbau-leer"). */
   alone?: boolean;
+  onSelect: () => void;
 }
 
 /** One position: a link that selects it. */
-function PositionCard({ actor, units, selected, alone }: PositionCardProps) {
+function PositionCard({ actor, units, selected, alone, onSelect }: PositionCardProps) {
   const { t } = useI18n();
   const unit = unitName(units, actor.orgUnitId);
   const task = unit ?? (alone ? t('org.top.alone') : undefined);
@@ -437,6 +510,7 @@ function PositionCard({ actor, units, selected, alone }: PositionCardProps) {
       to={`/organization/${actor.id}`}
       className="card card-interactive position"
       aria-current={selected ? 'true' : undefined}
+      onClick={onSelect}
     >
       <span className="position-head">
         <ActorAvatar kind={actor.kind} name={actor.displayName} size="md" />
@@ -463,14 +537,15 @@ interface ActorDetailProps {
   actor: ActorView;
   actors: readonly ActorView[];
   units: readonly OrgUnitView[];
+  panelRef: RefObject<HTMLElement | null>;
   children: ReactNode;
 }
 
-function ActorDetail({ actor, actors, units, children }: ActorDetailProps) {
+function ActorDetail({ actor, actors, units, panelRef, children }: ActorDetailProps) {
   const { t } = useI18n();
   const supervisor = actors.find((candidate) => candidate.id === actor.supervisorId);
   return (
-    <aside className="card detail" aria-labelledby="org-h-detail">
+    <aside className="card detail" aria-labelledby="org-h-detail" ref={panelRef} tabIndex={-1}>
       <div className="detail-head">
         <ActorAvatar kind={actor.kind} name={actor.displayName} size="lg" />
         <div className="stack" style={{ gap: 2 }}>
@@ -615,6 +690,7 @@ function CreateActorPanel(props: CreateActorPanelProps) {
     orgUnitId: '',
     loginName: '',
     password: '',
+    roleTemplate: '',
   });
   const human = form.kind === 'human';
 
@@ -689,6 +765,19 @@ function CreateActorPanel(props: CreateActorPanelProps) {
       <SelectField id="org-unit" label={t('org.create.orgUnitId')} {...bind('orgUnitId')}>
         <option value="">{t('org.detail.noUnit')}</option>
         <UnitOptions units={props.units} />
+      </SelectField>
+      <SelectField
+        id="org-template"
+        label={t('org.create.roleTemplate')}
+        hint={t('org.create.roleTemplate.hint')}
+        {...bind('roleTemplate')}
+      >
+        <option value="">{t('org.create.roleTemplate.none')}</option>
+        {ROLE_TEMPLATE_CODES.map((code) => (
+          <option key={code} value={code}>
+            {t(`roleTitle.${code}`)}
+          </option>
+        ))}
       </SelectField>
       <TextField
         id="org-login"
@@ -878,5 +967,194 @@ function DeactivatePanel({ actor, actors, onCancel, onSaved }: DeactivatePanelPr
         })}
       </p>
     </FormPanel>
+  );
+}
+
+function permissionLabel(i18n: Pick<I18n, 't' | 'has'>, name: string): string {
+  const key = `permission.${name}`;
+  return i18n.has(key) ? i18n.t(key) : name;
+}
+
+type RightsLoad =
+  | { status: 'loading' }
+  | { status: 'error' }
+  | { status: 'forbidden' }
+  | { status: 'ready'; view: ActorPermissionsView };
+
+interface RightsPanelProps {
+  actor: ActorView;
+  /** The viewer's own rights: shown, never changed by himself. */
+  self: boolean;
+  units: readonly OrgUnitView[];
+  panelRef: RefObject<HTMLElement | null>;
+  onClose: () => void;
+}
+
+/**
+ * Rights of a position (design "organigramm#rechte", Task_06): the grants with
+ * scope and origin, "Nehmen" where the delegation rule allows it, and a form to
+ * give what the viewer may give. The server decides; the panel only offers.
+ */
+function RightsPanel({ actor, self, units, panelRef, onClose }: RightsPanelProps) {
+  const i18n = useI18n();
+  const { t } = i18n;
+  const [load, setLoad] = useState<RightsLoad>({ status: 'loading' });
+  const [permission, setPermission] = useState('');
+  const [scope, setScope] = useState('');
+  const { busy, errors, failure, run } = useSave();
+
+  const refresh = useCallback(async () => {
+    const result = await api.getActorPermissions(actor.id);
+    if (result.ok) return setLoad({ status: 'ready', view: result.data });
+    setLoad({ status: result.status === 403 ? 'forbidden' : 'error' });
+  }, [actor.id]);
+
+  useEffect(() => {
+    void refresh();
+  }, [refresh]);
+
+  const grantable = load.status === 'ready' ? load.view.grantable : [];
+  const chosen = grantable.find((entry) => entry.permission === permission) ?? grantable[0];
+  const scopes = chosen?.scopes ?? [];
+  const chosenScope = scopes.find((entry) => scopeValue(entry) === scope) ?? scopes[0];
+
+  function scopeLabel(value: Parameters<typeof scopeText>[0]) {
+    const text = scopeText(value, units);
+    return t(text.key, { name: text.name });
+  }
+
+  async function give(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (busy || !chosen || !chosenScope) return;
+    const done = await run(() => api.grantPermission(actor.id, chosen.permission, chosenScope));
+    if (done !== undefined) await refresh();
+  }
+
+  async function take(name: string, value: Parameters<typeof scopeText>[0]) {
+    const done = await run(() => api.revokePermission(actor.id, name, value));
+    if (done !== undefined) await refresh();
+  }
+
+  return (
+    <aside
+      className="card detail"
+      aria-labelledby="org-h-rights"
+      aria-busy={load.status === 'loading' || undefined}
+      ref={panelRef}
+      tabIndex={-1}
+    >
+      <h2 className="card-title" id="org-h-rights">
+        {self ? t('rights.own') : t('rights.title', { name: actor.displayName })}
+      </h2>
+      {load.status === 'loading' ? <p className="muted">{t('rights.loading')}</p> : null}
+      {load.status === 'error' ? (
+        <Alert kind="error" title={t('rights.error')} body={t('org.error.body')} />
+      ) : null}
+      {load.status === 'forbidden' ? (
+        <Alert kind="info" title={t('rights.forbidden')} body={t('rights.forbidden.body')} />
+      ) : null}
+      {failure ? (
+        <Alert
+          kind="error"
+          title={t('org.saveError.title')}
+          body={t(failure === 'forbidden' ? 'rights.denied' : 'org.saveError.body')}
+        />
+      ) : null}
+      {load.status === 'ready' ? (
+        <>
+          {load.view.roleTemplate && i18n.has(`roleTitle.${load.view.roleTemplate}`) ? (
+            <p className="field-hint">
+              {t('rights.template', {
+                template: t(`roleTitle.${load.view.roleTemplate}` as 'roleTitle.ceo'),
+              })}
+            </p>
+          ) : null}
+          {load.view.grants.length === 0 ? (
+            <p className="muted">{t('rights.none')}</p>
+          ) : (
+            <ul className="list">
+              {load.view.grants.map((grant) => (
+                <li className="list-item" key={`${grant.permission} ${scopeValue(grant.scope)}`}>
+                  <span className="list-main">
+                    <span className="list-title">{permissionLabel(i18n, grant.permission)}</span>
+                    <span className="list-meta">
+                      {scopeLabel(grant.scope)} ·{' '}
+                      {grant.grantedBy
+                        ? t('rights.grantedBy', { name: grant.grantedBy.displayName })
+                        : t('rights.grantedByTemplate')}
+                    </span>
+                  </span>
+                  {grant.revocable ? (
+                    <button
+                      type="button"
+                      className="btn btn-ghost btn-sm"
+                      aria-label={t('rights.revoke.label', {
+                        permission: permissionLabel(i18n, grant.permission),
+                      })}
+                      disabled={busy}
+                      onClick={() => void take(grant.permission, grant.scope)}
+                    >
+                      <X className="icon" aria-hidden="true" />
+                      {t('rights.revoke')}
+                    </button>
+                  ) : null}
+                </li>
+              ))}
+            </ul>
+          )}
+          {self ? (
+            <p className="field-hint">{t('rights.ownHint')}</p>
+          ) : chosen && chosenScope ? (
+            <form className="stack" noValidate onSubmit={(event) => void give(event)}>
+              <h3 className="section-title">{t('rights.add.title')}</h3>
+              <SelectField
+                id="rights-permission"
+                label={t('rights.add.permission')}
+                value={chosen.permission}
+                disabled={busy}
+                error={fieldErrorText(i18n, 'rights', 'permission', errors.permission)}
+                onChange={(event) => {
+                  setPermission(event.target.value);
+                  setScope('');
+                }}
+              >
+                {grantable.map((entry) => (
+                  <option key={entry.permission} value={entry.permission}>
+                    {permissionLabel(i18n, entry.permission)}
+                  </option>
+                ))}
+              </SelectField>
+              <SelectField
+                id="rights-scope"
+                label={t('rights.add.scope')}
+                value={scopeValue(chosenScope)}
+                disabled={busy}
+                error={fieldErrorText(i18n, 'rights', 'scopeId', errors.scopeId)}
+                onChange={(event) => setScope(scopeValue(scopeOfValue(event.target.value)))}
+              >
+                {scopes.map((entry) => (
+                  <option key={scopeValue(entry)} value={scopeValue(entry)}>
+                    {scopeLabel(entry)}
+                  </option>
+                ))}
+              </SelectField>
+              <div className="detail-actions">
+                <button type="submit" className="btn" aria-busy={busy || undefined}>
+                  <Plus className="icon" aria-hidden="true" />
+                  {t('rights.add.submit')}
+                </button>
+              </div>
+            </form>
+          ) : (
+            <p className="field-hint">{t('rights.add.nothing')}</p>
+          )}
+        </>
+      ) : null}
+      <div className="detail-actions">
+        <button type="button" className="btn btn-secondary" onClick={onClose}>
+          {t('rights.close')}
+        </button>
+      </div>
+    </aside>
   );
 }

@@ -30,9 +30,15 @@ async function post<T>(page: Page, url: string, data: Record<string, string>): P
 /**
  * The org chart of the design (organigramm#aufbau): Petra Lang on top, Jonas
  * Krüger with the maintenance agent below him, purchasing and sales agent.
- * Returns the login address of the founder and the id of the purchasing agent.
+ * Returns the login address of the founder, the ids of the purchasing agent and
+ * of Jonas Krüger, and the ids of the units.
  */
-async function lindnerOrgChart(page: Page): Promise<{ email: string; purchasingId: string }> {
+async function lindnerOrgChart(page: Page): Promise<{
+  email: string;
+  purchasingId: string;
+  jonasId: string;
+  unit: Record<string, string>;
+}> {
   const email = await newLindner(page);
   const unit: Record<string, string> = {};
   for (const name of ['Einkauf', 'Fertigung', 'Geschäftsführung', 'Vertrieb']) {
@@ -68,7 +74,7 @@ async function lindnerOrgChart(page: Page): Promise<{ email: string; purchasingI
     roleTitle: 'Vertrieb',
     orgUnitId: unit.Vertrieb!,
   });
-  return { email, purchasingId: purchasing.actor.id };
+  return { email, purchasingId: purchasing.actor.id, jonasId: jonas.actor.id, unit };
 }
 const ORG_PASSWORD = 'jonas-geheim-12345';
 
@@ -159,6 +165,32 @@ const SCREENS: {
     act: async (page) => {
       await page.locator('.page-actions').getByRole('button', { name: 'Stelle besetzen' }).click();
       await expect(page.getByRole('heading', { name: 'Stelle besetzen', level: 2 })).toBeVisible();
+    },
+  },
+  {
+    // Task_06: the master user looks at the rights of Jonas Krüger.
+    name: 'org-chart-rights',
+    design: 'organigramm.html',
+    state: 'rechte',
+    prepare: async (page) => {
+      const { jonasId, unit } = await lindnerOrgChart(page);
+      for (const permission of ['actor.create', 'permission.read']) {
+        await post(page, `/api/actors/${jonasId}/permissions`, {
+          permission,
+          scopeType: 'org_unit',
+          scopeId: unit.Fertigung!,
+        });
+      }
+      return `/organization/${jonasId}`;
+    },
+    act: async (page) => {
+      await page.locator('aside.detail').getByRole('button', { name: 'Rechte' }).click();
+      await expect(page.getByRole('heading', { name: 'Rechte von Jonas Krüger' })).toBeVisible();
+      await expect(page.locator('[aria-busy="true"]')).toHaveCount(0);
+      // The click scrolled the page (fixed bars sit where the scroll left them)
+      // and the pointer would hover a card.
+      await page.evaluate(() => window.scrollTo(0, 0));
+      await page.mouse.move(0, 0);
     },
   },
   {
