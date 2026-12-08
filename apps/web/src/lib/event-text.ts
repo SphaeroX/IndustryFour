@@ -1,0 +1,99 @@
+import type { EventView } from '@industryfour/core';
+import { de, type MessageKey } from '../i18n/messages.de.ts';
+
+/** Event names this version has texts for (filter "Ereignis" of the audit trail). */
+export const EVENT_NAMES = [
+  'tenant.created',
+  'actor.created',
+  'actor.logged_in',
+  'actor.login_failed',
+  'actor.logged_out',
+] as const;
+
+/** Object types this version can name (filter "Objekt"). */
+export const SUBJECT_TYPES = ['tenant', 'actor'] as const;
+
+function isKey(key: string): key is MessageKey {
+  return key in de;
+}
+
+export interface Sentence {
+  key: MessageKey;
+  /** Values of the placeholders; `actor` and `subject` are names, shown in bold. */
+  names: Record<string, string>;
+}
+
+/** The sentence of an entry: "Petra Lang hat die Firma angelegt". */
+export function eventSentence(event: EventView): Sentence {
+  const names: Record<string, string> = {
+    actor: event.actor.displayName ?? event.actor.id ?? 'System',
+    subject: event.subject.label ?? event.subject.id,
+  };
+  if (event.name === 'actor.created' && event.subject.id === event.actor.id) {
+    return { key: 'event.text.actor.created.self', names };
+  }
+  const key = `event.text.${event.name}`;
+  if (isKey(key)) return { key, names };
+  return { key: 'event.text.unknown', names: { ...names, code: event.name } };
+}
+
+/** Label under the sentence: the action that recorded the event, else its kind. */
+export function eventLabelKey(event: EventView): MessageKey | null {
+  const candidates = event.action ? [`action.${event.action}`] : [`event.kind.${event.name}`];
+  return candidates.find(isKey) ?? null;
+}
+
+export type Segment = { text: string; placeholder?: string };
+
+/** Splits a translated text into plain parts and filled placeholders (for bold names). */
+export function segmentsOf(template: string, values: Record<string, string>): Segment[] {
+  const segments: Segment[] = [];
+  let rest = 0;
+  for (const match of template.matchAll(/\{([a-zA-Z0-9]+)\}/g)) {
+    const placeholder = match[1]!;
+    if (match.index > rest) segments.push({ text: template.slice(rest, match.index) });
+    segments.push({ placeholder, text: values[placeholder] ?? '' });
+    rest = match.index + match[0].length;
+  }
+  if (rest < template.length) segments.push({ text: template.slice(rest) });
+  return segments;
+}
+
+/** The filter fields of the audit trail, as they stand in the address bar. */
+export interface EventFilters {
+  /** Dates as in `<input type="date">` (YYYY-MM-DD), whole days in local time. */
+  from?: string;
+  to?: string;
+  actor?: string;
+  subjectType?: string;
+  subjectId?: string;
+  name?: string;
+  cursor?: string;
+}
+
+const DAY = /^(\d{4})-(\d{2})-(\d{2})$/;
+
+/** Local midnight at the start of a day, `days` later. */
+function startOfDay(value: string | undefined, days = 0): string | undefined {
+  const match = value ? DAY.exec(value) : null;
+  if (!match) return undefined;
+  const [, year, month, day] = match;
+  return new Date(Number(year), Number(month) - 1, Number(day) + days).toISOString();
+}
+
+/** Query string of GET /api/events for the filters ("to" includes the whole day). */
+export function queryOfFilters(filters: EventFilters): string {
+  const params = new URLSearchParams();
+  const entries: [string, string | undefined][] = [
+    ['from', startOfDay(filters.from)],
+    ['to', startOfDay(filters.to, 1)],
+    ['actor', filters.actor],
+    ['subjectType', filters.subjectType],
+    ['subjectId', filters.subjectId],
+    ['name', filters.name],
+    ['cursor', filters.cursor],
+  ];
+  for (const [key, value] of entries) if (value) params.set(key, value);
+  const query = params.toString();
+  return query ? `?${query}` : '';
+}

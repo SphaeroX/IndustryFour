@@ -1,5 +1,5 @@
 import { Check, CircleCheck, UserPlus } from 'lucide-react';
-import { useNavigate } from 'react-router';
+import { Link, useNavigate } from 'react-router';
 import type { SessionView } from '@industryfour/core';
 import { Alert } from '../components/alert.tsx';
 import { HumanAvatar } from '../components/avatar.tsx';
@@ -7,7 +7,8 @@ import { useI18n } from '../i18n/i18n.tsx';
 
 /**
  * Start page of a new tenant (design "geruest#leer"). Everything comes from the
- * session; "What happened recently" switches to the event stream in Task_04.
+ * session; founder and time of "What happened recently" come from the event
+ * tenant.created (Task_04), the link leads to the audit trail.
  */
 export function HomePage({ session }: { session: SessionView }) {
   const { t, language } = useI18n();
@@ -98,9 +99,14 @@ export function HomePage({ session }: { session: SessionView }) {
       </div>
       {founder ? (
         <section className="card" aria-labelledby="home-recent">
-          <h2 className="card-title" id="home-recent">
-            {t('home.recent.title')}
-          </h2>
+          <div className="card-head">
+            <h2 className="card-title" id="home-recent">
+              {t('home.recent.title')}
+            </h2>
+            <Link className="link text-sm" to="/audit-trail">
+              {t('home.recent.auditTrail')}
+            </Link>
+          </div>
           <ol className="stream">
             <li className="event is-new" tabIndex={0}>
               <time className="event-time" dateTime={tenant.createdAt}>

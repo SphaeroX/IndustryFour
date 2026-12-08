@@ -1,4 +1,12 @@
-import type { ApiError, CreateTenantInput, LoginInput, SessionView } from '@industryfour/core';
+import type {
+  ActorView,
+  ApiError,
+  CreateTenantInput,
+  EventDetailView,
+  EventPage,
+  LoginInput,
+  SessionView,
+} from '@industryfour/core';
 
 export type ApiResult<T> = { ok: true; data: T } | { ok: false; status: number; error: ApiError };
 
@@ -27,4 +35,9 @@ export const api = {
   login: (input: LoginInput) => request<SessionView>('POST', '/api/session', input),
   logout: () => request<void>('DELETE', '/api/session'),
   createTenant: (input: CreateTenantInput) => request<SessionView>('POST', '/api/tenants', input),
+  listActors: () => request<ActorView[]>('GET', '/api/actors'),
+  /** `query` comes from queryOfFilters() (lib/event-text.ts). */
+  listEvents: (query: string) => request<EventPage>('GET', `/api/events${query}`),
+  getEvent: (id: string) =>
+    request<EventDetailView>('GET', `/api/events/${encodeURIComponent(id)}`),
 };

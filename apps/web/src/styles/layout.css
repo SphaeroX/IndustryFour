@@ -131,6 +131,21 @@ a.link { color: var(--accent-text); font-weight: 500; }
 .quote { margin: 0; padding: var(--space-3) var(--space-4); border-radius: var(--radius-md); background: var(--surface-sunken); font-size: 14px; }
 .decision-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); justify-content: flex-end; }
 
+/* Prüfpfad (Ergänzung Task_04): Filterleiste, Ereignisliste links, Einzelheiten rechts. */
+.filter-bar { grid-template-columns: repeat(auto-fit, minmax(min(100%, 140px), 1fr)); gap: var(--space-3) var(--space-4); align-items: end; }
+.filter-bar .control-select select { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.filter-actions { display: flex; align-items: end; }
+.audit-layout { display: grid; grid-template-columns: minmax(0, 1fr) 400px; gap: var(--space-6); align-items: start; }
+.audit-list .list-group-title { margin: 0; }
+.audit-list .event { cursor: pointer; }
+.event[aria-current="true"] { background: var(--surface-selected); box-shadow: inset 3px 0 0 var(--accent); }
+.audit-more { justify-self: center; }
+.audit-detail-title { gap: 2px; }
+.audit-detail .detail-head { align-items: flex-start; }
+.audit-back, .audit-object { justify-self: start; margin-left: calc(-1 * var(--space-3)); }
+.payload { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.facts dd.hash { overflow-wrap: anywhere; font-weight: 400; }
+
 /* Leitstand (dichte Stufe) */
 .tiles { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: var(--gap); align-items: stretch; }
 .tile { display: grid; gap: var(--space-2); align-content: start; padding: var(--pad-card); background: var(--surface-base); border: 1px solid var(--border-subtle); border-radius: var(--radius-lg); min-width: 0; }
@@ -190,10 +205,14 @@ a.link { color: var(--accent-text); font-weight: 500; }
   .chat-scroll { padding: var(--space-4); }
   .chat-pane-head, .chat-compose { padding-left: var(--space-4); padding-right: var(--space-4); }
   .decision-actions .btn { flex: 1 1 auto; }
+  /* Prüfpfad (Ergänzung Task_04): Liste und Einzelheiten nacheinander, Rücksprung „Alle Ereignisse“. */
+  .audit-layout { grid-template-columns: minmax(0, 1fr); }
+  .audit-layout.is-detail-open > .audit-list, .audit-layout:not(.is-detail-open) > .audit-detail { display: none; }
 }
 @container app (min-width: 1024px) and (max-width: 1279px) {
   .org-layout { grid-template-columns: minmax(0, 1fr) 320px; }
   .inbox-layout { grid-template-columns: 300px minmax(0, 1fr); }
+  .audit-layout { grid-template-columns: minmax(0, 1fr) 340px; }
   .chat-layout { grid-template-columns: 240px minmax(0, 1fr); }
   .tiles > .span-3, .tiles > .span-4 { grid-column: span 6; }
   .tiles > .span-6 { grid-column: span 12; }

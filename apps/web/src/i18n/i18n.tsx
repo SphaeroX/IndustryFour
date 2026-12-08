@@ -18,6 +18,8 @@ export interface I18n {
   language: Language;
   setLanguage: (language: Language) => void;
   t: Translate;
+  /** The text with its placeholders still in it (for rich text, see lib/event-text.ts). */
+  template: (key: MessageKey) => string;
   has: (key: string) => key is MessageKey;
 }
 
@@ -43,6 +45,7 @@ export function I18nProvider({ children }: { children: ReactNode }) {
       language,
       setLanguage,
       t: (key, params) => format(messages[key], params),
+      template: (key) => messages[key],
       has: (key): key is MessageKey => key in messages,
     };
   }, [language, setLanguage]);

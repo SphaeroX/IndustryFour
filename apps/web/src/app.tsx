@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router';
 import { AppShell } from './components/app-shell.tsx';
 import { useI18n } from './i18n/i18n.tsx';
+import { AuditTrailPage } from './pages/audit-trail-page.tsx';
 import { ComingSoonPage } from './pages/coming-soon-page.tsx';
 import { HomePage } from './pages/home-page.tsx';
 import { LoginPage } from './pages/login-page.tsx';
@@ -39,6 +40,8 @@ function AppRoutes() {
     <AppShell session={session} onLogout={() => void logout()}>
       <Routes>
         <Route path="/" element={<HomePage session={session} />} />
+        <Route path="/audit-trail" element={<AuditTrailPage />} />
+        <Route path="/audit-trail/:eventId" element={<AuditTrailPage />} />
         <Route path="/login" element={<Navigate to="/" replace />} />
         <Route path="/signup" element={<Navigate to="/" replace />} />
         <Route path="*" element={<ComingSoonPage />} />
