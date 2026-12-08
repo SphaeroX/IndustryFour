@@ -14,6 +14,7 @@ Jeder Akteur darf nur sehen und tun, was ihm erlaubt ist: Rollen dienen als Vorl
 - **Voraussetzung:** Task_05 ist archiviert.
 - **Relevantes Vorwissen:** `docs/Konzept.md`, Abschnitte 3 (Leitprinzip 5), 5.1 (Rollen als Vorlagen, Geltungsbereich, Einstellen als Recht) und 5.2 (Rechte gelten auch beim Abruf).
   - **Aus Task_05:** Akteure, Organisationseinheiten, Hierarchie.
+  - **Aus Task_03 (Stand 08.12.2026):** Zeilenschutz ist bereits auf allen Firmentabellen eingeschaltet (`enable`, nicht `force`: die Anwendungsrolle ist nicht Eigentümer); die Anwendung verbindet sich als `industryfour_app` (ohne `BYPASSRLS`). Ausnahmen sind zwei `security definer`-Funktionen für Anmeldung und Sitzung (`auth_find_login`, `auth_find_session`). Der Test, dass jede Route ohne Anmeldung abgelehnt wird, zählt alle Routen über `app.routeCatalog` auf (`tests/integration/auth/protected-routes.test.ts`); dort lässt sich die Prüfung „jede Route hat ein Einzelrecht“ anschließen. Hier bleibt: den Zeilenschutz prüfen, die Zählung aller Tabellen als Test ergänzen und die Research-Frage dazu beantworten.
   - **Design:** vorhandene Bausteine laut `docs/design.md`; die Ansicht zur Rechteverwaltung ist kein abgenommener Kern-Screen und wird aus den Bausteinen zusammengesetzt.
 
 ## Umfang

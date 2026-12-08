@@ -14,6 +14,7 @@ Menschen und KI-Agenten lassen sich als Akteure mit Vorgesetztem, Bereich, Rolle
 - **Voraussetzung:** Task_04 ist archiviert.
 - **Relevantes Vorwissen:** `docs/Konzept.md`, Abschnitte 3 (Leitprinzip 3) und 5.1 (Akteur, Hierarchie, E-Mail-Adresse).
   - **Aus Task_03 und 04:** Firma, Master-User, Ereignis-Schreibfunktion, Uhr-Schnittstelle.
+  - **Andockpunkte aus Task_03 (Stand 08.12.2026):** Die Tabelle `actors` existiert schon (Spalten `kind` mit `human`/`agent`, `display_name`, `email` systemweit eindeutig, `role_title`, Zeilenschutz); der Master-User hat `role_title = 'CEO'`. Erweiterung nur per neuer Migration. Lesende Routen `GET /api/actors` und `GET /api/actors/:id` gibt es bereits (`apps/server/src/actors/`). Anmeldeadressen haben die Form `<name>@<bezeichnung>.sim` (`packages/core/src/tenants/mail-domain.ts`).
   - **Design:** Ansicht „Organigramm mit Aktivität“ laut `Roadmap/README.md` und `docs/design.md`. Screen: `docs/design/screens/organigramm.html` (Zustände `#normal`, `#ohne-recht`, `#leer`, `#laedt`, `#fehler`).
 
 ## Umfang

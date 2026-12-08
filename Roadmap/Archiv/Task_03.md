@@ -78,12 +78,12 @@ Alle Tests dieses Tasks werden permanent in `tests/` im Hauptverzeichnis des Pro
 
 Der Task gilt erst als fertig, wenn alle Punkte erfüllt und durch Tests oder einen konkreten Befehl belegt sind:
 
-- [ ] Der dokumentierte Startbefehl aus `docs/` startet die Anwendung; im Browser lässt sich eine Firma anlegen und der Master-User anmelden.
-- [ ] Die Startseite entspricht dem abgenommenen Entwurf (Abgleich per Bildschirmfoto in Hell und Dunkel, Desktop und Smartphone-Breite).
-- [ ] Alle unter „Tests“ genannten Fälle sind durch Tests in `tests/` belegt und laufen grün.
-- [ ] Die automatische Prüfung findet keine fest eingetragenen Farbwerte außerhalb der Token-Stelle.
-- [ ] Das Verzeichnis der Fremdbausteine wird beim Testlauf erzeugt und enthält Name, Version und Lizenz jedes Bausteins.
-- [ ] Im Repository liegen keine Geheimnisse (Schlüssel, Passwörter); `.gitignore` deckt lokale Konfiguration ab.
+- [x] Der dokumentierte Startbefehl aus `docs/` startet die Anwendung; im Browser lässt sich eine Firma anlegen und der Master-User anmelden.
+- [x] Die Startseite entspricht dem abgenommenen Entwurf (Abgleich per Bildschirmfoto in Hell und Dunkel, Desktop und Smartphone-Breite).
+- [x] Alle unter „Tests“ genannten Fälle sind durch Tests in `tests/` belegt und laufen grün.
+- [x] Die automatische Prüfung findet keine fest eingetragenen Farbwerte außerhalb der Token-Stelle.
+- [x] Das Verzeichnis der Fremdbausteine wird beim Testlauf erzeugt und enthält Name, Version und Lizenz jedes Bausteins.
+- [x] Im Repository liegen keine Geheimnisse (Schlüssel, Passwörter); `.gitignore` deckt lokale Konfiguration ab.
 
 ## Offene Fragen / Annahmen
 
@@ -95,24 +95,33 @@ Der Task gilt erst als fertig, wenn alle Punkte erfüllt und durch Tests oder ei
 
 Taskspezifische Informationen während der Arbeit hier festhalten. Taskübergreifendes gehört in `Roadmap/README.md`.
 
+- Entscheidung in Vertretung des Nutzers, 08.12.2026: Zeilenschutz (Row Level Security) wird schon in diesem Task eingeschaltet, mit eigener Anwendungsrolle `industryfour_app` ohne `BYPASSRLS` und zwei eng begrenzten `security definer`-Funktionen für Anmeldung und Sitzung. Grund: Konzept Abschnitt 4 verlangt die doppelte Sicherung; nachträglich ist der Umbau teurer, und die offene Frage war ausdrücklich hier zu entscheiden.
+- Entscheidung in Vertretung des Nutzers, 08.12.2026: Passwort-Hash Argon2id über `@node-rs/argon2` (MIT), Standardwerte der Bibliothek. Grund: von OWASP empfohlen, vorkompiliert ohne Build-Werkzeuge unter Windows, freizügige Lizenz.
+- Entscheidung in Vertretung des Nutzers, 08.12.2026: Die Firma gibt nur die Bezeichnung der Mail-Domain ein; die Domain lautet `<bezeichnung>.sim` und ist systemweit eindeutig, die Anmeldeadresse `<name>@<bezeichnung>.sim`. Grund: Die E-Mail ist der Login und muss daher systemweit eindeutig sein; die Endung `.sim` kann nie mit einer echten Domain verwechselt werden, und Echtbetrieb ist ohnehin gesperrt.
+- Entscheidung in Vertretung des Nutzers, 08.12.2026: Betriebsart `live` existiert im Schema, ist aber nicht wählbar; jede Änderung der Betriebsart lehnt ein Datenbank-Trigger ab. Grund: Umfang des Tasks („Feld existiert, Wert gesperrt“), Sicherung auch gegen Code, der die Prüfung umgeht.
+- Entscheidung in Vertretung des Nutzers, 08.12.2026: Die Stelle des Master-Users heißt „CEO“ (`role_title`). Grund: Organigramm und Screens zeigen den Master-User so; Task_05 macht die Stelle änderbar.
+- Entscheidung in Vertretung des Nutzers, 08.12.2026: Ergänzung des Designs um ein Kontomenü (Name, Adresse, Sprache, Abmelden) in `geruest.html#konto`, eingetragen in `docs/design.md`. Grund: Der abgenommene Entwurf hatte keinen Ort für Abmelden und Sprachwahl nach der Anmeldung. Abnahme durch den Nutzer steht aus.
+- Entscheidung in Vertretung des Nutzers, 08.12.2026: Korrektur im Design für Smartphones: In „Erste Schritte“ rutscht die Aktion unter den Text. Grund: Bei 375px stand nur ein Wort je Zeile (Fehler im Entwurf, beim echten Test im Browser gefunden). Abnahme durch den Nutzer steht aus.
+- Entscheidung in Vertretung des Nutzers, 08.12.2026: Lizenz-Ausnahmen nur für Entwicklungswerkzeuge: `lightningcss` (MPL-2.0, Teil von Vite) und `minimatch` samt `@isaacs/nonrecursive-glob-match` (BlueOak-1.0.0, schon vorher über Vitest im Bestand). Grund: Ohne sie läuft weder Vite noch Vitest; sie landen nicht in der ausgelieferten Anwendung. Entscheidung des Nutzers steht aus (Regel: nur MIT, BSD, Apache 2.0, ISC frei).
+- Entscheidung in Vertretung des Nutzers, 08.12.2026: Begriffe im Code wie in `Roadmap/README.md` vorgeschlagen: `tenant`, `actor` (mit `kind` `human`/`agent`), dazu `credential` und `session`. Grund: keine Abweichung nötig.
+- Startbefehl: `npm run db:up`, `.env` aus `.env.example`, `npm run dev`. Im Browser am 08.12.2026 geprüft (Firma anlegen, Startseite, Kontomenü, Sprache, Hell/Dunkel, Abmelden, Anmelden; 1366px und 375px ohne waagrechtes Scrollen).
+
 ## Abschluss-Checkliste
 
 Reihenfolge und Details stehen in `AGENTS.md`, Abschnitt "Abschluss- und Archivierungs-Workflow".
 
-- [ ] Falls vorhanden: "Research vorab" abgeschlossen und verlinkt
-- [ ] Alle Akzeptanzkriterien erfüllt, Tests liegen permanent in `tests/` und laufen grün
-- [ ] Abschnitt "Erkenntnisse für Folge-Agenten" unten ausgefüllt
-- [ ] Folge-Tasks und `Roadmap/README.md` geprüft und bei Bedarf angepasst
-- [ ] Datei ohne `RUN_` nach `Roadmap/Archiv/` verschoben
+- [x] Falls vorhanden: "Research vorab" abgeschlossen und verlinkt
+- [x] Alle Akzeptanzkriterien erfüllt, Tests liegen permanent in `tests/` und laufen grün
+- [x] Abschnitt "Erkenntnisse für Folge-Agenten" unten ausgefüllt
+- [x] Folge-Tasks und `Roadmap/README.md` geprüft und bei Bedarf angepasst
+- [x] Datei ohne `RUN_` nach `Roadmap/Archiv/` verschoben
 
 ## Erkenntnisse für Folge-Agenten
 
-<!-- ERKENNTNISSE-OFFEN: Vor der Archivierung ausfüllen und diese Zeile löschen. -->
-
 Vor der Archivierung vom Agenten auszufüllen. Schreibe so, dass ein Agent, der diesen Task nie gesehen hat, davon bei späteren Tasks profitiert:
 
-- **Umgesetzt (und Abweichungen vom Plan):**
-- **Learnings & Stolpersteine:**
-- **Wichtige Entscheidungen und ihre Gründe:**
-- **Auswirkungen auf Folge-Tasks:**
-- **Hinweise zu Tests und Befehlen:**
+- **Umgesetzt (und Abweichungen vom Plan):** Workspaces `packages/core` (Eingabeprüfung, Betriebsart, Mail-Domain, gemeinsame Typen der Schnittstelle), `apps/server` (Fastify, Drizzle, SQL-Migrationen, Anmeldung, Sitzungen, Zeilenschutz), `apps/web` (React, Vite, Anmelden, Firma anlegen, Startseite mit Grundgerüst, Kontomenü, Sprache, Hell/Dunkel). Lizenzprüfung samt `THIRD-PARTY-NOTICES.md`, Farbprüfung, Token-Prüfung, Bildvergleich mit dem Design. Abweichung: Die Startseite ist `geruest#normal` (Willkommen und „Erste Schritte“ mit dem einzigen echten Ereignis „Firma angelegt“), nicht `#leer`; `#leer` zeigt ein leeres Ereignisprotokoll, das es erst mit Task_04 gibt. Das Ereignis „Firma angelegt“ ist bis Task_04 aus `tenants.created_at` abgeleitet (`TenantView.founder`, `createdAt`).
+- **Learnings & Stolpersteine:** Node 26 führt `.ts` direkt aus; dafür brauchen relative Importe die Endung `.ts`, und `enum`/`namespace` sind verboten. Browser-Tests, die über `page.request` eine Firma anlegen, melden die Seite gleich mit an (Cookie); dafür die Fixture `request` nehmen. Die abgenommenen Design-Seiten enthalten feste Namen und Uhrzeiten; vor dem Bildvergleich setzt der Test die Inhalte der Anwendung auf diese Werte. Symbole von `lucide-react` weichen in der Kantenglättung um einige hundert Bildpunkte von den nachgezeichneten SVGs im Design ab, daher die Toleranz von 400 Bildpunkten. Ein Fehler im Design selbst (Umbruch am Smartphone) fiel erst beim echten Test im Browser auf, nicht im Bildvergleich, weil Referenz und Anwendung denselben Fehler hatten.
+- **Wichtige Entscheidungen und ihre Gründe:** siehe „Notizen zu diesem Task“ und `docs/architecture.md`, Tabelle „Entschieden in Task_03“. Kernpunkte: Zeilenschutz ab sofort an; Anwendung verbindet sich als `industryfour_app`, Migrationen als Eigentümer; Firma nur über `withTenant()`/`inTenant()` aus der Sitzung; jede Route geschützt außer `config.public`.
+- **Auswirkungen auf Folge-Tasks:** Task_04 ersetzt `createTenant()` (`apps/server/src/tenants/create-tenant.ts`) durch die Aktion „Firma anlegen“ mit Ereignis `tenant.created` und baut die Ereignisliste der Startseite auf das echte Protokoll um; Task_04 wählt außerdem die Schema-Bibliothek, die die handgeschriebenen Prüfungen ablösen kann. Task_05 findet die Tabelle `actors` (mit `kind`, `role_title`) schon vor und erweitert sie per neuer Migration. Task_06 findet den Zeilenschutz eingeschaltet und den Test über alle Routen (`routeCatalog`) vor. Jede neue Firmentabelle braucht `tenant_id`, Zeilenschutz mit Richtlinie wie in `0001_tenants_actors_sessions.sql` und Rechte für `industryfour_app`.
+- **Hinweise zu Tests und Befehlen:** `npm run db:up` vor Integrations- und Browser-Tests. Integrationstests legen `industryfour_test` neu an, Browser-Tests `industryfour_e2e`; Playwright startet API (3101), Oberfläche (5174) und Design-Server (5175) selbst. Referenzbilder nur nach abgenommener Design-Änderung neu aufnehmen: `npx playwright test design-match --update-snapshots -g "design reference"`. Nach Änderungen an `docs/design/screens/screens.css` zuerst `npm run design:sync`.

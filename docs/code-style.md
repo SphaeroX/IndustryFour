@@ -20,6 +20,9 @@ Prettier fasst Markdown nicht an (`.prettierignore`). Die Vorlagen in `Roadmap/`
 - **Zeit und Zufall nur über die dafür vorgesehenen Schnittstellen.** `Date.now()`, `new Date()` ohne Argument und `Math.random()` sind im Fachkern und in der Simulation verboten.
 - **`any` nur mit Begründung im Kommentar.** Unbekannte Eingaben von außen werden an der Grenze geprüft und danach als genauer Typ weitergegeben.
 - **Architekturgrenzen als ESLint-Regel.** Wer eine Grenze einführt (zum Beispiel „Anbieter-Code nur in der Modell-Schicht“), trägt sie in `eslint.config.mjs` ein, statt sie nur zu beschreiben.
+- **Bestehende Grenzen** (`eslint.config.mjs`): `packages/core` importiert nur relativ (keine Pakete, kein `node:`); `apps/web` importiert nichts aus `apps/server`, kein `node:`, `pg`, `drizzle-orm` oder `fastify`.
+- **Importe mit Dateiendung `.ts`** (Node führt TypeScript ohne Build aus); nur Typen mit `import type`. TypeScript-Syntax, die Code erzeugt (`enum`, `namespace`, Parameter-Eigenschaften), ist verboten (`erasableSyntaxOnly`); statt `enum` eine Liste `as const` mit abgeleitetem Typ.
+- **Gestaltung der Oberfläche** nur über die Klassen aus `apps/web/src/styles/` (erzeugt aus dem Design, nie von Hand ändern) und die Token (`var(--…)`). Kein `style`-Attribut mit Farbwerten; Farbwerte außerhalb von `tokens.css` lässt die Farbprüfung im Test fehlschlagen.
 - **Keine Regel abschalten, um Grün zu erreichen.** Eine Ausnahme per Kommentar braucht einen Grund in derselben Zeile.
 
 ## Empfehlung

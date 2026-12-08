@@ -199,7 +199,8 @@ Pflege und Nutzung:
 
 - **Zustand aufrufen:** `docs/design/screens/<screen>.html?theme=light|dark#<zustand>`, z. B. `eingang.html?theme=dark#liste`. Ohne Anker erscheint `normal`. Die Zustände je Screen stehen in der Übersicht `screens.html` und als `data-state` an den Blöcken.
 - **`screens/screens.css`:** Teil 1 ist eine unveränderte Kopie der CSS aus `design-system.html` (Tokens und Bausteine). Ändert sich das Design-System, diesen Teil neu übernehmen, nie hier abweichen. Teil 2 ist das Seitenlayout, ausschließlich mit Tokens.
-- **Bildvergleich in späteren Tasks:** Die Seiten nutzen nur relative Pfade. Für Playwright `docs/design` über einen lokalen statischen Server bereitstellen (z. B. ein kleines Skript mit `node:http` als `webServer` in der Playwright-Konfiguration, ohne neue Abhängigkeit) und `screens/<screen>.html?theme=…#<zustand>` bei 1366px und 375px Breite gegen die gebaute Ansicht vergleichen. In einem normalen Browser lassen sich die Dateien auch direkt öffnen.
+- **Umsetzung in der Anwendung (seit Task_03):** `npm run design:sync` teilt `screens/screens.css` in `apps/web/src/styles/tokens.css`, `components.css` (Teil 1 ohne Token) und `layout.css` (Teil 2). Die Anwendung nutzt genau diese Klassen; ein Test schlägt fehl, wenn die erzeugten Dateien veraltet sind oder ein Token aus diesem Dokument fehlt.
+- **Bildvergleich:** `tests/e2e/design-match.spec.ts` stellt `docs/design` über `scripts/serve-design.ts` bereit, fotografiert `screens/<screen>.html?theme=…#<zustand>` bei 1366px und 375px Breite und vergleicht die Anwendung mit demselben Bild (Einzelheiten in [`testing.md`](testing.md)). Bisher verglichen: Anmeldung (`anmeldung#normal`, `#fehler`), Firma anlegen (`#anlegen`), Startseite (`geruest#normal`), je hell und dunkel. Neue Screens kommen mit ihrem Task in diese Datei.
 
 ### Aufbau (Grundgerüst)
 
@@ -242,6 +243,14 @@ Noch nicht entworfen: ein Diagramm-Baustein für Verläufe (Kontostand, Kosten �
 - `TextField` mehrzeilig und Korrektur der `Select`-Zeilenhöhe (siehe Bausteine).
 - Weitere Lucide-Symbole, nachgezeichnet und im Symbolraster von `design-system.html` ergänzt: skip-forward, user-plus, at-sign, users, history, pencil, lock, scale, log-out, arrow-left.
 - Ausgewählte Stelle im Organigramm (`surface-selected` + Akzentrand) und das Seitenlayout aus `screens.css` Teil 2.
+
+### Ergänzungen aus Task_03 (Abnahme durch den Nutzer steht aus)
+
+In Vertretung des Nutzers am 08.12.2026 aufgenommen, klein gehalten, nur mit vorhandenen Token und Bausteinen:
+
+- **Kontomenü** (Zustand `geruest.html#konto`): Ein Klick auf die angemeldete Person in der Kopfleiste öffnet ein Menü (`.account-menu`, Fläche `surface-raised`, Schatten `shadow-2`) mit Name, Anmeldeadresse, Sprachwahl und „Abmelden“ (Symbol log-out). Grund: Das Grundgerüst zeigte die Person, aber keinen Ort für Abmelden und Sprache; beides verlangt Task_03.
+- **Wortmarke in Seitenleiste und Anmeldung** mit fester Größe (18px bzw. 28px) und Sprachwahl im Fuß der Anmeldekarte in Steuerhöhe 36px: setzt nur um, was die abgenommenen Screens schon zeigten, als Klassen statt Einzelwerte.
+- **Korrektur am Smartphone:** In der Liste „Erste Schritte“ (`geruest#normal`) wurde der Text bei 375px auf ein Wort je Zeile zusammengedrückt; die Aktion rutscht jetzt unter den Text (`.steps .list-item > .list-main`, volle Breite abzüglich Symbol). Am Schreibtisch unverändert.
 
 ## Kontraste (gemessen, WCAG 2.1)
 

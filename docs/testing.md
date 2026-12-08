@@ -41,7 +41,24 @@ npx playwright test tests/e2e/<ablauf>.spec.ts
 npx playwright test --project desktop
 ```
 
-Solange noch kein Test existiert, melden beide Werkzeuge „keine Tests gefunden“ und enden mit Fehlercode. Das ist bis zum ersten Test richtig so; es wird kein Platzhalter-Test angelegt.
+```bash
+# Bildvergleich: Referenzbilder aus den abgenommenen Design-Dateien neu aufnehmen
+# (nur nach abgenommener Design-Änderung; vorher npm run design:sync)
+npx playwright test design-match --update-snapshots -g "design reference"
+
+# Lizenzliste neu schreiben / Gestaltung aus dem Design übernehmen
+npm run licenses
+npm run design:sync
+```
+
+### Testumgebung
+
+- **Datenbanken:** Die Integrationstests legen vor jedem Lauf die Datenbank `industryfour_test` neu an und wenden alle Migrationen an (`tests/integration/global-setup.ts`). Die Browser-Tests machen dasselbe mit `industryfour_e2e`. Die Entwicklungsdatenbank `industryfour` bleibt unberührt. Voraussetzung: `npm run db:up`.
+- **Hilfen:** `tests/support/database.ts` (Verbindung als Eigentümer und als Anwendungsrolle), `tests/support/app.ts` (`buildTestApp()`, `createTestTenant()` mit eindeutiger Mail-Domain je Test). Jeder Test arbeitet in einer eigenen Firma; die Dateien laufen parallel.
+- **Playwright startet seine Server selbst** (`playwright.config.ts`): API auf Port 3101 (`scripts/e2e-server.ts`), Oberfläche auf 5174 (Vite, leitet `/api` an 3101), abgenommene Design-Dateien auf 5175 (`scripts/serve-design.ts`). Laufende Entwicklungsserver (3000, 5173) stören nicht.
+- **Formate:** Projekt `desktop` (1366 × 900) und `mobile` (375 × 812, Pixel 5 mit Pixeldichte 1); Sprache `de-DE`, Zeitzone `Europe/Berlin`.
+- **Bildvergleich (`tests/e2e/design-match.spec.ts`):** Ein Test fotografiert den Zustand aus `docs/design/screens/` und speichert ihn als Referenz; ein zweiter fotografiert denselben Zustand der Anwendung und vergleicht ihn mit genau diesem Bild (gemeinsame Datei über `snapshotPathTemplate`, Ordner `tests/e2e/__screenshots__/`). Bewegliche Inhalte (Uhrzeit, Name) werden vorher auf die Werte des Designs gesetzt. Erlaubt sind 400 abweichende Bildpunkte (Kantenglättung der Symbole); Anmelden und Firma anlegen liegen bei 0, die Startseite bei etwa 150 bis 250.
+- **Firmen in Browser-Tests** über `tests/e2e/support/tenants.ts` mit der Fixture `request` anlegen, nicht mit `page.request` (das meldet die Seite an).
 
 ## Welche Tests wann ausführen
 
@@ -70,7 +87,8 @@ Eine Aufgabe ist fertig, wenn mechanisch prüfbar gilt:
 - **Kein Test spricht einen echten Modellanbieter an.** Alle Tests laufen gegen das Testmodell (ab Task_09) und brauchen weder Netz noch Schlüssel.
 - **Jeder Task mit neuen Daten bringt einen Test zur Mandantentrennung mit:** Eine zweite Firma versucht den Zugriff und scheitert.
 - **Jede automatische Prüfung braucht eine Gegenprobe:** einen Test, der zeigt, dass sie bei einem Verstoß wirklich anschlägt.
-- Bildvergleiche werden nur neu aufgenommen (`npx playwright test --update-snapshots`), wenn das Design geändert und vom Nutzer abgenommen wurde.
+- Bildvergleiche werden nur neu aufgenommen (Befehl oben), wenn das Design geändert und vom Nutzer abgenommen wurde.
+- **Jede neue Route braucht einen Test, dass sie ohne Anmeldung `401` liefert,** oder sie steht bewusst in der Liste der öffentlichen Routen in `tests/integration/auth/protected-routes.test.ts`.
 
 ## Teststruktur
 
@@ -79,6 +97,7 @@ Eine Aufgabe ist fertig, wenn mechanisch prüfbar gilt:
 | `tests/unit/<bereich>/` | Fachlogik ohne Datenbank und Netz; Testorakel aus den Research-Aufarbeitungen | `<thema>.test.ts` |
 | `tests/integration/<bereich>/` | Server mit echter PostgreSQL-Datenbank | `<thema>.test.ts` |
 | `tests/e2e/` | Abläufe im Browser, Bildvergleiche | `<ablauf>.spec.ts` |
+| `tests/support/`, `tests/e2e/support/` | gemeinsame Hilfen für Tests | sprechend benannt |
 | `tests/fixtures/` | Testdaten (Szenarien, Handrechnungen, vorgegebene Modellantworten) | sprechend benannt |
 
 - Testnamen sind englisch und beschreiben das erwartete Verhalten.

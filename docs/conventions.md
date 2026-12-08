@@ -9,14 +9,17 @@
 - Tabellen und Spalten der Datenbank: `snake_case`. Jede Tabelle mit Firmendaten hat die Spalte `tenant_id`.
 - Ereignisnamen: Objekt und Vorgang, klein, mit Punkt (`tenant.created`, `task.accepted`). Task_04 legt das Muster verbindlich fest.
 - Einzelrechte: Objekt und Handlung (`order.place`). Task_06 legt das Muster verbindlich fest.
-- Textschlüssel der Oberfläche: Bereich und Bedeutung, mit Punkt (`tasks.accept.button`), nicht der deutsche Wortlaut.
+- Textschlüssel der Oberfläche: Bereich und Bedeutung, mit Punkt (`tasks.accept.button`), nicht der deutsche Wortlaut. Fehlertexte zu Feldern: `<seite>.<feldname>.error.<code>` mit dem Feldnamen der Schnittstelle und dem Code aus `packages/core` (`signup.mailDomainLabel.error.taken`).
+- API-Pfade: `/api/<objekt im Plural>` bzw. `/api/<objekt>/:id`; Felder in JSON `camelCase`, Fehlercodes `snake_case`.
 - Tests: siehe [`testing.md`](testing.md), Abschnitt „Teststruktur“.
 - Fachbegriffe: englische Entsprechungen laut `Roadmap/README.md`, Abschnitt „Begriffe“. Keine eigenen Synonyme einführen.
 
 ## Struktur und Organisation
 
 - Neue Fachlogik gehört nach `packages/core`, gegliedert nach Fachbereich (zum Beispiel `approvals`, `ledger`, `simulation`), nicht nach technischer Art.
-- Alles, was Datenbank, Netz oder Dateien berührt, gehört nach `apps/server`.
+- Alles, was Datenbank, Netz oder Dateien berührt, gehört nach `apps/server`; dort ein Ordner je Fachbereich (`tenants/`, `auth/`, `actors/`), Datenbankschema als nummerierte SQL-Datei in `apps/server/src/db/migrations/` (`0002_<thema>.sql`). Eine angewendete Migration wird nie geändert, nur durch eine neue ergänzt.
+- Oberfläche: Seiten in `apps/web/src/pages/`, wiederverwendbare Bausteine in `apps/web/src/components/`, Serverzugriff nur über `apps/web/src/api/client.ts`.
+- Werkzeuge für Entwicklung und Prüfung in `tools/`, Startskripte in `scripts/`.
 - Ein Fachbereich gibt nach außen nur frei, was andere Bereiche brauchen (eine Eingangsdatei je Bereich). Andere Bereiche greifen nicht in dessen Innenleben.
 - Verhalten, das sich je Firma oder Szenario unterscheidet, steht in Daten (Einstellungen, Szenario-Datei, Vorlagen), nicht im Code.
 - Aufarbeitungen der Research-Tasks liegen unter `docs/research/Task_NN-<thema>.md`.

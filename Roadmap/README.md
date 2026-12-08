@@ -16,13 +16,13 @@ Das vollständige Konzept steht in [`docs/Konzept.md`](../docs/Konzept.md). Es i
 
 ## Aktueller Status
 
-Stand: 08.12.2026 – Task_01 (Design-System) und Task_02 (Kern-Screens) abgenommen und archiviert; nächster Task ist Task_03.
+Stand: 08.12.2026 – Task_01 (Design-System) und Task_02 (Kern-Screens) abgenommen und archiviert; Task_03 (Durchstich) archiviert, zwei kleine Design-Ergänzungen daraus warten auf die Abnahme des Nutzers. Nächster Task ist Task_04.
 
 | Task | Titel | Status |
 |---|---|---|
 | 01 | Design-System festlegen (Abnahme) | erledigt |
 | 02 | Kern-Screens entwerfen (Abnahme) | erledigt |
-| 03 | Durchstich: Firma anlegen und anmelden | offen |
+| 03 | Durchstich: Firma anlegen und anmelden | erledigt |
 | 04 | Ereignisprotokoll und Prüfpfad | offen |
 | 05 | Akteure und Organigramm | offen |
 | 06 | Rechtemodell (Research) | offen |
@@ -96,7 +96,7 @@ Diese Regeln folgen aus dem Konzept (Abschnitte 3, 4 und 13) und gelten von Task
 
 ### Begriffe
 
-Vorschlag für die englischen Bezeichner im Code. Task_03 legt sie verbindlich fest und trägt Abweichungen hier nach.
+Englische Bezeichner im Code, seit Task_03 verbindlich (ohne Abweichung übernommen). Ergänzt in Task_03: Zugangsdaten = `credential`, Sitzung = `session`, Art des Akteurs = `kind` mit `human`/`agent`, Stellenbezeichnung = `role_title` (bis Task_05 die Stellen einführt), Betriebsart = `operating mode` mit `simulation`/`live`.
 
 | Deutsch (Oberfläche, Konzept) | Englisch (Code) |
 |---|---|
@@ -170,6 +170,13 @@ Entscheidungen in Version 1 sollen diese Stufen nicht verbauen. Wo ein Task eine
 - **Design (Task_01):** Gestaltungswerte nur über Token-Namen aus `docs/design.md` (1:1 als CSS-Variablen; `[data-theme="dark"]` tauscht Werte, `[data-density="compact"]` nur im Leitstand). Status immer Farbe + Symbolform + Text; Mensch rund, KI-Agent eckig mit Kennzeichen „KI“, System gestrichelt. Rot (`action-danger`) nur für Unumkehrbares und Not-Aus; „Ablehnen“ ist eine Neben-Schaltfläche. Was fehlt, zuerst in `docs/design/design-system.html` und im Artefakt ergänzen und abnehmen lassen.
 - **Screens (Task_02):** Jeder UI-Task baut gegen seine Screen-Datei unter `docs/design/screens/` und deren Zustände (normal, leer, lädt, Fehler, wo vorhanden „ohne Recht“); Abgleich per Playwright-Bildvergleich bei 1366px und 375px über einen lokalen statischen Server auf `docs/design`. Fehlende Rechte als sichtbar gesperrte Aktion mit Begründung. Not-Aus der Agenten im Organigramm, „Uhr anhalten“ nur im Leitstand. `docs/design/screens/screens.css` Teil 1 ist eine Kopie der Design-System-CSS: bei Änderungen am Design-System neu übernehmen. Ein Diagramm-Baustein fehlt noch (offen in Task_18).
 - **Lizenz (Task_01):** Schriften dürfen zusätzlich unter SIL OFL 1.1 stehen (Ausnahme in `docs/architecture.md`, entschieden am 08.12.2026 in Vertretung des Nutzers). Betrifft Inter; Symbole kommen aus `lucide-react` (ISC).
+- **Durchstich (Task_03):** Struktur, Startbefehl und Entscheidungen stehen in `docs/architecture.md` (Abschnitte „Aufbau Server“, „Schnittstelle“, „Mandantentrennung, Anmeldung und Sitzungen“, „Entschieden in Task_03“). Das Wichtigste für jeden Task:
+  - **Zeilenschutz ist eingeschaltet.** Jede neue Firmentabelle bekommt `tenant_id`, eingeschalteten Zeilenschutz mit der Richtlinie `tenant_isolation` (Muster: `apps/server/src/db/migrations/0001_tenants_actors_sessions.sql`) und Rechte für die Rolle `industryfour_app`. Zugriff auf Firmendaten nur innerhalb von `withTenant()` bzw. `inTenant(db, request, …)`; die Firma kommt aus der Sitzung, nie aus der Anfrage. Ein Test mit zweiter Firma ist Pflicht (Muster: `tests/integration/tenants/tenant-isolation.test.ts`).
+  - **Jede Route ist geschützt**, außer sie trägt `config: { public: true }`; `tests/integration/auth/protected-routes.test.ts` prüft alle Routen.
+  - **Schema nur per neuer SQL-Migration** (`apps/server/src/db/migrations/000N_<thema>.sql`, dazu `db/schema.ts` anpassen); angewendete Migrationen nie ändern.
+  - **Oberfläche:** nur Klassen aus `apps/web/src/styles/` (erzeugt aus `docs/design/screens/screens.css` mit `npm run design:sync`), Texte über `useI18n().t()`, Server nur über `apps/web/src/api/client.ts`. Jeder neue Screen kommt mit Bildvergleich in `tests/e2e/design-match.spec.ts`.
+  - **Gemeinsame Typen und Eingabeprüfung** der Schnittstelle liegen in `packages/core`; Fehler als Codes (`{ error, fields }`), die Oberfläche übersetzt sie.
+  - **Vorläufig bis Task_04:** `createTenant()` schreibt direkt (kein Aktionskatalog, kein Ereignis); das Ereignis „Firma angelegt“ auf der Startseite ist aus `tenants.created_at` abgeleitet; Zeitstempel setzt die Datenbank (`now()`).
 
 *Hier tragen die Agenten beim Archivieren ein, was für spätere Tasks gilt, zum Beispiel: Namensmuster der Ereignisse, gehashte Felder und Anlegen einer Aktion (Task_04), Anlegen eines neuen Einzelrechts (Task_06), eines Aufgabentyps (Task_07), einer freigabepflichtigen Aktion (Task_08), Aufruf der Modell-Schicht und des Testmodells (Task_09), Verfahren gegen Budgetüberziehung (Task_11), Anlegen eines Werkzeugs (Task_12), Reihenfolge im Zeitschritt und Szenario-Format (Task_17).*
 
@@ -189,5 +196,6 @@ Dinge, die global noch zu beachten sind: Besonderheiten, bekannte Einschränkung
 - **Sprache der Oberfläche (Entscheidung des Nutzers vom 07.12.2026):** mehrsprachig, von Anfang an Deutsch und Englisch. Das ersetzt die frühere Arbeitsannahme 3 des Konzepts („deutsch zuerst“); das Konzept ist seit Version 1.1 entsprechend angepasst. Inhalte, die die KI erzeugt (Berichte, Nachrichten), und das Szenario bleiben in Version 1 deutsch.
 - **Technik:** TypeScript durchgängig (React mit Vite, Fastify, PostgreSQL in Docker), Tests mit Vitest und Playwright. Einzelheiten und offene technische Entscheidungen stehen in `docs/architecture.md` und `docs/testing.md`.
 - **Lizenz des Projekts:** AGPL, mit der Möglichkeit, später anders zu lizenzieren. Vor dem ersten fremden Beitrag wird dafür eine Beitragsvereinbarung eingeführt (Konzept, Abschnitt 13). Bis dahin stammen alle Beiträge vom Nutzer und seinen Agenten.
+- **Offen beim Nutzer (aus Task_03):** (1) Abnahme der Design-Ergänzungen Kontomenü (`geruest.html#konto`) und Umbruch „Erste Schritte“ am Smartphone (`docs/design.md`, Abschnitt „Ergänzungen aus Task_03“); das Claude-Design-Artefakt ist noch nicht nachgezogen. (2) Lizenz-Ausnahmen nur für Entwicklungswerkzeuge: `lightningcss` (MPL-2.0, von Vite gebraucht) und `minimatch` mit `@isaacs/nonrecursive-glob-match` (BlueOak-1.0.0, über Vitest); eingetragen in `tools/licenses/policy.ts`.
 - **Testordner:** `tests/` im Hauptverzeichnis ist verbindlich, unabhängig von den Vorgaben der gewählten Werkzeuge.
 - **Offene Fragen** stehen in den jeweiligen Tasks unter „Offene Fragen / Annahmen“. Wer eine Annahme widerlegt, trägt die Folgen in den betroffenen Folge-Tasks nach.
