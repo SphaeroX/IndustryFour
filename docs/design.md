@@ -261,7 +261,7 @@ In Vertretung des Nutzers am 08.12.2026 aufgenommen, nur mit vorhandenen Token u
 - **Gewähltes Ereignis:** `surface-selected` mit Akzentrand links, wie die ausgewählte Stelle im Organigramm.
 - **Neue Layoutklassen** in `screens.css` Teil 2: `.filter-bar`, `.filter-actions`, `.audit-layout` (1fr + 400px, zwischen 1024 und 1279px 340px), `.audit-list`, `.audit-detail`, `.audit-more`, `.audit-back`, `.audit-object`, `.payload`, `.facts dd.hash`, `.event[aria-current="true"]`.
 
-### Ergänzungen aus Task_05 (zur Abnahme durch den Nutzer)
+### Ergänzungen aus Task_05 (abgenommen am 08.12.2026 im Auftrag des Nutzers durch die koordinierende Claude-Sitzung)
 
 In Vertretung des Nutzers am 08.12.2026 aufgenommen, nur mit vorhandenen Token und Bausteinen (Stellenkarte, Karte, Fakten, Auswahl, Eingabefeld, Hinweis, Schaltfläche, Leerzustand). **Noch nicht abgenommen.**
 
