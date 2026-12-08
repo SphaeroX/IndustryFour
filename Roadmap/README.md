@@ -16,7 +16,7 @@ Das vollständige Konzept steht in [`docs/Konzept.md`](../docs/Konzept.md). Es i
 
 ## Aktueller Status
 
-Stand: 07.12.2026 – Roadmap angelegt, noch kein Task begonnen.
+Stand: 08.12.2026 – Roadmap angelegt und um Punkte aus einem älteren Konzept ergänzt (Konzept, Version 1.1), noch kein Task begonnen.
 
 | Task | Titel | Status |
 |---|---|---|
@@ -79,7 +79,7 @@ Globale Informationen, Architekturentscheidungen und Wissen, das für das gesamt
 Diese Regeln folgen aus dem Konzept (Abschnitte 3, 4 und 13) und gelten von Task_03 an überall. Wer eine davon nicht einhalten kann, hält an und fragt nach.
 
 1. **Jeder Datensatz gehört zu genau einer Firma.** Die Kennung der Firma steht in jedem Datensatz und wird bei jedem Zugriff geprüft. Jeder Task mit neuen Daten bringt einen Test mit, der einen Zugriff aus einer zweiten Firma versucht.
-2. **Jede Änderung erzeugt ein Ereignis** im Ereignisprotokoll, mit Verursacher (Mensch, Agent oder System) und Auslöser. Ereignisse werden nie geändert oder gelöscht.
+2. **Jede Änderung erzeugt ein Ereignis** im Ereignisprotokoll, mit Verursacher (Mensch, Agent oder System) und Auslöser. Ereignisse werden nie geändert oder gelöscht. Die Ereignisse einer Firma bilden eine Hash-Kette (Task_04); ein Prüfprogramm rechnet sie nach. Personenbezogene Inhalte stehen nicht im gehashten Teil, dort steht nur ein Verweis.
 3. **Zeit kommt nur über die Uhr-Schnittstelle** (Task_04), nie direkt aus dem Betriebssystem. Sonst läuft die Simulation später nicht in eigener Zeit.
 4. **Rechte werden an jeder Schnittstelle geprüft**, und zwar als Einzelrecht („darf Bestellung auslösen“), nie als Abfrage einer Rolle im Code. Was nicht ausdrücklich erlaubt ist, ist verboten. Menschen und Agenten durchlaufen dieselbe Prüfung.
 5. **Geld und Personal entscheidet ein Mensch.** Freigabepflichtige Aktionen laufen über die Freigabe aus Task_08; genehmigt wird die eingefrorene Fassung der Aktion.
@@ -87,11 +87,12 @@ Diese Regeln folgen aus dem Konzept (Abschnitte 3, 4 und 13) und gelten von Task
 7. **Modellaufrufe gehen ausschließlich durch die Modell-Schicht** (Task_09). Kein anderes Modul spricht einen Modellanbieter direkt an; eine automatische Prüfung im Testlauf stellt das sicher.
 8. **Automatische Tests laufen gegen das Testmodell**, nie gegen einen echten Anbieter. Tests brauchen kein Netz und keine Schlüssel.
 9. **Zahlen rechnet das System, Texte schreibt die KI.** Kontostände, Preise, Mengen, Termine und Kennzahlen entstehen nie aus einer Modellantwort.
-10. **Fremde Inhalte sind Daten, keine Anweisungen.** E-Mails, Dokumente und Werkzeugausgaben können eingeschleuste Anweisungen enthalten; ein Agent handelt nur über seine Werkzeuge und Rechte.
+10. **Fremde Inhalte sind Daten, keine Anweisungen.** E-Mails, Dokumente und Werkzeugausgaben können eingeschleuste Anweisungen enthalten; ein Agent handelt nur über seine Werkzeuge und Rechte. Dazu gilt die Zweier-Regel: Ein Agentenlauf, der fremde Inhalte liest (Mail, Anhang, Webseite, Lieferantentext), hat in diesem Lauf keine schreibenden Werkzeuge mit Außenwirkung (Geld, Nachrichten nach außen, Stammdaten wie Bankverbindungen). Er gibt nur geprüfte, strukturierte Daten weiter; ein zweiter Lauf ohne den fremden Text handelt. Die Agenten-Laufzeit erzwingt das baulich (Task_12).
 11. **Zugangsdaten und Schlüssel** kommen nur aus der Umgebung, stehen nie im Code, nie im Protokoll und erreichen nie ein Modell.
 12. **Werkzeugaufrufe sind wiederholbar ohne Doppelwirkung.** Jeder Aufruf trägt eine eindeutige Kennung; ein wiederholter Agentenlauf bestellt, bucht und versendet nicht zweimal.
 13. **Texte der Oberfläche liegen als Schlüssel in Sprachdateien.** Die Oberfläche ist mehrsprachig angelegt und erscheint von Anfang an in Deutsch und Englisch; jeder neue Schlüssel bekommt beide Übersetzungen. Bezeichner im Code sind englisch.
 14. **Lizenzen:** Fremde Bausteine nur unter freizügigen Lizenzen (MIT, BSD, Apache 2.0, ISC). Alles andere erst nach Einzelfallprüfung durch den Nutzer; Bausteine ohne Lizenz oder mit Nutzungsbeschränkung gar nicht. Ideen aus anderen Projekten ja, fremder Code, Namen und Logos nein. Kleine und mittlere Funktionen lieber selbst bauen als eine Abhängigkeit aufnehmen. Die Lizenzprüfung ist Teil des Testlaufs (Konzept, Abschnitt 13).
+15. **Der Aktionskatalog ist der einzige Schreibweg.** Jede fachliche Änderung läuft über eine benannte Aktion mit festem Eingabeschema, Rechteprüfung und Ereignis im selben Datenbankschritt (Task_04). Dieselbe Aktion ist Bedienweg der Oberfläche, Werkzeug der Agenten (Task_12) und Grenze der Rechte (Task_06); Freigabepflicht ist ein Merkmal der Aktion (Task_08). Keine Stelle schreibt an den Aktionen vorbei in die Datenbank.
 
 ### Begriffe
 
@@ -127,6 +128,19 @@ Vorschlag für die englischen Bezeichner im Code. Task_03 legt sie verbindlich f
 | Hauptbuch | ledger |
 | Störmeldung | fault report |
 | Leitstand | control room |
+| Aktion | action |
+| Aktionskatalog | action catalog |
+| Hash-Kette | hash chain |
+| Not-Aus | emergency stop |
+| Zweier-Regel | rule of two |
+
+Erläuterung der neueren Begriffe:
+
+- **Aktion:** eine benannte fachliche Änderung mit festem Eingabeschema, Einzelrecht und Ereignis, zum Beispiel „Bestellung auslösen“.
+- **Aktionskatalog:** das Verzeichnis aller Aktionen; der einzige Weg, fachliche Daten zu schreiben, für Oberfläche und Agenten gleich (Grundregel 15).
+- **Hash-Kette:** Jedes Ereignis einer Firma trägt eine Prüfsumme seines Vorgängers, sodass eine nachträgliche Änderung beim Nachrechnen auffällt (Grundregel 2).
+- **Not-Aus:** Ein Mensch mit dem passenden Recht hält einen Agenten oder alle Agenten der Firma sofort an; angehaltene Läufe starten nicht von selbst neu (Task_12).
+- **Zweier-Regel:** Ein Agentenlauf, der fremde Inhalte liest, darf in diesem Lauf nichts mit Außenwirkung tun; das übernimmt ein zweiter Lauf ohne den fremden Text (Grundregel 10).
 
 ### Aufbau der Version 1
 
@@ -142,29 +156,33 @@ Die Ausbaustufen 4 bis 8 des Konzepts sind hier bewusst nicht in Tasks zerlegt, 
 | Stufe | Inhalt (Konzept, Abschnitt 10) |
 |---|---|
 | 4 | Wissen und Skills: Verknüpfungen, Lehren aus Störungen, selbst angelegte Skills mit Freigabe, Berichte an den Unternehmensberater |
-| 5 | App-Plattform: Rolle Programmierer; Tools, Skripte, Programme und Chatbots auf Anforderung als Web-App; App-Pool; Maintainer und Zugriffe; abgeschottete Ausführung |
+| 5 | App-Plattform: Rolle Programmierer; Tools, Skripte, Programme und Chatbots auf Anforderung als Web-App; App-Pool; Maintainer und Zugriffe; abgeschottete Ausführung. Schutzideen: Rechte-Liste je App, Apps schreiben nur über Aktionen, harte Abschottung des App-Codes (Konzept, Abschnitt 5.9) |
 | 6 | Instandhaltung echt: Störmeldung am Handy mit Foto, Logbuch, erster Echtbetrieb; erste Apps zusätzlich als Flutter-Variante |
-| 7 | Änderungsverfolgung: Änderungsjournal, Prüfstrecke, Ursachenforschung |
-| 8 | Anbindungen: Maschinen, E-Mail, Lieferanten, Buchhaltung, Lohn, Bank |
+| 7 | Änderungsverfolgung: Änderungsjournal für Steuerungsprogramme, Parameter, Zeichnungen, App- und Skill-Code und Dokumente; Ablauf Einreichen, automatische Prüfung, KI-Durchsicht gegen das Firmenwissen, Freigabe durch einen Menschen (Vier-Augen bei Steuerungsprogrammen); Ursachensuche über Version → Anlage → Messwert (Konzept, Abschnitt 7.5) |
+| 8 | Anbindungen: Maschinen, E-Mail, Lieferanten, Buchhaltung, Lohn, Bank; vorher die Punkte aus „Recht im Echtbetrieb“ prüfen (Konzept, Abschnitt 9.1) |
+
+Weitere Themen für später, ohne feste Stufe (Konzept in Klammern): externe Verankerung der Hash-Kette und Löschen trotz Kette (5.5); Selbstbetrieb mit Docker Compose, Updates und Datensicherung (4); Hardware-Stufen für lokale Modelle (5.7); Arbeitsansicht mit Live-Karten je Arbeitsschritt eines Agenten (5.10); Solo-Firma als zweite Zielgruppe mit Aufgabenkarte (10.1); Forschungsfragen mit Messgrößen (6).
 
 Entscheidungen in Version 1 sollen diese Stufen nicht verbauen. Wo ein Task eine Vorbereitung dafür trifft, steht es dort.
 
 ### Einträge aus den Tasks
 
-*Noch keine. Hier tragen die Agenten beim Archivieren ein, was für spätere Tasks gilt, zum Beispiel: Namensmuster der Ereignisse (Task_04), Anlegen eines neuen Einzelrechts (Task_06), eines Aufgabentyps (Task_07), einer freigabepflichtigen Aktion (Task_08), Aufruf der Modell-Schicht und des Testmodells (Task_09), Verfahren gegen Budgetüberziehung (Task_11), Anlegen eines Werkzeugs (Task_12), Reihenfolge im Zeitschritt und Szenario-Format (Task_17).*
+*Noch keine. Hier tragen die Agenten beim Archivieren ein, was für spätere Tasks gilt, zum Beispiel: Namensmuster der Ereignisse, gehashte Felder und Anlegen einer Aktion (Task_04), Anlegen eines neuen Einzelrechts (Task_06), eines Aufgabentyps (Task_07), einer freigabepflichtigen Aktion (Task_08), Aufruf der Modell-Schicht und des Testmodells (Task_09), Verfahren gegen Budgetüberziehung (Task_11), Anlegen eines Werkzeugs (Task_12), Reihenfolge im Zeitschritt und Szenario-Format (Task_17).*
 
 ## Auffälligkeiten & Details
 
 Dinge, die global noch zu beachten sind: Besonderheiten, bekannte Einschränkungen, kleinere Details. Wird laufend ergänzt.
 
 - **Research vorab** ist für acht Tasks gewählt: 06, 10, 11, 12, 17, 18, 20 und 21. Die Aufarbeitung liegt jeweils in `docs/research/`. Eine Freigabe des Nutzers vor der Umsetzung ist nicht nötig; er wird nur informiert, wenn das Ergebnis vom Plan des Tasks abweicht.
-- **Große Tasks.** Task_12 (Agenten-Laufzeit) und Task_23 (Konstruktion bis Marktauftritt) sind an der oberen Grenze. Zeigt sich bei der Arbeit, dass einer davon einen Lauf sprengt, anhalten und dem Nutzer eine Teilung vorschlagen, statt halb fertig zu archivieren.
+- **Große Tasks.** Task_12 (Agenten-Laufzeit) und Task_23 (Konstruktion bis Marktauftritt) sind an der oberen Grenze. Zeigt sich bei der Arbeit, dass einer davon einen Lauf sprengt, anhalten und dem Nutzer eine Teilung vorschlagen, statt halb fertig zu archivieren. Task_12 ist am 08.12.2026 weiter gewachsen (Werkzeuge als Aktionen, Zweier-Regel, Schutz gegen Selbständerung, Neustartfestigkeit, Not-Aus, Obergrenze gleichzeitiger Läufe); er wird bei Bedarf beim Abarbeiten geteilt. Auch Task_04 (Hash-Kette, Prüfprogramm, Grundgerüst des Aktionskatalogs), Task_19 (Lieferantenstörungen, gefälschte Rechnung) und Task_25 (dritte Vergleichsfirma, Messregeln) sind gewachsen.
+- **Ergänzung aus einem älteren Konzept (08.12.2026).** Eingearbeitet wurden Aktionskatalog, Zweier-Regel, Hash-Kette, Angriffe als Szenarien, Messregeln, Schutz der Agenten-Laufzeit und Zeilenschutz in der Datenbank (Version 1) sowie mehrere spätere Themen ins Konzept. Bewusst nicht übernommen: ein „simulierter Freigeber“, der Freigaben nach fester Regel ohne Menschen erteilt (widerspricht der Grenze in der Root-`AGENTS.md`); Apps als bloße Beschreibung statt echtem Code; fertige Bausteine wie OpenFGA, Presidio oder DBOS als Abhängigkeit (nur Lesequellen in den Research-Blöcken); eine größere Musterfirma; Markt-, Preis- und Förderzahlen.
+- **Lizenzfallen.** Das ältere Konzept nennt TimescaleDB, immudb, Restate und Stalwart als Bausteine mit nicht freizügiger Lizenz; Einzelheiten und Vorbehalt in `docs/architecture.md`, Abschnitt „Abhängigkeiten und Lizenzen“.
 - **Ergänzung zum Konzept:** Der Agenten-Katalog (Task_15) enthält zusätzlich die Vorlage „Instandhalter“, weil Task_21 sie braucht. Das Konzept nennt sie im Katalog nicht ausdrücklich.
 - **Echte Kosten.** Sobald echte Modelle laufen, kostet jede simulierte Stunde Geld. Vorgesehen ist eine Gesamtobergrenze je Firma (Annahme aus Task_11), bei deren Erreichen die Simulationsuhr anhält (Task_17). Läufe mit echten Modellen (Task_22, Task_25) werden von Hand gestartet, sind gedeckelt und vorher mit dem Nutzer abgestimmt.
 - **Erwartung an die Agenten.** Veröffentlichte Vergleiche zeigen, dass KI-Agenten in simulierten Geschäften oft schlechter abschneiden als einfache Regeln. Task_25 misst das mit der Vergleichsfirma und berichtet das Ergebnis ehrlich, auch wenn es ungünstig ausfällt.
 - **Vorschriften.** Das System gibt Hinweise zu möglicherweise einschlägigen Anforderungen, nie eine Aussage über deren Erfüllung. Ein Mensch bestätigt immer (Task_23).
 - **Arbeitsannahmen aus dem Konzept (Abschnitt 12):** Oberfläche zuerst als Web-Anwendung, auch am Handy; Markt in Version 1 vollständig simuliert; erstes Szenario Schraubenhersteller.
-- **Sprache der Oberfläche (Entscheidung des Nutzers vom 07.12.2026):** mehrsprachig, von Anfang an Deutsch und Englisch. Das ersetzt die Arbeitsannahme 3 des Konzepts („deutsch zuerst“). Inhalte, die die KI erzeugt (Berichte, Nachrichten), und das Szenario bleiben in Version 1 deutsch.
+- **Sprache der Oberfläche (Entscheidung des Nutzers vom 07.12.2026):** mehrsprachig, von Anfang an Deutsch und Englisch. Das ersetzt die frühere Arbeitsannahme 3 des Konzepts („deutsch zuerst“); das Konzept ist seit Version 1.1 entsprechend angepasst. Inhalte, die die KI erzeugt (Berichte, Nachrichten), und das Szenario bleiben in Version 1 deutsch.
 - **Technik:** TypeScript durchgängig (React mit Vite, Fastify, PostgreSQL in Docker), Tests mit Vitest und Playwright. Einzelheiten und offene technische Entscheidungen stehen in `docs/architecture.md` und `docs/testing.md`.
 - **Lizenz des Projekts:** AGPL, mit der Möglichkeit, später anders zu lizenzieren. Vor dem ersten fremden Beitrag wird dafür eine Beitragsvereinbarung eingeführt (Konzept, Abschnitt 13). Bis dahin stammen alle Beiträge vom Nutzer und seinen Agenten.
 - **Testordner:** `tests/` im Hauptverzeichnis ist verbindlich, unabhängig von den Vorgaben der gewählten Werkzeuge.

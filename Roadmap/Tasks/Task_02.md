@@ -50,6 +50,7 @@ Die vier wichtigsten Ansichten von IndustryFour sowie Anmeldung und Grundgerüst
 - **Zahlen im Leitstand sind Systemwerte.** Der Entwurf sollte erkennen lassen, was gemessen und was geschätzt ist, etwa bei Agentenkosten (Konzept, Abschnitt 5.6).
 - **Der Leitstand wächst schrittweise.** Task_17 baut das Gerüst mit der Uhr, die Tasks 18 bis 25 ergänzen je eine Kachel. Der Entwurf sollte deshalb aus klar getrennten Kacheln bestehen, die einzeln sinnvoll aussehen.
 - **Jede Aktion im Entwurf braucht ein Recht.** Schaltflächen wie „einstellen“ oder „genehmigen“ gibt es später nur für Berechtigte; der Entwurf zeigt auch die Ansicht ohne dieses Recht.
+- **Anregung, kein zusätzlicher Umfang:** Im Projektraum oder an einer Aufgabe kann die Arbeit eines Agenten als Folge von Karten je Arbeitsschritt erscheinen (geplant, läuft, fertig, fehlgeschlagen; ein Klick zeigt Eingaben und Ergebnis aus dem Ereignisprotokoll). Wenn es in die vier Kern-Screens passt, gern aufgreifen; sonst bleibt es eine Idee für später (Konzept, Abschnitt 5.10). Der Umfang dieses Tasks ändert sich dadurch nicht.
 
 ## Umsetzungsschritte
 

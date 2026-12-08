@@ -49,7 +49,8 @@ Vom Nutzer für diesen Task gewählt. Vor dem ersten Code (aber nach der `RUN_`-
   - Wie erzwingt man die Prüfung so zentral, dass eine neue Schnittstelle nicht versehentlich ungeprüft bleibt?
   - Wie filtert man Listen nach Rechten, ohne für jeden Eintrag einzeln zu prüfen?
   - Was passiert mit vergebenen Rechten, wenn der Vergebende sein eigenes Recht später verliert?
-- **Vorgegebene Quellen / Normen / Referenzwerte:** keine vorgegeben
+  - Wie ergänzt der Zeilenschutz von PostgreSQL („Row Level Security“) die Prüfung im Anwendungscode als zweite Sicherung der Mandantentrennung, und was kostet er an Aufwand und Leistung?
+- **Vorgegebene Quellen / Normen / Referenzwerte:** nur als Lesetipp, keine Abhängigkeit: OpenFGA (beziehungsbasierte Rechte nach dem Zanzibar-Prinzip) und Cedar (Regelsprache für Rechte) als Vorbilder für Modell und Prüflogik; Dokumentation von PostgreSQL zu Row Level Security. Gebaut wird selbst in TypeScript.
 - **Freigabe durch den Nutzer vor der Umsetzung:** nein – nur informieren, wenn das Ergebnis vom Plan dieses Tasks abweicht
 
 Vorgehen:
@@ -63,6 +64,8 @@ Vorgehen:
 ## Hinweise und Tipps
 
 - **Standard ist „verboten“.** Ein Recht, das nicht ausdrücklich vorliegt, existiert nicht. Fehlt die Prüfung an einer Schnittstelle, muss der Aufruf scheitern, nicht durchgehen.
+- **Die Aktion ist die Grenze der Rechte.** Jede Aktion aus dem Aktionskatalog (Task_04) nennt ihr Einzelrecht; die Prüfung greift beim Ausführen der Aktion, für Oberfläche und Agenten gleich. Die Liste der Einzelrechte ergibt sich so weitgehend aus dem Katalog. Lesende Schnittstellen deklarieren ihr Recht genauso.
+- **Mandantentrennung auch in der Datenbank.** Zusätzlich zur Prüfung im Code den Zeilenschutz von PostgreSQL (Row Level Security) auf allen Tabellen mit Firmenkennung einschalten, falls Task_03 das nicht schon getan hat. Die Anwendung verbindet sich mit einer Datenbankrolle, die den Zeilenschutz nicht umgehen kann. Das Prüfprogramm der Hash-Kette (Task_04) braucht für alle Firmen eine eigene, nur lesende Rolle, die ausschließlich dieser Befehl nutzt.
 - **Im Code nie nach Rollen fragen.** Geprüft wird ein Einzelrecht wie „Akteur anlegen“, niemals „ist Meister“. Nur so funktioniert das Beispiel aus dem Diktat: ein Meister, der ausnahmsweise niemanden einstellen darf.
 - **Eine Prüfung, die Lücken selbst findet.** Ein Test zählt alle Schnittstellen der Anwendung auf und schlägt fehl, wenn eine davon keine Rechteprüfung deklariert. Dieser Test schützt alle späteren Tasks.
 - **Listen filtern, nicht nur Einzelzugriffe.** Der häufigste Fehler ist eine geschützte Detailansicht neben einer ungeschützten Liste oder Suche.
@@ -95,6 +98,8 @@ Alle Tests dieses Tasks werden permanent in `tests/` im Hauptverzeichnis des Pro
 - Eine Schnittstelle ohne deklarierte Rechteprüfung lässt den Lücken-Test fehlschlagen.
 - Jede Vergabe und jeder Entzug erzeugt ein Ereignis mit Vorher- und Nachher-Stand.
 - Ein Agent mit denselben Rechten wie ein Mensch erhält dieselben Ergebnisse.
+- Jede Aktion im Aktionskatalog nennt ein Einzelrecht; eine Aktion ohne Recht lässt den Lücken-Test fehlschlagen.
+- Zeilenschutz: Eine Abfrage ohne Firmenfilter, direkt mit der Datenbankrolle der Anwendung ausgeführt, liefert nur Zeilen der gesetzten Firma; ohne gesetzte Firma liefert sie nichts.
 
 ## Akzeptanzkriterien
 
@@ -102,7 +107,8 @@ Der Task gilt erst als fertig, wenn alle Punkte erfüllt und durch Tests oder ei
 
 - [ ] Die Aufarbeitung liegt in `docs/research/` und ist oben verlinkt; die Entscheidungstabelle ist als Testdaten in `tests/` abgelegt.
 - [ ] Alle unter „Tests“ genannten Fälle laufen grün.
-- [ ] Jede bestehende Schnittstelle deklariert ihre Rechteprüfung; der Lücken-Test läuft grün.
+- [ ] Jede bestehende Schnittstelle und jede Aktion deklariert ihre Rechteprüfung; der Lücken-Test läuft grün.
+- [ ] Alle Tabellen mit Firmenkennung stehen unter Zeilenschutz (Row Level Security); ein Test zählt sie auf und schlägt bei einer ungeschützten Tabelle fehl.
 - [ ] Im Code gibt es keine Abfrage auf Rollenbezeichnungen zur Zugriffsentscheidung (per Suche belegt).
 - [ ] Die Rechteverwaltung verwendet nur Bausteine und Token des abgenommenen Design-Systems.
 - [ ] `Roadmap/README.md` beschreibt, wie ein späterer Task ein neues Einzelrecht anlegt und prüft.

@@ -27,7 +27,7 @@ Eine Firma in der Betriebsart „Simulation“ startet aus einem Szenario, die Z
 - Erstes Szenario „Schraubenhersteller“ mit drei Maschinen.
 - Simulationsuhr: starten, anhalten, einen Schritt weiter, Tempo wählen. Fristen, Dauerfreigaben, Budgetzeiträume und Agenten-Wecken laufen in Simulationszeit.
 - Ablauf eines Zeitschritts mit fester Reihenfolge, in die sich die Bausteine der Tasks 18 bis 21 einhängen.
-- Eine Zufallsquelle mit Startwert für alle Bausteine der Außenwelt.
+- Ein Startwert für die ganze Außenwelt; daraus abgeleitet je Teilsystem (Bank, Markt und Kunden, Lieferanten, Produktion und Maschinen) eine eigene Zufallsfolge.
 - Lauf speichern, zurücksetzen und mit gleichem Startwert wiederholen.
 - Die Uhr hält an, wenn das Gesamtbudget der Firma erschöpft ist.
 - Leitstand-Gerüst nach Entwurf mit der Kachel „Uhr“.
@@ -47,7 +47,7 @@ Vom Nutzer für diesen Task gewählt. Vor dem ersten Code (aber nach der `RUN_`-
 - **Zu klärende Fragen:**
   - Zeitmodell: feste Zeitschritte, ereignisgesteuert oder eine Mischung? Was passt zu einer Firma mit Tagesgeschäft und zu Agenten, die unterschiedlich lange brauchen?
   - Wie verhält sich die Uhr zu laufenden Agenten: Wartet ein Zeitschritt, bis alle geweckten Agenten fertig sind, oder läuft die Zeit weiter? Folgen für Kosten, Fairness und Wiederholbarkeit.
-  - Wie macht man den regelbasierten Teil exakt wiederholbar (eine Zufallsquelle, feste Reihenfolge, keine versteckten Zeit- oder Zufallsabhängigkeiten)?
+  - Wie macht man den regelbasierten Teil exakt wiederholbar (ein Startwert, je Teilsystem eine daraus abgeleitete Zufallsfolge, feste Reihenfolge, keine versteckten Zeit- oder Zufallsabhängigkeiten)?
   - Wie geht man mit schwankenden KI-Antworten um? Aufzeichnen und Wiedergeben von Modellantworten für exakte Wiederholung: Aufwand, Grenzen, Speicherbedarf.
   - Wie speichert und setzt man einen Lauf zurück: vollständige Kopie des Zustands oder Neuaufbau aus dem Ereignisprotokoll?
   - Wie koppelt man Tempo und Budget so, dass ein unbeaufsichtigter Lauf keine unbegrenzten Kosten erzeugt?
@@ -65,7 +65,8 @@ Vorgehen:
 ## Hinweise und Tipps
 
 - **Die Sperre ist baulich, nicht per Einstellung.** In einer Simulationsfirma existiert kein Weg, eine echte Anbindung zu laden oder Zugangsdaten abzulegen: Die Registrierung liefert sie schlicht nicht aus. Ein Schalter „Sperre aus“ darf es nicht geben. Der Test versucht den Übertritt auf jedem denkbaren Weg.
-- **Genau eine Zufallsquelle, überall durchgereicht.** Wer irgendwo die eingebaute Zufallsfunktion der Sprache oder die Systemzeit benutzt, zerstört die Wiederholbarkeit, und der Fehler fällt erst Wochen später auf. Eine automatische Prüfung findet solche Aufrufe im Simulationscode.
+- **Ein Startwert, je Teilsystem eine eigene Zufallsfolge, überall durchgereicht.** Aus dem einen Startwert des Szenarios wird für jedes Teilsystem der Außenwelt eine eigene Folge abgeleitet (zum Beispiel aus Startwert und Name des Teilsystems). So verschiebt eine Änderung am Markt nicht die Maschinenausfälle, und zwei Läufe bleiben vergleichbar, auch wenn ein Teilsystem mehr oder weniger Zufallszahlen zieht. Wer irgendwo die eingebaute Zufallsfunktion der Sprache oder die Systemzeit benutzt, zerstört die Wiederholbarkeit, und der Fehler fällt erst Wochen später auf. Eine automatische Prüfung findet solche Aufrufe im Simulationscode.
+- **Uhr anhalten und Not-Aus sind zwei Dinge.** Die Uhr hält die Außenwelt an, der Not-Aus aus Task_12 hält die Agenten an. Festlegen und testen, ob ein Not-Aus in einer Simulationsfirma auch die Uhr anhält (Vorschlag: ja, damit die Außenwelt nicht ohne handelnde Belegschaft weiterläuft). Der Leitstand zeigt, ob ein Not-Aus aktiv ist.
 - **Zahlen müssen wiederholbar sein, Texte nicht.** Gleicher Startwert und gleiche Entscheidungen ergeben exakt denselben Kontostand, Lagerbestand und Auftragsbestand. Der Wortlaut einer Kundenmail darf sich unterscheiden (Konzept, Leitprinzip 7).
 - **Vollständige Wiederholbarkeit gibt es nur mit dem Testmodell oder aufgezeichneten Antworten.** Mit echten Modellen schwanken die Entscheidungen der Agenten. Das ist kein Fehler, muss aber in der Oberfläche ehrlich benannt sein.
 - **Die Reihenfolge innerhalb eines Zeitschritts festschreiben** (zum Beispiel: Lieferungen, Produktion, Markt, Bank, dann Agenten wecken). Eine unbestimmte Reihenfolge ist eine versteckte Zufallsquelle.
@@ -81,7 +82,7 @@ Vorgehen:
 2. Schnittstellen der fünf Anbindungen und ihre Registrierung mit baulicher Sperre anlegen.
 3. Szenario-Format festlegen, Prüfung beim Laden bauen, Szenario „Schraubenhersteller“ schreiben.
 4. Simulationsuhr mit Starten, Anhalten, Schritt und Tempo bauen; als Uhr der Simulationsfirma einhängen.
-5. Ablauf eines Zeitschritts mit fester Reihenfolge und Einhängepunkten umsetzen; Zufallsquelle mit Startwert einführen.
+5. Ablauf eines Zeitschritts mit fester Reihenfolge und Einhängepunkten umsetzen; Startwert und die daraus abgeleiteten Zufallsfolgen je Teilsystem einführen.
 6. Speichern, Zurücksetzen und Wiederholen eines Laufs umsetzen; Budget-Kopplung der Uhr.
 7. Leitstand-Gerüst und Kachel „Uhr“ nach Entwurf bauen.
 8. Zeitabhängige Teile früherer Tasks in Simulationszeit prüfen; Tests schreiben.
@@ -93,6 +94,7 @@ Alle Tests dieses Tasks werden permanent in `tests/` im Hauptverzeichnis des Pro
 - In einer Simulationsfirma lässt sich keine echte Anbindung laden und kein Zugang speichern, weder über die Oberfläche noch über die Schnittstelle noch über ein Agenten-Werkzeug.
 - Zwei Läufe mit gleichem Startwert und Testmodell liefern exakt dieselbe Ereignisfolge im regelbasierten Teil.
 - Ein anderer Startwert liefert eine andere Folge.
+- Zieht ein Teilsystem im Test zusätzliche Zufallszahlen, bleiben die Folgen der anderen Teilsysteme unverändert.
 - Anhalten stoppt die Zeit; ein Schritt schaltet genau einen Zeitschritt weiter; das Tempo ändert nur die Geschwindigkeit, nicht das Ergebnis.
 - Eine Aufgabenfrist, eine Dauerfreigabe und ein Budgetmonat laufen in Simulationszeit ab.
 - Bei erschöpftem Gesamtbudget hält die Uhr an und meldet den Grund.

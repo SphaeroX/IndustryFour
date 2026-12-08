@@ -28,6 +28,7 @@ Die Maschinen des Szenarios fertigen Aufträge, verbrauchen Material, liefern Ma
 - Beim Anlegen einer Störmeldung zeigt das System frühere Störungen derselben Maschine mit ihrer Lösung.
 - Manuelle Störmeldung durch einen Mitarbeiter über ein Formular.
 - Einflüsse auf den Ausschuss: Materiallieferant und Maschinenzustand, als Regeln im Szenario.
+- Verschleiß je Maschine, der mit der Laufzeit steigt und Ausfallwahrscheinlichkeit und Ausschuss erhöht; eine Wartung (Aufgabe vom Typ „Wartung“, kostet geplante Stillstandszeit) senkt ihn wieder. Eine gewartete Maschine fällt seltener aus als eine vernachlässigte.
 - Gesamtanlageneffektivität je Maschine und Zeitraum, berechnet aus Verfügbarkeit, Leistung und Qualität.
 - Geltungsbereich „Maschine“ im Rechtemodell aktivieren.
 - Leitstand-Kacheln; Ansicht je Maschine mit Verlauf und Logbuch.
@@ -49,6 +50,7 @@ Vom Nutzer für diesen Task gewählt. Vor dem ersten Code (aber nach der `RUN_`-
   - Wie ist die Gesamtanlageneffektivität genau definiert: Formeln für Verfügbarkeit, Leistung und Qualität, die zugrunde liegenden Zeiten (geplante Belegungszeit, Stillstände, Rüstzeiten) und Mengen? Welche Norm oder anerkannte Quelle gilt, und wo weichen gängige Definitionen voneinander ab?
   - Welche Rechenbeispiele mit bekannten Ergebnissen eignen sich als Testorakel?
   - Wie modelliert man Ausfälle glaubwürdig: Abstände zwischen Ausfällen, Reparaturdauern, übliche Verteilungen und Größenordnungen?
+  - Wie bildet man Verschleiß so ab, dass er auf Wartung reagiert (Ausfallrate steigt mit der Laufzeit seit der letzten Wartung, Wartung setzt sie zurück), und wie geht geplante Wartungszeit in die Kennzahl ein?
   - Wie modelliert man Ausschuss in Abhängigkeit von Material, Maschinenzustand und Parametern einfach, aber nachvollziehbar?
   - Welche Struktur haben Maschinendaten in üblichen Industrieschnittstellen, damit die simulierten Daten später durch echte ersetzt werden können?
   - Wie verdichtet man Maschinendaten, damit die Datenmenge beherrschbar bleibt, ohne die Kennzahl zu verfälschen?
@@ -67,6 +69,7 @@ Vorgehen:
 
 - **Die Kennzahl wird aus Rohdaten berechnet, nie gespeichert und nie von einem Modell geschätzt.** Das Testorakel sind Handrechnungen aus dem Research. Ein Berichtsagent darf die Zahl kommentieren, nicht ändern.
 - **Definition schriftlich festlegen.** Bei der Gesamtanlageneffektivität gibt es Auslegungsspielraum (zählt Rüsten als Stillstand, was ist geplante Zeit). Die gewählte Definition steht in der Aufarbeitung und in einem Hilfetext an der Kachel.
+- **Verschleiß muss auf Entscheidungen reagieren.** Nur aufgezeichnete oder rein zufällige Ausfälle wären für die Messung wertlos, weil sie nicht davon abhängen, ob jemand wartet. Erst wenn Wartung Ausfälle verhindert und dafür Zeit kostet, gibt es eine echte Abwägung, an der sich Agenten-Firma, Regel-Firma und eine Firma ohne Handeln unterscheiden (Task_25).
 - **Ursachen ins Regelwerk legen, nicht in den Zufall allein.** Wenn ein Lieferantenwechsel den Ausschuss hebt, entsteht genau die Art Zusammenhang, die das System später finden soll (Konzept, Abschnitt 7.5). Diese Regeln stehen im Szenario und sind in den Ereignissen nachvollziehbar, aber nicht offen als „Ursache“ etikettiert.
 - **Das Logbuch ist der Wissensgewinn.** Der Abschluss einer Störmeldung verlangt einen Eintrag mit Ursache und Maßnahme. Ein Agent als Instandhalter schreibt ihn aus dem, was er über Werkzeuge erfahren hat; erfundene Ursachen sind ein Risiko, deshalb trägt der Eintrag die Herkunft „Agent“ (Konzept, Abschnitt 5.2).
 - **„Ähnliche frühere Störungen“ einfach halten:** gleiche Maschine und gleiche Störungsart, neueste zuerst. Die Suche nach Bedeutung kommt in Ausbaustufe 4.
@@ -80,7 +83,7 @@ Vorgehen:
 
 1. Research abschließen; Definition der Kennzahl, Ausfall- und Ausschussmodell festlegen; Handrechnungen als Testorakel notieren.
 2. Maschinen und Fertigungsaufträge anlegen; Materialabgang aus dem Lager.
-3. Simulierte Maschinen als Anbindung bauen: verdichtete Maschinendaten je Zeitschritt, Ausfälle und Ausschuss aus dem Regelwerk.
+3. Simulierte Maschinen als Anbindung bauen: verdichtete Maschinendaten je Zeitschritt, Verschleiß, Ausfälle und Ausschuss aus dem Regelwerk; Aufgabentyp „Wartung“, der den Verschleiß senkt.
 4. Aufgabentyp „Störmeldung“ mit Zuweisungsregel, Behebungsdauer und Pflicht-Logbuch umsetzen; manuelles Formular.
 5. Frühere Störungen derselben Maschine beim Anlegen anzeigen; Logbuch durchsuchbar machen.
 6. Kennzahl aus den Rohdaten berechnen; Geltungsbereich „Maschine“ aktivieren.
@@ -98,6 +101,7 @@ Alle Tests dieses Tasks werden permanent in `tests/` im Hauptverzeichnis des Pro
 - Abschluss ohne Logbucheintrag wird abgelehnt; der Eintrag ist danach über die Suche zur Maschine auffindbar und trägt seine Herkunft.
 - Eine neue Störmeldung zeigt frühere Störungen derselben Maschine und Art.
 - Ein Wechsel des Materiallieferanten ändert den Ausschuss gemäß Szenario-Regel.
+- Mit festem Startwert fällt dieselbe Maschine über einen langen Zeitraum mit regelmäßiger Wartung seltener aus als ohne; nach einer Wartung ist die Ausfallrate laut Regelwerk niedriger als davor (Werte aus dem Testorakel).
 - Ein Akteur mit Recht nur für Maschine A sieht keine Daten von Maschine B.
 - Je Maschine und Zeitschritt entsteht höchstens ein Maschinendaten-Ereignis.
 - Nach jedem Test gelten die Prüfsummen des Hauptbuchs.

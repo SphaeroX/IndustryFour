@@ -21,6 +21,7 @@ Weitreichende Aktionen brauchen die Entscheidung eines Menschen: Ein Antrag geht
 **Gehört dazu:**
 
 - Freigabe als eigenes Objekt: Antragsteller, beantragte Aktion mit festgehaltenen Angaben, Klasse, Entscheider, Zustand, Begründung, Verlauf.
+- Freigabepflicht als Merkmal einer Aktion im Aktionskatalog (Task_04): Der Katalog leitet eine freigabepflichtige Aktion vor der Ausführung in einen Antrag um, statt sie auszuführen. Es gibt keinen zweiten Weg, eine solche Aktion ohne Antrag auszuführen.
 - Drei Ausgänge: genehmigen, ablehnen, Überarbeitung verlangen.
 - Freigabepflichtige Klassen aus dem Konzept: Geld ausgeben; Akteure einstellen oder entlassen; Rechte und Budgets ändern; Nachrichten an Externe im Namen der Firma; Änderungen an freigegebenen Produktionsständen. Je Firma erweiterbar.
 - Eskalationskette: Entscheider ist der nächste menschliche Vorgesetzte des Antragstellers in der Linie.
@@ -37,6 +38,8 @@ Weitreichende Aktionen brauchen die Entscheidung eines Menschen: Ein Antrag geht
 ## Hinweise und Tipps
 
 - **Die genehmigte Aktion einfrieren.** Mit dem Antrag werden alle Angaben der Aktion gespeichert (was, an wen, welcher Betrag). Nach der Genehmigung wird genau das ausgeführt, nichts neu Berechnetes. Sonst genehmigt ein Mensch 200 € und ausgeführt werden 2.000 €.
+- **Die Freigabe gilt nur für genau die gezeigten Werte.** Die Ansicht zeigt die eingefrorenen Eingaben der Aktion selbst (Betrag, Empfänger, Bankverbindung, geänderte Felder), nicht eine Zusammenfassung des Antragstellers. Die Genehmigung bezieht sich auf einen Prüfwert über genau diese Werte; weichen die Werte bei der Ausführung ab, wird nicht ausgeführt.
+- **Wer freigibt, bestimmt der Server.** Der Entscheider ergibt sich allein aus der Anmeldung der Sitzung, nie aus einem Feld der Anfrage. Eine Anfrage, die einen anderen Entscheider mitschickt, ändert daran nichts.
 - **Niemand genehmigt den eigenen Antrag**, auch nicht der CEO über einen Umweg. Stellt die Spitze selbst einen Antrag, gilt er als entschieden und wird nur protokolliert; diese Ausnahme ausdrücklich bauen und testen.
 - **Die Kette endet sicher**, weil an der Spitze immer ein Mensch steht (Task_05). Ein Test mit einer Linie aus lauter Agenten belegt, dass der Antrag beim CEO ankommt.
 - **Ein Agent kann nie Entscheider einer Klasse sein, die Menschen vorbehalten ist.** Das erzwingt das Datenmodell, nicht eine Anweisung an das KI-Modell.
@@ -50,7 +53,7 @@ Weitreichende Aktionen brauchen die Entscheidung eines Menschen: Ein Antrag geht
 ## Umsetzungsschritte
 
 1. Datenmodell für Freigaben, Klassen und Dauerfreigaben anlegen; Beträge in kleinster Einheit.
-2. Antrag mit eingefrorener Aktion und Ermittlung des Entscheiders über die Linie umsetzen.
+2. Freigabepflicht als Merkmal im Aktionskatalog verankern; Antrag mit eingefrorener Aktion, Prüfwert über die Werte und Ermittlung des Entscheiders über die Linie umsetzen.
 3. Die drei Ausgänge mit Begründung und Verlauf umsetzen; Ausführung der genehmigten Aktion genau einmal.
 4. Dauerfreigaben mit Rahmen, Zeitraum, Ablauf, Widerruf und unteilbarer Verbrauchszählung umsetzen.
 5. Rechte um die Stufe „nur mit Freigabe“ erweitern und Akteur- und Rechteänderungen einhängen.
@@ -64,6 +67,9 @@ Alle Tests dieses Tasks werden permanent in `tests/` im Hauptverzeichnis des Pro
 
 - Ein Antrag eines Akteurs mit Agenten als direkten Vorgesetzten landet beim nächsten Menschen in der Linie, notfalls bei der Spitze.
 - Genehmigen führt die eingefrorene Aktion genau einmal aus; nachträgliche Änderung der Angaben ist nicht möglich.
+- Eine Genehmigung, deren Prüfwert nicht zu den eingefrorenen Werten passt, führt nichts aus.
+- Eine Genehmigungsanfrage, die im Inhalt einen anderen Entscheider angibt, wird dem angemeldeten Akteur zugerechnet; ist er nicht der zuständige Entscheider, wird sie abgelehnt.
+- Eine freigabepflichtige Aktion lässt sich über keine Schnittstelle ohne Antrag ausführen (auch nicht direkt über den Aktionskatalog).
 - Ablehnen führt nichts aus; „Überarbeitung“ gibt den Antrag mit Begründung zurück und erhält den Verlauf.
 - Antragsteller und Entscheider sind nie dieselbe Person; ein Agent kann eine vorbehaltene Klasse nicht entscheiden.
 - Innerhalb einer Dauerfreigabe läuft eine Aktion ohne Einzelfreigabe; über dem Rahmen, bei anderer Gegenpartei, nach Ablauf und nach Widerruf entsteht ein Einzelantrag.
@@ -81,6 +87,7 @@ Der Task gilt erst als fertig, wenn alle Punkte erfüllt und durch Tests oder ei
 - [ ] Die Ansicht entspricht dem abgenommenen Entwurf (Abgleich per Bildschirmfoto, Desktop und Smartphone-Breite).
 - [ ] Im Code werden Geldbeträge ausschließlich als ganze Zahl in kleinster Einheit geführt (per Suche und Typen belegt).
 - [ ] `Roadmap/README.md` beschreibt, wie ein späterer Task eine Aktion freigabepflichtig macht.
+- [ ] Die Freigabe-Ansicht zeigt bei jedem Antrag die eingefrorenen Werte der Aktion, nicht nur einen Freitext des Antragstellers.
 
 ## Offene Fragen / Annahmen
 

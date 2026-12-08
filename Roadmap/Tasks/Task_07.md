@@ -28,7 +28,7 @@ Arbeit wird als Aufgabe erfasst, nach einer Regel einem Akteur zugewiesen, von i
 - Abschluss nur mit Dokumentation (was wurde getan).
 - Unternehmensziele als einfache Liste, auf die sich Aufgaben beziehen.
 - Eingang „Meine Aufgaben“ nach Entwurf; Aufgabe anlegen, annehmen, ablehnen, dokumentieren, abschließen.
-- Einzelrechte für alle neuen Aktionen; jede Zustandsänderung als Ereignis.
+- Einzelrechte für alle neuen Aktionen; jede Zustandsänderung läuft als Aktion aus dem Aktionskatalog (Task_04) und erzeugt ihr Ereignis.
 
 **Gehört nicht dazu:**
 
@@ -40,6 +40,7 @@ Arbeit wird als Aufgabe erfasst, nach einer Regel einem Akteur zugewiesen, von i
 ## Hinweise und Tipps
 
 - **Den Zustandsautomaten ausdrücklich bauen.** Eine Tabelle legt fest, welcher Übergang von welchem Zustand durch wen erlaubt ist; alles andere wird abgelehnt. Verstreute Wenn-Abfragen führen zu Aufgaben in unmöglichen Zuständen.
+- **Übergänge sind Aktionen.** Anlegen, zuweisen, annehmen, ablehnen, dokumentieren und abschließen sind je eine Aktion im Aktionskatalog mit festem Eingabeschema (Grundregel 15 in `Roadmap/README.md`). Auch der Hintergrundlauf für Fristen schreibt über diese Aktionen, mit „System“ als Urheber. In Task_12 bearbeiten Agenten Aufgaben über genau dieselben Aktionen.
 - **Die Annahme muss in der Datenbank unteilbar sein.** Zwei Akteure, die gleichzeitig annehmen, dürfen nicht beide gewinnen. Ein Test mit echter Gleichzeitigkeit belegt das; auf diese Eigenschaft baut die Agenten-Laufzeit in Task_12.
 - **Fristen nur über die Uhr-Schnittstelle** aus Task_04. In Task_17 läuft die Zeit simuliert und beschleunigt; jede direkte Abfrage der Systemzeit wird dann zum Fehler.
 - **Fristablauf als Hintergrundlauf**, der wiederholbar ist: Läuft er zweimal, darf die Aufgabe nicht zweimal weiterwandern.

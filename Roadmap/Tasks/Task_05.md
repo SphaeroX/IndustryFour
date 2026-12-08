@@ -26,7 +26,7 @@ Menschen und KI-Agenten lassen sich als Akteure mit Vorgesetztem, Bereich, Rolle
 - Adresse je Akteur in der Mail-Domain der Firma, automatisch erzeugt und eindeutig.
 - Menschliche Akteure können sich anmelden; Agenten haben kein Passwort und keine Anmeldung.
 - Organigramm-Ansicht nach Entwurf: Baum mit Kennzeichnung Mensch und Agent, ein- und ausklappbar; Akteur anlegen, verschieben, deaktivieren.
-- Jede Änderung erzeugt ein Ereignis.
+- Jede Änderung erzeugt ein Ereignis; Anlegen, Verschieben und Deaktivieren laufen als Aktionen aus dem Aktionskatalog (Task_04).
 
 **Gehört nicht dazu:**
 
@@ -37,6 +37,7 @@ Menschen und KI-Agenten lassen sich als Akteure mit Vorgesetztem, Bereich, Rolle
 
 ## Hinweise und Tipps
 
+- **Schreiben nur über Aktionen.** Akteur anlegen, verschieben und deaktivieren sind benannte Aktionen mit festem Eingabeschema (Grundregel 15 in `Roadmap/README.md`). Die Oberfläche ruft diese Aktionen auf; Agenten nutzen später dieselben (Task_12). Keine eigene Schreibfunktion daneben.
 - **Der Baum darf keine Kreise bekommen.** Beim Verschieben prüfen, dass niemand unter einen eigenen Untergebenen gehängt wird. Ein Kreis lässt später jede Eskalationskette endlos laufen.
 - **An der Spitze steht immer ein Mensch**, und es gibt immer mindestens einen aktiven menschlichen Akteur. Darauf verlässt sich die Eskalation in Task_08 („bis hinauf zum CEO“). Die letzte menschliche Spitze lässt sich weder deaktivieren noch durch einen Agenten ersetzen.
 - **Deaktivieren statt löschen.** Ereignisse, Aufgaben und Buchungen verweisen dauerhaft auf Akteure. Ein gelöschter Akteur reißt Lücken in den Prüfpfad.
@@ -51,7 +52,7 @@ Menschen und KI-Agenten lassen sich als Akteure mit Vorgesetztem, Bereich, Rolle
 1. Datenmodell für Akteure und Organisationseinheiten anlegen; Master-User überführen.
 2. Regeln umsetzen: genau ein Vorgesetzter, kein Kreis, menschliche Spitze, Deaktivieren mit Umhängen.
 3. Adress-Erzeugung mit Eindeutigkeit umsetzen.
-4. Schnittstellen zum Anlegen, Verschieben, Deaktivieren und Lesen des Baums bauen; jede Änderung als Ereignis.
+4. Anlegen, Verschieben und Deaktivieren als Aktionen im Aktionskatalog registrieren (jede schreibt ihr Ereignis); Schnittstelle zum Lesen des Baums bauen.
 5. Anmeldung auf menschliche, aktive Akteure beschränken.
 6. Organigramm-Ansicht nach Entwurf umsetzen.
 7. Tests schreiben.

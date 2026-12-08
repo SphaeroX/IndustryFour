@@ -46,6 +46,8 @@ Ein Master-User legt eine Firma an, meldet sich mit seiner E-Mail-Adresse an und
 - **Keine Gestaltungswerte im Code.** Farben, Abstände und Schriftgrößen kommen nur aus der Token-Datei. Eine automatische Prüfung, die fest eingetragene Farbwerte außerhalb der Token-Datei findet, spart später jede Diskussion.
 - **Lizenzprüfung mit Gegenprobe.** Ein Test füttert die Prüfung mit einer erfundenen Abhängigkeit unter verbotener Lizenz und erwartet den Abbruch. Eine Prüfung, die nie anschlägt, beweist nichts. Sie muss auch indirekte Abhängigkeiten erfassen.
 - **Vor jeder neuen Abhängigkeit die Lizenz prüfen** (Konzept, Abschnitt 13.1) und die aktuelle Dokumentation lesen, nicht aus dem Gedächtnis arbeiten.
+- **Mandantentrennung doppelt absichern (Entwurfsentscheidung).** Neben der zentralen Prüfung im Anwendungscode zusätzlich den Zeilenschutz von PostgreSQL („Row Level Security“) vorsehen: Die Datenbank liefert dann nur Zeilen der Firma, die für die laufende Verbindung gesetzt ist, auch wenn eine Abfrage im Code den Filter vergisst. Ob das schon hier eingeschaltet wird oder erst in Task_06, hier entscheiden und in `Roadmap/README.md` festhalten; die Tabellen jetzt so anlegen, dass es ohne Umbau möglich ist (Mandanten-Kennung in jeder Zeile, kein Zugriff mit einer Datenbankrolle, die den Zeilenschutz umgeht).
+- **Schreibweg noch vorläufig.** Task_04 führt den Aktionskatalog ein: Jede fachliche Änderung läuft dann über eine benannte Aktion (Grundregel 15 in `Roadmap/README.md`). Die Schreibvorgänge dieses Tasks (Firma anlegen, Nutzer anlegen) schlank halten und keinen eigenen, allgemeinen Schreibweg erfinden; Task_04 stellt sie auf Aktionen um.
 - **Bezeichner festlegen.** Im Code heißen die Dinge englisch (Vorschlag in `Roadmap/README.md`, Abschnitt „Begriffe“). Was hier entschieden wird, gilt für alle Folge-Tasks; Abweichungen in der README nachtragen.
 
 ## Umsetzungsschritte
@@ -86,6 +88,7 @@ Der Task gilt erst als fertig, wenn alle Punkte erfüllt und durch Tests oder ei
 
 - Annahme: In Version 1 kann jeder, der die Anwendung erreicht, eine Firma anlegen; es gibt keine Bestätigung per Mail. Für ein öffentliches gehostetes Angebot muss das später abgesichert werden.
 - Annahme: Die interne Mail-Domain der Firma ist ein frei wählbarer Text und wird nur innerhalb der Plattform verwendet (Konzept, Abschnitt 5.1).
+- Offen: Wird der Zeilenschutz der Datenbank (Row Level Security) schon in diesem Task eingeschaltet oder erst in Task_06? Spätestens Task_06 prüft ihn (siehe dort).
 
 ## Notizen zu diesem Task
 

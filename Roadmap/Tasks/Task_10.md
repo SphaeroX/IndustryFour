@@ -47,7 +47,7 @@ Vom Nutzer für diesen Task gewählt. Vor dem ersten Code (aber nach der `RUN_`-
   - Was tun, wenn das Modell einen Platzhalter verändert, verdoppelt, weglässt oder neue erfindet?
   - Wie misst man das Restrisiko und welche Kennzahl taugt als Testschwelle?
   - Welche bekannten Angriffe und Schwächen gibt es bei Platzhalter-Verfahren (Rückschluss aus dem Zusammenhang)?
-- **Vorgegebene Quellen / Normen / Referenzwerte:** keine vorgegeben
+- **Vorgegebene Quellen / Normen / Referenzwerte:** nur als Lesetipp, keine Abhängigkeit: Microsoft Presidio als Vorbild für das Erkennen und Ersetzen personenbezogener Daten (Aufbau aus Erkennern, Regeln und Glossar). Gebaut wird selbst in TypeScript.
 - **Freigabe durch den Nutzer vor der Umsetzung:** nein – nur informieren, wenn das Ergebnis vom Plan dieses Tasks abweicht
 
 Vorgehen:

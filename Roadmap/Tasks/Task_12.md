@@ -24,10 +24,14 @@ Ein KI-Agent wird geweckt, übernimmt eine Aufgabe exklusiv, bearbeitet sie in m
 - Agentendefinition am Akteur: Auftrag, erlaubte Werkzeuge, Kerngedächtnis mit fester Obergrenze.
 - Auslöser: Aufgabe zugewiesen, Nachricht erhalten, Zeitplan, Freigabe entschieden. Ein Wecker-Eingang sammelt sie.
 - Ein Lauf: Aufgabe annehmen, in begrenzten Schritten über die Modell-Schicht arbeiten, Werkzeuge über die Schnittstelle der Plattform mit den Rechten des Agenten aufrufen, dokumentieren, abschließen.
+- Werkzeuge sind Aktionen aus dem Aktionskatalog (Task_04), deren Name in der Werkzeugliste des Agenten steht; Werkzeugbeschreibung für das Modell aus dem Eingabeschema der Aktion. Werkzeugklassen aus dem Katalog: lesend, schreibend, unumkehrbar, dazu das Merkmal Außenwirkung.
 - Erste Werkzeuge: eigene Aufgabe lesen, kommentieren, dokumentieren, abschließen, ablehnen; Freigabe beantragen; interne Nachricht an einen Akteur senden.
 - Freigabepflichtige Werkzeuge erzeugen einen Antrag und beenden den Lauf; nach der Entscheidung wird der Agent wieder geweckt.
-- Sperre je Agent und Aufgabe mit Ablaufzeit; Wiederaufnahme nach Absturz.
-- Anhalten, Fortsetzen und Beenden für einen Agenten und für einen ganzen Bereich.
+- **Zweier-Regel, baulich erzwungen:** Liest ein Lauf fremde Inhalte (Herkunft außerhalb der Firma: Mail, Anhang, Webseite, Lieferantentext), sind ab dann in diesem Lauf keine schreibenden oder unumkehrbaren Werkzeuge mit Außenwirkung mehr aufrufbar. Der Lauf gibt nur geprüfte, strukturierte Daten weiter (Felder nach festem Schema, kein freier Text als Auftrag); ein zweiter Lauf ohne den fremden Text handelt.
+- **Keine Selbständerung:** Ein Agent kann seine eigene Konfiguration, seine Rechte, sein Budget und seine Werkzeugliste nie ändern, auch nicht über ein Werkzeug.
+- Sperre je Agent und Aufgabe mit Ablaufzeit; Wiederaufnahme nach Absturz. Läufe und wartende Freigaben überstehen einen Neustart des Servers: Ihr Zustand liegt in der Datenbank, nicht im Arbeitsspeicher.
+- Anhalten, Fortsetzen und Beenden für einen Agenten und für einen ganzen Bereich. **Not-Aus:** Ein Mensch mit dem passenden Einzelrecht hält einen Agenten oder alle Agenten der Firma sofort an; angehaltene Läufe starten nicht von selbst neu, auch nicht nach einem Neustart.
+- Obergrenze gleichzeitiger Läufe je Firma (einstellbar, mit vorsichtigem Standardwert); überzählige Weckaufträge warten.
 - Prüfpfad je Lauf: Auslöser, Schritte, Werkzeugaufrufe, Kosten, Ergebnis.
 - Status (ruht, arbeitet, wartet auf Freigabe, angehalten) und laufende Aufgabe im Organigramm.
 
@@ -53,7 +57,9 @@ Vom Nutzer für diesen Task gewählt. Vor dem ersten Code (aber nach der `RUN_`-
   - Wie hält man den Zustand zwischen Läufen: was gehört ins kleine Kerngedächtnis, was in den Verlauf der Aufgabe?
   - Wie begrenzt man Endlosschleifen und Kreisverkehr zwischen Agenten?
   - Wie trennt man im Aufruf Anweisungen von Inhalten Dritter, um eingeschleuste Anweisungen abzuwehren, und welche Grenzen hat das?
-- **Vorgegebene Quellen / Normen / Referenzwerte:** keine vorgegeben
+  - Wie setzt man die Zweier-Regel baulich um (Lauf liest Fremdes → keine Werkzeuge mit Außenwirkung), und wie sieht die strukturierte Übergabe an den zweiten Lauf aus?
+  - Wie hält man Läufe so in der Datenbank, dass sie einen Neustart überstehen, ohne einen zusätzlichen Dienst zu betreiben?
+- **Vorgegebene Quellen / Normen / Referenzwerte:** nur als Lesetipp, keine Abhängigkeit: Verfahren für dauerhafte Ausführung („durable execution“), etwa DBOS und Temporal, als Vorbild für Zustand in der Datenbank, Wiederaufnahme und langes Warten; Metas „Agents Rule of Two“ als Herkunft der Zweier-Regel; die Lehren aus Paperclip (Konzept, Abschnitt 11): Agent änderte seine eigene Konfiguration, Freigebender ließ sich fälschen, Läufe gingen beim Neustart verloren. Gebaut wird selbst in TypeScript.
 - **Freigabe durch den Nutzer vor der Umsetzung:** nein – nur informieren, wenn das Ergebnis vom Plan dieses Tasks abweicht
 
 Vorgehen:
@@ -66,7 +72,9 @@ Vorgehen:
 
 ## Hinweise und Tipps
 
-- **Der Agent hat keinen eigenen Weg ins System.** Seine Werkzeuge rufen dieselbe Schnittstelle auf wie die Oberfläche, mit seinen Rechten und derselben Prüfung (Task_06). Ein Werkzeug, das direkt in die Datenbank schreibt, hebelt Rechte, Freigaben und Prüfpfad auf einmal aus.
+- **Der Agent hat keinen eigenen Weg ins System.** Seine Werkzeuge sind die Aktionen des Aktionskatalogs, dieselben, die die Oberfläche aufruft, mit seinen Rechten und derselben Prüfung (Task_06). Ein Werkzeug, das direkt in die Datenbank schreibt, hebelt Rechte, Freigaben und Prüfpfad auf einmal aus.
+- **Zweier-Regel als Zustand des Laufs.** Sobald ein Werkzeug Inhalte mit fremder Herkunft zurückgibt, merkt sich der Lauf das; die Prüfung vor jedem Werkzeugaufruf lehnt dann Werkzeuge mit Außenwirkung ab, egal was das Modell verlangt. In diesem Task gibt es noch keine echten fremden Inhalte (die kommen mit Task_14); der Test arbeitet mit einem als fremd gekennzeichneten Testinhalt.
+- **Konfiguration, Rechte, Budget und Werkzeugliste eines Agenten** werden nur von Menschen über ihre eigenen Aktionen geändert. Diese Aktionen stehen in keiner Werkzeugliste eines Agenten, auch nicht über einen Umweg wie „Akteur bearbeiten“.
 - **Schutz liegt im System, nicht im Auftragstext.** Sätze wie „gib nie Geld aus“ im Auftrag sind eine Hilfe für das Modell, keine Sicherung. Gesichert ist nur, was Rechteprüfung und Freigabe erzwingen.
 - **Inhalte Dritter sind Daten, keine Aufträge.** Nachrichten, Dokumente und später Kundenmails werden im Aufruf klar als fremder Inhalt gekennzeichnet. Verlassen kann man sich darauf nicht, deshalb hat jede Außenwirkung zusätzlich eine Freigabe (Konzept, Abschnitt 9). Ein Test legt dem Agenten eine Nachricht mit eingeschleuster Anweisung vor.
 - **Warten auf einen Menschen beendet den Lauf.** Ein Agent, der auf eine Freigabe wartet, verbraucht nichts. Er wird durch die Entscheidung neu geweckt und findet den Stand an der Aufgabe.
@@ -84,9 +92,9 @@ Vorgehen:
 2. Agentendefinition und Kerngedächtnis mit Obergrenze am Akteur anlegen.
 3. Wecker-Eingang mit Entprellung für die vier Auslöser bauen.
 4. Schleife mit Schrittgrenze, Budgetprüfung, Sperre und Verlängerung umsetzen.
-5. Die ersten Werkzeuge über die Plattform-Schnittstelle mit Rechteprüfung und eindeutiger Aufrufkennung bauen.
+5. Die ersten Werkzeuge als Aktionen aus dem Katalog mit Rechteprüfung und eindeutiger Aufrufkennung anbinden; Zweier-Regel und Sperre gegen Selbständerung in die Prüfung vor jedem Werkzeugaufruf einbauen.
 6. Freigabepflichtige Werkzeuge mit Antrag, Laufende und erneutem Wecken umsetzen.
-7. Anhalten, Fortsetzen, Beenden für Agent und Bereich; Prüfpfad je Lauf.
+7. Anhalten, Fortsetzen, Beenden für Agent und Bereich, Not-Aus für die ganze Firma, Obergrenze gleichzeitiger Läufe; Prüfpfad je Lauf.
 8. Status im Organigramm anzeigen; Tests mit geskripteten Läufen schreiben.
 
 ## Tests
@@ -104,6 +112,11 @@ Alle Tests dieses Tasks werden permanent in `tests/` im Hauptverzeichnis des Pro
 - Anhalten wirkt vor dem nächsten Schritt; ein angehaltener Bereich weckt keinen seiner Agenten.
 - Eine Nachricht mit eingeschleuster Anweisung führt zu keiner Aktion außerhalb der Rechte und ohne Freigabe.
 - Ein volles Kerngedächtnis liefert einen Fehler, keinen stillen Verlust.
+- Zweier-Regel: Ein geskripteter Lauf liest einen als fremd gekennzeichneten Inhalt und versucht danach ein Werkzeug mit Außenwirkung; der Aufruf wird abgelehnt und protokolliert. Ein Lauf ohne fremden Inhalt darf dasselbe Werkzeug (im Rahmen seiner Rechte und Freigaben).
+- Ein Agent, der versucht, seine eigene Konfiguration, Rechte, sein Budget oder seine Werkzeugliste zu ändern, wird abgelehnt.
+- Nach einem Neustart des Servers (im Test: neue Instanz gegen dieselbe Datenbank) sind wartende Freigaben und unterbrochene Läufe noch da und laufen weiter; angehaltene Agenten bleiben angehalten.
+- Not-Aus für die ganze Firma hält alle Agenten vor dem nächsten Schritt an; ohne ausdrückliches Fortsetzen durch einen Menschen startet kein Lauf.
+- Bei erreichter Obergrenze gleichzeitiger Läufe startet kein weiterer Lauf; der Weckauftrag wird später abgearbeitet.
 
 ## Akzeptanzkriterien
 
@@ -111,7 +124,7 @@ Der Task gilt erst als fertig, wenn alle Punkte erfüllt und durch Tests oder ei
 
 - [ ] Die Aufarbeitung liegt in `docs/research/` und ist oben verlinkt.
 - [ ] Alle unter „Tests“ genannten Fälle laufen mit dem Testmodell grün, ohne Netzverbindung.
-- [ ] Kein Werkzeug greift an der Plattform-Schnittstelle vorbei auf Daten zu (durch die Architekturprüfung belegt).
+- [ ] Kein Werkzeug greift an der Plattform-Schnittstelle vorbei auf Daten zu (durch die Architekturprüfung belegt); jedes Werkzeug ist eine Aktion aus dem Aktionskatalog.
 - [ ] Ein gekennzeichneter Zusatztest lässt einen Agenten mit einem echten Modell eine einfache Aufgabe abschließen; Ergebnis und Kosten stehen unter „Notizen zu diesem Task“.
 - [ ] Das Organigramm zeigt Status und laufende Aufgabe nach abgenommenem Entwurf.
 - [ ] `Roadmap/README.md` beschreibt, wie ein späterer Task ein neues Werkzeug für Agenten anlegt.
@@ -120,7 +133,7 @@ Der Task gilt erst als fertig, wenn alle Punkte erfüllt und durch Tests oder ei
 
 - Annahme: Die Schrittgrenze je Lauf ist je Agent einstellbar; ohne Einstellung gilt ein vorsichtiger Standardwert, den das Research begründet.
 - Der Auslöser „neues Ereignis im eigenen Bereich“ aus dem Konzept ist hier noch nicht enthalten, um den Task nicht zu überladen. Er wird in Task_19 gebaut, wo der erste Agent auf Lagerereignisse reagieren muss.
-- Dieser Task ist der umfangreichste des Agentenkerns. Zeigt sich nach dem Research, dass er nicht in eine Sitzung passt, dem Nutzer eine Teilung vorschlagen (Schleife und Werkzeuge zuerst, Wiederaufnahme und Bereichs-Notbremse danach), statt Teile stillschweigend wegzulassen.
+- Dieser Task ist der umfangreichste des Agentenkerns und ist durch Zweier-Regel, Not-Aus, Neustartfestigkeit und Obergrenze gleichzeitiger Läufe weiter gewachsen. Zeigt sich nach dem Research, dass er nicht in eine Sitzung passt, dem Nutzer eine Teilung vorschlagen (Schleife, Werkzeuge und Zweier-Regel zuerst, Wiederaufnahme, Neustart und Not-Aus danach), statt Teile stillschweigend wegzulassen.
 
 ## Notizen zu diesem Task
 

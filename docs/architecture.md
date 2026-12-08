@@ -40,6 +40,8 @@ Regeln, die aus dem Konzept folgen:
 - **Außenwelt als austauschbare Anbindung.** Bank, Nachrichten, Lieferanten, Maschinen, Markt und die Modell-Schicht sind Schnittstellen im Kern mit Umsetzungen im Server. Eine Simulationsfirma kann nur simulierte Umsetzungen laden.
 - **Grenzen werden automatisch geprüft.** Verbotene Importe je Ordner stehen als ESLint-Regeln in `eslint.config.mjs`. Jeder Task, der eine Grenze einführt, trägt die Regel dort ein und belegt sie mit einer Gegenprobe.
 - **Die Oberfläche spricht nur mit der Schnittstelle des Servers**, nie direkt mit der Datenbank oder einem Modellanbieter.
+- **Ein Schreibweg: der Aktionskatalog.** Fachliche Änderungen laufen nur über benannte Aktionen mit festem Eingabeschema, Rechteprüfung und Ereignis im selben Datenbankschritt (Grundregel 15 in [`../Roadmap/README.md`](../Roadmap/README.md), entsteht mit Task_04). Oberfläche und Agenten-Werkzeuge rufen dieselben Aktionen auf.
+- **Mandantentrennung zweifach:** im Anwendungscode und zusätzlich durch den Zeilenschutz von PostgreSQL (Row Level Security). Entschieden in Task_03, spätestens geprüft in Task_06.
 
 ## Umgebung
 
@@ -55,6 +57,8 @@ Verbindlich ist [`Konzept.md`](Konzept.md), Abschnitt 13. Kurzfassung für die t
 - Frei erlaubt: MIT, BSD, Apache 2.0, ISC. Alles andere nur nach Rückfrage beim Nutzer; ohne Lizenz oder mit Nutzungsbeschränkung gar nicht.
 - Kleine und mittlere Funktionen selbst bauen statt eine Abhängigkeit aufzunehmen. Ausnahme: Kryptografie (zum Beispiel Passwort-Hash) kommt immer aus einer etablierten Bibliothek.
 - Das Projekt selbst steht unter `AGPL-3.0-or-later` (Feld `license` in `package.json`). Eine Datei `LICENSE` mit dem vollen Text fehlt noch.
+- **Bekannte Lizenzfallen** (laut älterem Konzept des Nutzers, Stand 02.12.2026, nicht nachgeprüft; vor jeder Nutzung selbst prüfen): TimescaleDB (wichtige Teile unter einer eigenen Lizenz des Herstellers, nicht nur Apache 2.0), immudb (Business Source License), Restate (Business Source License), Stalwart (AGPL). Keiner dieser Bausteine ist für Version 1 vorgesehen.
+- **Fremde Projekte als Lesequelle, nicht als Baustein.** Für Rechte (OpenFGA, Cedar), Erkennen personenbezogener Daten (Presidio) und dauerhafte Ausführung von Agentenläufen (DBOS, Temporal) dienen bekannte Projekte nur als Vorbild in den Research-Blöcken; gebaut wird selbst in TypeScript.
 
 ## Erster Implementierungsschritt
 
@@ -69,6 +73,8 @@ Task_03 legt die drei Workspaces an und installiert React, Vite, Fastify und den
 | Bibliothek für Passwort-Hash und Sitzungen | Task_03 |
 | Laufende Aktualisierung der Oberfläche (Ereignisstrom, Chat) | Task_04 oder Task_13 |
 | Testumgebung für React-Bausteine in Vitest | Task_03 |
+| Zeilenschutz in PostgreSQL (Row Level Security) sofort oder erst mit den Rechten einschalten | Task_03, spätestens Task_06 |
+| Feste Darstellung der Ereignisfelder für die Hash-Kette, Befehl des Prüfprogramms | Task_04 |
 | Hosting und automatische Prüfung bei jedem Commit (CI) | noch offen, nicht Teil von Version 1 |
 
 ---

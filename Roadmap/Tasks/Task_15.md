@@ -42,7 +42,8 @@ Der CEO stellt fertige Standard-Agenten aus einem Katalog per Freigabe ein, und 
 - **Der Auftrag sichert nichts.** Was ein Agent nicht darf, verhindern Rechte und Freigaben (Task_06, Task_08), nicht ein Satz in der Vorlage.
 - **Helfer-Rechte sind die Schnittmenge**, nie die Vereinigung: Der Helfer bekommt nur, was der Erzeuger hat und für den Teilauftrag weitergibt. Der Test dazu prüft ausdrücklich, dass ein Helfer nichts kann, was sein Erzeuger nicht kann (Leitprinzip 5).
 - **Wachstum hart begrenzen.** Ohne Höchstzahl und ohne Verbot von Helfern zweiter Stufe kann ein einziger verwirrter Agent in Minuten hunderte Helfer erzeugen und das Budget leeren.
-- **Der Stopp des Erzeugers stoppt seine Helfer:** bei leerem Budget, beim Anhalten und beim Beenden.
+- **Der Stopp des Erzeugers stoppt seine Helfer:** bei leerem Budget, beim Anhalten und beim Beenden. Der Not-Aus für die ganze Firma (Task_12) erfasst Helfer ebenso; sie laufen danach nicht von selbst wieder an.
+- **Keine Selbständerung, auch nicht über Helfer.** Ein Agent kann sich über „Helfer erzeugen“ keine Rechte, Werkzeuge oder Budgets verschaffen, die er selbst nicht hat, und ein Helfer kann die Konfiguration seines Erzeugers nicht ändern (Task_12).
 - **Ein dauerhafter Agent ist eine Einstellung.** Will ein Agent einen Helfer behalten, läuft das als normaler Einstellungsantrag an einen Menschen (Konzept, Abschnitt 5.6).
 - **Helfer sind echte Akteure mit Ablauf**, damit Prüfpfad, Kosten und Organigramm sie zeigen. Nach dem Ende werden sie deaktiviert, nicht gelöscht.
 - **Die Modellwahl je Vorlage ist ein Vorschlag**, die Datenklassen aus Task_09 haben Vorrang.
@@ -67,7 +68,7 @@ Alle Tests dieses Tasks werden permanent in `tests/` im Hauptverzeichnis des Pro
 - Ein Helfer hat kein Recht, das sein Erzeuger nicht hat; ein Versuch, mehr weiterzugeben, wird abgelehnt.
 - Kosten eines Helfers belasten das Budget des Erzeugers; ist es leer, arbeitet der Helfer nicht weiter.
 - Über der Höchstzahl wird kein weiterer Helfer erzeugt; ein Helfer kann keinen Helfer erzeugen.
-- Anhalten oder Beenden des Erzeugers hält seine Helfer an.
+- Anhalten oder Beenden des Erzeugers hält seine Helfer an; der Not-Aus für die ganze Firma hält auch alle Helfer an.
 - Nach Abschluss der Aufgabe ist der Helfer deaktiviert und bleibt im Prüfpfad sichtbar.
 - Eine fehlerhafte Vorlagendatei wird mit verständlicher Meldung abgelehnt.
 
