@@ -235,6 +235,7 @@ export const de = {
   'org.detail.login': 'Anmeldung',
   'org.detail.login.human': 'Mit Adresse und Passwort',
   'org.detail.login.agent': 'Keine (KI-Agent)',
+  'org.detail.login.deactivated': 'Keine (deaktiviert)',
   'org.detail.move': 'Verschieben',
   'org.detail.deactivate': 'Deaktivieren',
   'org.detail.topFixed': 'Die Spitze der Firma lässt sich nicht deaktivieren.',
@@ -267,7 +268,7 @@ export const de = {
     'Die Spitze der Firma berichtet an niemanden; nur der Bereich lässt sich ändern.',
   'org.deactivate.title': '{name} deaktivieren?',
   'org.deactivate.body':
-    'Danach meldet sich {name} nicht mehr an und handelt nicht mehr. Untergebene berichten dann an {successor}. Die Adresse wird nicht neu vergeben.',
+    '{name} ist danach nicht mehr aktiv: keine Anmeldung, keine Handlungen. Untergebene berichten dann an {successor}. Die Adresse wird nicht neu vergeben.',
   'org.deactivate.confirm': 'Deaktivieren',
   'org.unit.title': 'Bereich anlegen',
   'org.unit.name': 'Name',

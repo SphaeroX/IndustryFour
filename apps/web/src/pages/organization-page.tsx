@@ -498,7 +498,15 @@ function ActorDetail({ actor, actors, units, children }: ActorDetailProps) {
         <dt>{t('org.detail.status')}</dt>
         <dd>{t(`org.status.${actor.status}`)}</dd>
         <dt>{t('org.detail.login')}</dt>
-        <dd>{t(actor.kind === 'human' ? 'org.detail.login.human' : 'org.detail.login.agent')}</dd>
+        <dd>
+          {t(
+            actor.status === 'deactivated'
+              ? 'org.detail.login.deactivated'
+              : actor.kind === 'human'
+                ? 'org.detail.login.human'
+                : 'org.detail.login.agent',
+          )}
+        </dd>
       </dl>
       {children}
     </aside>

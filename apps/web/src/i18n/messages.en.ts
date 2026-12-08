@@ -235,6 +235,7 @@ export const en: Record<MessageKey, string> = {
   'org.detail.login': 'Login',
   'org.detail.login.human': 'With address and password',
   'org.detail.login.agent': 'None (AI agent)',
+  'org.detail.login.deactivated': 'None (deactivated)',
   'org.detail.move': 'Move',
   'org.detail.deactivate': 'Deactivate',
   'org.detail.topFixed': 'The head of the company cannot be deactivated.',
@@ -265,7 +266,7 @@ export const en: Record<MessageKey, string> = {
   'org.move.topHint': 'The head of the company reports to nobody; only the org unit can change.',
   'org.deactivate.title': 'Deactivate {name}?',
   'org.deactivate.body':
-    '{name} will no longer log in or act. Subordinates will then report to {successor}. The address is never given out again.',
+    '{name} will no longer be active: no login, no actions. Subordinates will then report to {successor}. The address is never given out again.',
   'org.deactivate.confirm': 'Deactivate',
   'org.unit.title': 'Create org unit',
   'org.unit.name': 'Name',

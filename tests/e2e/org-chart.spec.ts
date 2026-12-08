@@ -91,6 +91,8 @@ test('the master user builds a chart over three levels, moves and deactivates po
   await expect(detail).toContainText('Untergebene berichten dann an Petra Lang');
   await detail.getByRole('button', { name: 'Deaktivieren' }).click();
   await expect(positionCard(page, 'Jonas')).toHaveCount(0);
+  await expect(detail).toContainText('Deaktiviert');
+  await expect(detail).toContainText('Keine (deaktiviert)');
   await expect(page.locator('.page-sub')).toHaveText('2 Stellen · 1 Mensch, 1 KI-Agent');
   await expect(page.locator('.org-branches > .org-branch')).toHaveCount(1);
   await expect(page.locator('.org-branches')).toContainText('Instandhalter-Agent');
