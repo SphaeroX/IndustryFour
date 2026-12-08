@@ -15,6 +15,7 @@ Weitreichende Aktionen brauchen die Entscheidung eines Menschen: Ein Antrag geht
 - **Relevantes Vorwissen:** `docs/Konzept.md`, Abschnitte 3 (Leitprinzip 4) und 5.5 (Freigabe als Objekt, freigabepflichtige Klassen, Eskalationskette, Beschluss Dauerfreigaben).
   - **Aus früheren Tasks:** Hierarchie mit menschlicher Spitze (05), Rechteprüfung (06), Aufgaben-Eingang (07), Uhr-Schnittstelle (04).
   - **Andockpunkte aus Task_04 (Stand 08.12.2026):** Aktionen tragen `approval: 'none' | 'possible'`. Der Katalog (`apps/server/src/actions/catalog.ts`) hat den Einhängepunkt `approvalGate`; ohne ihn liefert eine Aktion mit `approval: 'possible'` immer `approval_required` und schreibt nichts. Hier den Gate bauen, der den Antrag mit der eingefrorenen, geprüften Eingabe anlegt; der Antrag selbst ist eine Aktion mit Ereignis, Anlass über `causedBy`.
+  - **Andockpunkte aus Task_05 (Stand 08.12.2026):** Einstellen ist die Aktion `actor.create` (`apps/server/src/actors/actions/create-actor.ts`, `approval: 'none'`); für die Freigabepflicht beim Einstellen auf `'possible'` umstellen. Die Eskalationskette folgt `supervisorId` bis zur Spitze; die Spitze ist immer der Master-User (Mensch, aktiv, weder verschiebbar noch deaktivierbar). Deaktivierte Akteure (`status = 'deactivated'`) dürfen keine Freigaben mehr bekommen.
   - **Design:** Ansicht „Aufgaben und Freigaben“ laut `Roadmap/README.md` und `docs/design.md`. Screen: `docs/design/screens/eingang.html` (Zustände `#normal`, `#liste`, `#ohne-recht`, `#leer`, `#laedt`, `#fehler`); hier der Freigaben-Teil.
 
 ## Umfang

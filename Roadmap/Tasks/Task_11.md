@@ -16,6 +16,7 @@ Für jeden Modellaufruf steht fest, was er gekostet hat und wem er zuzurechnen i
   - **Aus früheren Tasks:** Ereignis je Modellaufruf mit Tokenverbrauch (09), Geldbeträge als ganze Zahl in kleinster Einheit (08), Uhr-Schnittstelle (04).
   - **Abgrenzung:** Dieser Task betrifft nur das Betriebsbudget (KI-Kosten). Der Ausgabenrahmen für Einkäufe läuft über Freigaben und Dauerfreigaben (Task_08) und das Hauptbuch (Task_18).
   - **Design:** Baustein „Budgetbalken“ und Organigramm laut `docs/design.md`. Screen: `docs/design/screens/organigramm.html` (Budgetbalken an den Agenten-Stellen, Warnung bei 85 %).
+  - **Andockpunkte aus Task_05 (Stand 08.12.2026):** Das Organigramm (`apps/web/src/pages/organization-page.tsx`) zeigt bisher keinen Budgetbalken; die Stellenkarte (`PositionCard`) hat dafür Platz unter dem Kennzeichen „Aktiv“ (Design `organigramm#normal`, `.meter` in `.position`). Agenten sind Akteure mit `kind = 'agent'` in der Tabelle `actors`.
 
 ## Umfang
 

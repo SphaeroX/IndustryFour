@@ -200,7 +200,7 @@ Pflege und Nutzung:
 - **Zustand aufrufen:** `docs/design/screens/<screen>.html?theme=light|dark#<zustand>`, z. B. `eingang.html?theme=dark#liste`. Ohne Anker erscheint `normal`. Die Zustände je Screen stehen in der Übersicht `screens.html` und als `data-state` an den Blöcken.
 - **`screens/screens.css`:** Teil 1 ist eine unveränderte Kopie der CSS aus `design-system.html` (Tokens und Bausteine). Ändert sich das Design-System, diesen Teil neu übernehmen, nie hier abweichen. Teil 2 ist das Seitenlayout, ausschließlich mit Tokens.
 - **Umsetzung in der Anwendung (seit Task_03):** `npm run design:sync` teilt `screens/screens.css` in `apps/web/src/styles/tokens.css`, `components.css` (Teil 1 ohne Token) und `layout.css` (Teil 2). Die Anwendung nutzt genau diese Klassen; ein Test schlägt fehl, wenn die erzeugten Dateien veraltet sind oder ein Token aus diesem Dokument fehlt.
-- **Bildvergleich:** `tests/e2e/design-match.spec.ts` stellt `docs/design` über `scripts/serve-design.ts` bereit, fotografiert `screens/<screen>.html?theme=…#<zustand>` bei 1366px und 375px Breite und vergleicht die Anwendung mit demselben Bild (Einzelheiten in [`testing.md`](testing.md)). Bisher verglichen: Anmeldung (`anmeldung#normal`), Firma anlegen (`anmeldung#firma`), Startseite (`geruest#leer`), Prüfpfad (`pruefpfad#neu`, `pruefpfad#detail`), je hell und dunkel. Neue Screens kommen mit ihrem Task in diese Datei.
+- **Bildvergleich:** `tests/e2e/design-match.spec.ts` stellt `docs/design` über `scripts/serve-design.ts` bereit, fotografiert `screens/<screen>.html?theme=…#<zustand>` bei 1366px und 375px Breite und vergleicht die Anwendung mit demselben Bild (Einzelheiten in [`testing.md`](testing.md)). Bisher verglichen: Anmeldung (`anmeldung#normal`), Firma anlegen (`anmeldung#firma`), Startseite (`geruest#leer`), Prüfpfad (`pruefpfad#neu`, `pruefpfad#detail`), Organigramm (`organigramm#aufbau`, `#aufbau-ohne-recht`, `#aufbau-leer`, `#anlegen`, `#fehler`), je hell und dunkel. Neue Screens kommen mit ihrem Task in diese Datei.
 
 ### Aufbau (Grundgerüst)
 
@@ -260,6 +260,15 @@ In Vertretung des Nutzers am 08.12.2026 aufgenommen, nur mit vorhandenen Token u
 - **Smartphone:** Filter in zwei Spalten, Liste und Einzelheiten nacheinander wie im Eingang; die Einzelheiten haben den Rücksprung „Alle Ereignisse“.
 - **Gewähltes Ereignis:** `surface-selected` mit Akzentrand links, wie die ausgewählte Stelle im Organigramm.
 - **Neue Layoutklassen** in `screens.css` Teil 2: `.filter-bar`, `.filter-actions`, `.audit-layout` (1fr + 400px, zwischen 1024 und 1279px 340px), `.audit-list`, `.audit-detail`, `.audit-more`, `.audit-back`, `.audit-object`, `.payload`, `.facts dd.hash`, `.event[aria-current="true"]`.
+
+### Ergänzungen aus Task_05 (zur Abnahme durch den Nutzer)
+
+In Vertretung des Nutzers am 08.12.2026 aufgenommen, nur mit vorhandenen Token und Bausteinen (Stellenkarte, Karte, Fakten, Auswahl, Eingabefeld, Hinweis, Schaltfläche, Leerzustand). **Noch nicht abgenommen.**
+
+- **Screen „Organigramm“, Zustände für den Aufbau** (`screens/organigramm.html`, `aufbau`, `aufbau-ohne-recht`, `aufbau-leer`, `anlegen`): wie `normal`, `ohne-recht` und `leer`, aber nur mit dem, was es nach Task_05 gibt. Stellenkarte mit Avatar (ohne Statuspunkt), Name, KI-Kennzeichen, Rolle, Kennzeichen „Aktiv“ und dem Bereich statt der laufenden Aufgabe; kein Budgetbalken, kein Arbeitsstatus, kein Not-Aus (kommen mit Task_09 ff. an dieselbe Stelle der Karte bzw. in die Kopfzeile). Seitenaktionen „Bereich anlegen“ (Neben-Schaltfläche) und „Stelle besetzen“ (Haupt-Schaltfläche). Seitenfeld mit Adresse, Berichtet an, Bereich, Status, Anmeldung und den Aktionen „Verschieben“ und „Deaktivieren“ (Neben-Schaltflächen); ohne Recht stattdessen der Hinweis „Nur ansehen“ und oben der Info-Hinweis. Grund: Die abgenommenen Zustände zeigen Budgets und Aktivität, die es noch nicht gibt; erfundene Zahlen sind verboten.
+- **Zweig ein- und ausklappen:** leise kleine Schaltfläche unter der Karte („Zweig einklappen“ mit Pfeil nach unten, eingeklappt „n Untergebene anzeigen“ mit Pfeil nach rechts). Tiefere Ebenen stehen eingerückt in `.org-children`, eine Stelle mit eigenen Untergebenen darin wieder als `.org-branch`.
+- **Formulare im Seitenfeld:** „Stelle besetzen“ (Art, Name, Rolle mit Vorschlagsliste, Berichtet an, Bereich, Anmeldename, Passwort nur für Menschen), „Bereich anlegen“ (Name, Gehört zu) und „Verschieben“ (Berichtet an, Bereich) als Karte mit Titel, Feldern und den Aktionen unten. Deaktivieren bestätigt man im Seitenfeld mit einer Gefahr-Schaltfläche („… deaktivieren?“), weil es nicht umkehrbar ist.
+- **Neue Klassen** in `screens.css` Teil 2: `a.position` (Stellen sind Links, ohne Unterstreichung), `.org-toggle`.
 - **Startseite:** Die Karte „Was zuletzt geschah“ (`geruest#leer`, `#konto`) hat rechts den Link „Prüfpfad“, wie „Ereignisstrom“ in `geruest#normal`.
 
 ## Kontraste (gemessen, WCAG 2.1)

@@ -50,15 +50,17 @@ Weitere Ordner außerhalb der Workspaces: `tools/` (Lizenzprüfung, Abgleich mit
 | `clock/system-clock.ts` | `systemClock`: die einzige Stelle, die die Systemzeit liest (ESLint-Regel `clockBoundary`) |
 | `events/` | `event-store.ts` mit `appendEvent()` (einzige Schreibfunktion für Ereignisse), `event-hash.ts` (Hash-Regel), `event-repository.ts` (Prüfpfad lesen) |
 | `actions/` | `catalog.ts` (Aktionskatalog: registrieren, beschreiben, ausführen), `registry.ts` (`buildActionCatalog()`: alle Aktionen der Anwendung) |
-| `<bereich>/actions/*.ts` | je Datei eine Aktion, z. B. `tenants/actions/create-tenant.ts` (`tenant.create`), `actors/actions/create-actor.ts` (`actor.create`) |
-| `auth/`, `tenants/`, `actors/` | Anmeldung und Sitzungen, Firma anlegen (`sign-up.ts`), Akteure und Firma lesen |
+| `<bereich>/actions/*.ts` | je Datei eine Aktion, z. B. `tenants/actions/create-tenant.ts` (`tenant.create`), `actors/actions/create-actor.ts` (`actor.create`), `move-actor.ts` (`actor.move`), `deactivate-actor.ts` (`actor.deactivate`), `org-units/actions/create-org-unit.ts` (`org_unit.create`) |
+| `actions/provisional-authorizer.ts` | `masterUserOnly`: vorläufige Rechteprüfung bis Task_06 |
+| `auth/`, `tenants/`, `actors/`, `org-units/` | Anmeldung und Sitzungen, Firma anlegen (`sign-up.ts`), Akteure, Organisationseinheiten und Firma lesen |
 
 ### Schnittstelle zwischen Oberfläche und Server
 
 - HTTP mit JSON unter `/api`. Gemeinsame Typen (`SessionView`, `ActorView`, `TenantView`, `EventView`, `EventDetailView`, `EventPage`, `ApiError`) und die Eingabeschemas (`createTenantInputSchema`, `loginInputSchema`, `parseEventQuery`) liegen in `packages/core`; Oberfläche und Server prüfen mit derselben Funktion.
-- Fehler: `{ error: <code> }`, bei Eingabefehlern zusätzlich `fields: { <feld>: <code> }` mit den Codes `required`, `too_short`, `too_long`, `invalid_format`, `not_selectable`, `taken`. Die Oberfläche übersetzt Codes über Textschlüssel; der Server liefert nie Text für Nutzer.
+- Fehler: `{ error: <code> }`, bei Eingabefehlern (422) zusätzlich `fields: { <feld>: <code> }` mit den Codes `required`, `too_short`, `too_long`, `invalid_format`, `not_selectable`, `taken` und seit Task_05 `not_found`, `inactive`, `creates_cycle`, `top_fixed` (Regelverstöße im Organigramm). Die Oberfläche übersetzt Codes über Textschlüssel; der Server liefert nie Text für Nutzer.
 - Jede Route ist geschützt, außer sie trägt `config: { public: true }` (bisher nur `GET /api/health`, `POST /api/session`, `POST /api/tenants`). Ein Integrationstest zählt alle Routen auf.
 - Routen bisher: `POST /api/tenants` (Firma mit Master-User anlegen über die Aktion `tenant.create`, meldet an), `POST/GET/DELETE /api/session` (anmelden, Sitzung lesen, abmelden), `GET /api/tenant`, `GET /api/actors`, `GET /api/actors/:id`, `GET /api/events` (Prüfpfad: Filter `from`, `to`, `actor` (Kennung oder `system`), `subjectType`, `subjectId`, `name`, Blättern mit `cursor` und `limit` bis 200), `GET /api/events/:id` (Einzelheiten mit Nutzdaten, Hash und auslösendem Ereignis). Eine fremde oder unbekannte Kennung ergibt beide `404 not_found`; den Prüfpfad liest bis Task_06 nur der Master-User, sonst `403 forbidden`.
+- Seit Task_05: `GET /api/org-chart?root=<id>&depth=<1..10>` (Baum der aktiven Akteure ab der Spitze oder ab `root`, Standardtiefe 3; Knoten mit `childCount` und `children: null`, wenn unterhalb der Tiefe; dazu alle Organisationseinheiten und `permissions` aus der Rechteprüfung des Katalogs), `POST /api/actors` (201, Aktion `actor.create`), `POST /api/actors/:id/move` (`actor.move`), `POST /api/actors/:id/deactivate` (`actor.deactivate`), `POST /api/org-units` (201, `org_unit.create`). Abgelehnte Rechte ergeben `403 forbidden`, Regelverstöße `422` mit `fields`.
 
 ### Mandantentrennung, Anmeldung und Sitzungen (Task_03)
 
@@ -77,6 +79,7 @@ Weitere Ordner außerhalb der Workspaces: `tools/` (Lizenzprüfung, Abgleich mit
 - Schrift Inter 4.1 liegt als `public/fonts/inter/InterVariable.woff2` mit `LICENSE.txt` im Projekt (Quelle: github.com/rsms/inter, Release v4.1).
 - Texte über `useI18n().t(key)`; Sprachdateien `i18n/messages.de.ts` und `messages.en.ts`. Sprache und Farbschema werden im Browser gespeichert (`i4-language`, `i4-theme`), sonst Browsersprache bzw. Systemeinstellung.
 - Kein Zustands-Paket: Sitzung als React-Kontext (`session/session.tsx`), Serverzugriffe nur über `api/client.ts`.
+- Organigramm (`pages/organization-page.tsx`, Routen `/organization` und `/organization/:actorId`): lädt Baum und Akteursliste, zeigt nur die Schaltflächen, die `permissions` erlaubt; ein eingeklappter Zweig ohne geladene Kinder lädt mit `?root=<id>` nach. Reine Hilfen (Zusammenfassung, Zweig ersetzen) in `lib/org-chart.ts`. Budget, Arbeitsstatus und Not-Aus der Agenten kommen mit Task_09 ff. dazu.
 - Prüfpfad (`pages/audit-trail-page.tsx`, Routen `/audit-trail` und `/audit-trail/:eventId`): Filter stehen in der Adresszeile, das gewählte Ereignis im Pfad. Sätze, Beschriftungen und die Umrechnung der Filter in die Abfrage liegen als reine Funktionen in `lib/event-text.ts` (mit Vitest geprüft). Jeder neue Ereignisname braucht dort einen Eintrag in `EVENT_NAMES` und Texte `event.text.<name>` und `event.kind.<name>`; jede neue Aktion einen Text `action.<name>`.
 
 ### Ereignisprotokoll, Aktionskatalog und Uhr (Task_04)
@@ -90,6 +93,16 @@ Weitere Ordner außerhalb der Workspaces: `tools/` (Lizenzprüfung, Abgleich mit
 - **Aktionskatalog (`actions/catalog.ts`):** Eine Aktion hat Name (Muster wie Ereignisse, Verb im Präsens: `tenant.create`), Beschreibung, Eingabeschema, benötigtes Einzelrecht (`permission`, bis Task_06 Platzhalter), die Ereignisse, die sie schreiben darf, Wirkung (`read`, `write`, `irreversible`), Außenwirkung (`external`) und Freigabe (`none`, `possible`). Ausführen: Eingabe prüfen (`invalid`), Rechteprüfung über den Einhängepunkt `authorize` (`denied`), Freigabe-Einhängepunkt (`approval_required`; bis Task_08 hält jede Aktion mit `approval: 'possible'` hier an), dann Handler und Ereignisse in derselben Transaktion. Schreibt eine Aktion kein Ereignis, wird alles zurückgerollt (`ActionWithoutEventError`). Jedes Ereignis trägt `action: <name>` in den Nutzdaten; Folgeereignisse derselben Aktion hängen über `caused_by` am ersten. Werte von Feldern mit `sensitive: true` dürfen in keinem Ereignis stehen (Prüfung beim Schreiben). `describe()` liefert je Aktion das JSON-Schema der Eingabe (sensible Felder `writeOnly`) für Task_12.
 - **Einziger Schreibweg, automatisch geprüft:** `tests/unit/architecture/write-paths.test.ts` sucht alle schreibenden Zugriffe (Drizzle `insert/update/delete` auf eine Tabelle und SQL-Text) in `apps/server/src`. Erlaubt sind Fachdaten nur in `<bereich>/actions/*.ts`, Ereignisse nur in `events/event-store.ts` und Sitzungen in `auth/sessions.ts` (technischer Zustand, keine Fachdaten). Anmelden, Abmelden und fehlgeschlagene Anmeldung schreiben Ereignisse direkt über `appendEvent()`, sind aber keine Aktionen (sie ändern keine Fachdaten).
 - **Master-User:** `tenants.master_actor_id` zeigt auf den Gründer; bis Task_06 ist das die Rechteprüfung für den Prüfpfad (`isMasterUser()`).
+
+### Akteure und Organigramm (Task_05)
+
+- **Ein Datentyp für Mensch und Agent:** Tabelle `actors` mit `kind`, `supervisor_id` (genau ein Vorgesetzter, nur die Spitze hat keinen), `org_unit_id` (optional; leer heißt „Firma als Ganzes“), `status` (`active`, `deactivated`), `deactivated_at` und `created_seq` (Reihenfolge der Geschwister im Baum, unabhängig von der Uhr). Jeder Akteur ist eine Stelle im Organigramm; eine eigene Tabelle für Stellen gibt es nicht. Migration `0003_org_chart.sql`.
+- **Organisationseinheiten:** Tabelle `org_units` (`name` je Firma eindeutig ohne Groß-/Kleinschreibung, `parent_id` für den eigenen Baum), Zeilenschutz wie alle Firmentabellen.
+- **In der Datenbank erzwungen:** Adresse, Art und Firma eines Akteurs sind unveränderlich (Trigger `actors_keep_identity`; eine Adresse wird darum nie neu vergeben, auch nicht nach Deaktivierung); Zugangsdaten nur für Menschen (Trigger `credentials_only_for_humans`); `auth_find_login` liefert nur aktive Menschen, `auth_find_session` beendet Sitzungen deaktivierter Akteure.
+- **Regeln im Fachkern** (`packages/core/src/actors/org-chart.ts`, reine Funktionen): Vorgesetzter muss existieren und aktiv sein; kein Kreis (`creates_cycle`); die Spitze ist der Master-User, ein Mensch, und bleibt fest (`top_fixed`: weder verschieben noch deaktivieren, nur ihren Bereich ändern). Deaktivieren hängt die Untergebenen an den Vorgesetzten des Deaktivierten (je Untergebenem ein Ereignis `actor.moved` mit `reason: 'supervisor_deactivated'`). `buildOrgTree()` baut den Baum bis zu einer Tiefe.
+- **Adressen** (`packages/core/src/actors/address.ts`): aus dem Namen gebildet (Umlaute ausgeschrieben, Akzente entfernt, Wörter mit Punkt verbunden), bei Gleichheit mit Zähler `.2`, `.3`; optional ein eigener Anmeldename.
+- **Regelverstöße im Handler:** Ein Handler wirft `InvalidInputError(fields)`; der Katalog führt jeden Handler in einem Savepoint aus, rollt ihn zurück und meldet `invalid` mit Feldcodes, wie bei Fehlern im Eingabeschema.
+- **Rechteprüfung:** `Authorizer = (request, { scope })`: Der zweite Parameter gibt Datenbankzugriff in der Firma. Standard bis Task_06 ist `masterUserOnly` (erlaubt `tenant.create` und alles für den Master-User, sonst `denied` mit `master_user_only`). `catalog.check(scope, invocation, name)` fragt die Rechteprüfung ohne Ausführung (Eingabe `null`), z. B. für die Schaltflächen der Oberfläche.
 
 Regeln, die aus dem Konzept folgen:
 
@@ -151,6 +164,17 @@ Entschieden in Task_04 (08.12.2026, in Vertretung des Nutzers):
 | Hash-Kette | SHA-256 aus `node:crypto`, Regel `i4-event-v1`, Sperre je Firma mit `pg_advisory_xact_lock` | keine Abhängigkeit; die Sperre verhindert zwei Ereignisse mit demselben Vorgänger |
 | Prüfprogramm | eigener Befehl `npm run audit:verify` in `tools/audit/`, eigene Umsetzung der Hash-Regel | Aufgabe verlangt, dass ein Fehler der Schreibseite sich nicht selbst bestätigt |
 | Rechteprüfung des Prüfpfads | Master-User über `tenants.master_actor_id` | bis Task_06 die einfachste sichere Regel |
+
+Entschieden in Task_05 (08.12.2026, in Vertretung des Nutzers):
+
+| Punkt | Entscheidung | Grund |
+|---|---|---|
+| Stelle | keine eigene Tabelle: jeder Akteur ist eine Stelle | Konzept 5.1 kennt Stellen nur als Platz eines Akteurs; eine zweite Tabelle müsste jede Funktion doppelt verknüpfen |
+| Spitze | genau eine, der Master-User; fest | Eskalation in Task_08 braucht immer einen aktiven Menschen oben; einfacher als eine wählbare Spitze |
+| Organisationseinheit | optional | das Anlegen der Firma bleibt bei zwei Ereignissen; eine kleine Firma braucht keine Bereiche |
+| Vorläufige Rechte | `masterUserOnly` als Standard-Authorizer | die neuen Schreibrouten sind bis Task_06 sicher; Task_06 ersetzt nur den Authorizer |
+| Deaktivieren | endgültig, keine Reaktivierung in Version 1 | einfachste Regel; Adressen und alte Ereignisse bleiben gültig |
+| Nachladen | `?root=<id>`; der Server liest dafür alle Akteure der Firma | bei den erwarteten Größen (hunderte Akteure) ausreichend; bei Bedarf rekursive SQL-Abfrage |
 
 ---
 Pflege: Bei Änderungen an Stack oder Architektur diese Datei sofort aktualisieren.
