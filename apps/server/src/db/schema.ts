@@ -1,15 +1,17 @@
-import { pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core';
+import { bigint, jsonb, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core';
+import type { DataClass, EventActorKind, JsonObject } from '@industryfour/core';
 
 // TypeScript view of the tables created by the SQL files in ./migrations.
 // The SQL files are the source of truth (row level security, triggers, functions);
-// keep this file in step with them.
+// keep this file in step with them. Times have no default: they come from the clock.
 
 export const tenants = pgTable('tenants', {
   id: uuid('id').primaryKey(),
   name: text('name').notNull(),
   mailDomain: text('mail_domain').notNull(),
   operatingMode: text('operating_mode', { enum: ['simulation', 'live'] }).notNull(),
-  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  masterActorId: uuid('master_actor_id'),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull(),
 });
 
 export const actors = pgTable('actors', {
@@ -19,14 +21,14 @@ export const actors = pgTable('actors', {
   displayName: text('display_name').notNull(),
   email: text('email').notNull(),
   roleTitle: text('role_title').notNull(),
-  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull(),
 });
 
 export const credentials = pgTable('credentials', {
   actorId: uuid('actor_id').primaryKey(),
   tenantId: uuid('tenant_id').notNull(),
   passwordHash: text('password_hash').notNull(),
-  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull(),
 });
 
 export const sessions = pgTable('sessions', {
@@ -34,6 +36,26 @@ export const sessions = pgTable('sessions', {
   tenantId: uuid('tenant_id').notNull(),
   actorId: uuid('actor_id').notNull(),
   tokenHash: text('token_hash').notNull(),
-  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull(),
   expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+});
+
+/** Append-only event log (0002_events.sql). Written only by events/event-store.ts. */
+export const events = pgTable('events', {
+  tenantId: uuid('tenant_id').notNull(),
+  seq: bigint('seq', { mode: 'number' }).notNull(),
+  id: uuid('id').notNull(),
+  name: text('name').notNull(),
+  actorKind: text('actor_kind').$type<EventActorKind>().notNull(),
+  actorId: uuid('actor_id'),
+  subjectType: text('subject_type').notNull(),
+  subjectId: text('subject_id').notNull(),
+  causedBy: uuid('caused_by'),
+  dataClass: text('data_class').$type<DataClass>().notNull(),
+  payload: jsonb('payload').$type<JsonObject>().notNull(),
+  details: jsonb('details').$type<JsonObject>().notNull(),
+  occurredAt: timestamp('occurred_at', { withTimezone: true }).notNull(),
+  simulatedAt: timestamp('simulated_at', { withTimezone: true }),
+  prevHash: text('prev_hash').notNull(),
+  hash: text('hash').notNull(),
 });

@@ -18,9 +18,9 @@ export interface TenantView {
   name: string;
   mailDomain: string;
   operatingMode: OperatingMode;
-  /** ISO 8601 timestamp. */
+  /** ISO 8601 timestamp of the event `tenant.created`. */
   createdAt: string;
-  /** Interim until the event stream (Task_04): who created the tenant. */
+  /** Originator of the event `tenant.created` (the master user). */
   founder: { id: string; displayName: string } | null;
 }
 
@@ -31,7 +31,12 @@ export interface SessionView {
 
 /** Error codes returned by the API in `{ error: code }`. */
 export type ApiErrorCode =
-  'unauthenticated' | 'invalid_credentials' | 'validation_failed' | 'not_found' | 'internal_error';
+  | 'unauthenticated'
+  | 'invalid_credentials'
+  | 'validation_failed'
+  | 'forbidden'
+  | 'not_found'
+  | 'internal_error';
 
 export interface ApiError {
   error: ApiErrorCode;

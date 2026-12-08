@@ -57,10 +57,5 @@ export const createTenantInputSchema = s.object({
 export function validateCreateTenantInput(
   raw: unknown,
 ): ValidationResult<CreateTenantInput, CreateTenantField> {
-  const result = createTenantInputSchema.parse(raw);
-  if (!result.ok) return result;
-  return {
-    ok: true,
-    value: { ...result.value, operatingMode: result.value.operatingMode as OperatingMode },
-  };
+  return createTenantInputSchema.parse(raw);
 }

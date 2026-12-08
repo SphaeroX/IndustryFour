@@ -1,10 +1,18 @@
 import { randomUUID } from 'node:crypto';
 import type { SessionView } from '@industryfour/core';
-import { buildApp, type App } from '../../apps/server/src/app.ts';
+import { buildApp, type App, type AppOptions } from '../../apps/server/src/app.ts';
 import { testAppUrl } from './database.ts';
 
-export async function createTestApp(): Promise<App> {
-  return buildApp({ appDatabaseUrl: testAppUrl(), secureCookies: false, logger: false });
+/** App against the test database; tests may pass a clock or a permission check. */
+export async function createTestApp(
+  options: Pick<AppOptions, 'clock' | 'authorize'> = {},
+): Promise<App> {
+  return buildApp({
+    appDatabaseUrl: testAppUrl(),
+    secureCookies: false,
+    logger: false,
+    ...options,
+  });
 }
 
 export const TEST_PASSWORD = 'richtig-geheim-123';

@@ -1,4 +1,6 @@
 export * from './clock/clock.ts';
+export * from './events/event-rules.ts';
+export * from './events/event-views.ts';
 export * from './validation/validation.ts';
 export * from './validation/schema.ts';
 export * from './tenants/operating-mode.ts';

@@ -1,24 +1,28 @@
 import cookie from '@fastify/cookie';
 import Fastify, { type FastifyInstance, type FastifyReply, type FastifyRequest } from 'fastify';
 import {
-  validateCreateTenantInput,
+  parseEventQuery,
   validateLoginInput,
   type ApiError,
+  type Clock,
   type FieldErrorCode,
   type SessionView,
 } from '@industryfour/core';
+import { allowAll, type Authorizer } from './actions/catalog.ts';
+import { buildActionCatalog } from './actions/registry.ts';
 import { findActor, listActors } from './actors/actor-repository.ts';
-import { login } from './auth/login.ts';
+import { login, logout } from './auth/login.ts';
 import {
-  deleteSession,
   findSession,
   SESSION_COOKIE,
   SESSION_LIFETIME_HOURS,
   type SessionIdentity,
 } from './auth/sessions.ts';
 import { connectDatabase, withTenant, type Database, type TenantScope } from './db/database.ts';
-import { createTenant, MailDomainTakenError } from './tenants/create-tenant.ts';
-import { findTenantView } from './tenants/tenant-repository.ts';
+import { systemClock } from './clock/system-clock.ts';
+import { findEvent, listEvents } from './events/event-repository.ts';
+import { signUp } from './tenants/sign-up.ts';
+import { findTenantView, isMasterUser } from './tenants/tenant-repository.ts';
 
 declare module 'fastify' {
   interface FastifyContextConfig {
@@ -46,11 +50,17 @@ export interface AppOptions {
   appDatabaseUrl: string;
   secureCookies: boolean;
   logger: boolean;
+  /** Source of time; the system clock unless a test or the simulation passes another. */
+  clock?: Clock;
+  /** Permission check of the action catalog (provisional until Task_06). */
+  authorize?: Authorizer;
 }
 
 export async function buildApp(options: AppOptions): Promise<App> {
   const database = connectDatabase(options.appDatabaseUrl);
   const { db } = database;
+  const clock = options.clock ?? systemClock;
+  const catalog = buildActionCatalog({ clock, authorize: options.authorize ?? allowAll });
   const app = Fastify({ logger: options.logger, exposeHeadRoutes: false });
 
   app.decorate('routeCatalog', [] as RouteEntry[]);
@@ -69,7 +79,7 @@ export async function buildApp(options: AppOptions): Promise<App> {
   app.addHook('onRequest', async (request, reply) => {
     if (!request.routeOptions.url || request.routeOptions.config.public) return;
     const token = request.cookies[SESSION_COOKIE];
-    request.auth = token ? await findSession(db, token) : null;
+    request.auth = token ? await findSession(db, clock, token) : null;
     if (!request.auth) return sendError(reply, 401, { error: 'unauthenticated' });
   });
 
@@ -93,25 +103,18 @@ export async function buildApp(options: AppOptions): Promise<App> {
   app.get('/api/health', { config: { public: true } }, async () => ({ status: 'ok' }));
 
   app.post('/api/tenants', { config: { public: true } }, async (request, reply) => {
-    const input = validateCreateTenantInput(request.body);
-    if (!input.ok) return sendValidationError(reply, input.errors);
-    try {
-      const created = await createTenant(db, input.value);
-      reply.setCookie(SESSION_COOKIE, created.token, cookieOptions);
-      const view = await sessionView(db, created.tenantId, created.actorId);
-      return reply.code(201).send(view);
-    } catch (error) {
-      if (error instanceof MailDomainTakenError) {
-        return sendValidationError(reply, { mailDomainLabel: 'taken' });
-      }
-      throw error;
-    }
+    const outcome = await signUp(db, catalog, clock, request.body);
+    if (outcome.status === 'invalid') return sendValidationError(reply, outcome.errors);
+    if (outcome.status !== 'done') return sendError(reply, 403, { error: 'forbidden' });
+    reply.setCookie(SESSION_COOKIE, outcome.token, cookieOptions);
+    const view = await sessionView(db, outcome.tenantId, outcome.actorId);
+    return reply.code(201).send(view);
   });
 
   app.post('/api/session', { config: { public: true } }, async (request, reply) => {
     const input = validateLoginInput(request.body);
     if (!input.ok) return sendValidationError(reply, input.errors);
-    const success = await login(db, input.value);
+    const success = await login(db, clock, input.value);
     if (!success) return sendError(reply, 401, { error: 'invalid_credentials' });
     reply.setCookie(SESSION_COOKIE, success.token, cookieOptions);
     return sessionView(db, success.tenantId, success.actorId);
@@ -125,7 +128,7 @@ export async function buildApp(options: AppOptions): Promise<App> {
 
   app.delete('/api/session', async (request, reply) => {
     const auth = authOf(request);
-    await inTenant(db, request, (scope) => deleteSession(scope, auth.sessionId));
+    await inTenant(db, request, (scope) => logout(scope, clock, auth));
     reply.clearCookie(SESSION_COOKIE, { path: '/' });
     return reply.code(204).send();
   });
@@ -140,6 +143,26 @@ export async function buildApp(options: AppOptions): Promise<App> {
   app.get<{ Params: { id: string } }>('/api/actors/:id', async (request, reply) => {
     const actor = await inTenant(db, request, (scope) => findActor(scope, request.params.id));
     return actor ?? sendError(reply, 404, { error: 'not_found' });
+  });
+
+  // Audit trail. Until Task_06 only the master user may read it.
+  app.get('/api/events', async (request, reply) => {
+    const query = parseEventQuery(request.query);
+    if (!query.ok) return sendValidationError(reply, query.errors);
+    const page = await inTenant(db, request, async (scope) =>
+      (await isMasterUser(scope, authOf(request).actorId)) ? listEvents(scope, query.value) : null,
+    );
+    return page ?? sendError(reply, 403, { error: 'forbidden' });
+  });
+
+  app.get<{ Params: { id: string } }>('/api/events/:id', async (request, reply) => {
+    const result = await inTenant(db, request, async (scope) =>
+      (await isMasterUser(scope, authOf(request).actorId))
+        ? { event: await findEvent(scope, request.params.id) }
+        : null,
+    );
+    if (!result) return sendError(reply, 403, { error: 'forbidden' });
+    return result.event ?? sendError(reply, 404, { error: 'not_found' });
   });
 
   return app;

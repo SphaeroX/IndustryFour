@@ -59,7 +59,7 @@ export interface ObjectSchema<S extends Shape> {
 /** Value type of an object schema. */
 export type Infer<O> = O extends ObjectSchema<infer S> ? ObjectValue<S> : never;
 
-export interface StringOptions {
+export interface StringOptions<V extends string = string> {
   /** Default true: surrounding blanks are removed before checking. */
   trim?: boolean;
   /** Lower-cases the value (e-mail addresses). */
@@ -69,14 +69,17 @@ export interface StringOptions {
   maxLength?: number;
   pattern?: RegExp;
   /** Allowed values; anything else is `invalid_format`. */
-  oneOf?: readonly string[];
+  oneOf?: readonly V[];
   /** Subset of `oneOf` that may be chosen; the rest is `not_selectable`. */
-  selectable?: readonly string[];
+  selectable?: readonly V[];
   sensitive?: boolean;
   description?: string;
 }
 
-function string(options: StringOptions = {}): FieldSchema<string, false> {
+/** A string; with `oneOf` its type narrows to the listed values. */
+function string<const V extends string = string>(
+  options: StringOptions<V> = {},
+): FieldSchema<V, false> {
   const { trim = true, lowercase = false, minLength = 1 } = options;
   return {
     optional: false,
@@ -87,11 +90,12 @@ function string(options: StringOptions = {}): FieldSchema<string, false> {
       if (lowercase) value = value.toLowerCase();
       if (value === '') return { ok: true, value: undefined };
       if (options.oneOf) {
-        if (!options.oneOf.includes(value)) return { ok: false, code: 'invalid_format' };
-        if (options.selectable && !options.selectable.includes(value)) {
+        const listed = options.oneOf.find((item) => item === value);
+        if (listed === undefined) return { ok: false, code: 'invalid_format' };
+        if (options.selectable && !options.selectable.includes(listed)) {
           return { ok: false, code: 'not_selectable' };
         }
-        return { ok: true, value };
+        return { ok: true, value: listed };
       }
       if (value.length < minLength) return { ok: false, code: 'too_short' };
       if (options.maxLength !== undefined && value.length > options.maxLength) {
@@ -100,7 +104,8 @@ function string(options: StringOptions = {}): FieldSchema<string, false> {
       if (options.pattern && !options.pattern.test(value)) {
         return { ok: false, code: 'invalid_format' };
       }
-      return { ok: true, value };
+      // Without `oneOf`, V is `string`.
+      return { ok: true, value: value as V };
     },
     jsonSchema() {
       const schema: JsonSchema = { type: 'string' };
