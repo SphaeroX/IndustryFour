@@ -16,7 +16,7 @@ Das vollständige Konzept steht in [`docs/Konzept.md`](../docs/Konzept.md). Es i
 
 ## Aktueller Status
 
-Stand: 08.12.2026 – Task_01 (Design-System) und Task_02 (Kern-Screens) abgenommen und archiviert; Task_03 (Durchstich) archiviert, zwei kleine Design-Ergänzungen daraus warten auf die Abnahme des Nutzers. Nächster Task ist Task_04.
+Stand: 08.12.2026 – Task_01 (Design-System) und Task_02 (Kern-Screens) abgenommen und archiviert; Task_03 (Durchstich) archiviert. Nächster Task ist Task_04.
 
 | Task | Titel | Status |
 |---|---|---|
@@ -196,6 +196,6 @@ Dinge, die global noch zu beachten sind: Besonderheiten, bekannte Einschränkung
 - **Sprache der Oberfläche (Entscheidung des Nutzers vom 07.12.2026):** mehrsprachig, von Anfang an Deutsch und Englisch. Das ersetzt die frühere Arbeitsannahme 3 des Konzepts („deutsch zuerst“); das Konzept ist seit Version 1.1 entsprechend angepasst. Inhalte, die die KI erzeugt (Berichte, Nachrichten), und das Szenario bleiben in Version 1 deutsch.
 - **Technik:** TypeScript durchgängig (React mit Vite, Fastify, PostgreSQL in Docker), Tests mit Vitest und Playwright. Einzelheiten und offene technische Entscheidungen stehen in `docs/architecture.md` und `docs/testing.md`.
 - **Lizenz des Projekts:** AGPL, mit der Möglichkeit, später anders zu lizenzieren. Vor dem ersten fremden Beitrag wird dafür eine Beitragsvereinbarung eingeführt (Konzept, Abschnitt 13). Bis dahin stammen alle Beiträge vom Nutzer und seinen Agenten.
-- **Offen beim Nutzer (aus Task_03):** (1) Abnahme der Design-Ergänzungen Kontomenü (`geruest.html#konto`) und Umbruch „Erste Schritte“ am Smartphone (`docs/design.md`, Abschnitt „Ergänzungen aus Task_03“); das Claude-Design-Artefakt ist noch nicht nachgezogen. (2) Lizenz-Ausnahmen nur für Entwicklungswerkzeuge: `lightningcss` (MPL-2.0, von Vite gebraucht) und `minimatch` mit `@isaacs/nonrecursive-glob-match` (BlueOak-1.0.0, über Vitest); eingetragen in `tools/licenses/policy.ts`.
+- **Offen beim Nutzer (aus Task_03):** (1) Die Design-Ergänzungen Kontomenü (`geruest.html#konto`) und Umbruch „Erste Schritte“ am Smartphone (`docs/design.md`, Abschnitt „Ergänzungen aus Task_03“) sind am 08.12.2026 im Auftrag des Nutzers durch die koordinierende Claude-Sitzung abgenommen; maßgeblich sind die HTML-Dateien unter `docs/design/`, das Claude-Design-Artefakt der Screens ist dafür nicht nachgezogen. (2) Weiter offen, Bestätigung durch den Nutzer nötig: Lizenz-Ausnahmen nur für Entwicklungswerkzeuge: `lightningcss` (MPL-2.0, von Vite gebraucht) und `minimatch` mit `@isaacs/nonrecursive-glob-match` (BlueOak-1.0.0, über Vitest); eingetragen in `tools/licenses/policy.ts`.
 - **Testordner:** `tests/` im Hauptverzeichnis ist verbindlich, unabhängig von den Vorgaben der gewählten Werkzeuge.
 - **Offene Fragen** stehen in den jeweiligen Tasks unter „Offene Fragen / Annahmen“. Wer eine Annahme widerlegt, trägt die Folgen in den betroffenen Folge-Tasks nach.

@@ -244,7 +244,7 @@ Noch nicht entworfen: ein Diagramm-Baustein f체r Verl채ufe (Kontostand, Kosten �
 - Weitere Lucide-Symbole, nachgezeichnet und im Symbolraster von `design-system.html` erg채nzt: skip-forward, user-plus, at-sign, users, history, pencil, lock, scale, log-out, arrow-left.
 - Ausgew채hlte Stelle im Organigramm (`surface-selected` + Akzentrand) und das Seitenlayout aus `screens.css` Teil 2.
 
-### Erg채nzungen aus Task_03 (Abnahme durch den Nutzer steht aus)
+### Erg채nzungen aus Task_03 (abgenommen am 08.12.2026 im Auftrag des Nutzers durch die koordinierende Claude-Sitzung)
 
 In Vertretung des Nutzers am 08.12.2026 aufgenommen, klein gehalten, nur mit vorhandenen Token und Bausteinen:
 
