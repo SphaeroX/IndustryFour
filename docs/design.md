@@ -1,0 +1,251 @@
+# Design-System
+
+> **Stand: abgenommen am 08.12.2026** (Entwurf 2, Task_01; abgenommen im Auftrag des Nutzers durch die koordinierende Claude-Sitzung). Verbindlich für alle Oberflächen-Tasks.
+>
+> Wann lesen: bevor du an der Oberfläche arbeitest.
+
+Quelle der Wahrheit für das Aussehen ist das abgenommene Design:
+
+- Versionierte Fassung: [`docs/design/design-system.html`](design/design-system.html) (eine Datei, ohne Netz, Hell/Dunkel, Dichte und Graustufen umschaltbar).
+- Claude-Design-Artefakt (Typ Design System): https://claude.ai/artifact/MfdvwghRveVBPig2eqQuPU, Stand „Entwurf 2, abgenommen“. Beide haben denselben Inhalt.
+
+**Maßgeblich ist `docs/design/design-system.html`**; sie wird ab jetzt von Hand gepflegt (das Generator-Skript aus Task_01 war nur ein Hilfsmittel und liegt nicht im Repository). Jede Änderung dort wird ins Artefakt übernommen und in dieser Datei nachgetragen.
+
+## Regeln für die Umsetzung
+
+- **Werte nur aus Tokens.** Im Code nie Farben, Abstände, Radien oder Schriftgrößen fest eintragen. Die Token-Namen unten werden 1:1 zu CSS-Variablen (`--surface-base` usw.); das dunkle Schema (`[data-theme="dark"]`) tauscht nur Werte.
+- **Dichte über ein Attribut.** `data-density="comfortable"` (Standard) oder `"compact"` (Leitstand, Simulation) an einem Bereich; Bausteine lesen `--control-height`, `--row-height`, `--pad-card`, `--gap`, `--font-size-ui`, `--font-size-kpi`. Kein zweiter Satz Bausteine für den Leitstand.
+- **Rot nur für Unumkehrbares.** `action-danger` gilt für Löschen, endgültiges Stornieren und Not-Aus. Entscheidungspaare wie Freigeben/Ablehnen: „Freigeben“ ist die eine Hauptaktion (`accent`), „Ablehnen“ die Neben-Schaltfläche (neutral mit Rand), nie rot.
+- **Nie Farbe allein.** Status = Farbe + Symbolform + Text. Mensch/Agent = Form + Inhalt + Kennzeichen.
+- **Zahlen mit `font-variant-numeric: tabular-nums`**, Beträge rechtsbündig, deutsch formatiert (`12.480,00 €`).
+- **Fokus:** 2px `focus-ring`, Abstand 2px, an jedem bedienbaren Element (`:focus-visible`).
+- **Touch:** bei `pointer: coarse` mindestens 44px Höhe für Bedienelemente.
+- **Bewegung:** Ladeanimationen entfallen bei `prefers-reduced-motion: reduce`.
+- Was das Design nicht abdeckt, wird erst im Artefakt ergänzt und abgenommen (Roadmap/AGENTS.md, Abschnitt „Design-Abnahme“).
+
+## Farben
+
+| Token | Hell | Dunkel | Verwendung |
+|---|---|---|---|
+| **Flächen** | | | |
+| `canvas` | `#f4f5f7` | `#0e1215` | Seitenhintergrund hinter allen Flächen. |
+| `surface-base` | `#ffffff` | `#161b20` | Karten, Tabellen, Seitenleiste, Eingabefelder. |
+| `surface-sunken` | `#eceef1` | `#0a0d10` | Vertiefte Bereiche: Spur von Balken, Platzhalter beim Laden, Code. |
+| `surface-raised` | `#ffffff` | `#1d2329` | Erhobene Flächen mit Schatten: Menüs, schwebende Karten. |
+| `surface-overlay` | `#ffffff` | `#232a31` | Dialoge. |
+| `surface-hover` | `#f0f2f4` | `#20272d` | Zeile oder Eintrag unter dem Zeiger. |
+| `surface-selected` | `#e3f0f2` | `#15343a` | Ausgewählte Zeile, aktiver Navigationspunkt. |
+| `surface-inverse` | `#1b2127` | `#e6eaee` | Tooltip, kurze Rückmeldung. |
+| `scrim` | `rgba(14, 18, 21, 0.55)` | `rgba(0, 0, 0, 0.66)` | Abdunklung hinter Dialogen. |
+| **Linien** | | | |
+| `border-subtle` | `#dde1e6` | `#2a3239` | Trennlinien, Kartenrand (dekorativ, kein Kontrastzwang). |
+| `border-control` | `#7b848d` | `#6e7882` | Rand von Bedienelementen (Eingabe, Auswahl, Schalter aus). Mindestens 3:1. |
+| `focus-ring` | `#0a63c9` | `#6fb1ff` | Fokusrahmen, 2px mit 2px Abstand. Mindestens 3:1 zu jeder Fläche. |
+| **Text** | | | |
+| `text-primary` | `#151a1f` | `#e8ecef` | Fließtext, Überschriften, Werte. |
+| `text-secondary` | `#48515a` | `#b4bdc5` | Beschriftungen, Nebeninformation. |
+| `text-muted` | `#5f6871` | `#929ca5` | Zeitstempel, Hilfetext, Platzhalter in Feldern. |
+| `text-disabled` | `#9aa1a9` | `#59626b` | Deaktivierte Beschriftung (von WCAG ausgenommen, trotzdem lesbar gehalten). |
+| `text-inverse` | `#f3f5f7` | `#151a1f` | Text auf surface-inverse. |
+| **Akzent** | | | |
+| `accent` | `#0b6b78` | `#4cb5c2` | Hauptaktion, Auswahl, Fortschritt. Petrol. |
+| `accent-hover` | `#085a65` | `#6cc6d1` | Hauptaktion unter dem Zeiger. |
+| `accent-pressed` | `#064a53` | `#8ed4dc` | Hauptaktion gedrückt. |
+| `accent-subtle` | `#e3f0f2` | `#15343a` | Leiser Akzentgrund (Quellen-Chip, aktiver Punkt). |
+| `accent-text` | `#0a5f6a` | `#7fcbd5` | Links und Akzenttext auf Flächen. |
+| `on-accent` | `#ffffff` | `#08191c` | Text und Symbole auf accent. |
+| `action-danger` | `#b3261e` | `#ff8f85` | Unumkehrbare Aktion und Not-Aus (Löschen, Not-Aus). Nicht für Ablehnen. |
+| `action-danger-hover` | `#93201a` | `#ffb1a9` | Zerstörende Aktion unter dem Zeiger. |
+| `on-danger` | `#ffffff` | `#2a0907` | Text auf action-danger. |
+| **Status** | | | |
+| `status-ok-fg` | `#1c6b35` | `#72d08d` | In Ordnung: Text und Symbol. |
+| `status-ok-bg` | `#e3f3e7` | `#122d1a` | In Ordnung: Grund des Kennzeichens. |
+| `status-ok-border` | `#8dc89d` | `#2f6b42` | In Ordnung: Rand von Hinweisen (dekorativ). |
+| `status-warning-fg` | `#875000` | `#f2b64f` | Warnung: Text und Symbol. Bernstein, dunkel genug für Text. |
+| `status-warning-bg` | `#fcf0d6` | `#352708` | Warnung: Grund des Kennzeichens. |
+| `status-warning-border` | `#e3b763` | `#7a5714` | Warnung: Rand von Hinweisen (dekorativ). |
+| `status-error-fg` | `#b3261e` | `#ff8f85` | Störung/Fehler: Text und Symbol. |
+| `status-error-bg` | `#fbe5e3` | `#3b1613` | Störung/Fehler: Grund des Kennzeichens. |
+| `status-error-border` | `#eba59f` | `#7d2c25` | Störung/Fehler: Rand von Hinweisen (dekorativ). |
+| `status-info-fg` | `#1b5cb3` | `#86b8f3` | Information: Text und Symbol. |
+| `status-info-bg` | `#e2ecfa` | `#12284a` | Information: Grund des Kennzeichens. |
+| `status-info-border` | `#9cbfec` | `#2b4f80` | Information: Rand von Hinweisen (dekorativ). |
+| `status-neutral-fg` | `#48515a` | `#b4bdc5` | Neutral (offen, angehalten, Entwurf): Text und Symbol. |
+| `status-neutral-bg` | `#eceef1` | `#242b32` | Neutral: Grund des Kennzeichens. |
+| `status-neutral-border` | `#c3c9cf` | `#3b444c` | Neutral: Rand von Hinweisen (dekorativ). |
+| **Akteure** | | | |
+| `actor-human-fg` | `#24496b` | `#b9d3ec` | Mensch: Initialen und Symbol im Avatar. |
+| `actor-human-bg` | `#dde8f2` | `#22364a` | Mensch: Grund des runden Avatars. |
+| `actor-agent-fg` | `#5a3ea8` | `#c4b1f6` | KI-Agent: Symbol im eckigen Avatar, Rand des Kennzeichens. |
+| `actor-agent-bg` | `#ece6fa` | `#2b2248` | KI-Agent: Grund des eckigen Avatars. |
+| `actor-agent-tag-bg` | `#5a3ea8` | `#c4b1f6` | KI-Agent: Grund des Kennzeichens „KI“. |
+| `on-actor-agent-tag` | `#ffffff` | `#1d1436` | KI-Agent: Text im Kennzeichen „KI“. |
+| `actor-system-fg` | `#48515a` | `#b4bdc5` | System (Uhr, Regelwerk): Symbol. |
+| `actor-system-bg` | `#eceef1` | `#242b32` | System: Grund des gestrichelten Avatars. |
+
+## Status
+
+| Status | Symbol (Lucide) | Tokens |
+|---|---|---|
+| In Ordnung | `circle-check` | `status-ok-fg`, `-bg`, `-border` |
+| Warnung | `triangle-alert` | `status-warning-*` |
+| Störung / Fehler | `octagon-x` | `status-error-*` |
+| Information | `info` | `status-info-*` |
+| Neutral | `circle-minus` | `status-neutral-*` |
+
+Fachliche Texte („Wartet auf Freigabe“, „Maschine steht“) sind erlaubt; die Statusart bleibt eine der fünf.
+
+## Mensch, KI-Agent, System
+
+| | Mensch | KI-Agent | System |
+|---|---|---|---|
+| Form | Kreis (`radius-full`) | abgerundetes Quadrat (`radius-md`, groß `radius-lg`) mit 1,5px Rand `actor-agent-fg` | abgerundetes Quadrat, gestrichelter Rand |
+| Inhalt | Initialen (später Foto) | Symbol `bot`, nie ein Foto | Symbol `cpu` |
+| Kennzeichen am Namen | – | „KI“ (`actor-agent-tag-bg` / `on-actor-agent-tag`) | „SYSTEM“ |
+| Farben | `actor-human-*` | `actor-agent-*` | `actor-system-*` |
+
+Avatar-Größen: 28px (`avatar-sm`), 40px, 56px (`avatar-lg`). Anwesenheitspunkt: grün aktiv, blau arbeitet, leerer Ring angehalten, rot Fehler, immer mit Text für Bildschirmleser.
+
+## Typografie
+
+- Schrift: **Inter** (SIL OFL 1.1), eine Familie. Ersatzkette: `"Inter", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif`.
+- Kennungen, Hash-Werte: `ui-monospace, "Cascadia Mono", "Segoe UI Mono", Menlo, Consolas, monospace` (Systemschriften, nichts mitgeliefert).
+
+| Stil | Größe | Zeilenhöhe | Gewicht | Verwendung |
+|---|---|---|---|---|
+| `display` | 32px | 40px | 600 | Seitentitel auf Übersichten. |
+| `title-1` | 24px | 32px | 600 | Titel einer Ansicht. |
+| `title-2` | 19px | 26px | 600 | Abschnittstitel, Dialogtitel. |
+| `title-3` | 16px | 24px | 600 | Kartentitel. |
+| `body` | 15px | 22px | 400 | Fließtext, Chat (ruhige Dichte). |
+| `body-strong` | 15px | 22px | 600 | Hervorhebung im Text, Namen. |
+| `small` | 13px | 18px | 400 | Beschriftungen, Tabellen (dichte Stufe), Metadaten. |
+| `caption` | 12px | 16px | 500 | Kennzeichen, Zeitstempel, Achsen. |
+| `kpi` | 30px | 36px | 600 | Kennzahl, Ziffern gleicher Breite (tabular-nums). |
+| `mono` | 13px | 20px | 400 | Kennungen, Hash-Werte, Belegnummern. |
+
+## Abstände, Radien, Schatten
+
+| Token | Wert | Verwendung |
+|---|---|---|
+| `space-1` | 4px | Abstand Symbol zu Text in kleinen Kennzeichen. |
+| `space-2` | 8px | Abstand Symbol zu Text, eng gesetzte Gruppen. |
+| `space-3` | 12px | Innenabstand dicht, Abstand zwischen Feldern dicht. |
+| `space-4` | 16px | Innenabstand von Bedienelementen, Lücke im Raster. |
+| `space-5` | 20px | Innenabstand von Karten (ruhig). |
+| `space-6` | 24px | Abstand zwischen Abschnitten innerhalb einer Ansicht. |
+| `space-8` | 32px | Abstand zwischen Hauptbereichen. |
+| `space-12` | 48px | Seitenränder am Desktop, große Abschnitte. |
+| `radius-sm` | 4px | Kennzeichen, Kontrollkästchen, kleine Chips. |
+| `radius-md` | 6px | Schaltflächen, Eingabefelder, Avatar „KI-Agent“ (klein). |
+| `radius-lg` | 10px | Karten, Dialoge, Kacheln, Avatar „KI-Agent“ (groß). |
+| `radius-full` | 9999px | Avatar „Mensch“, Schalter, Balken. |
+
+| Schatten | Hell | Dunkel | Verwendung |
+|---|---|---|---|
+| `shadow-raised` | `0 1px 2px rgba(21, 26, 31, 0.08), 0 2px 6px rgba(21, 26, 31, 0.06)` | `0 1px 2px rgba(0, 0, 0, 0.5), 0 2px 8px rgba(0, 0, 0, 0.35)` | Menüs, schwebende Karten. |
+| `shadow-overlay` | `0 8px 28px rgba(21, 26, 31, 0.18), 0 2px 6px rgba(21, 26, 31, 0.08)` | `0 10px 32px rgba(0, 0, 0, 0.6), 0 2px 6px rgba(0, 0, 0, 0.4)` | Dialoge. |
+
+## Dichtestufen
+
+| Token (Variable ohne Suffix) | Ruhig (`-comfortable`) | Dicht (`-compact`) | Verwendung |
+|---|---|---|---|
+| `control-height` | 40px | 32px | Höhe von Schaltflächen, Feldern, Auswahl. |
+| `row-height` | 52px | 34px | Höhe einer Tabellen- oder Listenzeile. |
+| `pad-card` | 20px | 12px | Innenabstand von Karten und Kacheln. |
+| `gap` | 16px | 8px | Lücke im Raster von Karten und Kacheln. |
+| `font-size-ui` | 15px | 13px | Grundschriftgröße der Bausteine. |
+| `font-size-kpi` | 30px | 22px | Wert in der Kennzahl-Kachel. |
+
+## Bausteine
+
+Alle mit den Zuständen normal, Hover, Fokus, deaktiviert, Fehler, lädt, leer; wo ein Zustand nicht anwendbar ist, steht es im Design.
+
+| Baustein | Kennung | Kurzregel |
+|---|---|---|
+| Schaltfläche | `Button` | Schaltfläche in vier Varianten (Haupt, Neben, leise, zerstörend) mit allen Zuständen. |
+| Eingabefeld | `TextField` | Einzeiliges Eingabefeld mit Beschriftung, Hilfetext und Fehlermeldung. |
+| Auswahl | `Select` | Auswahlliste auf Basis des nativen select, damit Tastatur und Handy ohne Zusatzcode funktionieren. |
+| Schalter | `Switch` | Schalter für sofort wirksame Ein/Aus-Einstellungen, mit Text zum Zustand. |
+| Status-Kennzeichen | `StatusBadge` | Fünf Status, jeder mit eigener Farbe, eigenem Symbol und Text; nie Farbe allein. |
+| Hinweis | `Alert` | Hinweis im Seitenfluss für die vier Statusarten plus neutral, optional mit Aktionen. |
+| Avatar Mensch und Agent | `Avatar` | Mensch: rund mit Initialen. KI-Agent: eckig mit Roboter-Symbol, Rand und Kennzeichen „KI“. System: gestrichelt mit Chip-Symbol. |
+| Karte | `Card` | Fläche für zusammengehörige Inhalte, statisch oder als Ganzes anklickbar. |
+| Tabelle | `Table` | Datentabelle mit Zeilenzuständen, rechtsbündigen Beträgen und Ziffern gleicher Breite; in beiden Dichtestufen. |
+| Liste | `List` | Liste für Aufgaben, Postfach und Akteure; am Handy Ersatz für Tabellen. |
+| Navigation | `Navigation` | Seitenleiste am Desktop (ab 1024px), untere Leiste mit fünf Zielen am Smartphone. |
+| Dialog | `Dialog` | Modaler Dialog, hier als Freigabe-Dialog mit eingefrorenen Werten. |
+| Kennzahl-Kachel | `KpiTile` | Kennzahl mit Ziffern gleicher Breite, Veränderung mit Symbol und Text, Zustände für Grenzwert, Laden, keine Daten und Fehler. |
+| Budget- und Fortschrittsbalken | `Meter` | Balken für Betriebsbudget, Ausgabenrahmen und Fortschritt; Grenzwerte mit Symbol und Text. |
+| Eintrag im Ereignisstrom | `EventEntry` | Zeile im Ereignisstrom: Uhrzeit, Verursacher (Mensch, Agent, System), Aussage, Ereignisart und Bezug. |
+| Chat-Nachricht mit Quellenangabe | `ChatMessage` | Nachrichten von Mensch und Agent; Agentenantworten tragen nummerierte Quellen aus dem Firmenwissen. |
+
+Einzelregeln je Baustein: siehe Abschnitt des Bausteins in `docs/design/design-system.html`.
+
+Navigation: Seitenleiste 248px ab 1024px Breite; darunter untere Leiste mit höchstens fünf Zielen. Die Betriebsart „Simulation“ steht als Kennzeichen sichtbar in der Navigation.
+
+## Kontraste (gemessen, WCAG 2.1)
+
+Text mindestens 4,5:1, Bedienelemente, Fokusrahmen und Symbole mindestens 3:1. Alle Paare erfüllen AA in beiden Schemata.
+
+| Paar | Vordergrund / Hintergrund | Hell | Dunkel | Mindestens |
+|---|---|---:|---:|---:|
+| Text Haupt auf Seite | `text-primary` / `canvas` | 16,05 | 15,84 | 4,5 |
+| Text Haupt auf Karte | `text-primary` / `surface-base` | 17,51 | 14,59 | 4,5 |
+| Text Haupt auf vertiefter Fläche | `text-primary` / `surface-sunken` | 15,06 | 16,40 | 4,5 |
+| Text Haupt auf Dialog | `text-primary` / `surface-overlay` | 17,51 | 12,22 | 4,5 |
+| Text Haupt auf Zeile unter Zeiger | `text-primary` / `surface-hover` | 15,60 | 12,72 | 4,5 |
+| Text Haupt auf ausgewählter Zeile | `text-primary` / `surface-selected` | 15,02 | 11,16 | 4,5 |
+| Text Neben auf Seite | `text-secondary` / `canvas` | 7,40 | 9,88 | 4,5 |
+| Text Neben auf Karte | `text-secondary` / `surface-base` | 8,08 | 9,10 | 4,5 |
+| Text Neben auf vertiefter Fläche | `text-secondary` / `surface-sunken` | 6,95 | 10,23 | 4,5 |
+| Text leise auf Seite | `text-muted` / `canvas` | 5,20 | 6,74 | 4,5 |
+| Text leise auf Karte | `text-muted` / `surface-base` | 5,67 | 6,21 | 4,5 |
+| Text leise auf Zeile unter Zeiger | `text-muted` / `surface-hover` | 5,05 | 5,41 | 4,5 |
+| Text leise auf Dialog | `text-muted` / `surface-overlay` | 5,67 | 5,20 | 4,5 |
+| Text leise auf erhobener Fläche | `text-muted` / `surface-raised` | 5,67 | 5,68 | 4,5 |
+| Link auf Karte | `accent-text` / `surface-base` | 7,35 | 9,41 | 4,5 |
+| Link auf Seite | `accent-text` / `canvas` | 6,74 | 10,22 | 4,5 |
+| Akzenttext auf aktivem Punkt | `accent-text` / `surface-selected` | 6,30 | 7,20 | 4,5 |
+| Schrift auf Hauptaktion | `on-accent` / `accent` | 6,20 | 7,46 | 4,5 |
+| Schrift auf Hauptaktion (Zeiger) | `on-accent` / `accent-hover` | 7,89 | 9,12 | 4,5 |
+| Schrift auf Hauptaktion (gedrückt) | `on-accent` / `accent-pressed` | 9,94 | 10,81 | 4,5 |
+| Schrift auf zerstörender Aktion | `on-danger` / `action-danger` | 6,54 | 8,35 | 4,5 |
+| Schrift auf zerstörender Aktion (Zeiger) | `on-danger` / `action-danger-hover` | 8,53 | 10,62 | 4,5 |
+| Tooltip | `text-inverse` / `surface-inverse` | 14,86 | 14,48 | 4,5 |
+| Status in Ordnung, Kennzeichen | `status-ok-fg` / `status-ok-bg` | 5,69 | 7,85 | 4,5 |
+| Status Warnung, Kennzeichen | `status-warning-fg` / `status-warning-bg` | 5,85 | 8,01 | 4,5 |
+| Status Störung, Kennzeichen | `status-error-fg` / `status-error-bg` | 5,42 | 7,27 | 4,5 |
+| Status Information, Kennzeichen | `status-info-fg` / `status-info-bg` | 5,46 | 7,12 | 4,5 |
+| Status neutral, Kennzeichen | `status-neutral-fg` / `status-neutral-bg` | 6,95 | 7,52 | 4,5 |
+| Status in Ordnung auf Karte | `status-ok-fg` / `surface-base` | 6,55 | 9,18 | 4,5 |
+| Status Warnung auf Karte | `status-warning-fg` / `surface-base` | 6,61 | 9,56 | 4,5 |
+| Status Störung auf Karte | `status-error-fg` / `surface-base` | 6,54 | 7,86 | 4,5 |
+| Status Information auf Karte | `status-info-fg` / `surface-base` | 6,50 | 8,39 | 4,5 |
+| Text Haupt in Warnhinweis | `text-primary` / `status-warning-bg` | 15,49 | 12,23 | 4,5 |
+| Text Haupt in Störungshinweis | `text-primary` / `status-error-bg` | 14,52 | 13,49 | 4,5 |
+| Avatar Mensch | `actor-human-fg` / `actor-human-bg` | 7,54 | 8,02 | 4,5 |
+| Avatar KI-Agent | `actor-agent-fg` / `actor-agent-bg` | 6,42 | 7,70 | 4,5 |
+| Kennzeichen „KI“ | `on-actor-agent-tag` / `actor-agent-tag-bg` | 7,81 | 9,10 | 4,5 |
+| Avatar System | `actor-system-fg` / `actor-system-bg` | 6,95 | 7,52 | 4,5 |
+| Rand Bedienelement auf Karte | `border-control` / `surface-base` | 3,80 | 3,86 | 3 |
+| Rand Bedienelement auf Seite | `border-control` / `canvas` | 3,48 | 4,19 | 3 |
+| Rand Bedienelement auf Dialog | `border-control` / `surface-overlay` | 3,80 | 3,23 | 3 |
+| Fokusrahmen auf Seite | `focus-ring` / `canvas` | 5,29 | 8,43 | 3 |
+| Fokusrahmen auf Karte | `focus-ring` / `surface-base` | 5,77 | 7,76 | 3 |
+| Fokusrahmen auf vertiefter Fläche | `focus-ring` / `surface-sunken` | 4,96 | 8,73 | 3 |
+| Hauptaktion als Fläche auf Karte | `accent` / `surface-base` | 6,20 | 7,18 | 3 |
+| Fortschritt auf Spur | `accent` / `surface-sunken` | 5,33 | 8,07 | 3 |
+| Schalter an: Knopf auf Spur | `on-accent` / `accent` | 6,20 | 7,46 | 3 |
+| Symbol Agent-Rand auf Karte | `actor-agent-fg` / `surface-base` | 7,81 | 9,05 | 3 |
+| Deaktivierter Text auf Karte (Info) | `text-disabled` / `surface-base` | 2,61 | 2,79 | ausgenommen |
+
+## Lizenzen und Quellen
+
+| Baustein | Quelle | Lizenz | Einbindung im Code |
+|---|---|---|---|
+| Schrift Inter | rsms.me/inter, github.com/rsms/inter | SIL Open Font License 1.1 (kommerziell, Einbetten erlaubt; Lizenztext beilegen; Schrift nicht einzeln verkaufen) | WOFF2-Datei im Projekt, nicht von fremdem Server; Lizenztext daneben. Zulässig über die Ausnahme für Schriften unter SIL OFL 1.1 in `docs/architecture.md` (entschieden am 08.12.2026). |
+| Symbole Lucide | lucide.dev, github.com/lucide-icons/lucide | ISC (einzelne Symbole aus Feather: MIT) | npm-Paket `lucide-react` (ISC). Die Symbole im Entwurf sind nachgezeichnet; maßgeblich sind die Originale aus dem Paket. |
+| Wortmarke „IndustryFour“ | eigener Schriftzug (Inter Bold, Laufweite −2 %, „Four“ in `accent-text`) | Projekt | Als Text gesetzt, kein Bild. Arbeitstitel. |
+
+Keine fremden Marken oder Logos; alle Namen in Beispielen sind erfunden.

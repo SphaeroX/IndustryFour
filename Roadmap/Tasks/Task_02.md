@@ -20,6 +20,7 @@ Die vier wichtigsten Ansichten von IndustryFour sowie Anmeldung und Grundgerüst
   - **Geräte:** Desktop und Smartphone im Browser; Hell und Dunkel.
   - **Abnahme:** durch den Nutzer im Chat.
   - **Fachliche Grundlage der Inhalte:** `docs/Konzept.md`, Abschnitte 5.1, 5.3, 5.4, 5.5, 6 und 8.1.
+- **Ergebnis aus Task_01 (abgenommen am 08.12.2026):** Design-System im Artefakt https://claude.ai/artifact/MfdvwghRveVBPig2eqQuPU und maßgeblich in `docs/design/design-system.html` (von Hand gepflegt); Werte und Regeln in `docs/design.md`. Die Screens nutzen nur diese Tokens und Bausteine, auch die Kennzeichnung Mensch/KI-Agent/System, das Kennzeichen „Simulation“ in der Navigation, die Dichte „dicht“ nur im Leitstand und die Regel „Ablehnen ist Neben-Schaltfläche, Rot nur für Unumkehrbares“. Fehlt ein Baustein, zuerst im Design-System ergänzen (HTML-Datei und Artefakt) und abnehmen lassen.
 
 ## Umfang
 

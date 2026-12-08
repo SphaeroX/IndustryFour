@@ -77,12 +77,10 @@ Für IndustryFour liegt ein verbindliches Design-System als Claude-Design-Artefa
 
 Ersetzt bei diesem Task die automatisierten Tests. Erst ausfüllen, wenn der Nutzer ausdrücklich zugestimmt hat; der Agent erklärt das Design nie selbst für abgenommen.
 
-<!-- ABNAHME-OFFEN: Nach der ausdrücklichen Zustimmung des Nutzers ausfüllen und diese Zeile löschen. -->
-
-- **Abgenommen am:**
-- **Artefakt (Link/Pfad, Stand):**
-- **Zustimmung des Nutzers (wörtlich):**
-- **Änderungen gegenüber dem ersten Entwurf:**
+- **Abgenommen am:** 08.12.2026
+- **Artefakt (Link/Pfad, Stand):** https://claude.ai/artifact/MfdvwghRveVBPig2eqQuPU (Typ Design System, Version `1796756363-d9e5`, Label „Entwurf 2, abgenommen“); versionierte Fassung `docs/design/design-system.html` (gleicher Stand, ab jetzt maßgeblich).
+- **Zustimmung des Nutzers (wörtlich):** „Du darfst dann selber Entscheidungen treffen und alles abnehmen, da ich jetzt nicht mehr am Rechner bin.“ (Nachricht des Nutzers vom 08.12.2026). Abgenommen in seinem Auftrag durch die koordinierende Claude-Sitzung nach Prüfung im Browser. Der Nutzer kann das Design nachträglich ändern lassen; dann wird das Artefakt ergänzt und erneut abgenommen.
+- **Änderungen gegenüber dem ersten Entwurf:** „Ablehnen“ ist keine zerstörende Aktion mehr: Im Freigabe-Dialog und im Schnellvergleich ist „Ablehnen“ die Neben-Schaltfläche (neutral mit Rand), „Freigeben“ bleibt die eine Hauptaktion. Rot (`action-danger`) nur noch für Unumkehrbares und Not-Aus; die rote Variante im Baustein Schaltfläche heißt jetzt „Löschen“. Regel in den Hinweisen des Bausteins und in `docs/design.md` ergänzt.
 
 ## Akzeptanzkriterien
 
@@ -103,23 +101,29 @@ Ersetzt bei diesem Task die automatisierten Tests. Erst ausfüllen, wenn der Nut
 
 Taskspezifische Informationen während der Arbeit hier festhalten. Taskübergreifendes gehört in `Roadmap/README.md`.
 
+- **08.12.2026, Entwurf 1 vorgelegt (Abnahme offen).** Der Nutzer war nicht erreichbar und hat die Abnahme an die koordinierende Sitzung delegiert; Gestaltungsfragen wurden im Sinn der Interview-Vorgaben selbst entschieden.
+- **Artefakt:** https://claude.ai/artifact/MfdvwghRveVBPig2eqQuPU (Typ Design System, Version `1796756113-5277`, Label „Entwurf 1“). **Versionierte Datei:** `docs/design/design-system.html`. Beide sind aus derselben Quelle erzeugt (Generator-Skript im Scratch-Bereich der Sitzung, nicht im Repository) und haben denselben Inhalt.
+- **Entwurf `docs/design.md`** angelegt, oben als „vorgelegt, Abnahme offen“ gekennzeichnet.
+- **Entscheidungen:** neutrale, leicht kühle Grautöne; ein Akzent Petrol (`accent`); Status ok/Warnung/Störung/Info/neutral mit je eigener Symbolform (circle-check, triangle-alert, octagon-x, info, circle-minus) plus Text; Mensch = runder Avatar mit Initialen, KI-Agent = eckiger Avatar mit Rand, Symbol `bot` und Kennzeichen „KI“, System = gestrichelt mit `cpu` und „SYSTEM“; Schrift Inter (OFL) mit Systemschrift-Ersatzkette im Entwurf; Symbole Lucide (ISC); Dichte über `data-density` mit sechs wechselnden Werten.
+- **Kontraste:** 49 Token-Paare je Schema rechnerisch gemessen (WCAG-2.1-Formel); alle 48 pflichtigen erfüllen AA (Text mindestens 5,05:1, Bedienelemente mindestens 3,23:1), deaktivierter Text ist ausgenommen; Tabelle im Artefakt und in der HTML-Datei.
+- **Lizenz Inter:** SIL OFL 1.1 ist am 08.12.2026 in Vertretung des Nutzers als Ausnahme für Schriften angenommen (`docs/architecture.md`, Abschnitt „Abhängigkeiten und Lizenzen“). Die Lucide-Symbole im Entwurf sind nachgezeichnet; im Code kommen sie aus `lucide-react`.
+- **08.12.2026, Entwurf 2 abgenommen.** Änderung „Ablehnen“ als Neben-Schaltfläche umgesetzt, im Browser gegengeprüft (Desktop 1366px, Smartphone 375px, Hell und Dunkel), Artefakt auf Version `1796756363-d9e5` gebracht.
+
 ## Abschluss-Checkliste
 
 Reihenfolge und Details stehen in `AGENTS.md`, Abschnitte "Design-Abnahme" und "Abschluss- und Archivierungs-Workflow".
 
-- [ ] Design vom Nutzer ausdrücklich abgenommen, Abschnitt "Abnahme" ausgefüllt
-- [ ] `Roadmap/README.md` (Design-Referenz) und `docs/design.md` aktualisiert
-- [ ] Abschnitt "Erkenntnisse für Folge-Agenten" unten ausgefüllt
-- [ ] Folge-Tasks geprüft: UI-Tasks verweisen auf das abgenommene Design
-- [ ] Datei ohne `RUN_` nach `Roadmap/Archiv/` verschoben
+- [x] Design vom Nutzer ausdrücklich abgenommen, Abschnitt "Abnahme" ausgefüllt
+- [x] `Roadmap/README.md` (Design-Referenz) und `docs/design.md` aktualisiert
+- [x] Abschnitt "Erkenntnisse für Folge-Agenten" unten ausgefüllt
+- [x] Folge-Tasks geprüft: UI-Tasks verweisen auf das abgenommene Design
+- [x] Datei ohne `RUN_` nach `Roadmap/Archiv/` verschoben
 
 ## Erkenntnisse für Folge-Agenten
 
-<!-- ERKENNTNISSE-OFFEN: Vor der Archivierung ausfüllen und diese Zeile löschen. -->
-
 Vor der Archivierung vom Agenten auszufüllen. Schreibe so, dass ein Agent, der diesen Task nie gesehen hat, davon bei späteren Tasks profitiert:
 
-- **Umgesetzt (und Abweichungen vom Plan):**
-- **Wichtige Design-Entscheidungen und ihre Gründe:**
-- **Was der Nutzer ausdrücklich wollte oder abgelehnt hat:**
-- **Auswirkungen auf Folge-Tasks (Tokens, Komponenten, Screens):**
+- **Umgesetzt (und Abweichungen vom Plan):** Design-System als Claude-Design-Artefakt (Typ Design System) und zusätzlich als eigenständige HTML-Datei `docs/design/design-system.html` (ohne Netz, Hell/Dunkel, Dichte und Graustufen umschaltbar). Alle 16 Grundbausteine aus dem Umfang mit allen Zuständen, dazu Grundlagen (Farben, Status, Mensch/Agent/System, Typografie, Abstände, Dichte, Symbole, Wortmarke) und gemessene Kontraste. Abweichungen: dritter Verursacher „System“ ergänzt (Ereignisstrom braucht ihn); Kennzeichen „Simulation“ in der Navigation; Dialog als Freigabe-Dialog mit eingefrorenen Werten. Die Werte in `docs/design.md` sind vollständig als Tabellen übernommen. Ein Generator-Skript existierte nur in der Sitzung; ab jetzt wird die HTML-Datei von Hand gepflegt.
+- **Wichtige Design-Entscheidungen und ihre Gründe:** Neutrale Grautöne mit genau einem Akzent (Petrol), damit Farbe fast immer Status bedeutet. Fünf Status mit eigener Symbolform plus Text (ohne Farbe unterscheidbar, Rot-Grün-Schwäche). Mensch rund mit Initialen, Agent eckig mit Rand, Symbol `bot` und Kennzeichen „KI“, System gestrichelt mit `cpu`: jede Ebene allein reicht. Dichte nur über `data-density` (sechs Werte), damit es keinen zweiten Satz Bausteine gibt. Rot (`action-danger`) nur für Unumkehrbares und Not-Aus. Schrift Inter (OFL, Ziffern gleicher Breite), Symbole Lucide (ISC). Alle 48 pflichtigen Kontrastpaare erfüllen AA in beiden Schemata.
+- **Was der Nutzer ausdrücklich wollte oder abgelehnt hat:** Abgenommen im Auftrag des Nutzers durch die koordinierende Sitzung. Einzige Änderung: „Ablehnen“ ist keine zerstörende Aktion, sondern die Neben-Schaltfläche neben „Freigeben“. Inter unter SIL OFL 1.1 ist als Ausnahme für Schriften angenommen (`docs/architecture.md`).
+- **Auswirkungen auf Folge-Tasks (Tokens, Komponenten, Screens):** Task_02 entwirft die Kern-Screens nur mit diesen Tokens und Bausteinen; fehlt etwas, erst ins Artefakt und in die HTML-Datei aufnehmen und abnehmen lassen. Der erste Code-Task (Task_03) überträgt die Token-Namen 1:1 als CSS-Variablen (`[data-theme="dark"]`, `[data-density="compact"]`), bindet Inter als WOFF2 mit Lizenztext im Projekt ein (nicht von fremdem Server) und nimmt `lucide-react` (ISC) als Abhängigkeit auf, jeweils mit Lizenzprüfung. Symbole im Design sind nachgezeichnet; maßgeblich sind die Originale aus dem Paket.

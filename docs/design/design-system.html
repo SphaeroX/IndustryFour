@@ -1,0 +1,1050 @@
+<!DOCTYPE html>
+<html lang="de" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>IndustryFour – Design-System (Entwurf 2 · abgenommen am 08.12.2026)</title>
+<style>
+:root, [data-theme="light"] {
+  --canvas: #f4f5f7;
+  --surface-base: #ffffff;
+  --surface-sunken: #eceef1;
+  --surface-raised: #ffffff;
+  --surface-overlay: #ffffff;
+  --surface-hover: #f0f2f4;
+  --surface-selected: #e3f0f2;
+  --surface-inverse: #1b2127;
+  --scrim: rgba(14, 18, 21, 0.55);
+  --border-subtle: #dde1e6;
+  --border-control: #7b848d;
+  --focus-ring: #0a63c9;
+  --text-primary: #151a1f;
+  --text-secondary: #48515a;
+  --text-muted: #5f6871;
+  --text-disabled: #9aa1a9;
+  --text-inverse: #f3f5f7;
+  --accent: #0b6b78;
+  --accent-hover: #085a65;
+  --accent-pressed: #064a53;
+  --accent-subtle: #e3f0f2;
+  --accent-text: #0a5f6a;
+  --on-accent: #ffffff;
+  --action-danger: #b3261e;
+  --action-danger-hover: #93201a;
+  --on-danger: #ffffff;
+  --status-ok-fg: #1c6b35;
+  --status-ok-bg: #e3f3e7;
+  --status-ok-border: #8dc89d;
+  --status-warning-fg: #875000;
+  --status-warning-bg: #fcf0d6;
+  --status-warning-border: #e3b763;
+  --status-error-fg: #b3261e;
+  --status-error-bg: #fbe5e3;
+  --status-error-border: #eba59f;
+  --status-info-fg: #1b5cb3;
+  --status-info-bg: #e2ecfa;
+  --status-info-border: #9cbfec;
+  --status-neutral-fg: #48515a;
+  --status-neutral-bg: #eceef1;
+  --status-neutral-border: #c3c9cf;
+  --actor-human-fg: #24496b;
+  --actor-human-bg: #dde8f2;
+  --actor-agent-fg: #5a3ea8;
+  --actor-agent-bg: #ece6fa;
+  --actor-agent-tag-bg: #5a3ea8;
+  --on-actor-agent-tag: #ffffff;
+  --actor-system-fg: #48515a;
+  --actor-system-bg: #eceef1;
+  --shadow-raised: 0 1px 2px rgba(21, 26, 31, 0.08), 0 2px 6px rgba(21, 26, 31, 0.06);
+  --shadow-overlay: 0 8px 28px rgba(21, 26, 31, 0.18), 0 2px 6px rgba(21, 26, 31, 0.08);
+}
+[data-theme="dark"] {
+  --canvas: #0e1215;
+  --surface-base: #161b20;
+  --surface-sunken: #0a0d10;
+  --surface-raised: #1d2329;
+  --surface-overlay: #232a31;
+  --surface-hover: #20272d;
+  --surface-selected: #15343a;
+  --surface-inverse: #e6eaee;
+  --scrim: rgba(0, 0, 0, 0.66);
+  --border-subtle: #2a3239;
+  --border-control: #6e7882;
+  --focus-ring: #6fb1ff;
+  --text-primary: #e8ecef;
+  --text-secondary: #b4bdc5;
+  --text-muted: #929ca5;
+  --text-disabled: #59626b;
+  --text-inverse: #151a1f;
+  --accent: #4cb5c2;
+  --accent-hover: #6cc6d1;
+  --accent-pressed: #8ed4dc;
+  --accent-subtle: #15343a;
+  --accent-text: #7fcbd5;
+  --on-accent: #08191c;
+  --action-danger: #ff8f85;
+  --action-danger-hover: #ffb1a9;
+  --on-danger: #2a0907;
+  --status-ok-fg: #72d08d;
+  --status-ok-bg: #122d1a;
+  --status-ok-border: #2f6b42;
+  --status-warning-fg: #f2b64f;
+  --status-warning-bg: #352708;
+  --status-warning-border: #7a5714;
+  --status-error-fg: #ff8f85;
+  --status-error-bg: #3b1613;
+  --status-error-border: #7d2c25;
+  --status-info-fg: #86b8f3;
+  --status-info-bg: #12284a;
+  --status-info-border: #2b4f80;
+  --status-neutral-fg: #b4bdc5;
+  --status-neutral-bg: #242b32;
+  --status-neutral-border: #3b444c;
+  --actor-human-fg: #b9d3ec;
+  --actor-human-bg: #22364a;
+  --actor-agent-fg: #c4b1f6;
+  --actor-agent-bg: #2b2248;
+  --actor-agent-tag-bg: #c4b1f6;
+  --on-actor-agent-tag: #1d1436;
+  --actor-system-fg: #b4bdc5;
+  --actor-system-bg: #242b32;
+  --shadow-raised: 0 1px 2px rgba(0, 0, 0, 0.5), 0 2px 8px rgba(0, 0, 0, 0.35);
+  --shadow-overlay: 0 10px 32px rgba(0, 0, 0, 0.6), 0 2px 6px rgba(0, 0, 0, 0.4);
+}
+:root {
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-12: 48px;
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 10px;
+  --radius-full: 9999px;
+  --control-height-comfortable: 40px;
+  --control-height-compact: 32px;
+  --row-height-comfortable: 52px;
+  --row-height-compact: 34px;
+  --pad-card-comfortable: 20px;
+  --pad-card-compact: 12px;
+  --gap-comfortable: 16px;
+  --gap-compact: 8px;
+  --font-size-ui-comfortable: 15px;
+  --font-size-ui-compact: 13px;
+  --font-size-kpi-comfortable: 30px;
+  --font-size-kpi-compact: 22px;
+  --font-sans: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: ui-monospace, "Cascadia Mono", "Segoe UI Mono", Menlo, Consolas, monospace;
+}
+/* ---------- Grundlagen ---------- */
+[data-theme] { color-scheme: light; }
+[data-theme="dark"] { color-scheme: dark; }
+.ds-root, body.ds-page {
+  font-family: var(--font-sans);
+  font-size: var(--font-size-ui);
+  line-height: 1.47;
+  color: var(--text-primary);
+  background: var(--canvas);
+  -webkit-font-smoothing: antialiased;
+  font-feature-settings: "cv11" 1, "ss01" 0;
+}
+.ds-root *, .ds-page * { box-sizing: border-box; }
+.num, .ds-table td.num, .kpi-value, time { font-variant-numeric: tabular-nums; }
+.mono { font-family: var(--font-mono); font-size: 13px; }
+.icon { width: 1.25em; height: 1.25em; flex: none; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; vertical-align: -0.25em; }
+.icon-sm { width: 16px; height: 16px; }
+.icon-lg { width: 24px; height: 24px; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+:where(.ds-root, .ds-page) :focus-visible, .is-focus { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+.muted { color: var(--text-muted); }
+.secondary { color: var(--text-secondary); }
+@keyframes ds-spin { to { transform: rotate(360deg); } }
+@keyframes ds-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.45; } }
+.spin { animation: ds-spin 0.9s linear infinite; }
+.skeleton { display: block; background: var(--surface-sunken); border-radius: var(--radius-sm); animation: ds-pulse 1.6s ease-in-out infinite; color: transparent; }
+@media (prefers-reduced-motion: reduce) { .spin, .skeleton, .typing span { animation: none !important; } }
+
+/* Dichte */
+.ds-root, .ds-page, [data-density="comfortable"] {
+  --control-height: var(--control-height-comfortable);
+  --row-height: var(--row-height-comfortable);
+  --pad-card: var(--pad-card-comfortable);
+  --gap: var(--gap-comfortable);
+  --font-size-ui: var(--font-size-ui-comfortable);
+  --font-size-kpi: var(--font-size-kpi-comfortable);
+}
+[data-density="compact"] {
+  --control-height: var(--control-height-compact);
+  --row-height: var(--row-height-compact);
+  --pad-card: var(--pad-card-compact);
+  --gap: var(--gap-compact);
+  --font-size-ui: var(--font-size-ui-compact);
+  --font-size-kpi: var(--font-size-kpi-compact);
+  font-size: var(--font-size-ui);
+}
+@media (pointer: coarse) {
+  .ds-root, .ds-page, [data-density] { --control-height: 44px; }
+}
+
+/* ---------- Schaltfläche ---------- */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2);
+  min-height: var(--control-height); padding: 0 var(--space-4);
+  font: inherit; font-weight: 600; line-height: 1.2; white-space: nowrap;
+  border-radius: var(--radius-md); border: 1px solid transparent; cursor: pointer;
+  background: var(--accent); color: var(--on-accent);
+  transition: background-color 120ms, border-color 120ms, color 120ms;
+}
+.btn:hover, .btn.is-hover { background: var(--accent-hover); }
+.btn:active, .btn.is-active { background: var(--accent-pressed); }
+.btn-secondary { background: var(--surface-base); color: var(--text-primary); border-color: var(--border-control); }
+.btn-secondary:hover, .btn-secondary.is-hover { background: var(--surface-hover); }
+.btn-secondary:active, .btn-secondary.is-active { background: var(--surface-sunken); }
+.btn-ghost { background: transparent; color: var(--accent-text); }
+.btn-ghost:hover, .btn-ghost.is-hover { background: var(--accent-subtle); }
+.btn-ghost:active, .btn-ghost.is-active { background: var(--surface-selected); }
+.btn-danger { background: var(--action-danger); color: var(--on-danger); }
+.btn-danger:hover, .btn-danger.is-hover { background: var(--action-danger-hover); }
+.btn-danger:active, .btn-danger.is-active { background: var(--action-danger-hover); }
+.btn:disabled, .btn[aria-disabled="true"] { background: var(--surface-sunken); color: var(--text-disabled); border-color: transparent; cursor: not-allowed; }
+.btn-ghost:disabled { background: transparent; }
+.btn[aria-busy="true"] { cursor: progress; }
+.btn-icon { padding: 0; width: var(--control-height); }
+.btn-sm { min-height: 32px; padding: 0 var(--space-3); font-size: 13px; }
+
+/* ---------- Feld, Auswahl ---------- */
+.field { display: grid; gap: var(--space-1); min-width: 0; }
+.field-label { font-weight: 600; font-size: 13px; color: var(--text-primary); }
+.field-hint { font-size: 13px; color: var(--text-muted); }
+.field-error { font-size: 13px; color: var(--status-error-fg); display: flex; gap: var(--space-1); align-items: flex-start; }
+.control {
+  display: flex; align-items: center; gap: var(--space-2);
+  min-height: var(--control-height); padding: 0 var(--space-3);
+  background: var(--surface-base); color: var(--text-primary);
+  border: 1px solid var(--border-control); border-radius: var(--radius-md);
+  transition: border-color 120ms, box-shadow 120ms;
+}
+.control input, .control select {
+  all: unset; flex: 1; min-width: 0; font: inherit; color: inherit; height: 100%; min-height: calc(var(--control-height) - 2px);
+}
+.control input::placeholder { color: var(--text-muted); opacity: 1; }
+.control:hover, .control.is-hover { border-color: var(--text-secondary); }
+.control:focus-within, .control.is-focus { outline: 2px solid var(--focus-ring); outline-offset: 2px; border-color: var(--focus-ring); }
+.control input:focus-visible, .control select:focus-visible { outline: none; }
+.control.is-invalid { border-color: var(--status-error-fg); box-shadow: inset 0 0 0 1px var(--status-error-fg); }
+.control.is-disabled { background: var(--surface-sunken); border-color: var(--border-subtle); color: var(--text-disabled); cursor: not-allowed; }
+.control.is-disabled input { cursor: not-allowed; }
+.control .icon { color: var(--text-muted); }
+.control-select { position: relative; padding-right: 0; }
+.control-select select { padding-right: calc(var(--space-3) + 24px); cursor: pointer; appearance: none; }
+.control-select > .icon { position: absolute; right: var(--space-3); pointer-events: none; }
+.control-select select option { background: var(--surface-overlay); color: var(--text-primary); }
+
+/* ---------- Schalter ---------- */
+.switch { display: inline-flex; align-items: center; gap: var(--space-3); cursor: pointer; min-height: var(--control-height); }
+.switch-track {
+  position: relative; width: 40px; height: 24px; flex: none; border-radius: var(--radius-full);
+  background: var(--surface-base); border: 2px solid var(--border-control); transition: background-color 120ms, border-color 120ms;
+}
+.switch-track::after {
+  content: ""; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: var(--radius-full);
+  background: var(--border-control); transition: transform 120ms, background-color 120ms;
+}
+.switch[aria-checked="true"] .switch-track { background: var(--accent); border-color: var(--accent); }
+.switch[aria-checked="true"] .switch-track::after { transform: translateX(16px); background: var(--on-accent); }
+.switch:hover .switch-track, .switch.is-hover .switch-track { border-color: var(--text-secondary); }
+.switch[aria-checked="true"]:hover .switch-track, .switch[aria-checked="true"].is-hover .switch-track { background: var(--accent-hover); border-color: var(--accent-hover); }
+.switch:focus-visible { outline: none; }
+.switch:focus-visible .switch-track, .switch.is-focus .switch-track { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+.switch.is-focus { outline: none; }
+.switch[aria-disabled="true"] { cursor: not-allowed; color: var(--text-disabled); }
+.switch[aria-disabled="true"] .switch-track { border-color: var(--border-subtle); background: var(--surface-sunken); }
+.switch[aria-disabled="true"] .switch-track::after { background: var(--text-disabled); }
+.switch.is-invalid .switch-track { border-color: var(--status-error-fg); }
+.switch-label { display: grid; }
+.switch-state { font-size: 13px; color: var(--text-muted); }
+.switch[aria-busy="true"] .switch-track::after { animation: ds-pulse 1s ease-in-out infinite; }
+button.switch { all: unset; display: inline-flex; align-items: center; gap: var(--space-3); cursor: pointer; min-height: var(--control-height); font: inherit; color: inherit; }
+
+/* ---------- Status-Kennzeichen ---------- */
+.badge {
+  display: inline-flex; align-items: center; gap: var(--space-1);
+  padding: 2px var(--space-2) 2px 6px; border-radius: var(--radius-sm);
+  font-size: 12px; font-weight: 600; line-height: 16px; white-space: nowrap;
+  background: var(--status-neutral-bg); color: var(--status-neutral-fg);
+}
+.badge .icon { width: 14px; height: 14px; }
+.badge-ok { background: var(--status-ok-bg); color: var(--status-ok-fg); }
+.badge-warning { background: var(--status-warning-bg); color: var(--status-warning-fg); }
+.badge-error { background: var(--status-error-bg); color: var(--status-error-fg); }
+.badge-info { background: var(--status-info-bg); color: var(--status-info-fg); }
+.count { display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 6px; border-radius: var(--radius-full); background: var(--action-danger); color: var(--on-danger); font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.count-neutral { background: var(--status-neutral-bg); color: var(--status-neutral-fg); }
+
+/* ---------- Akteure ---------- */
+.avatar {
+  --size: 40px;
+  position: relative; display: inline-grid; place-items: center; flex: none;
+  width: var(--size); height: var(--size);
+  font-size: calc(var(--size) * 0.38); font-weight: 600; line-height: 1; letter-spacing: 0.01em;
+}
+.avatar-sm { --size: 28px; }
+.avatar-lg { --size: 56px; }
+.avatar-human { border-radius: var(--radius-full); background: var(--actor-human-bg); color: var(--actor-human-fg); }
+.avatar-agent { border-radius: var(--radius-md); background: var(--actor-agent-bg); color: var(--actor-agent-fg); box-shadow: inset 0 0 0 1.5px var(--actor-agent-fg); }
+.avatar-lg.avatar-agent { border-radius: var(--radius-lg); }
+.avatar-system { border-radius: var(--radius-md); background: var(--actor-system-bg); color: var(--actor-system-fg); outline: 1.5px dashed var(--actor-system-fg); outline-offset: -1.5px; }
+.avatar .icon { width: 55%; height: 55%; }
+.avatar-dot { position: absolute; right: -3px; bottom: -3px; width: 14px; height: 14px; border-radius: var(--radius-full); border: 2px solid var(--surface-base); display: grid; place-items: center; }
+.avatar-sm .avatar-dot { width: 12px; height: 12px; right: -3px; bottom: -3px; }
+.dot-ok { background: var(--status-ok-fg); }
+.dot-busy { background: var(--status-info-fg); }
+.dot-paused { background: var(--surface-base); box-shadow: inset 0 0 0 2px var(--status-neutral-fg); }
+.dot-error { background: var(--status-error-fg); }
+.avatar.is-loading { background: var(--surface-sunken); box-shadow: none; outline: none; color: transparent; animation: ds-pulse 1.6s ease-in-out infinite; }
+.actor-tag {
+  display: inline-flex; align-items: center; gap: 3px; padding: 0 5px; height: 18px; border-radius: var(--radius-sm);
+  font-size: 11px; font-weight: 700; letter-spacing: 0.04em; line-height: 18px; vertical-align: 1px;
+  background: var(--actor-agent-tag-bg); color: var(--on-actor-agent-tag);
+}
+.actor-tag-system { background: var(--actor-system-bg); color: var(--actor-system-fg); box-shadow: inset 0 0 0 1px var(--actor-system-fg); }
+.actor { display: inline-flex; align-items: center; gap: var(--space-2); min-width: 0; }
+.actor-name { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.actor-role { font-size: 13px; color: var(--text-muted); }
+
+/* ---------- Karte ---------- */
+.card {
+  display: grid; gap: var(--space-3); align-content: start;
+  padding: var(--pad-card); background: var(--surface-base);
+  border: 1px solid var(--border-subtle); border-radius: var(--radius-lg); color: var(--text-primary);
+  min-width: 0;
+}
+.card-title { margin: 0; font-size: 16px; line-height: 24px; font-weight: 600; }
+.card-meta { font-size: 13px; color: var(--text-muted); }
+.card-head { display: flex; justify-content: space-between; gap: var(--space-3); align-items: flex-start; }
+.card-interactive { cursor: pointer; transition: border-color 120ms, box-shadow 120ms; text-align: left; font: inherit; }
+.card-interactive:hover, .card-interactive.is-hover { border-color: var(--border-control); box-shadow: var(--shadow-raised); }
+.card.is-disabled { background: var(--surface-sunken); color: var(--text-disabled); border-style: dashed; cursor: not-allowed; box-shadow: none; }
+.card.is-disabled .card-meta { color: var(--text-disabled); }
+.card.is-error { border-color: var(--status-error-border); }
+.empty { display: grid; justify-items: center; gap: var(--space-2); padding: var(--space-6) var(--space-4); text-align: center; color: var(--text-secondary); }
+.empty .icon-lg { color: var(--text-muted); }
+.empty-title { font-weight: 600; color: var(--text-primary); }
+
+/* ---------- Hinweis ---------- */
+.alert {
+  display: grid; grid-template-columns: auto 1fr; gap: var(--space-1) var(--space-3); align-items: start;
+  padding: var(--space-3) var(--space-4); border-radius: var(--radius-md);
+  border: 1px solid var(--status-neutral-border); background: var(--status-neutral-bg); color: var(--text-primary);
+}
+.alert > .icon { margin-top: 2px; color: var(--status-neutral-fg); }
+.alert-title { font-weight: 600; }
+.alert-body { grid-column: 2; font-size: 14px; }
+.alert-actions { grid-column: 2; display: flex; gap: var(--space-2); flex-wrap: wrap; margin-top: var(--space-1); }
+.alert-ok { background: var(--status-ok-bg); border-color: var(--status-ok-border); }
+.alert-ok > .icon { color: var(--status-ok-fg); }
+.alert-warning { background: var(--status-warning-bg); border-color: var(--status-warning-border); }
+.alert-warning > .icon { color: var(--status-warning-fg); }
+.alert-error { background: var(--status-error-bg); border-color: var(--status-error-border); }
+.alert-error > .icon { color: var(--status-error-fg); }
+.alert-info { background: var(--status-info-bg); border-color: var(--status-info-border); }
+.alert-info > .icon { color: var(--status-info-fg); }
+
+/* ---------- Tabelle ---------- */
+.table-wrap { overflow-x: auto; border: 1px solid var(--border-subtle); border-radius: var(--radius-lg); background: var(--surface-base); }
+.ds-table { width: 100%; border-collapse: collapse; font-size: var(--font-size-ui); }
+.ds-table th { text-align: left; font-size: 12px; font-weight: 600; color: var(--text-secondary); padding: var(--space-2) var(--space-3); border-bottom: 1px solid var(--border-subtle); white-space: nowrap; background: var(--surface-base); }
+.ds-table td { height: var(--row-height); padding: 0 var(--space-3); border-bottom: 1px solid var(--border-subtle); white-space: nowrap; }
+.ds-table tbody tr:last-child td { border-bottom: 0; }
+.ds-table .num { text-align: right; }
+.ds-table tbody tr { cursor: pointer; }
+.ds-table tbody tr:hover, .ds-table tbody tr.is-hover { background: var(--surface-hover); }
+.ds-table tbody tr[aria-selected="true"] { background: var(--surface-selected); }
+.ds-table tbody tr[aria-selected="true"] td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
+.ds-table tbody tr:focus-visible, .ds-table tbody tr.is-focus { outline: 2px solid var(--focus-ring); outline-offset: -2px; }
+.ds-table tbody tr.is-disabled { color: var(--text-disabled); cursor: default; }
+.ds-table tbody tr.is-disabled:hover { background: transparent; }
+.ds-table td.cell-state { height: auto; padding: 0; }
+.ds-table .actor-name { font-weight: 500; }
+
+/* ---------- Liste ---------- */
+.list { list-style: none; margin: 0; padding: 0; border: 1px solid var(--border-subtle); border-radius: var(--radius-lg); background: var(--surface-base); overflow: hidden; }
+.list-item { display: flex; align-items: center; gap: var(--space-3); min-height: var(--row-height); padding: var(--space-2) var(--space-4); border-bottom: 1px solid var(--border-subtle); cursor: pointer; }
+.list-item:last-child { border-bottom: 0; }
+.list-item:hover, .list-item.is-hover { background: var(--surface-hover); }
+.list-item:focus-visible, .list-item.is-focus { outline: 2px solid var(--focus-ring); outline-offset: -2px; }
+.list-item[aria-current="true"] { background: var(--surface-selected); }
+.list-item.is-disabled { color: var(--text-disabled); cursor: default; }
+.list-item.is-disabled:hover { background: transparent; }
+.list-main { flex: 1; min-width: 0; display: grid; }
+.list-title { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.list-meta { font-size: 13px; color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.list-item.is-disabled .list-meta { color: var(--text-disabled); }
+.list-item > .icon { color: var(--text-muted); }
+
+/* ---------- Navigation ---------- */
+.sidenav { display: grid; gap: 2px; align-content: start; width: 248px; padding: var(--space-3); background: var(--surface-base); border: 1px solid var(--border-subtle); border-radius: var(--radius-lg); }
+.sidenav-brand { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); padding: var(--space-2) var(--space-2) var(--space-3); }
+.nav-item {
+  display: flex; align-items: center; gap: var(--space-3); min-height: 40px; padding: 0 var(--space-3);
+  border-radius: var(--radius-md); color: var(--text-secondary); text-decoration: none; font-weight: 500; cursor: pointer;
+}
+.nav-item .nav-label { flex: 1; }
+.nav-item:hover, .nav-item.is-hover { background: var(--surface-hover); color: var(--text-primary); }
+.nav-item[aria-current="page"] { background: var(--surface-selected); color: var(--accent-text); font-weight: 600; }
+.nav-item:focus-visible, .nav-item.is-focus { outline: 2px solid var(--focus-ring); outline-offset: -2px; }
+.nav-item[aria-disabled="true"] { color: var(--text-disabled); cursor: not-allowed; }
+.nav-item[aria-disabled="true"]:hover { background: transparent; }
+.nav-section { font-size: 12px; font-weight: 600; color: var(--text-muted); padding: var(--space-3) var(--space-3) var(--space-1); }
+.mode-chip { display: inline-flex; align-items: center; gap: var(--space-1); padding: 2px 8px; border-radius: var(--radius-sm); font-size: 12px; font-weight: 600; background: var(--status-warning-bg); color: var(--status-warning-fg); }
+.bottomnav { display: grid; grid-template-columns: repeat(5, 1fr); background: var(--surface-base); border-top: 1px solid var(--border-subtle); padding: 4px 4px calc(4px + env(safe-area-inset-bottom)); }
+.bottomnav .nav-item { flex-direction: column; gap: 2px; min-height: 56px; padding: 6px 2px; justify-content: center; font-size: 12px; font-weight: 500; position: relative; text-align: center; }
+.bottomnav .nav-item .nav-label { flex: none; }
+.bottomnav .nav-item .icon { width: 22px; height: 22px; }
+.bottomnav .count { position: absolute; top: 2px; left: calc(50% + 4px); }
+.phone { width: 360px; max-width: 100%; border: 1px solid var(--border-subtle); border-radius: 20px; overflow: hidden; background: var(--canvas); display: grid; grid-template-rows: auto 1fr auto; height: 300px; }
+.phone-top { display: flex; align-items: center; justify-content: space-between; padding: var(--space-3) var(--space-4); background: var(--surface-base); border-bottom: 1px solid var(--border-subtle); }
+.phone-body { padding: var(--space-4); display: grid; gap: var(--space-3); align-content: start; }
+
+/* ---------- Dialog ---------- */
+.dialog { width: min(480px, 100%); background: var(--surface-overlay); color: var(--text-primary); border: 1px solid var(--border-subtle); border-radius: var(--radius-lg); box-shadow: var(--shadow-overlay); padding: 0; display: grid; }
+.dialog-head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-3); padding: var(--space-5) var(--space-5) var(--space-2); }
+.dialog-title { margin: 0; font-size: 19px; line-height: 26px; font-weight: 600; }
+.dialog-body { padding: var(--space-2) var(--space-5) var(--space-4); display: grid; gap: var(--space-3); }
+.dialog-foot { display: flex; justify-content: flex-end; gap: var(--space-2); flex-wrap: wrap; padding: var(--space-4) var(--space-5); border-top: 1px solid var(--border-subtle); }
+.scrim-demo { background: var(--scrim); padding: var(--space-6); border-radius: var(--radius-lg); display: grid; place-items: center; }
+dialog.dialog::backdrop { background: var(--scrim); }
+dialog.dialog { margin: auto; max-height: calc(100vh - 32px); }
+dialog.dialog:not([open]) { display: none; }
+.facts { display: grid; grid-template-columns: max-content 1fr; gap: var(--space-1) var(--space-4); margin: 0; font-size: 14px; }
+.facts dt { color: var(--text-secondary); }
+.facts dd { margin: 0; font-weight: 500; }
+.facts dd.num { font-variant-numeric: tabular-nums; }
+
+/* ---------- Kennzahl-Kachel ---------- */
+.kpi { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-1); padding: var(--pad-card); background: var(--surface-base); border: 1px solid var(--border-subtle); border-radius: var(--radius-lg); min-width: 0; align-content: start; }
+.kpi-label { font-size: 13px; color: var(--text-secondary); font-weight: 500; display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--space-2); align-items: center; }
+.kpi-value { font-size: var(--font-size-kpi); line-height: 1.2; font-weight: 600; letter-spacing: -0.01em; white-space: nowrap; }
+.kpi-unit { font-size: 0.55em; font-weight: 500; color: var(--text-secondary); margin-left: 2px; }
+.kpi-delta { display: inline-flex; align-items: center; gap: var(--space-1); font-size: 13px; font-weight: 500; }
+.delta-up { color: var(--status-ok-fg); }
+.delta-down { color: var(--status-error-fg); }
+.delta-flat { color: var(--text-muted); }
+.kpi.is-warning { border-color: var(--status-warning-border); }
+.kpi.is-error { border-color: var(--status-error-border); }
+.kpi-empty { font-size: var(--font-size-kpi); line-height: 1.2; color: var(--text-muted); font-weight: 500; }
+
+/* ---------- Balken ---------- */
+.meter { display: grid; gap: var(--space-1); min-width: 0; }
+.meter-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--space-3); font-size: 13px; }
+.meter-head .meter-label { font-weight: 600; color: var(--text-primary); }
+.meter-head .meter-value { color: var(--text-secondary); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.meter-track { position: relative; height: 8px; border-radius: var(--radius-full); background: var(--surface-sunken); overflow: hidden; box-shadow: inset 0 0 0 1px var(--border-subtle); }
+.meter-fill { position: absolute; inset: 0 auto 0 0; border-radius: var(--radius-full); background: var(--accent); }
+.meter.is-warning .meter-fill { background: var(--status-warning-fg); }
+.meter.is-error .meter-fill { background: var(--status-error-fg); }
+.meter-foot { font-size: 13px; display: flex; gap: var(--space-1); align-items: center; color: var(--text-muted); }
+.meter.is-warning .meter-foot { color: var(--status-warning-fg); }
+.meter.is-error .meter-foot { color: var(--status-error-fg); }
+.meter-marker { position: absolute; top: -2px; bottom: -2px; width: 2px; background: var(--text-secondary); }
+@keyframes ds-indet { 0% { left: -40%; } 100% { left: 100%; } }
+.meter.is-loading .meter-fill { width: 40%; animation: ds-indet 1.4s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .meter.is-loading .meter-fill { animation: none; left: 30%; opacity: 0.6; } }
+.compact-dense .meter-track { height: 6px; }
+
+/* ---------- Ereignisstrom ---------- */
+.stream { list-style: none; margin: 0; padding: 0; display: grid; border: 1px solid var(--border-subtle); border-radius: var(--radius-lg); background: var(--surface-base); overflow: hidden; }
+.event { display: grid; grid-template-columns: auto auto 1fr; gap: var(--space-1) var(--space-3); align-items: start; padding: var(--space-3) var(--space-4); border-bottom: 1px solid var(--border-subtle); }
+.event:last-child { border-bottom: 0; }
+.event:hover, .event.is-hover { background: var(--surface-hover); }
+.event:focus-visible, .event.is-focus { outline: 2px solid var(--focus-ring); outline-offset: -2px; }
+.event-time { font-size: 12px; color: var(--text-muted); font-variant-numeric: tabular-nums; padding-top: 5px; min-width: 44px; }
+.event-main { min-width: 0; display: grid; gap: 2px; }
+.event-text { font-size: 14px; }
+.event-meta { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; font-size: 12px; color: var(--text-muted); }
+.event.is-new { box-shadow: inset 3px 0 0 var(--accent); }
+.event.is-new .event-time { color: var(--accent-text); font-weight: 600; }
+
+/* ---------- Chat ---------- */
+.chat { display: grid; gap: var(--space-4); }
+.msg { display: grid; grid-template-columns: auto 1fr; gap: var(--space-3); align-items: start; }
+.msg-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); font-size: 13px; }
+.msg-head .actor-name { font-size: 14px; }
+.msg-body { display: grid; gap: var(--space-2); min-width: 0; }
+.msg-bubble { padding: var(--space-3) var(--space-4); border-radius: 4px var(--radius-lg) var(--radius-lg) var(--radius-lg); background: var(--surface-base); border: 1px solid var(--border-subtle); max-width: 62ch; }
+.msg-agent .msg-bubble { background: var(--surface-base); border-color: var(--border-subtle); }
+.msg-human .msg-bubble { background: var(--accent-subtle); border-color: transparent; }
+.msg.is-error .msg-bubble { border-color: var(--status-error-border); }
+.cite { display: inline-grid; place-items: center; min-width: 18px; height: 18px; padding: 0 4px; margin: 0 1px; border-radius: var(--radius-sm); background: var(--accent-subtle); color: var(--accent-text); font-size: 11px; font-weight: 700; text-decoration: none; vertical-align: 2px; font-variant-numeric: tabular-nums; }
+.cite:hover { background: var(--surface-selected); text-decoration: underline; }
+.sources { display: grid; gap: var(--space-1); max-width: 62ch; }
+.sources-label { font-size: 12px; font-weight: 600; color: var(--text-secondary); }
+.source { display: flex; align-items: center; gap: var(--space-2); padding: var(--space-2) var(--space-3); border-radius: var(--radius-md); border: 1px solid var(--border-subtle); background: var(--surface-base); color: var(--text-primary); text-decoration: none; font-size: 13px; min-width: 0; }
+.source:hover, .source.is-hover { border-color: var(--border-control); background: var(--surface-hover); }
+.source .cite { margin: 0; }
+.source-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
+.source-meta { color: var(--text-muted); white-space: nowrap; }
+.typing { display: inline-flex; gap: 4px; padding: var(--space-3) var(--space-4); }
+.typing span { width: 7px; height: 7px; border-radius: var(--radius-full); background: var(--text-muted); animation: ds-pulse 1.2s ease-in-out infinite; }
+.typing span:nth-child(2) { animation-delay: 0.2s; }
+.typing span:nth-child(3) { animation-delay: 0.4s; }
+.composer { display: flex; gap: var(--space-2); align-items: flex-end; }
+.composer .control { flex: 1; }
+
+/* ---------- Zustandsraster (Darstellung im Design-System) ---------- */
+.states { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: var(--space-4); align-items: start; }
+.states-wide { grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); }
+.states-xwide { grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr)); }
+.state { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-2); align-content: start; min-width: 0; }
+.states-full { grid-template-columns: minmax(0, 1fr); }
+.state-label { font-size: 12px; font-weight: 600; color: var(--text-muted); letter-spacing: 0.02em; }
+.state-na { font-size: 13px; color: var(--text-muted); font-style: italic; }
+.row { display: flex; flex-wrap: wrap; gap: var(--space-3); align-items: center; }
+.ds-preview { padding: var(--space-4); display: grid; gap: var(--space-5); background: var(--canvas); color: var(--text-primary); min-height: 100%; }
+.sub { font-size: 13px; font-weight: 600; color: var(--text-secondary); margin: 0; }
+.nowrap { white-space: nowrap; }
+
+.wordmark { font-weight: 700; letter-spacing: -0.02em; color: var(--text-primary); line-height: 1; white-space: nowrap; }
+.wordmark-four { color: var(--accent-text); }
+.both { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); gap: var(--space-4); }
+.both > [data-theme] { padding: var(--space-5); border-radius: var(--radius-lg); border: 1px solid var(--border-subtle); background: var(--canvas); color: var(--text-primary); display: grid; gap: var(--space-4); align-content: start; }
+.theme-name { font-size: 12px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-muted); }
+
+
+.tok-table td { height: auto; padding: 8px 12px; white-space: nowrap; }
+.tok-table td.wrap { white-space: normal; min-width: 180px; }
+.tok-table tbody tr { cursor: default; }
+.tok-table tbody tr:hover { background: transparent; }
+.sw { display: inline-block; width: 44px; height: 24px; border-radius: var(--radius-sm); border: 1px solid var(--border-subtle); background: linear-gradient(135deg, var(--l) 0 50%, var(--d) 50% 100%); vertical-align: middle; }
+.type-list { display: grid; border: 1px solid var(--border-subtle); border-radius: var(--radius-lg); background: var(--surface-base); }
+.type-row { display: grid; grid-template-columns: 150px 1fr 260px; gap: var(--space-4); align-items: center; padding: var(--space-3) var(--space-4); border-bottom: 1px solid var(--border-subtle); }
+.type-row:last-child { border-bottom: 0; }
+.type-row .mono { font-size: 12px; }
+.scale { display: grid; gap: var(--space-2); }
+.scale-row { display: grid; grid-template-columns: 90px 50px 60px 1fr; gap: var(--space-3); align-items: center; font-size: 13px; }
+.bar { height: 12px; background: var(--accent); border-radius: 2px; }
+.radius-demo { display: grid; justify-items: center; gap: 4px; font-size: 12px; }
+.radius-demo > span:first-child { width: 64px; height: 48px; background: var(--accent-subtle); border: 2px solid var(--accent); }
+.shadow-demo { display: grid; gap: 4px; padding: var(--space-4); width: 220px; background: var(--surface-raised); border-radius: var(--radius-lg); font-size: 13px; }
+.icon-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: var(--space-2); }
+.icon-cell { display: grid; justify-items: center; gap: var(--space-2); padding: var(--space-3) var(--space-2); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); background: var(--surface-base); font-size: 11px; text-align: center; overflow-wrap: anywhere; }
+.density-demo { display: grid; gap: var(--gap); padding: var(--space-4); border: 1px solid var(--border-subtle); border-radius: var(--radius-lg); background: var(--canvas); align-content: start; min-width: 0; }
+.kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: var(--gap); }
+.principles { margin: 0; padding-left: 20px; display: grid; gap: var(--space-2); max-width: 75ch; }
+code { font-family: var(--font-mono); font-size: 0.9em; background: var(--surface-sunken); padding: 1px 5px; border-radius: var(--radius-sm); overflow-wrap: anywhere; }
+@media (max-width: 720px) { .type-row { grid-template-columns: 1fr; gap: 4px; } .scale-row { grid-template-columns: 80px 44px 1fr; } .scale-row .wrap { grid-column: 1 / -1; } }
+
+
+html { scroll-padding-top: 76px; }
+body.ds-page { margin: 0; }
+.page-head { position: sticky; top: 0; z-index: 10; display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); flex-wrap: wrap; padding: var(--space-3) var(--space-6); background: var(--surface-base); border-bottom: 1px solid var(--border-subtle); }
+.page-head .meta { display: flex; align-items: baseline; gap: var(--space-3); flex-wrap: wrap; min-width: 0; }
+.page-head .stand { font-size: 13px; color: var(--text-muted); }
+.toggles { display: flex; gap: var(--space-2); flex-wrap: wrap; }
+.seg { display: inline-flex; border: 1px solid var(--border-control); border-radius: var(--radius-md); overflow: hidden; }
+.seg button { all: unset; display: inline-flex; align-items: center; gap: 6px; padding: 0 12px; min-height: 36px; font-size: 13px; font-weight: 600; color: var(--text-secondary); cursor: pointer; }
+.seg button + button { border-left: 1px solid var(--border-control); }
+.seg button[aria-pressed="true"] { background: var(--surface-selected); color: var(--accent-text); }
+.seg button:hover { background: var(--surface-hover); }
+.seg button:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: -3px; }
+.layout { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: var(--space-8); max-width: 1360px; margin: 0 auto; padding: var(--space-6); }
+.toc { position: sticky; top: 76px; align-self: start; max-height: calc(100vh - 96px); overflow: auto; display: grid; gap: 2px; font-size: 14px; }
+.toc a { color: var(--text-secondary); text-decoration: none; padding: 5px 10px; border-radius: var(--radius-md); }
+.toc a:hover { background: var(--surface-hover); color: var(--text-primary); }
+.toc a:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: -2px; }
+.toc .toc-h { font-size: 12px; font-weight: 600; color: var(--text-muted); padding: 12px 10px 4px; }
+main { min-width: 0; display: grid; gap: var(--space-12); }
+main > section { display: grid; gap: var(--space-4); min-width: 0; }
+main h2 { margin: 0; font-size: 24px; line-height: 32px; font-weight: 600; }
+main h3 { margin: var(--space-2) 0 0; font-size: 16px; line-height: 24px; font-weight: 600; }
+main p { margin: 0; max-width: 80ch; }
+.comp-meta { display: flex; gap: var(--space-2); flex-wrap: wrap; align-items: center; font-size: 13px; color: var(--text-muted); }
+.guide { margin: 0; padding-left: 20px; font-size: 14px; color: var(--text-secondary); display: grid; gap: 4px; max-width: 90ch; }
+.intro { display: grid; gap: var(--space-3); padding: var(--space-6); border-radius: var(--radius-lg); background: var(--surface-base); border: 1px solid var(--border-subtle); }
+html.grayscale body { filter: grayscale(1); }
+@media (max-width: 1023px) {
+  .layout { grid-template-columns: 1fr; padding: var(--space-4); gap: var(--space-6); }
+  .toc { position: static; max-height: none; display: flex; flex-wrap: wrap; gap: 4px; }
+  .toc .toc-h { display: none; }
+  .toc a { border: 1px solid var(--border-subtle); font-size: 13px; background: var(--surface-base); }
+  .page-head { padding: var(--space-3) var(--space-4); position: static; }
+  html { scroll-padding-top: 8px; }
+}
+
+</style>
+</head>
+<body class="ds-page" data-density="comfortable">
+<header class="page-head">
+  <div class="meta"><span class="wordmark" style="font-size:20px"><span>Industry</span><span class="wordmark-four">Four</span></span><span style="font-weight:600">Design-System</span><span class="stand">Entwurf 2 · abgenommen am 08.12.2026</span></div>
+  <div class="toggles">
+    <div class="seg" role="group" aria-label="Farbschema"><button type="button" data-set-theme="light" aria-pressed="true"><svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>Hell</button><button type="button" data-set-theme="dark" aria-pressed="false"><svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>Dunkel</button></div>
+    <div class="seg" role="group" aria-label="Dichte"><button type="button" data-set-density="comfortable" aria-pressed="true">Ruhig</button><button type="button" data-set-density="compact" aria-pressed="false">Dicht</button></div>
+    <div class="seg"><button type="button" data-grayscale aria-pressed="false">Graustufen</button></div>
+  </div>
+</header>
+<div class="layout">
+<nav class="toc" aria-label="Inhalt">
+<span class="toc-h">Grundlagen</span>
+<a href="#grundsaetze">Grundsätze</a>
+<a href="#farben">Farben</a>
+<a href="#status">Statusfarben</a>
+<a href="#akteure">Mensch und KI-Agent</a>
+<a href="#typografie">Typografie</a>
+<a href="#abstaende">Abstände, Radien, Schatten</a>
+<a href="#dichte">Dichtestufen</a>
+<a href="#symbole">Symbole</a>
+<a href="#wortmarke">Wortmarke</a>
+<span class="toc-h">Bausteine</span>
+<a href="#c-Button">Schaltfläche</a>
+<a href="#c-TextField">Eingabefeld</a>
+<a href="#c-Select">Auswahl</a>
+<a href="#c-Switch">Schalter</a>
+<a href="#c-StatusBadge">Status-Kennzeichen</a>
+<a href="#c-Alert">Hinweis</a>
+<a href="#c-Avatar">Avatar Mensch und Agent</a>
+<a href="#c-Card">Karte</a>
+<a href="#c-Table">Tabelle</a>
+<a href="#c-List">Liste</a>
+<a href="#c-Navigation">Navigation</a>
+<a href="#c-Dialog">Dialog</a>
+<a href="#c-KpiTile">Kennzahl-Kachel</a>
+<a href="#c-Meter">Budget- und Fortschrittsbalken</a>
+<a href="#c-EventEntry">Eintrag im Ereignisstrom</a>
+<a href="#c-ChatMessage">Chat-Nachricht mit Quellenangabe</a>
+<span class="toc-h">Nachweise</span>
+<a href="#kontraste">Kontraste (gemessen)</a>
+<a href="#lizenzen">Schrift, Symbole, Lizenzen</a>
+</nav>
+<main>
+<div class="intro"><h1 style="margin:0;font-size:32px;line-height:40px;font-weight:600">Design-System</h1>
+<p>Verbindliche Grundlage aller Oberflächen von IndustryFour (Task_01). Werte stehen als Token mit Namen nach Bedeutung; das dunkle Schema tauscht nur Werte. Oben rechts lassen sich Farbschema, Dichte und eine Graustufen-Ansicht umschalten. Diese Datei ist die versionierte Fassung in <span class="mono">docs/design/design-system.html</span>; dasselbe steht im Claude-Design-Artefakt.</p></div>
+<section id="grundsaetze" aria-labelledby="h-grundsaetze"><h2 id="h-grundsaetze">Grundsätze</h2><ul class="principles">
+<li><strong>Ruhig als Standard, dicht nur im Leitstand.</strong> Neutrale Flächen, ein Akzent (Petrol), Farbe vor allem für Status.</li>
+<li><strong>Nie Farbe allein.</strong> Status immer mit Symbolform und Text; Mensch und Agent über Form, Symbol und Kennzeichen.</li>
+<li><strong>Token nach Bedeutung.</strong> Das dunkle Schema tauscht nur Werte, nie Namen.</li>
+<li><strong>Zahlen ruhig halten.</strong> Ziffern gleicher Breite überall, Beträge rechtsbündig.</li>
+<li><strong>Tastatur zuerst.</strong> Sichtbarer Fokusrahmen (2px, Abstand 2px) an jedem bedienbaren Element; WCAG 2.1 AA.</li>
+<li><strong>Platz für Deutsch und Englisch.</strong> Bausteine wachsen mit dem Text, keine festen Breiten für Beschriftungen.</li>
+</ul><h3>Schnellvergleich Hell und Dunkel</h3><div class="both"><div data-theme="light"><span class="theme-name">Hell</span>
+<div class="row"><button type="button" class="btn">Freigeben</button><button type="button" class="btn btn-secondary">Ablehnen</button><button type="button" class="btn btn-danger"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v10"/><path d="M18.4 6.6a9 9 0 1 1-12.77.04"/></svg>Not-Aus</button></div>
+<div class="row"><span class="badge badge-ok"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>In Ordnung</span><span class="badge badge-warning"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>Warnung</span><span class="badge badge-error"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><path d="m15 9-6 6"/><path d="M2.586 16.726A2 2 0 0 1 2 15.312V8.688a2 2 0 0 1 .586-1.414l4.688-4.688A2 2 0 0 1 8.688 2h6.624a2 2 0 0 1 1.414.586l4.688 4.688A2 2 0 0 1 22 8.688v6.624a2 2 0 0 1-.586 1.414l-4.688 4.688a2 2 0 0 1-1.414.586H8.688a2 2 0 0 1-1.414-.586z"/><path d="m9 9 6 6"/></svg>Störung</span><span class="badge badge-info"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>Information</span><span class="badge"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M8 12h8"/></svg>Neutral</span></div>
+<div class="row"><span class="actor"><span class="avatar avatar-human " role="img" aria-label="Mensch">PL</span><span class="actor-name">Petra Lang</span></span><span class="actor"><span class="avatar avatar-agent " role="img" aria-label="KI-Agent"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8V4H8"/><rect width="16" height="12" x="4" y="8" rx="2"/><path d="M2 14h2"/><path d="M20 14h2"/><path d="M15 13v2"/><path d="M9 13v2"/></svg></span><span class="actor-name">Einkauf-Agent</span><span class="actor-tag" title="KI-Agent">KI</span></span><span class="actor"><span class="avatar avatar-system " role="img" aria-label="System"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><rect width="16" height="16" x="4" y="4" rx="2"/><rect width="6" height="6" x="9" y="9" rx="1"/><path d="M15 2v2"/><path d="M15 20v2"/><path d="M2 15h2"/><path d="M2 9h2"/><path d="M20 15h2"/><path d="M20 9h2"/><path d="M9 2v2"/><path d="M9 20v2"/></svg></span><span class="actor-name">Simulationsuhr</span></span></div>
+<div class="kpi"><span class="kpi-label">Kontostand (Spielgeld)</span><span class="kpi-value">48.250<span class="kpi-unit">€</span></span><span class="kpi-delta delta-up"><svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg>+3,2 % seit gestern</span></div>
+<div class="alert alert-warning" role="status"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg><span class="alert-title">Budget fast aufgebraucht</span><span class="alert-body">Vertrieb-Agent: 85 % verbraucht.</span></div></div><div data-theme="dark"><span class="theme-name">Dunkel</span>
+<div class="row"><button type="button" class="btn">Freigeben</button><button type="button" class="btn btn-secondary">Ablehnen</button><button type="button" class="btn btn-danger"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v10"/><path d="M18.4 6.6a9 9 0 1 1-12.77.04"/></svg>Not-Aus</button></div>
+<div class="row"><span class="badge badge-ok"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>In Ordnung</span><span class="badge badge-warning"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>Warnung</span><span class="badge badge-error"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><path d="m15 9-6 6"/><path d="M2.586 16.726A2 2 0 0 1 2 15.312V8.688a2 2 0 0 1 .586-1.414l4.688-4.688A2 2 0 0 1 8.688 2h6.624a2 2 0 0 1 1.414.586l4.688 4.688A2 2 0 0 1 22 8.688v6.624a2 2 0 0 1-.586 1.414l-4.688 4.688a2 2 0 0 1-1.414.586H8.688a2 2 0 0 1-1.414-.586z"/><path d="m9 9 6 6"/></svg>Störung</span><span class="badge badge-info"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>Information</span><span class="badge"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M8 12h8"/></svg>Neutral</span></div>
+<div class="row"><span class="actor"><span class="avatar avatar-human " role="img" aria-label="Mensch">PL</span><span class="actor-name">Petra Lang</span></span><span class="actor"><span class="avatar avatar-agent " role="img" aria-label="KI-Agent"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8V4H8"/><rect width="16" height="12" x="4" y="8" rx="2"/><path d="M2 14h2"/><path d="M20 14h2"/><path d="M15 13v2"/><path d="M9 13v2"/></svg></span><span class="actor-name">Einkauf-Agent</span><span class="actor-tag" title="KI-Agent">KI</span></span><span class="actor"><span class="avatar avatar-system " role="img" aria-label="System"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><rect width="16" height="16" x="4" y="4" rx="2"/><rect width="6" height="6" x="9" y="9" rx="1"/><path d="M15 2v2"/><path d="M15 20v2"/><path d="M2 15h2"/><path d="M2 9h2"/><path d="M20 15h2"/><path d="M20 9h2"/><path d="M9 2v2"/><path d="M9 20v2"/></svg></span><span class="actor-name">Simulationsuhr</span></span></div>
+<div class="kpi"><span class="kpi-label">Kontostand (Spielgeld)</span><span class="kpi-value">48.250<span class="kpi-unit">€</span></span><span class="kpi-delta delta-up"><svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg>+3,2 % seit gestern</span></div>
+<div class="alert alert-warning" role="status"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg><span class="alert-title">Budget fast aufgebraucht</span><span class="alert-body">Vertrieb-Agent: 85 % verbraucht.</span></div></div></div></section>
+<section id="farben" aria-labelledby="h-farben"><h2 id="h-farben">Farben</h2><h3>Flächen</h3><div class="table-wrap"><table class="ds-table tok-table"><thead><tr><th>Token</th><th>Hell / Dunkel</th><th>Hell</th><th>Dunkel</th><th>Verwendung</th></tr></thead><tbody>
+<tr><td class="mono">canvas</td><td><span class="sw" style="--l:#f4f5f7;--d:#0e1215" aria-hidden="true"></span></td><td class="mono">#f4f5f7</td><td class="mono">#0e1215</td><td class="wrap">Seitenhintergrund hinter allen Flächen.</td></tr>
+<tr><td class="mono">surface-base</td><td><span class="sw" style="--l:#ffffff;--d:#161b20" aria-hidden="true"></span></td><td class="mono">#ffffff</td><td class="mono">#161b20</td><td class="wrap">Karten, Tabellen, Seitenleiste, Eingabefelder.</td></tr>
+<tr><td class="mono">surface-sunken</td><td><span class="sw" style="--l:#eceef1;--d:#0a0d10" aria-hidden="true"></span></td><td class="mono">#eceef1</td><td class="mono">#0a0d10</td><td class="wrap">Vertiefte Bereiche: Spur von Balken, Platzhalter beim Laden, Code.</td></tr>
+<tr><td class="mono">surface-raised</td><td><span class="sw" style="--l:#ffffff;--d:#1d2329" aria-hidden="true"></span></td><td class="mono">#ffffff</td><td class="mono">#1d2329</td><td class="wrap">Erhobene Flächen mit Schatten: Menüs, schwebende Karten.</td></tr>
+<tr><td class="mono">surface-overlay</td><td><span class="sw" style="--l:#ffffff;--d:#232a31" aria-hidden="true"></span></td><td class="mono">#ffffff</td><td class="mono">#232a31</td><td class="wrap">Dialoge.</td></tr>
+<tr><td class="mono">surface-hover</td><td><span class="sw" style="--l:#f0f2f4;--d:#20272d" aria-hidden="true"></span></td><td class="mono">#f0f2f4</td><td class="mono">#20272d</td><td class="wrap">Zeile oder Eintrag unter dem Zeiger.</td></tr>
+<tr><td class="mono">surface-selected</td><td><span class="sw" style="--l:#e3f0f2;--d:#15343a" aria-hidden="true"></span></td><td class="mono">#e3f0f2</td><td class="mono">#15343a</td><td class="wrap">Ausgewählte Zeile, aktiver Navigationspunkt.</td></tr>
+<tr><td class="mono">surface-inverse</td><td><span class="sw" style="--l:#1b2127;--d:#e6eaee" aria-hidden="true"></span></td><td class="mono">#1b2127</td><td class="mono">#e6eaee</td><td class="wrap">Tooltip, kurze Rückmeldung.</td></tr>
+<tr><td class="mono">scrim</td><td><span class="sw" style="--l:rgba(14, 18, 21, 0.55);--d:rgba(0, 0, 0, 0.66)" aria-hidden="true"></span></td><td class="mono">rgba(14, 18, 21, 0.55)</td><td class="mono">rgba(0, 0, 0, 0.66)</td><td class="wrap">Abdunklung hinter Dialogen.</td></tr>
+</tbody></table></div>
+<h3>Linien</h3><div class="table-wrap"><table class="ds-table tok-table"><thead><tr><th>Token</th><th>Hell / Dunkel</th><th>Hell</th><th>Dunkel</th><th>Verwendung</th></tr></thead><tbody>
+<tr><td class="mono">border-subtle</td><td><span class="sw" style="--l:#dde1e6;--d:#2a3239" aria-hidden="true"></span></td><td class="mono">#dde1e6</td><td class="mono">#2a3239</td><td class="wrap">Trennlinien, Kartenrand (dekorativ, kein Kontrastzwang).</td></tr>
+<tr><td class="mono">border-control</td><td><span class="sw" style="--l:#7b848d;--d:#6e7882" aria-hidden="true"></span></td><td class="mono">#7b848d</td><td class="mono">#6e7882</td><td class="wrap">Rand von Bedienelementen (Eingabe, Auswahl, Schalter aus). Mindestens 3:1.</td></tr>
+<tr><td class="mono">focus-ring</td><td><span class="sw" style="--l:#0a63c9;--d:#6fb1ff" aria-hidden="true"></span></td><td class="mono">#0a63c9</td><td class="mono">#6fb1ff</td><td class="wrap">Fokusrahmen, 2px mit 2px Abstand. Mindestens 3:1 zu jeder Fläche.</td></tr>
+</tbody></table></div>
+<h3>Text</h3><div class="table-wrap"><table class="ds-table tok-table"><thead><tr><th>Token</th><th>Hell / Dunkel</th><th>Hell</th><th>Dunkel</th><th>Verwendung</th></tr></thead><tbody>
+<tr><td class="mono">text-primary</td><td><span class="sw" style="--l:#151a1f;--d:#e8ecef" aria-hidden="true"></span></td><td class="mono">#151a1f</td><td class="mono">#e8ecef</td><td class="wrap">Fließtext, Überschriften, Werte.</td></tr>
+<tr><td class="mono">text-secondary</td><td><span class="sw" style="--l:#48515a;--d:#b4bdc5" aria-hidden="true"></span></td><td class="mono">#48515a</td><td class="mono">#b4bdc5</td><td class="wrap">Beschriftungen, Nebeninformation.</td></tr>
+<tr><td class="mono">text-muted</td><td><span class="sw" style="--l:#5f6871;--d:#929ca5" aria-hidden="true"></span></td><td class="mono">#5f6871</td><td class="mono">#929ca5</td><td class="wrap">Zeitstempel, Hilfetext, Platzhalter in Feldern.</td></tr>
+<tr><td class="mono">text-disabled</td><td><span class="sw" style="--l:#9aa1a9;--d:#59626b" aria-hidden="true"></span></td><td class="mono">#9aa1a9</td><td class="mono">#59626b</td><td class="wrap">Deaktivierte Beschriftung (von WCAG ausgenommen, trotzdem lesbar gehalten).</td></tr>
+<tr><td class="mono">text-inverse</td><td><span class="sw" style="--l:#f3f5f7;--d:#151a1f" aria-hidden="true"></span></td><td class="mono">#f3f5f7</td><td class="mono">#151a1f</td><td class="wrap">Text auf surface-inverse.</td></tr>
+</tbody></table></div>
+<h3>Akzent</h3><div class="table-wrap"><table class="ds-table tok-table"><thead><tr><th>Token</th><th>Hell / Dunkel</th><th>Hell</th><th>Dunkel</th><th>Verwendung</th></tr></thead><tbody>
+<tr><td class="mono">accent</td><td><span class="sw" style="--l:#0b6b78;--d:#4cb5c2" aria-hidden="true"></span></td><td class="mono">#0b6b78</td><td class="mono">#4cb5c2</td><td class="wrap">Hauptaktion, Auswahl, Fortschritt. Petrol.</td></tr>
+<tr><td class="mono">accent-hover</td><td><span class="sw" style="--l:#085a65;--d:#6cc6d1" aria-hidden="true"></span></td><td class="mono">#085a65</td><td class="mono">#6cc6d1</td><td class="wrap">Hauptaktion unter dem Zeiger.</td></tr>
+<tr><td class="mono">accent-pressed</td><td><span class="sw" style="--l:#064a53;--d:#8ed4dc" aria-hidden="true"></span></td><td class="mono">#064a53</td><td class="mono">#8ed4dc</td><td class="wrap">Hauptaktion gedrückt.</td></tr>
+<tr><td class="mono">accent-subtle</td><td><span class="sw" style="--l:#e3f0f2;--d:#15343a" aria-hidden="true"></span></td><td class="mono">#e3f0f2</td><td class="mono">#15343a</td><td class="wrap">Leiser Akzentgrund (Quellen-Chip, aktiver Punkt).</td></tr>
+<tr><td class="mono">accent-text</td><td><span class="sw" style="--l:#0a5f6a;--d:#7fcbd5" aria-hidden="true"></span></td><td class="mono">#0a5f6a</td><td class="mono">#7fcbd5</td><td class="wrap">Links und Akzenttext auf Flächen.</td></tr>
+<tr><td class="mono">on-accent</td><td><span class="sw" style="--l:#ffffff;--d:#08191c" aria-hidden="true"></span></td><td class="mono">#ffffff</td><td class="mono">#08191c</td><td class="wrap">Text und Symbole auf accent.</td></tr>
+<tr><td class="mono">action-danger</td><td><span class="sw" style="--l:#b3261e;--d:#ff8f85" aria-hidden="true"></span></td><td class="mono">#b3261e</td><td class="mono">#ff8f85</td><td class="wrap">Unumkehrbare Aktion und Not-Aus (Löschen, Not-Aus). Nicht für Ablehnen.</td></tr>
+<tr><td class="mono">action-danger-hover</td><td><span class="sw" style="--l:#93201a;--d:#ffb1a9" aria-hidden="true"></span></td><td class="mono">#93201a</td><td class="mono">#ffb1a9</td><td class="wrap">Zerstörende Aktion unter dem Zeiger.</td></tr>
+<tr><td class="mono">on-danger</td><td><span class="sw" style="--l:#ffffff;--d:#2a0907" aria-hidden="true"></span></td><td class="mono">#ffffff</td><td class="mono">#2a0907</td><td class="wrap">Text auf action-danger.</td></tr>
+</tbody></table></div>
+<h3>Status</h3><div class="table-wrap"><table class="ds-table tok-table"><thead><tr><th>Token</th><th>Hell / Dunkel</th><th>Hell</th><th>Dunkel</th><th>Verwendung</th></tr></thead><tbody>
+<tr><td class="mono">status-ok-fg</td><td><span class="sw" style="--l:#1c6b35;--d:#72d08d" aria-hidden="true"></span></td><td class="mono">#1c6b35</td><td class="mono">#72d08d</td><td class="wrap">In Ordnung: Text und Symbol.</td></tr>
+<tr><td class="mono">status-ok-bg</td><td><span class="sw" style="--l:#e3f3e7;--d:#122d1a" aria-hidden="true"></span></td><td class="mono">#e3f3e7</td><td class="mono">#122d1a</td><td class="wrap">In Ordnung: Grund des Kennzeichens.</td></tr>
+<tr><td class="mono">status-ok-border</td><td><span class="sw" style="--l:#8dc89d;--d:#2f6b42" aria-hidden="true"></span></td><td class="mono">#8dc89d</td><td class="mono">#2f6b42</td><td class="wrap">In Ordnung: Rand von Hinweisen (dekorativ).</td></tr>
+<tr><td class="mono">status-warning-fg</td><td><span class="sw" style="--l:#875000;--d:#f2b64f" aria-hidden="true"></span></td><td class="mono">#875000</td><td class="mono">#f2b64f</td><td class="wrap">Warnung: Text und Symbol. Bernstein, dunkel genug für Text.</td></tr>
+<tr><td class="mono">status-warning-bg</td><td><span class="sw" style="--l:#fcf0d6;--d:#352708" aria-hidden="true"></span></td><td class="mono">#fcf0d6</td><td class="mono">#352708</td><td class="wrap">Warnung: Grund des Kennzeichens.</td></tr>
+<tr><td class="mono">status-warning-border</td><td><span class="sw" style="--l:#e3b763;--d:#7a5714" aria-hidden="true"></span></td><td class="mono">#e3b763</td><td class="mono">#7a5714</td><td class="wrap">Warnung: Rand von Hinweisen (dekorativ).</td></tr>
+<tr><td class="mono">status-error-fg</td><td><span class="sw" style="--l:#b3261e;--d:#ff8f85" aria-hidden="true"></span></td><td class="mono">#b3261e</td><td class="mono">#ff8f85</td><td class="wrap">Störung/Fehler: Text und Symbol.</td></tr>
+<tr><td class="mono">status-error-bg</td><td><span class="sw" style="--l:#fbe5e3;--d:#3b1613" aria-hidden="true"></span></td><td class="mono">#fbe5e3</td><td class="mono">#3b1613</td><td class="wrap">Störung/Fehler: Grund des Kennzeichens.</td></tr>
+<tr><td class="mono">status-error-border</td><td><span class="sw" style="--l:#eba59f;--d:#7d2c25" aria-hidden="true"></span></td><td class="mono">#eba59f</td><td class="mono">#7d2c25</td><td class="wrap">Störung/Fehler: Rand von Hinweisen (dekorativ).</td></tr>
+<tr><td class="mono">status-info-fg</td><td><span class="sw" style="--l:#1b5cb3;--d:#86b8f3" aria-hidden="true"></span></td><td class="mono">#1b5cb3</td><td class="mono">#86b8f3</td><td class="wrap">Information: Text und Symbol.</td></tr>
+<tr><td class="mono">status-info-bg</td><td><span class="sw" style="--l:#e2ecfa;--d:#12284a" aria-hidden="true"></span></td><td class="mono">#e2ecfa</td><td class="mono">#12284a</td><td class="wrap">Information: Grund des Kennzeichens.</td></tr>
+<tr><td class="mono">status-info-border</td><td><span class="sw" style="--l:#9cbfec;--d:#2b4f80" aria-hidden="true"></span></td><td class="mono">#9cbfec</td><td class="mono">#2b4f80</td><td class="wrap">Information: Rand von Hinweisen (dekorativ).</td></tr>
+<tr><td class="mono">status-neutral-fg</td><td><span class="sw" style="--l:#48515a;--d:#b4bdc5" aria-hidden="true"></span></td><td class="mono">#48515a</td><td class="mono">#b4bdc5</td><td class="wrap">Neutral (offen, angehalten, Entwurf): Text und Symbol.</td></tr>
+<tr><td class="mono">status-neutral-bg</td><td><span class="sw" style="--l:#eceef1;--d:#242b32" aria-hidden="true"></span></td><td class="mono">#eceef1</td><td class="mono">#242b32</td><td class="wrap">Neutral: Grund des Kennzeichens.</td></tr>
+<tr><td class="mono">status-neutral-border</td><td><span class="sw" style="--l:#c3c9cf;--d:#3b444c" aria-hidden="true"></span></td><td class="mono">#c3c9cf</td><td class="mono">#3b444c</td><td class="wrap">Neutral: Rand von Hinweisen (dekorativ).</td></tr>
+</tbody></table></div>
+<h3>Akteure</h3><div class="table-wrap"><table class="ds-table tok-table"><thead><tr><th>Token</th><th>Hell / Dunkel</th><th>Hell</th><th>Dunkel</th><th>Verwendung</th></tr></thead><tbody>
+<tr><td class="mono">actor-human-fg</td><td><span class="sw" style="--l:#24496b;--d:#b9d3ec" aria-hidden="true"></span></td><td class="mono">#24496b</td><td class="mono">#b9d3ec</td><td class="wrap">Mensch: Initialen und Symbol im Avatar.</td></tr>
+<tr><td class="mono">actor-human-bg</td><td><span class="sw" style="--l:#dde8f2;--d:#22364a" aria-hidden="true"></span></td><td class="mono">#dde8f2</td><td class="mono">#22364a</td><td class="wrap">Mensch: Grund des runden Avatars.</td></tr>
+<tr><td class="mono">actor-agent-fg</td><td><span class="sw" style="--l:#5a3ea8;--d:#c4b1f6" aria-hidden="true"></span></td><td class="mono">#5a3ea8</td><td class="mono">#c4b1f6</td><td class="wrap">KI-Agent: Symbol im eckigen Avatar, Rand des Kennzeichens.</td></tr>
+<tr><td class="mono">actor-agent-bg</td><td><span class="sw" style="--l:#ece6fa;--d:#2b2248" aria-hidden="true"></span></td><td class="mono">#ece6fa</td><td class="mono">#2b2248</td><td class="wrap">KI-Agent: Grund des eckigen Avatars.</td></tr>
+<tr><td class="mono">actor-agent-tag-bg</td><td><span class="sw" style="--l:#5a3ea8;--d:#c4b1f6" aria-hidden="true"></span></td><td class="mono">#5a3ea8</td><td class="mono">#c4b1f6</td><td class="wrap">KI-Agent: Grund des Kennzeichens „KI“.</td></tr>
+<tr><td class="mono">on-actor-agent-tag</td><td><span class="sw" style="--l:#ffffff;--d:#1d1436" aria-hidden="true"></span></td><td class="mono">#ffffff</td><td class="mono">#1d1436</td><td class="wrap">KI-Agent: Text im Kennzeichen „KI“.</td></tr>
+<tr><td class="mono">actor-system-fg</td><td><span class="sw" style="--l:#48515a;--d:#b4bdc5" aria-hidden="true"></span></td><td class="mono">#48515a</td><td class="mono">#b4bdc5</td><td class="wrap">System (Uhr, Regelwerk): Symbol.</td></tr>
+<tr><td class="mono">actor-system-bg</td><td><span class="sw" style="--l:#eceef1;--d:#242b32" aria-hidden="true"></span></td><td class="mono">#eceef1</td><td class="mono">#242b32</td><td class="wrap">System: Grund des gestrichelten Avatars.</td></tr>
+</tbody></table></div></section>
+<section id="status" aria-labelledby="h-status"><h2 id="h-status">Statusfarben</h2><p>Jeder Status hat <strong>Farbe, eigene Symbolform und Text</strong>. Die Symbolformen unterscheiden sich auch ohne Farbe (Kreis mit Haken, Dreieck, Achteck, Kreis mit i, Kreis mit Strich); Grün und Rot werden nie allein zur Unterscheidung genutzt.</p>
+<div class="table-wrap"><table class="ds-table tok-table"><thead><tr><th>Status</th><th>Kennzeichen</th><th>Symbol</th><th>Tokens</th><th>Beispiele</th></tr></thead><tbody>
+<tr><td>In Ordnung</td><td><span class="badge badge-ok"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>In Ordnung</span></td><td>Kreis mit Haken</td><td class="mono">status-ok-*</td><td class="wrap">Läuft, erledigt, bezahlt, Maschine produziert</td></tr>
+<tr><td>Warnung</td><td><span class="badge badge-warning"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>Warnung</span></td><td>Dreieck mit !</td><td class="mono">status-warning-*</td><td class="wrap">Wartet auf Freigabe, Budget ab 80 %, Kennzahl unter Ziel</td></tr>
+<tr><td>Störung</td><td><span class="badge badge-error"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><path d="m15 9-6 6"/><path d="M2.586 16.726A2 2 0 0 1 2 15.312V8.688a2 2 0 0 1 .586-1.414l4.688-4.688A2 2 0 0 1 8.688 2h6.624a2 2 0 0 1 1.414.586l4.688 4.688A2 2 0 0 1 22 8.688v6.624a2 2 0 0 1-.586 1.414l-4.688 4.688a2 2 0 0 1-1.414.586H8.688a2 2 0 0 1-1.414-.586z"/><path d="m9 9 6 6"/></svg>Störung</span></td><td>Achteck mit ×</td><td class="mono">status-error-*</td><td class="wrap">Maschine steht, Fehler, abgelehnt, Budget erschöpft</td></tr>
+<tr><td>Information</td><td><span class="badge badge-info"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>Information</span></td><td>Kreis mit i</td><td class="mono">status-info-*</td><td class="wrap">Neu, Simulation, Hinweis des Systems</td></tr>
+<tr><td>Neutral</td><td><span class="badge"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M8 12h8"/></svg>Neutral</span></td><td>Kreis mit Strich</td><td class="mono">status-neutral-*</td><td class="wrap">Offen, Entwurf, angehalten, storniert</td></tr>
+</tbody></table></div>
+<p class="muted" style="font-size:13px">Prüfung „ohne Farbe“: Mit dem Schalter oben rechts („Graustufen“) lässt sich die ganze Seite ohne Farbe ansehen.</p></section>
+<section id="akteure" aria-labelledby="h-akteure"><h2 id="h-akteure">Mensch und KI-Agent</h2><p>Mensch und KI-Agent stehen überall nebeneinander (Konzept, Leitprinzip 3). Die Unterscheidung läuft über <strong>drei Ebenen, von denen jede allein reicht</strong>:</p>
+<div class="table-wrap"><table class="ds-table tok-table"><thead><tr><th></th><th>Mensch</th><th>KI-Agent</th><th>System</th></tr></thead><tbody>
+<tr><td>Beispiel</td><td><span class="avatar avatar-human " role="img" aria-label="Mensch">PL</span></td><td><span class="avatar avatar-agent " role="img" aria-label="KI-Agent"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8V4H8"/><rect width="16" height="12" x="4" y="8" rx="2"/><path d="M2 14h2"/><path d="M20 14h2"/><path d="M15 13v2"/><path d="M9 13v2"/></svg></span></td><td><span class="avatar avatar-system " role="img" aria-label="System"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><rect width="16" height="16" x="4" y="4" rx="2"/><rect width="6" height="6" x="9" y="9" rx="1"/><path d="M15 2v2"/><path d="M15 20v2"/><path d="M2 15h2"/><path d="M2 9h2"/><path d="M20 15h2"/><path d="M20 9h2"/><path d="M9 2v2"/><path d="M9 20v2"/></svg></span></td></tr>
+<tr><td>1. Form</td><td>Kreis</td><td>Abgerundetes Quadrat mit Rand</td><td>Abgerundetes Quadrat, gestrichelt</td></tr>
+<tr><td>2. Inhalt</td><td>Initialen (später Foto)</td><td>Roboter-Symbol, nie ein Foto</td><td>Chip-Symbol</td></tr>
+<tr><td>3. Kennzeichen am Namen</td><td>keins</td><td><span class="actor-tag" title="KI-Agent">KI</span></td><td><span class="actor-tag actor-tag-system">SYSTEM</span></td></tr>
+<tr><td>Farbe (nur zusätzlich)</td><td class="mono">actor-human-*</td><td class="mono">actor-agent-*</td><td class="mono">actor-system-*</td></tr>
+</tbody></table></div></section>
+<section id="typografie" aria-labelledby="h-typografie"><h2 id="h-typografie">Typografie</h2><p><strong>Schrift: Inter</strong> (SIL Open Font License 1.1), eine Familie für alles; Ziffern gleicher Breite über <code>font-variant-numeric: tabular-nums</code>. Der Entwurf lädt nichts aus dem Netz und zeigt deshalb die Ersatzkette <code>"Inter", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif</code> (unter Windows: Segoe UI). Inter wird im ersten Code-Task als Datei eingebunden.</p>
+<div class="type-list"><div class="type-row"><span class="mono muted">display<br>32px/40px · 600</span><span style="font-size:32px;line-height:40px;font-weight:600;">Menschen und Agenten im selben Organigramm</span><span class="muted wrap" style="font-size:13px">Seitentitel auf Übersichten.</span></div><div class="type-row"><span class="mono muted">title-1<br>24px/32px · 600</span><span style="font-size:24px;line-height:32px;font-weight:600;">Menschen und Agenten im selben Organigramm</span><span class="muted wrap" style="font-size:13px">Titel einer Ansicht.</span></div><div class="type-row"><span class="mono muted">title-2<br>19px/26px · 600</span><span style="font-size:19px;line-height:26px;font-weight:600;">Menschen und Agenten im selben Organigramm</span><span class="muted wrap" style="font-size:13px">Abschnittstitel, Dialogtitel.</span></div><div class="type-row"><span class="mono muted">title-3<br>16px/24px · 600</span><span style="font-size:16px;line-height:24px;font-weight:600;">Menschen und Agenten im selben Organigramm</span><span class="muted wrap" style="font-size:13px">Kartentitel.</span></div><div class="type-row"><span class="mono muted">body<br>15px/22px · 400</span><span style="font-size:15px;line-height:22px;font-weight:400;">Menschen und Agenten im selben Organigramm</span><span class="muted wrap" style="font-size:13px">Fließtext, Chat (ruhige Dichte).</span></div><div class="type-row"><span class="mono muted">body-strong<br>15px/22px · 600</span><span style="font-size:15px;line-height:22px;font-weight:600;">Menschen und Agenten im selben Organigramm</span><span class="muted wrap" style="font-size:13px">Hervorhebung im Text, Namen.</span></div><div class="type-row"><span class="mono muted">small<br>13px/18px · 400</span><span style="font-size:13px;line-height:18px;font-weight:400;">Menschen und Agenten im selben Organigramm</span><span class="muted wrap" style="font-size:13px">Beschriftungen, Tabellen (dichte Stufe), Metadaten.</span></div><div class="type-row"><span class="mono muted">caption<br>12px/16px · 500</span><span style="font-size:12px;line-height:16px;font-weight:500;">VOR 5 MIN · Einkauf</span><span class="muted wrap" style="font-size:13px">Kennzeichen, Zeitstempel, Achsen.</span></div><div class="type-row"><span class="mono muted">kpi<br>30px/36px · 600</span><span style="font-size:30px;line-height:36px;font-weight:600;font-variant-numeric:tabular-nums;">48.250,00 €</span><span class="muted wrap" style="font-size:13px">Kennzahl, Ziffern gleicher Breite (tabular-nums).</span></div><div class="type-row"><span class="mono muted">mono<br>13px/20px · 400</span><span style="font-size:13px;line-height:20px;font-weight:400;font-family:var(--font-mono);">B-1042 · 9f2c…e81a</span><span class="muted wrap" style="font-size:13px">Kennungen, Hash-Werte, Belegnummern.</span></div></div>
+<h3>Ziffern gleicher Breite</h3>
+<div class="both"><div class="card"><span class="sub">Proportional (falsch für Tabellen)</span><span style="font-size:22px;font-variant-numeric:proportional-nums">1.111,11 €<br>8.888,88 €</span></div><div class="card"><span class="sub">tabular-nums (immer für Zahlen)</span><span style="font-size:22px;font-variant-numeric:tabular-nums">1.111,11 €<br>8.888,88 €</span></div></div></section>
+<section id="abstaende" aria-labelledby="h-abstaende"><h2 id="h-abstaende">Abstände, Radien, Schatten</h2><h3>Abstände (4er-Raster)</h3><div class="scale"><div class="scale-row"><span class="mono">space-1</span><span class="mono muted">4px</span><span class="bar" style="width:4px"></span><span class="muted wrap">Abstand Symbol zu Text in kleinen Kennzeichen.</span></div><div class="scale-row"><span class="mono">space-2</span><span class="mono muted">8px</span><span class="bar" style="width:8px"></span><span class="muted wrap">Abstand Symbol zu Text, eng gesetzte Gruppen.</span></div><div class="scale-row"><span class="mono">space-3</span><span class="mono muted">12px</span><span class="bar" style="width:12px"></span><span class="muted wrap">Innenabstand dicht, Abstand zwischen Feldern dicht.</span></div><div class="scale-row"><span class="mono">space-4</span><span class="mono muted">16px</span><span class="bar" style="width:16px"></span><span class="muted wrap">Innenabstand von Bedienelementen, Lücke im Raster.</span></div><div class="scale-row"><span class="mono">space-5</span><span class="mono muted">20px</span><span class="bar" style="width:20px"></span><span class="muted wrap">Innenabstand von Karten (ruhig).</span></div><div class="scale-row"><span class="mono">space-6</span><span class="mono muted">24px</span><span class="bar" style="width:24px"></span><span class="muted wrap">Abstand zwischen Abschnitten innerhalb einer Ansicht.</span></div><div class="scale-row"><span class="mono">space-8</span><span class="mono muted">32px</span><span class="bar" style="width:32px"></span><span class="muted wrap">Abstand zwischen Hauptbereichen.</span></div><div class="scale-row"><span class="mono">space-12</span><span class="mono muted">48px</span><span class="bar" style="width:48px"></span><span class="muted wrap">Seitenränder am Desktop, große Abschnitte.</span></div></div>
+<h3>Radien</h3><div class="row"><div class="radius-demo"><span style="border-radius:4px"></span><span class="mono">radius-sm</span><span class="mono muted">4px</span></div><div class="radius-demo"><span style="border-radius:6px"></span><span class="mono">radius-md</span><span class="mono muted">6px</span></div><div class="radius-demo"><span style="border-radius:10px"></span><span class="mono">radius-lg</span><span class="mono muted">10px</span></div><div class="radius-demo"><span style="border-radius:9999px"></span><span class="mono">radius-full</span><span class="mono muted">voll</span></div></div>
+<h3>Schatten</h3><div class="row"><div class="shadow-demo" style="box-shadow:var(--shadow-raised)"><span class="mono">shadow-raised</span><span class="muted">Menüs, schwebende Karten.</span></div><div class="shadow-demo" style="box-shadow:var(--shadow-overlay)"><span class="mono">shadow-overlay</span><span class="muted">Dialoge.</span></div></div>
+<p class="muted" style="font-size:13px">Schatten nur für schwebende Ebenen (Menü, Dialog) und anklickbare Karten unter dem Zeiger; ruhende Flächen trennen sich über <span class="mono">border-subtle</span>.</p></section>
+<section id="dichte" aria-labelledby="h-dichte"><h2 id="h-dichte">Dichtestufen</h2><p>Zwei Stufen, <strong>dieselben Bausteine</strong>. Die Stufe setzt man mit <code>data-density="comfortable|compact"</code> an einem Bereich; nur die folgenden Werte wechseln. „Ruhig“ ist Standard für Chat, Aufgaben und Organisation; „dicht“ nur für Leitstand und Simulation. Bei Touch-Bedienung steigt die Mindesthöhe der Bedienelemente auf 44px.</p>
+<div class="table-wrap"><table class="ds-table tok-table"><thead><tr><th>Token</th><th>Ruhig</th><th>Dicht</th><th>Verwendung</th></tr></thead><tbody><tr><td class="mono">control-height</td><td class="mono">40px</td><td class="mono">32px</td><td class="wrap">Höhe von Schaltflächen, Feldern, Auswahl.</td></tr><tr><td class="mono">row-height</td><td class="mono">52px</td><td class="mono">34px</td><td class="wrap">Höhe einer Tabellen- oder Listenzeile.</td></tr><tr><td class="mono">pad-card</td><td class="mono">20px</td><td class="mono">12px</td><td class="wrap">Innenabstand von Karten und Kacheln.</td></tr><tr><td class="mono">gap</td><td class="mono">16px</td><td class="mono">8px</td><td class="wrap">Lücke im Raster von Karten und Kacheln.</td></tr><tr><td class="mono">font-size-ui</td><td class="mono">15px</td><td class="mono">13px</td><td class="wrap">Grundschriftgröße der Bausteine.</td></tr><tr><td class="mono">font-size-kpi</td><td class="mono">30px</td><td class="mono">22px</td><td class="wrap">Wert in der Kennzahl-Kachel.</td></tr></tbody></table></div>
+<div class="both" style="margin-top:16px"><div data-density="comfortable" class="density-demo"><span class="theme-name">Ruhig</span>
+<div class="kpi-grid"><div class="kpi"><span class="kpi-label">Kontostand</span><span class="kpi-value">48.250<span class="kpi-unit">€</span></span><span class="kpi-delta delta-up"><svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg>+3,2 %</span></div><div class="kpi is-warning"><span class="kpi-label">OEE <span class="badge badge-warning"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>Unter Ziel</span></span><span class="kpi-value">61,4<span class="kpi-unit">%</span></span><span class="kpi-delta delta-flat"><svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg>Ziel 75 %</span></div></div>
+<div class="meter is-warning" role="meter" aria-label="Budget" aria-valuenow="85" aria-valuemin="0" aria-valuemax="100"><div class="meter-head"><span class="meter-label">Budget Vertrieb-Agent</span><span class="meter-value">85,10 € / 100,00 €</span></div><div class="meter-track"><span class="meter-fill" style="width:85%"></span></div></div>
+<div class="row"><button type="button" class="btn">Simulation fortsetzen</button><label class="control" style="flex:1;min-width:120px"><input value="Tag 14" aria-label="Tag"></label></div></div><div data-density="compact" class="density-demo"><span class="theme-name">Dicht (Leitstand)</span>
+<div class="kpi-grid"><div class="kpi"><span class="kpi-label">Kontostand</span><span class="kpi-value">48.250<span class="kpi-unit">€</span></span><span class="kpi-delta delta-up"><svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg>+3,2 %</span></div><div class="kpi is-warning"><span class="kpi-label">OEE <span class="badge badge-warning"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>Unter Ziel</span></span><span class="kpi-value">61,4<span class="kpi-unit">%</span></span><span class="kpi-delta delta-flat"><svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg>Ziel 75 %</span></div></div>
+<div class="meter is-warning" role="meter" aria-label="Budget" aria-valuenow="85" aria-valuemin="0" aria-valuemax="100"><div class="meter-head"><span class="meter-label">Budget Vertrieb-Agent</span><span class="meter-value">85,10 € / 100,00 €</span></div><div class="meter-track"><span class="meter-fill" style="width:85%"></span></div></div>
+<div class="row"><button type="button" class="btn">Simulation fortsetzen</button><label class="control" style="flex:1;min-width:120px"><input value="Tag 14" aria-label="Tag"></label></div></div></div></section>
+<section id="symbole" aria-labelledby="h-symbole"><h2 id="h-symbole">Symbole</h2><p><strong>Symbolsatz: Lucide</strong> (ISC-Lizenz, kommerzielle Nutzung und Einbetten erlaubt). Strichstärke 2, Raster 24px, Größen 16 / 20 / 24px, Farbe immer <code>currentColor</code>. Im Entwurf sind die genutzten Symbole nachgezeichnet; im Code kommen sie aus dem Paket <code>lucide-react</code>. Neue Symbole nur aus diesem Satz.</p>
+<div class="icon-grid"><div class="icon-cell"><svg class="icon icon-lg" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span class="mono">check</span></div><div class="icon-cell"><svg class="icon icon-lg" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg><span class="mono">x</span></div><div class="icon-cell"><svg class="icon icon-lg" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg><span class="mono">circle-check</span></div><div class="icon-cell"><svg class="icon icon-lg" viewBox="0 0 24 24" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg><span class="mono">triangle-alert</span></div><div class="icon-cell"><svg class="icon icon-lg" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 9-6 6"/><path d="M2.586 16.726A2 2 0 0 1 2 15.312V8.688a2 2 0 0 1 .586-1.414l4.688-4.688A2 2 0 0 1 8.688 2h6.624a2 2 0 0 1 1.414.586l4.688 4.688A2 2 0 0 1 22 8.688v6.624a2 2 0 0 1-.586 1.414l-4.688 4.688a2 2 0 0 1-1.414.586H8.688a2 2 0 0 1-1.414-.586z"/><path d="m9 9 6 6"/></svg><span class="mono">octagon-x</span></div><div class="icon-cell"><svg class="icon icon-lg" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg><span class="mono">info</span></div><div class="icon-cell"><svg class="icon icon-lg" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M8 12h8"/></svg><span class="mono">circle-minus</span></div><div class="icon-cell"><svg class="icon icon-lg" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg><span class="mono">user</span></div><div class="icon-cell"><svg class="icon icon-lg" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8V4H8"/><rect width="16" height="12" x="4" y="8" rx="2"/><path d="M2 14h2"/><path d="M20 14h2"/><path d="M15 13v2"/><path d="M9 13v2"/></svg><span class="mono">bot</span></div><div class="icon-cell"><svg class="icon icon-lg" viewBox="0 0 24 24" aria-hidden="true"><rect width="16" height="16" x="4" y="4" rx="2"/><rect width="6" height="6" x="9" y="9" rx="1"/><path d="M15 2v2"/><path d="M15 20v2"/><path d="M2 15h2"/><path d="M2 9h2"/><path d="M20 15h2"/><path d="M20 9h2"/><path d="M9 2v2"/><path d="M9 20v2"/></svg><span class="mono">cpu</span></div><div class="icon-cell"><svg class="icon icon-lg" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span class="mono">house</span></div><div class="icon-cell"><svg class="icon icon-lg" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg><span class="mono">message</span></div><div class="icon-cell"><svg class="icon icon-lg" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 17 2 2 4-4"/><path d="m3 7 2 2 4-4"/><path d="M13 6h8"/><path d="M13 12h8"/><path d="M13 18h8"/></svg><span class="mono">list-checks</span></div><div class="icon-cell"><svg class="icon icon-lg" viewBox="0 0 24 24" aria-hidden="true"><rect x="16" y="16" width="6" height="6" rx="1"/><rect x="2" y="16" width="6" height="6" rx="1"/><rect x="9" y="2" width="6" height="6" rx="1"/><path d="M5 16v-3a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v3"/><path d="M12 12V8"/></svg><span class="mono">network</span></div><div class="icon-cell"><svg class="icon icon-lg" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 14 4-4"/><path d="M3.34 19a10 10 0 1 1 17.32 0"/></svg><span class="mono">gauge</span></div><div class="icon-cell"><svg class="icon icon-lg" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="m9 15 2 2 4-4"/></svg><span class="mono">file-check</span></div><div class="icon-cell"><svg class="icon icon-lg" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/></svg><span class="mono">file-text</span></div><div class="icon-cell"><svg class="icon icon-lg" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg><span class="mono">folder</span></div><div class="icon-cell"><svg class="icon icon-lg" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg><span class="mono">search</span></div><div class="icon-cell"><svg class="icon icon-lg" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg><span class="mono">chevron-down</span></div><div class="icon-cell"><svg class="icon icon-lg" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg><span class="mono">chevron-right</span></div><div class="icon-cell"><svg class="icon icon-lg" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg><span class="mono">plus</span></div><div class="icon-cell"><svg class="icon icon-lg" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg><span class="mono">loader</span></div><div class="icon-cell"><svg class="icon icon-lg" viewBox="0 0 24 24" aria-hidden="true"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg><span class="mono">trending-up</span></div><div class="icon-cell"><svg class="icon icon-lg" viewBox="0 0 24 24" aria-hidden="true"><polyline points="22 17 13.5 8.5 8.5 13.5 2 7"/><polyline points="16 17 22 17 22 11"/></svg><span class="mono">trending-down</span></div><div class="icon-cell"><svg class="icon icon-lg" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg><span class="mono">minus</span></div><div class="icon-cell"><svg class="icon icon-lg" viewBox="0 0 24 24" aria-hidden="true"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg><span class="mono">send</span></div><div class="icon-cell"><svg class="icon icon-lg" viewBox="0 0 24 24" aria-hidden="true"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg><span class="mono">inbox</span></div><div class="icon-cell"><svg class="icon icon-lg" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg><span class="mono">refresh</span></div><div class="icon-cell"><svg class="icon icon-lg" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg><span class="mono">sun</span></div><div class="icon-cell"><svg class="icon icon-lg" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg><span class="mono">moon</span></div><div class="icon-cell"><svg class="icon icon-lg" viewBox="0 0 24 24" aria-hidden="true"><rect x="14" y="4" width="4" height="16" rx="1"/><rect x="6" y="4" width="4" height="16" rx="1"/></svg><span class="mono">pause</span></div><div class="icon-cell"><svg class="icon icon-lg" viewBox="0 0 24 24" aria-hidden="true"><polygon points="6 3 20 12 6 21 6 3"/></svg><span class="mono">play</span></div><div class="icon-cell"><svg class="icon icon-lg" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/></svg><span class="mono">wallet</span></div><div class="icon-cell"><svg class="icon icon-lg" viewBox="0 0 24 24" aria-hidden="true"><line x1="4" x2="20" y1="12" y2="12"/><line x1="4" x2="20" y1="6" y2="6"/><line x1="4" x2="20" y1="18" y2="18"/></svg><span class="mono">menu</span></div><div class="icon-cell"><svg class="icon icon-lg" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></svg><span class="mono">more</span></div><div class="icon-cell"><svg class="icon icon-lg" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg><span class="mono">link</span></div><div class="icon-cell"><svg class="icon icon-lg" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v10"/><path d="M18.4 6.6a9 9 0 1 1-12.77.04"/></svg><span class="mono">power</span></div><div class="icon-cell"><svg class="icon icon-lg" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg><span class="mono">clock</span></div><div class="icon-cell"><svg class="icon icon-lg" viewBox="0 0 24 24" aria-hidden="true"><path d="m7.5 4.27 9 5.15"/><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg><span class="mono">package</span></div><div class="icon-cell"><svg class="icon icon-lg" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 20a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8l-7 5V8l-7 5V4a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/><path d="M17 18h1"/><path d="M12 18h1"/><path d="M7 18h1"/></svg><span class="mono">factory</span></div></div></section>
+<section id="wortmarke" aria-labelledby="h-wortmarke"><h2 id="h-wortmarke">Wortmarke</h2><div class="both"><div data-theme="light"><span class="theme-name">Hell</span><span class="wordmark" style="font-size:40px"><span>Industry</span><span class="wordmark-four">Four</span></span><span class="wordmark" style="font-size:20px"><span>Industry</span><span class="wordmark-four">Four</span></span></div><div data-theme="dark"><span class="theme-name">Dunkel</span><span class="wordmark" style="font-size:40px"><span>Industry</span><span class="wordmark-four">Four</span></span><span class="wordmark" style="font-size:20px"><span>Industry</span><span class="wordmark-four">Four</span></span></div></div>
+<p>Vorläufiger Schriftzug: Inter Bold, Laufweite −2 %, „Industry“ in <span class="mono">text-primary</span>, „Four“ in <span class="mono">accent-text</span>. Kein Bildzeichen. Ändert sich der Name, wird nur der Text getauscht.</p></section>
+<section id="c-Button" aria-labelledby="h-Button"><h2 id="h-Button">Schaltfläche</h2>
+<div class="comp-meta"><span class="mono">Button</span><span>·</span><span>Bedienelemente</span></div><p>Schaltfläche in vier Varianten (Haupt, Neben, leise, zerstörend) mit allen Zuständen.</p>
+<ul class="guide"><li>Pro Ansicht höchstens eine Hauptaktion (<code>accent</code>).</li><li>Rot (<code>action-danger</code>) nur für Unumkehrbares und Not-Aus (Löschen, Not-Aus, endgültig stornieren), immer mit eindeutigem Text, nie nur ein Symbol.</li><li>Entscheidungspaare wie Freigeben/Ablehnen: „Freigeben“ ist die Hauptaktion, „Ablehnen“ die Neben-Schaltfläche (<code>btn-secondary</code>). Ablehnen ist eine normale Entscheidung, keine zerstörende Aktion.</li><li>Beim Laden bleibt die Breite stehen; Text wechselt zu „… läuft“, <code>aria-busy="true"</code>, keine Doppelauslösung.</li><li>Höhe folgt <code>control-height</code> (40px ruhig, 32px dicht, 44px bei Touch).</li></ul>
+<div class="states states-xwide">
+<div class="state"><span class="state-label">Normal</span><div class="row"><button type="button" class="btn  " >Freigeben</button><button type="button" class="btn btn-secondary " >Zurückstellen</button><button type="button" class="btn btn-ghost " >Details</button><button type="button" class="btn btn-danger " >Löschen</button></div></div>
+<div class="state"><span class="state-label">Hover</span><div class="row"><button type="button" class="btn  is-hover" >Freigeben</button><button type="button" class="btn btn-secondary is-hover" >Zurückstellen</button><button type="button" class="btn btn-ghost is-hover" >Details</button><button type="button" class="btn btn-danger is-hover" >Löschen</button></div></div>
+<div class="state"><span class="state-label">Fokus (Tastatur)</span><div class="row"><button type="button" class="btn  is-focus" >Freigeben</button><button type="button" class="btn btn-secondary is-focus" >Zurückstellen</button><button type="button" class="btn btn-ghost is-focus" >Details</button><button type="button" class="btn btn-danger is-focus" >Löschen</button></div></div>
+<div class="state"><span class="state-label">Deaktiviert</span><div class="row"><button type="button" class="btn  " disabled>Freigeben</button><button type="button" class="btn btn-secondary " disabled>Zurückstellen</button><button type="button" class="btn btn-ghost " disabled>Details</button><button type="button" class="btn btn-danger " disabled>Löschen</button></div></div>
+<div class="state"><span class="state-label">Lädt</span><div class="row"><button type="button" class="btn" aria-busy="true"><svg class="icon spin" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg>Freigabe läuft …</button><button type="button" class="btn btn-secondary" aria-busy="true"><svg class="icon spin" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg>Speichert …</button></div></div>
+<div class="state"><span class="state-label">Mit Symbol / nur Symbol</span><div class="row"><button type="button" class="btn"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg>Aufgabe anlegen</button><button type="button" class="btn btn-secondary btn-icon" aria-label="Weitere Aktionen"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></svg></button><button type="button" class="btn btn-danger"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v10"/><path d="M18.4 6.6a9 9 0 1 1-12.77.04"/></svg>Not-Aus</button></div></div>
+<div class="state"><span class="state-label">Fehler</span><span class="state-na">Kein eigener Zustand: Fehler erscheinen als Hinweis neben der Aktion.</span></div>
+<div class="state"><span class="state-label">Leer</span><span class="state-na">Nicht anwendbar.</span></div>
+</div></section>
+<section id="c-TextField" aria-labelledby="h-TextField"><h2 id="h-TextField">Eingabefeld</h2>
+<div class="comp-meta"><span class="mono">TextField</span><span>·</span><span>Bedienelemente</span></div><p>Einzeiliges Eingabefeld mit Beschriftung, Hilfetext und Fehlermeldung.</p>
+<ul class="guide"><li>Beschriftung steht immer über dem Feld, nie nur als Platzhalter.</li><li>Fehler: roter Rand plus Symbol und Text unter dem Feld; <code>aria-invalid="true"</code> und <code>aria-describedby</code> auf die Meldung.</li><li>Beträge und Mengen rechtsbündig mit Einheit, Ziffern gleicher Breite.</li></ul>
+<div class="states states-wide">
+<div class="state"><span class="state-label">Normal</span><div class="field"><span class="field-label">Bestellmenge</span><label class="control"><input value="2.500" aria-label="Bestellmenge"><span class="muted">Stück</span></label><span class="field-hint">Mindestmenge 500 Stück</span></div></div>
+<div class="state"><span class="state-label">Hover</span><div class="field"><span class="field-label">Bestellmenge</span><label class="control is-hover"><input value="2.500" aria-label="Bestellmenge"><span class="muted">Stück</span></label></div></div>
+<div class="state"><span class="state-label">Fokus</span><div class="field"><span class="field-label">Bestellmenge</span><label class="control is-focus"><input value="2.500" aria-label="Bestellmenge"><span class="muted">Stück</span></label></div></div>
+<div class="state"><span class="state-label">Deaktiviert</span><div class="field"><span class="field-label">Lieferant</span><label class="control is-disabled"><input value="Stahlhandel Süd" disabled aria-label="Lieferant"></label><span class="field-hint">Nach der Freigabe nicht mehr änderbar</span></div></div>
+<div class="state"><span class="state-label">Fehler</span><div class="field"><span class="field-label">Bestellmenge</span><label class="control is-invalid"><input value="120" aria-invalid="true" aria-label="Bestellmenge"><span class="muted">Stück</span></label><span class="field-error"><svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 9-6 6"/><path d="M2.586 16.726A2 2 0 0 1 2 15.312V8.688a2 2 0 0 1 .586-1.414l4.688-4.688A2 2 0 0 1 8.688 2h6.624a2 2 0 0 1 1.414.586l4.688 4.688A2 2 0 0 1 22 8.688v6.624a2 2 0 0 1-.586 1.414l-4.688 4.688a2 2 0 0 1-1.414.586H8.688a2 2 0 0 1-1.414-.586z"/><path d="m9 9 6 6"/></svg>Mindestens 500 Stück.</span></div></div>
+<div class="state"><span class="state-label">Lädt (Prüfung läuft)</span><div class="field"><span class="field-label">Artikelnummer</span><label class="control"><input value="SK-M8-40" aria-label="Artikelnummer"><svg class="icon spin icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg></label><span class="field-hint">Wird im Katalog gesucht …</span></div></div>
+<div class="state"><span class="state-label">Leer (Platzhalter)</span><div class="field"><span class="field-label">Suche</span><label class="control"><svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg><input placeholder="Aufgaben, Akteure, Dokumente" aria-label="Suche"></label></div></div>
+</div></section>
+<section id="c-Select" aria-labelledby="h-Select"><h2 id="h-Select">Auswahl</h2>
+<div class="comp-meta"><span class="mono">Select</span><span>·</span><span>Bedienelemente</span></div><p>Auswahlliste auf Basis des nativen select, damit Tastatur und Handy ohne Zusatzcode funktionieren.</p>
+<ul class="guide"><li>Natives <code>select</code> verwenden; erst bei Suche in langen Listen eine eigene Kombobox (dann erneut ins Design aufnehmen).</li><li>Gleiche Zustände und Maße wie das Eingabefeld.</li></ul>
+<div class="states">
+<div class="state"><span class="state-label">Normal</span><div class="field"><span class="field-label">Bereich</span><label class="control control-select "><select aria-label="Bereich" ><option>Instandhaltung</option><option>Einkauf</option><option>Vertrieb</option></select><svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></label></div></div>
+<div class="state"><span class="state-label">Hover</span><div class="field"><span class="field-label">Bereich</span><label class="control control-select is-hover"><select aria-label="Bereich" ><option>Instandhaltung</option><option>Einkauf</option><option>Vertrieb</option></select><svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></label></div></div>
+<div class="state"><span class="state-label">Fokus</span><div class="field"><span class="field-label">Bereich</span><label class="control control-select is-focus"><select aria-label="Bereich" ><option>Instandhaltung</option><option>Einkauf</option><option>Vertrieb</option></select><svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></label></div></div>
+<div class="state"><span class="state-label">Deaktiviert</span><div class="field"><span class="field-label">Bereich</span><label class="control control-select is-disabled"><select aria-label="Bereich" disabled><option>Instandhaltung</option><option>Einkauf</option><option>Vertrieb</option></select><svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></label></div></div>
+<div class="state"><span class="state-label">Fehler</span><div class="field"><span class="field-label">Bereich</span><label class="control control-select is-invalid"><select aria-label="Bereich" aria-invalid="true"><option>Bitte wählen</option></select><svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></label><span class="field-error"><svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 9-6 6"/><path d="M2.586 16.726A2 2 0 0 1 2 15.312V8.688a2 2 0 0 1 .586-1.414l4.688-4.688A2 2 0 0 1 8.688 2h6.624a2 2 0 0 1 1.414.586l4.688 4.688A2 2 0 0 1 22 8.688v6.624a2 2 0 0 1-.586 1.414l-4.688 4.688a2 2 0 0 1-1.414.586H8.688a2 2 0 0 1-1.414-.586z"/><path d="m9 9 6 6"/></svg>Bereich fehlt.</span></div></div>
+<div class="state"><span class="state-label">Lädt</span><div class="field"><span class="field-label">Bereich</span><label class="control is-disabled"><svg class="icon spin icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg><input value="Bereiche laden …" disabled aria-label="Bereich"></label></div></div>
+<div class="state"><span class="state-label">Leer</span><div class="field"><span class="field-label">Bereich</span><label class="control control-select "><select aria-label="Bereich" ><option>Noch keine Bereiche angelegt</option></select><svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></label></div></div>
+</div></section>
+<section id="c-Switch" aria-labelledby="h-Switch"><h2 id="h-Switch">Schalter</h2>
+<div class="comp-meta"><span class="mono">Switch</span><span>·</span><span>Bedienelemente</span></div><p>Schalter für sofort wirksame Ein/Aus-Einstellungen, mit Text zum Zustand.</p>
+<ul class="guide"><li>Nur für sofort wirksame Einstellungen; in Formularen mit „Speichern“ ein Kontrollkästchen nehmen.</li><li>Zustand steht zusätzlich als Text („An“/„Aus“), nicht nur über Farbe und Lage.</li><li><code>role="switch"</code> mit <code>aria-checked</code>, bedienbar mit Leertaste.</li></ul>
+<div class="states">
+<div class="state"><span class="state-label">Aus</span><button type="button" class="switch " role="switch" aria-checked="false" ><span class="switch-track"></span><span class="switch-label"><span>Dauerfreigabe aktiv</span><span class="switch-state">Aus</span></span></button></div>
+<div class="state"><span class="state-label">An</span><button type="button" class="switch " role="switch" aria-checked="true" ><span class="switch-track"></span><span class="switch-label"><span>Dauerfreigabe aktiv</span><span class="switch-state">An</span></span></button></div>
+<div class="state"><span class="state-label">Hover</span><button type="button" class="switch is-hover" role="switch" aria-checked="true" ><span class="switch-track"></span><span class="switch-label"><span>Dauerfreigabe aktiv</span><span class="switch-state">An</span></span></button></div>
+<div class="state"><span class="state-label">Fokus</span><button type="button" class="switch is-focus" role="switch" aria-checked="false" ><span class="switch-track"></span><span class="switch-label"><span>Dauerfreigabe aktiv</span><span class="switch-state">Aus</span></span></button></div>
+<div class="state"><span class="state-label">Deaktiviert</span><button type="button" class="switch " role="switch" aria-checked="false" aria-disabled="true"><span class="switch-track"></span><span class="switch-label"><span>Dauerfreigabe aktiv</span><span class="switch-state">Aus</span></span></button></div>
+<div class="state"><span class="state-label">Fehler</span><div class="field"><button type="button" class="switch is-invalid" role="switch" aria-checked="false" ><span class="switch-track"></span><span class="switch-label"><span>Dauerfreigabe aktiv</span><span class="switch-state">Aus</span></span></button><span class="field-error"><svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 9-6 6"/><path d="M2.586 16.726A2 2 0 0 1 2 15.312V8.688a2 2 0 0 1 .586-1.414l4.688-4.688A2 2 0 0 1 8.688 2h6.624a2 2 0 0 1 1.414.586l4.688 4.688A2 2 0 0 1 22 8.688v6.624a2 2 0 0 1-.586 1.414l-4.688 4.688a2 2 0 0 1-1.414.586H8.688a2 2 0 0 1-1.414-.586z"/><path d="m9 9 6 6"/></svg>Fehlendes Recht.</span></div></div>
+<div class="state"><span class="state-label">Lädt</span><button type="button" class="switch " role="switch" aria-checked="true" aria-busy="true"><span class="switch-track"></span><span class="switch-label"><span>Dauerfreigabe aktiv</span><span class="switch-state">An</span></span></button></div>
+<div class="state"><span class="state-label">Leer</span><span class="state-na">Nicht anwendbar.</span></div>
+</div></section>
+<section id="c-StatusBadge" aria-labelledby="h-StatusBadge"><h2 id="h-StatusBadge">Status-Kennzeichen</h2>
+<div class="comp-meta"><span class="mono">StatusBadge</span><span>·</span><span>Rückmeldung</span></div><p>Fünf Status, jeder mit eigener Farbe, eigenem Symbol und Text; nie Farbe allein.</p>
+<ul class="guide"><li>Jeder Status hat eine eigene Symbolform: Kreis mit Haken (in Ordnung), Dreieck (Warnung), Achteck (Störung), Kreis mit i (Information), Kreis mit Strich (neutral).</li><li>Der Text ist Pflicht und darf fachlich sein („Läuft“, „Wartet auf Freigabe“, „Maschine steht“), die Statusart bleibt eine der fünf.</li><li>Zählwerte (z. B. offene Freigaben) nutzen die runde Zahl <code>count</code>.</li></ul>
+<div class="states">
+<div class="state"><span class="state-label">Fünf Status</span><div class="row"><span class="badge badge-ok"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>In Ordnung</span><span class="badge badge-warning"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>Warnung</span><span class="badge badge-error"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><path d="m15 9-6 6"/><path d="M2.586 16.726A2 2 0 0 1 2 15.312V8.688a2 2 0 0 1 .586-1.414l4.688-4.688A2 2 0 0 1 8.688 2h6.624a2 2 0 0 1 1.414.586l4.688 4.688A2 2 0 0 1 22 8.688v6.624a2 2 0 0 1-.586 1.414l-4.688 4.688a2 2 0 0 1-1.414.586H8.688a2 2 0 0 1-1.414-.586z"/><path d="m9 9 6 6"/></svg>Störung</span><span class="badge badge-info"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>Information</span><span class="badge"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M8 12h8"/></svg>Neutral</span></div></div>
+<div class="state"><span class="state-label">Fachlicher Text</span><div class="row"><span class="badge badge-ok"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>Läuft</span><span class="badge badge-warning"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>Wartet auf Freigabe</span><span class="badge badge-error"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><path d="m15 9-6 6"/><path d="M2.586 16.726A2 2 0 0 1 2 15.312V8.688a2 2 0 0 1 .586-1.414l4.688-4.688A2 2 0 0 1 8.688 2h6.624a2 2 0 0 1 1.414.586l4.688 4.688A2 2 0 0 1 22 8.688v6.624a2 2 0 0 1-.586 1.414l-4.688 4.688a2 2 0 0 1-1.414.586H8.688a2 2 0 0 1-1.414-.586z"/><path d="m9 9 6 6"/></svg>Maschine steht</span><span class="badge badge-info"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>Simulation</span><span class="badge"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M8 12h8"/></svg>Angehalten</span></div></div>
+<div class="state"><span class="state-label">Zahl</span><div class="row"><span class="count">3</span><span class="count count-neutral">12</span></div></div>
+<div class="state"><span class="state-label">Lädt</span><div class="row"><span class="skeleton" style="width:88px;height:20px"></span></div></div>
+<div class="state"><span class="state-label">Hover / Fokus / Deaktiviert / Fehler / Leer</span><span class="state-na">Kennzeichen sind nicht bedienbar; Fehler ist der Status „Störung“.</span></div>
+</div></section>
+<section id="c-Alert" aria-labelledby="h-Alert"><h2 id="h-Alert">Hinweis</h2>
+<div class="comp-meta"><span class="mono">Alert</span><span>·</span><span>Rückmeldung</span></div><p>Hinweis im Seitenfluss für die vier Statusarten plus neutral, optional mit Aktionen.</p>
+<ul class="guide"><li>Symbol, fetter Titel und Text; Farbe unterstützt nur.</li><li>Störungen und Fehler mit <code>role="alert"</code>, alles andere <code>role="status"</code>.</li><li>Höchstens zwei Aktionen, die erste ist die empfohlene.</li></ul>
+<div class="states states-wide">
+<div class="state"><span class="state-label">In Ordnung</span><div class="alert alert-ok" role="status"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg><span class="alert-title">Bestellung freigegeben</span><span class="alert-body">B-1042 wurde an Stahlhandel Süd übermittelt.</span></div></div>
+<div class="state"><span class="state-label">Warnung</span><div class="alert alert-warning" role="status"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg><span class="alert-title">Budget fast aufgebraucht</span><span class="alert-body">Einkauf-Agent hat 85 % seines Monatsbudgets verbraucht.</span><span class="alert-actions"><button type="button" class="btn btn-secondary btn-sm">Budget ansehen</button></span></div></div>
+<div class="state"><span class="state-label">Störung / Fehler</span><div class="alert alert-error" role="alert"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><path d="m15 9-6 6"/><path d="M2.586 16.726A2 2 0 0 1 2 15.312V8.688a2 2 0 0 1 .586-1.414l4.688-4.688A2 2 0 0 1 8.688 2h6.624a2 2 0 0 1 1.414.586l4.688 4.688A2 2 0 0 1 22 8.688v6.624a2 2 0 0 1-.586 1.414l-4.688 4.688a2 2 0 0 1-1.414.586H8.688a2 2 0 0 1-1.414-.586z"/><path d="m9 9 6 6"/></svg><span class="alert-title">Maschine 2 steht</span><span class="alert-body">Störmeldung seit 07:42. Instandhaltung ist informiert.</span><span class="alert-actions"><button type="button" class="btn btn-sm">Störmeldung öffnen</button><button type="button" class="btn btn-ghost btn-sm">Später</button></span></div></div>
+<div class="state"><span class="state-label">Information</span><div class="alert alert-info" role="status"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg><span class="alert-title">Simulationsmodus</span><span class="alert-body">Alle Beträge sind Spielgeld. Nichts verlässt die Plattform.</span></div></div>
+<div class="state"><span class="state-label">Neutral</span><div class="alert " role="status"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M8 12h8"/></svg><span class="alert-title">Agent angehalten</span><span class="alert-body">Not-Aus durch Petra Lang um 09:15. Neustart nur von Hand.</span></div></div>
+<div class="state"><span class="state-label">Hover / Fokus / Deaktiviert / Lädt / Leer</span><span class="state-na">Hinweise selbst sind nicht bedienbar; ihre Schaltflächen haben die Zustände der Schaltfläche.</span></div>
+</div></section>
+<section id="c-Avatar" aria-labelledby="h-Avatar"><h2 id="h-Avatar">Avatar Mensch und Agent</h2>
+<div class="comp-meta"><span class="mono">Avatar</span><span>·</span><span>Akteure</span></div><p>Mensch: rund mit Initialen. KI-Agent: eckig mit Roboter-Symbol, Rand und Kennzeichen „KI“. System: gestrichelt mit Chip-Symbol.</p>
+<ul class="guide"><li>Die Form trägt die Unterscheidung (rund = Mensch, eckig = Agent), dazu Symbol und Kennzeichen „KI“ neben dem Namen. Farbe ist nur dritte Ebene.</li><li>Das Kennzeichen „KI“ steht überall dort, wo ein Agent namentlich erscheint: Listen, Chat, Ereignisstrom, Freigaben.</li><li>Ereignisse ohne Akteur (Uhr, Regelwerk der Simulation) zeigt der System-Avatar.</li><li>Anwesenheitspunkt: grün = aktiv, blau = arbeitet, leerer Ring = angehalten, rot = Fehler; immer mit Text im Tooltip bzw. für Bildschirmleser.</li></ul>
+<div class="states states-wide">
+<div class="state"><span class="state-label">Mensch, Agent, System</span><div class="row"><span class="avatar avatar-human avatar-lg" role="img" aria-label="Mensch">PL</span><span class="avatar avatar-agent avatar-lg" role="img" aria-label="KI-Agent"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8V4H8"/><rect width="16" height="12" x="4" y="8" rx="2"/><path d="M2 14h2"/><path d="M20 14h2"/><path d="M15 13v2"/><path d="M9 13v2"/></svg></span><span class="avatar avatar-system avatar-lg" role="img" aria-label="System"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><rect width="16" height="16" x="4" y="4" rx="2"/><rect width="6" height="6" x="9" y="9" rx="1"/><path d="M15 2v2"/><path d="M15 20v2"/><path d="M2 15h2"/><path d="M2 9h2"/><path d="M20 15h2"/><path d="M20 9h2"/><path d="M9 2v2"/><path d="M9 20v2"/></svg></span><span class="avatar avatar-human " role="img" aria-label="Mensch">PL</span><span class="avatar avatar-agent " role="img" aria-label="KI-Agent"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8V4H8"/><rect width="16" height="12" x="4" y="8" rx="2"/><path d="M2 14h2"/><path d="M20 14h2"/><path d="M15 13v2"/><path d="M9 13v2"/></svg></span><span class="avatar avatar-system " role="img" aria-label="System"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><rect width="16" height="16" x="4" y="4" rx="2"/><rect width="6" height="6" x="9" y="9" rx="1"/><path d="M15 2v2"/><path d="M15 20v2"/><path d="M2 15h2"/><path d="M2 9h2"/><path d="M20 15h2"/><path d="M20 9h2"/><path d="M9 2v2"/><path d="M9 20v2"/></svg></span><span class="avatar avatar-human avatar-sm" role="img" aria-label="Mensch">PL</span><span class="avatar avatar-agent avatar-sm" role="img" aria-label="KI-Agent"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8V4H8"/><rect width="16" height="12" x="4" y="8" rx="2"/><path d="M2 14h2"/><path d="M20 14h2"/><path d="M15 13v2"/><path d="M9 13v2"/></svg></span><span class="avatar avatar-system avatar-sm" role="img" aria-label="System"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><rect width="16" height="16" x="4" y="4" rx="2"/><rect width="6" height="6" x="9" y="9" rx="1"/><path d="M15 2v2"/><path d="M15 20v2"/><path d="M2 15h2"/><path d="M2 9h2"/><path d="M20 15h2"/><path d="M20 9h2"/><path d="M9 2v2"/><path d="M9 20v2"/></svg></span></div></div>
+<div class="state"><span class="state-label">Mit Name und Kennzeichen</span><div style="display:grid;gap:12px"><span class="actor"><span class="avatar avatar-human " role="img" aria-label="Mensch">PL</span><span><span class="actor-name">Petra Lang</span><br><span class="actor-role">Geschäftsführung</span></span></span><span class="actor"><span class="avatar avatar-agent " role="img" aria-label="KI-Agent"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8V4H8"/><rect width="16" height="12" x="4" y="8" rx="2"/><path d="M2 14h2"/><path d="M20 14h2"/><path d="M15 13v2"/><path d="M9 13v2"/></svg></span><span><span class="actor-name">Einkauf-Agent</span> <span class="actor-tag" title="KI-Agent">KI</span><br><span class="actor-role">Einkauf · berichtet an Petra Lang</span></span></span><span class="actor"><span class="avatar avatar-system " role="img" aria-label="System"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><rect width="16" height="16" x="4" y="4" rx="2"/><rect width="6" height="6" x="9" y="9" rx="1"/><path d="M15 2v2"/><path d="M15 20v2"/><path d="M2 15h2"/><path d="M2 9h2"/><path d="M20 15h2"/><path d="M20 9h2"/><path d="M9 2v2"/><path d="M9 20v2"/></svg></span><span><span class="actor-name">Simulationsuhr</span> <span class="actor-tag actor-tag-system">SYSTEM</span></span></span></div></div>
+<div class="state"><span class="state-label">Anwesenheit</span><div class="row"><span class="avatar avatar-human " role="img" aria-label="Mensch">JK<span class="avatar-dot dot-ok" title="aktiv"><span class="sr-only">aktiv</span></span></span><span class="avatar avatar-agent " role="img" aria-label="KI-Agent"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8V4H8"/><rect width="16" height="12" x="4" y="8" rx="2"/><path d="M2 14h2"/><path d="M20 14h2"/><path d="M15 13v2"/><path d="M9 13v2"/></svg><span class="avatar-dot dot-busy" title="arbeitet"><span class="sr-only">arbeitet</span></span></span><span class="avatar avatar-agent " role="img" aria-label="KI-Agent"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8V4H8"/><rect width="16" height="12" x="4" y="8" rx="2"/><path d="M2 14h2"/><path d="M20 14h2"/><path d="M15 13v2"/><path d="M9 13v2"/></svg><span class="avatar-dot dot-paused" title="angehalten"><span class="sr-only">angehalten</span></span></span><span class="avatar avatar-agent " role="img" aria-label="KI-Agent"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8V4H8"/><rect width="16" height="12" x="4" y="8" rx="2"/><path d="M2 14h2"/><path d="M20 14h2"/><path d="M15 13v2"/><path d="M9 13v2"/></svg><span class="avatar-dot dot-error" title="Fehler"><span class="sr-only">Fehler</span></span></span></div></div>
+<div class="state"><span class="state-label">Lädt</span><div class="row"><span class="avatar is-loading" style="border-radius:var(--radius-full)"></span><span class="avatar is-loading" style="border-radius:var(--radius-md)"></span><span class="skeleton" style="width:120px;height:12px"></span></div></div>
+<div class="state"><span class="state-label">Fehler (Bild fehlt)</span><div class="row"><span class="avatar avatar-human " role="img" aria-label="Mensch">?</span><span class="muted" style="font-size:13px">Fallback: Initialen oder „?“</span></div></div>
+<div class="state"><span class="state-label">Fokus (als Link)</span><div class="row"><a href="#" class="actor is-focus" style="color:inherit;text-decoration:none;border-radius:6px"><span class="avatar avatar-human avatar-sm" role="img" aria-label="Mensch">PL</span><span class="actor-name">Petra Lang</span></a></div></div>
+<div class="state"><span class="state-label">Hover / Deaktiviert / Leer</span><span class="state-na">Hover wie Link; deaktivierte Akteure erscheinen mit Status „Neutral“ (z. B. „Ausgeschieden“).</span></div>
+</div></section>
+<section id="c-Card" aria-labelledby="h-Card"><h2 id="h-Card">Karte</h2>
+<div class="comp-meta"><span class="mono">Card</span><span>·</span><span>Inhalte</span></div><p>Fläche für zusammengehörige Inhalte, statisch oder als Ganzes anklickbar.</p>
+<ul class="guide"><li>Anklickbare Karten sind ein einziges Element (<code>button</code> oder <code>a</code>) mit sichtbarem Fokus.</li><li>Leerzustand erklärt, was fehlt, und bietet die nächste Aktion an.</li><li>Innenabstand folgt <code>pad-card</code> (20px ruhig, 12px dicht).</li></ul>
+<div class="states states-wide">
+<div class="state"><span class="state-label">Normal</span><div class="card " ><div class="card-head"><div><h4 class="card-title">Schrauben M8 × 40</h4><span class="card-meta">Projektraum · zuletzt 10:24</span></div><span class="badge badge-ok"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>Läuft</span></div><div class="actor"><span class="avatar avatar-agent avatar-sm" role="img" aria-label="KI-Agent"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8V4H8"/><rect width="16" height="12" x="4" y="8" rx="2"/><path d="M2 14h2"/><path d="M20 14h2"/><path d="M15 13v2"/><path d="M9 13v2"/></svg></span><span class="secondary" style="font-size:14px">Konstruktion-Agent <span class="actor-tag" title="KI-Agent">KI</span> schreibt das Lastenheft</span></div></div></div>
+<div class="state"><span class="state-label">Hover (anklickbar)</span><button class="card card-interactive is-hover" type="button"><div class="card-head"><div><h4 class="card-title">Schrauben M8 × 40</h4><span class="card-meta">Projektraum · zuletzt 10:24</span></div><span class="badge badge-ok"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>Läuft</span></div><div class="actor"><span class="avatar avatar-agent avatar-sm" role="img" aria-label="KI-Agent"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8V4H8"/><rect width="16" height="12" x="4" y="8" rx="2"/><path d="M2 14h2"/><path d="M20 14h2"/><path d="M15 13v2"/><path d="M9 13v2"/></svg></span><span class="secondary" style="font-size:14px">Konstruktion-Agent <span class="actor-tag" title="KI-Agent">KI</span> schreibt das Lastenheft</span></div></button></div>
+<div class="state"><span class="state-label">Fokus</span><button class="card card-interactive is-focus" type="button"><div class="card-head"><div><h4 class="card-title">Schrauben M8 × 40</h4><span class="card-meta">Projektraum · zuletzt 10:24</span></div><span class="badge badge-ok"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>Läuft</span></div><div class="actor"><span class="avatar avatar-agent avatar-sm" role="img" aria-label="KI-Agent"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8V4H8"/><rect width="16" height="12" x="4" y="8" rx="2"/><path d="M2 14h2"/><path d="M20 14h2"/><path d="M15 13v2"/><path d="M9 13v2"/></svg></span><span class="secondary" style="font-size:14px">Konstruktion-Agent <span class="actor-tag" title="KI-Agent">KI</span> schreibt das Lastenheft</span></div></button></div>
+<div class="state"><span class="state-label">Deaktiviert (archiviert)</span><div class="card is-disabled" aria-disabled="true"><h4 class="card-title">Muttern M6</h4><span class="card-meta">Archiviert am 02.11.2026</span></div></div>
+<div class="state"><span class="state-label">Fehler</span><div class="card is-error"><div class="card-head"><h4 class="card-title">Lagerbestand</h4><span class="badge badge-error"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><path d="m15 9-6 6"/><path d="M2.586 16.726A2 2 0 0 1 2 15.312V8.688a2 2 0 0 1 .586-1.414l4.688-4.688A2 2 0 0 1 8.688 2h6.624a2 2 0 0 1 1.414.586l4.688 4.688A2 2 0 0 1 22 8.688v6.624a2 2 0 0 1-.586 1.414l-4.688 4.688a2 2 0 0 1-1.414.586H8.688a2 2 0 0 1-1.414-.586z"/><path d="m9 9 6 6"/></svg>Fehler</span></div><span class="secondary" style="font-size:14px">Daten konnten nicht geladen werden.</span><div><button type="button" class="btn btn-secondary btn-sm"><svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg>Erneut versuchen</button></div></div></div>
+<div class="state"><span class="state-label">Lädt</span><div class="card" aria-busy="true"><span class="skeleton" style="width:60%;height:16px"></span><span class="skeleton" style="width:40%;height:12px"></span><span class="skeleton" style="width:90%;height:12px"></span></div></div>
+<div class="state"><span class="state-label">Leer</span><div class="card"><div class="empty"><svg class="icon icon-lg" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg><span class="empty-title">Noch kein Projektraum</span><span style="font-size:14px">Projekträume entstehen, wenn eine Produktidee freigegeben wird.</span><button type="button" class="btn btn-secondary btn-sm"><svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg>Idee einreichen</button></div></div></div>
+</div></section>
+<section id="c-Table" aria-labelledby="h-Table"><h2 id="h-Table">Tabelle</h2>
+<div class="comp-meta"><span class="mono">Table</span><span>·</span><span>Inhalte</span></div><p>Datentabelle mit Zeilenzuständen, rechtsbündigen Beträgen und Ziffern gleicher Breite; in beiden Dichtestufen.</p>
+<ul class="guide"><li>Beträge und Mengen rechtsbündig, <code>tabular-nums</code>.</li><li>Ausgewählte Zeile: Grundfarbe plus Balken links (nicht Farbe allein).</li><li>Auf schmalen Bildschirmen scrollt die Tabelle waagerecht; erste Spalte bleibt lesbar. Für Handy-Listen lieber die Liste nehmen.</li><li>Dichte Stufe im Leitstand: 34px Zeilen, 13px Schrift.</li></ul>
+<div class="states states-full">
+<div class="state"><span class="state-label">Normal, Hover (Zeile 2), Ausgewählt (Zeile 1)</span><div class="table-wrap"><table class="ds-table"><caption class="sr-only">Bestellungen</caption><thead><tr><th>Bestellung</th><th>Lieferant</th><th class="num">Betrag</th><th>Status</th><th>Verantwortlich</th></tr></thead><tbody>
+<tr tabindex="0" aria-selected="true" class=" "><td class="mono">B-1042</td><td>Stahlhandel Süd</td><td class="num">12.480,00 €</td><td><span class="badge badge-warning"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>Wartet auf Freigabe</span></td><td><span class="actor"><span class="avatar avatar-agent avatar-sm" role="img" aria-label="KI-Agent"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8V4H8"/><rect width="16" height="12" x="4" y="8" rx="2"/><path d="M2 14h2"/><path d="M20 14h2"/><path d="M15 13v2"/><path d="M9 13v2"/></svg></span><span><span class="actor-name">Einkauf-Agent</span> <span class="actor-tag" title="KI-Agent">KI</span></span></span></td></tr>
+<tr tabindex="0"  class="is-hover "><td class="mono">B-1041</td><td>Drahtwerk Ost</td><td class="num">3.215,50 €</td><td><span class="badge badge-ok"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>Bestellt</span></td><td><span class="actor"><span class="avatar avatar-human avatar-sm" role="img" aria-label="Mensch">JK</span><span><span class="actor-name">Jonas Krüger</span></span></span></td></tr>
+<tr tabindex="0"  class=" "><td class="mono">B-1040</td><td>Stahlhandel Süd</td><td class="num">980,00 €</td><td><span class="badge badge-error"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><path d="m15 9-6 6"/><path d="M2.586 16.726A2 2 0 0 1 2 15.312V8.688a2 2 0 0 1 .586-1.414l4.688-4.688A2 2 0 0 1 8.688 2h6.624a2 2 0 0 1 1.414.586l4.688 4.688A2 2 0 0 1 22 8.688v6.624a2 2 0 0 1-.586 1.414l-4.688 4.688a2 2 0 0 1-1.414.586H8.688a2 2 0 0 1-1.414-.586z"/><path d="m9 9 6 6"/></svg>Abgelehnt</span></td><td><span class="actor"><span class="avatar avatar-human avatar-sm" role="img" aria-label="Mensch">PL</span><span><span class="actor-name">Petra Lang</span></span></span></td></tr>
+</tbody></table></div></div>
+<div class="state"><span class="state-label">Fokus (Zeile 3), dichte Stufe</span><div data-density="compact"><div class="table-wrap"><table class="ds-table"><caption class="sr-only">Bestellungen</caption><thead><tr><th>Bestellung</th><th>Lieferant</th><th class="num">Betrag</th><th>Status</th><th>Verantwortlich</th></tr></thead><tbody>
+<tr tabindex="0"  class=" "><td class="mono">B-1042</td><td>Stahlhandel Süd</td><td class="num">12.480,00 €</td><td><span class="badge badge-warning"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>Wartet auf Freigabe</span></td><td><span class="actor"><span class="avatar avatar-agent avatar-sm" role="img" aria-label="KI-Agent"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8V4H8"/><rect width="16" height="12" x="4" y="8" rx="2"/><path d="M2 14h2"/><path d="M20 14h2"/><path d="M15 13v2"/><path d="M9 13v2"/></svg></span><span><span class="actor-name">Einkauf-Agent</span> <span class="actor-tag" title="KI-Agent">KI</span></span></span></td></tr>
+<tr tabindex="0"  class=" "><td class="mono">B-1041</td><td>Drahtwerk Ost</td><td class="num">3.215,50 €</td><td><span class="badge badge-ok"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>Bestellt</span></td><td><span class="actor"><span class="avatar avatar-human avatar-sm" role="img" aria-label="Mensch">JK</span><span><span class="actor-name">Jonas Krüger</span></span></span></td></tr>
+<tr tabindex="0"  class=" is-focus"><td class="mono">B-1040</td><td>Stahlhandel Süd</td><td class="num">980,00 €</td><td><span class="badge badge-error"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><path d="m15 9-6 6"/><path d="M2.586 16.726A2 2 0 0 1 2 15.312V8.688a2 2 0 0 1 .586-1.414l4.688-4.688A2 2 0 0 1 8.688 2h6.624a2 2 0 0 1 1.414.586l4.688 4.688A2 2 0 0 1 22 8.688v6.624a2 2 0 0 1-.586 1.414l-4.688 4.688a2 2 0 0 1-1.414.586H8.688a2 2 0 0 1-1.414-.586z"/><path d="m9 9 6 6"/></svg>Abgelehnt</span></td><td><span class="actor"><span class="avatar avatar-human avatar-sm" role="img" aria-label="Mensch">PL</span><span><span class="actor-name">Petra Lang</span></span></span></td></tr>
+</tbody></table></div></div></div>
+<div class="state"><span class="state-label">Lädt</span><div class="table-wrap" aria-busy="true"><table class="ds-table"><thead><tr><th>Bestellung</th><th>Lieferant</th><th class="num">Betrag</th><th>Status</th></tr></thead><tbody><tr><td><span class="skeleton" style="width:56px;height:12px"></span></td><td><span class="skeleton" style="width:110px;height:12px"></span></td><td class="num"><span class="skeleton" style="width:70px;height:12px"></span></td><td><span class="skeleton" style="width:90px;height:18px"></span></td></tr><tr><td><span class="skeleton" style="width:56px;height:12px"></span></td><td><span class="skeleton" style="width:110px;height:12px"></span></td><td class="num"><span class="skeleton" style="width:70px;height:12px"></span></td><td><span class="skeleton" style="width:90px;height:18px"></span></td></tr><tr><td><span class="skeleton" style="width:56px;height:12px"></span></td><td><span class="skeleton" style="width:110px;height:12px"></span></td><td class="num"><span class="skeleton" style="width:70px;height:12px"></span></td><td><span class="skeleton" style="width:90px;height:18px"></span></td></tr></tbody></table></div></div>
+<div class="state"><span class="state-label">Leer</span><div class="table-wrap"><table class="ds-table"><thead><tr><th>Bestellung</th><th>Lieferant</th><th class="num">Betrag</th><th>Status</th></tr></thead><tbody><tr><td colspan="4" class="cell-state"><div class="empty"><svg class="icon icon-lg" viewBox="0 0 24 24" aria-hidden="true"><path d="m7.5 4.27 9 5.15"/><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg><span class="empty-title">Keine Bestellungen</span><span style="font-size:14px">Im gewählten Zeitraum wurde nichts bestellt.</span></div></td></tr></tbody></table></div></div>
+<div class="state"><span class="state-label">Fehler</span><div class="table-wrap"><table class="ds-table"><thead><tr><th>Bestellung</th><th>Lieferant</th><th class="num">Betrag</th><th>Status</th></tr></thead><tbody><tr><td colspan="4" class="cell-state" style="padding:12px"><div class="alert alert-error" role="alert"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><path d="m15 9-6 6"/><path d="M2.586 16.726A2 2 0 0 1 2 15.312V8.688a2 2 0 0 1 .586-1.414l4.688-4.688A2 2 0 0 1 8.688 2h6.624a2 2 0 0 1 1.414.586l4.688 4.688A2 2 0 0 1 22 8.688v6.624a2 2 0 0 1-.586 1.414l-4.688 4.688a2 2 0 0 1-1.414.586H8.688a2 2 0 0 1-1.414-.586z"/><path d="m9 9 6 6"/></svg><span class="alert-title">Bestellungen nicht geladen</span><span class="alert-body">Verbindung zum Server unterbrochen.</span><span class="alert-actions"><button type="button" class="btn btn-secondary btn-sm"><svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg>Erneut versuchen</button></span></div></td></tr></tbody></table></div></div>
+<div class="state"><span class="state-label">Deaktiviert (Zeile)</span><div class="table-wrap"><table class="ds-table"><caption class="sr-only">Bestellungen</caption><thead><tr><th>Bestellung</th><th>Lieferant</th><th class="num">Betrag</th><th>Status</th><th>Verantwortlich</th></tr></thead><tbody>
+<tr class="is-disabled" aria-disabled="true"><td class="mono">B-1039</td><td>Drahtwerk Ost</td><td class="num">410,00 €</td><td><span class="badge"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M8 12h8"/></svg>Storniert</span></td><td><span class="actor"><span class="avatar avatar-human avatar-sm" role="img" aria-label="Mensch">JK</span><span><span class="actor-name">Jonas Krüger</span></span></span></td></tr>
+</tbody></table></div></div>
+</div></section>
+<section id="c-List" aria-labelledby="h-List"><h2 id="h-List">Liste</h2>
+<div class="comp-meta"><span class="mono">List</span><span>·</span><span>Inhalte</span></div><p>Liste für Aufgaben, Postfach und Akteure; am Handy Ersatz für Tabellen.</p>
+<ul class="guide"><li>Jede Zeile ist ein Element mit einer Hauptaktion (öffnen).</li><li>Links der Akteur (Form zeigt Mensch/Agent), rechts Status und Pfeil.</li><li>Aktueller Eintrag: <code>aria-current</code> plus Grundfarbe.</li></ul>
+<div class="states states-wide">
+<div class="state"><span class="state-label">Normal, Hover (2), Aktuell (1), Fokus (3)</span><ul class="list"><li class="list-item " tabindex="0" aria-current="true"><span class="avatar avatar-agent avatar-sm" role="img" aria-label="KI-Agent"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8V4H8"/><rect width="16" height="12" x="4" y="8" rx="2"/><path d="M2 14h2"/><path d="M20 14h2"/><path d="M15 13v2"/><path d="M9 13v2"/></svg></span><span class="list-main"><span class="list-title">Angebot für Kunde Hartmann prüfen</span><span class="list-meta">Vertrieb-Agent · fällig heute 14:00</span></span><span class="badge badge-warning"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>Freigabe</span><svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></li><li class="list-item is-hover" tabindex="0" ><span class="avatar avatar-human avatar-sm" role="img" aria-label="Mensch">JK</span><span class="list-main"><span class="list-title">Wartung Maschine 2 einplanen</span><span class="list-meta">Jonas Krüger · fällig morgen</span></span><span class="badge badge-info"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>Neu</span><svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></li><li class="list-item is-focus" tabindex="0" ><span class="avatar avatar-agent avatar-sm" role="img" aria-label="KI-Agent"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8V4H8"/><rect width="16" height="12" x="4" y="8" rx="2"/><path d="M2 14h2"/><path d="M20 14h2"/><path d="M15 13v2"/><path d="M9 13v2"/></svg></span><span class="list-main"><span class="list-title">Lieferantenvergleich Draht</span><span class="list-meta">Einkauf-Agent · erledigt 09:12</span></span><span class="badge badge-ok"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>Erledigt</span><svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></li></ul></div>
+<div class="state"><span class="state-label">Deaktiviert</span><ul class="list"><li class="list-item is-disabled" tabindex="0" aria-disabled="true"><span class="avatar avatar-human avatar-sm" role="img" aria-label="Mensch">MS</span><span class="list-main"><span class="list-title">Inventur Lager B</span><span class="list-meta">Mara Stein · gesperrt bis Quartalsende</span></span><span class="badge"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M8 12h8"/></svg>Gesperrt</span><svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></li></ul></div>
+<div class="state"><span class="state-label">Lädt</span><ul class="list" aria-busy="true"><li class="list-item"><span class="avatar avatar-sm is-loading" style="border-radius:var(--radius-full)"></span><span class="list-main" style="gap:6px"><span class="skeleton" style="width:70%;height:12px"></span><span class="skeleton" style="width:40%;height:10px"></span></span></li><li class="list-item"><span class="avatar avatar-sm is-loading" style="border-radius:var(--radius-full)"></span><span class="list-main" style="gap:6px"><span class="skeleton" style="width:70%;height:12px"></span><span class="skeleton" style="width:40%;height:10px"></span></span></li></ul></div>
+<div class="state"><span class="state-label">Leer</span><ul class="list"><li class="empty"><svg class="icon icon-lg" viewBox="0 0 24 24" aria-hidden="true"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg><span class="empty-title">Keine offenen Aufgaben</span><span style="font-size:14px">Neue Aufgaben erscheinen hier, sobald sie dir zugewiesen werden.</span></li></ul></div>
+<div class="state"><span class="state-label">Fehler</span><div class="alert alert-error" role="alert"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><path d="m15 9-6 6"/><path d="M2.586 16.726A2 2 0 0 1 2 15.312V8.688a2 2 0 0 1 .586-1.414l4.688-4.688A2 2 0 0 1 8.688 2h6.624a2 2 0 0 1 1.414.586l4.688 4.688A2 2 0 0 1 22 8.688v6.624a2 2 0 0 1-.586 1.414l-4.688 4.688a2 2 0 0 1-1.414.586H8.688a2 2 0 0 1-1.414-.586z"/><path d="m9 9 6 6"/></svg><span class="alert-title">Aufgaben nicht geladen</span><span class="alert-body">Bitte später erneut versuchen.</span><span class="alert-actions"><button type="button" class="btn btn-secondary btn-sm">Erneut versuchen</button></span></div></div>
+</div></section>
+<section id="c-Navigation" aria-labelledby="h-Navigation"><h2 id="h-Navigation">Navigation</h2>
+<div class="comp-meta"><span class="mono">Navigation</span><span>·</span><span>Struktur</span></div><p>Seitenleiste am Desktop (ab 1024px), untere Leiste mit fünf Zielen am Smartphone.</p>
+<ul class="guide"><li>Desktop: Seitenleiste 248px, Abschnitte, Zählwerte rechts. Oben die Betriebsart „Simulation“ als Kennzeichen, damit nie unklar ist, ob echtes Geld im Spiel ist.</li><li>Smartphone: untere Leiste mit höchstens fünf Zielen (Start, Chat, Aufgaben, Freigaben, Mehr), Ziele mindestens 56px hoch, Text unter dem Symbol.</li><li>Aktiver Punkt: <code>aria-current="page"</code>, Grundfarbe und fette Schrift.</li></ul>
+<div class="states states-wide" style="grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr))">
+<div class="state"><span class="state-label">Seitenleiste (Desktop)</span><nav class="sidenav" aria-label="Hauptnavigation"><div class="sidenav-brand"><span class="wordmark" style="font-size:18px"><span>Industry</span><span class="wordmark-four">Four</span></span><span class="mode-chip"><svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>Simulation</span></div>
+<a href="#" class="nav-item" aria-current="page"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span class="nav-label">Übersicht</span></a><a href="#" class="nav-item" class="nav-item is-hover"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg><span class="nav-label">Chat</span></a><a href="#" class="nav-item" class="nav-item is-focus"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><path d="m3 17 2 2 4-4"/><path d="m3 7 2 2 4-4"/><path d="M13 6h8"/><path d="M13 12h8"/><path d="M13 18h8"/></svg><span class="nav-label">Aufgaben</span><span class="count count-neutral">7</span></a><a href="#" class="nav-item" ><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="m9 15 2 2 4-4"/></svg><span class="nav-label">Freigaben</span><span class="count">3</span></a>
+<span class="nav-section">Firma</span><a href="#" class="nav-item" ><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><rect x="16" y="16" width="6" height="6" rx="1"/><rect x="2" y="16" width="6" height="6" rx="1"/><rect x="9" y="2" width="6" height="6" rx="1"/><path d="M5 16v-3a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v3"/><path d="M12 12V8"/></svg><span class="nav-label">Organigramm</span></a><a href="#" class="nav-item" ><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg><span class="nav-label">Projekträume</span></a><a href="#" class="nav-item" ><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><path d="m12 14 4-4"/><path d="M3.34 19a10 10 0 1 1 17.32 0"/></svg><span class="nav-label">Leitstand</span></a><a href="#" class="nav-item" aria-disabled="true"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><path d="m7.5 4.27 9 5.15"/><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg><span class="nav-label">Apps (später)</span></a></nav></div>
+<div class="state"><span class="state-label">Untere Leiste (Smartphone, 360px)</span><div class="phone"><div class="phone-top"><span class="wordmark" style="font-size:16px"><span>Industry</span><span class="wordmark-four">Four</span></span><span class="mode-chip">Simulation</span></div><div class="phone-body"><div class="alert alert-warning" role="status"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg><span class="alert-title">3 Freigaben offen</span></div></div><nav class="bottomnav" aria-label="Hauptnavigation"><a href="#" class="nav-item" aria-current="page"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span class="nav-label">Start</span></a><a href="#" class="nav-item" ><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg><span class="nav-label">Chat</span></a><a href="#" class="nav-item" ><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><path d="m3 17 2 2 4-4"/><path d="m3 7 2 2 4-4"/><path d="M13 6h8"/><path d="M13 12h8"/><path d="M13 18h8"/></svg><span class="nav-label">Aufgaben</span></a><a href="#" class="nav-item" ><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="m9 15 2 2 4-4"/></svg><span class="nav-label">Freigaben</span><span class="count">3</span></a><a href="#" class="nav-item" ><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><line x1="4" x2="20" y1="12" y2="12"/><line x1="4" x2="20" y1="6" y2="6"/><line x1="4" x2="20" y1="18" y2="18"/></svg><span class="nav-label">Mehr</span></a></nav></div></div>
+<div class="state"><span class="state-label">Zustände</span><div class="sidenav" style="width:100%"><a href="#" class="nav-item" aria-current="page"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span class="nav-label">Aktuell</span></a><a href="#" class="nav-item" class="nav-item is-hover"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg><span class="nav-label">Hover</span></a><a href="#" class="nav-item" class="nav-item is-focus"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><path d="m3 17 2 2 4-4"/><path d="m3 7 2 2 4-4"/><path d="M13 6h8"/><path d="M13 12h8"/><path d="M13 18h8"/></svg><span class="nav-label">Fokus</span></a><a href="#" class="nav-item" aria-disabled="true"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><path d="m7.5 4.27 9 5.15"/><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg><span class="nav-label">Deaktiviert</span></a><a href="#" class="nav-item" ><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg><span class="nav-label">Normal</span></a></div><span class="state-na">Lädt: Navigation ist sofort da; Zählwerte zeigen bis zum Laden nichts. Fehler/Leer: nicht anwendbar.</span></div>
+</div></section>
+<section id="c-Dialog" aria-labelledby="h-Dialog"><h2 id="h-Dialog">Dialog</h2>
+<div class="comp-meta"><span class="mono">Dialog</span><span>·</span><span>Struktur</span></div><p>Modaler Dialog, hier als Freigabe-Dialog mit eingefrorenen Werten.</p>
+<ul class="guide"><li>Natives <code>dialog</code> mit <code>showModal()</code>: Fokus bleibt im Dialog, Esc schließt, Fokus kehrt zum Auslöser zurück.</li><li>Freigaben zeigen die eingefrorenen Werte der Aktion (Betrag, Empfänger, Begründung) und wer sie vorbereitet hat (Mensch oder Agent).</li><li>Hauptaktion „Freigeben“ rechts, „Ablehnen“ als Neben-Schaltfläche daneben (nicht rot). Kein Schließen per Klick auf den Hintergrund, wenn Eingaben verloren gingen.</li></ul>
+<div class="states states-xwide">
+<div class="state"><span class="state-label">Normal (mit Abdunklung)</span><div class="scrim-demo"><div class="dialog" role="dialog" aria-modal="true" aria-labelledby="dlg-t-normal">
+<div class="dialog-head"><h3 class="dialog-title" id="dlg-t-normal">Bestellung freigeben?</h3><button type="button" class="btn btn-ghost btn-icon" aria-label="Schließen" ><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button></div>
+<div class="dialog-body"><div class="actor"><span class="avatar avatar-agent avatar-sm" role="img" aria-label="KI-Agent"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8V4H8"/><rect width="16" height="12" x="4" y="8" rx="2"/><path d="M2 14h2"/><path d="M20 14h2"/><path d="M15 13v2"/><path d="M9 13v2"/></svg></span><span style="font-size:14px">Vorbereitet von <span class="nowrap"><strong>Einkauf-Agent</strong> <span class="actor-tag" title="KI-Agent">KI</span></span></span></div>
+<dl class="facts"><dt>Bestellung</dt><dd class="mono">B-1042</dd><dt>Lieferant</dt><dd>Stahlhandel Süd</dd><dt>Betrag</dt><dd class="num">12.480,00 €</dd><dt>Begründung</dt><dd>Bestand Draht 2 mm reicht noch 6 Tage.</dd></dl>
+
+</div>
+<div class="dialog-foot"><button type="button" class="btn btn-secondary" >Ablehnen</button><button type="button" class="btn" >Freigeben</button></div></div></div></div>
+<div class="state"><span class="state-label">Fehler</span><div class="dialog" role="dialog" aria-modal="true" aria-labelledby="dlg-t-error">
+<div class="dialog-head"><h3 class="dialog-title" id="dlg-t-error">Bestellung freigeben?</h3><button type="button" class="btn btn-ghost btn-icon" aria-label="Schließen" ><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button></div>
+<div class="dialog-body"><div class="actor"><span class="avatar avatar-agent avatar-sm" role="img" aria-label="KI-Agent"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8V4H8"/><rect width="16" height="12" x="4" y="8" rx="2"/><path d="M2 14h2"/><path d="M20 14h2"/><path d="M15 13v2"/><path d="M9 13v2"/></svg></span><span style="font-size:14px">Vorbereitet von <span class="nowrap"><strong>Einkauf-Agent</strong> <span class="actor-tag" title="KI-Agent">KI</span></span></span></div>
+<dl class="facts"><dt>Bestellung</dt><dd class="mono">B-1042</dd><dt>Lieferant</dt><dd>Stahlhandel Süd</dd><dt>Betrag</dt><dd class="num">12.480,00 €</dd><dt>Begründung</dt><dd>Bestand Draht 2 mm reicht noch 6 Tage.</dd></dl>
+<div class="alert alert-error" role="alert"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><path d="m15 9-6 6"/><path d="M2.586 16.726A2 2 0 0 1 2 15.312V8.688a2 2 0 0 1 .586-1.414l4.688-4.688A2 2 0 0 1 8.688 2h6.624a2 2 0 0 1 1.414.586l4.688 4.688A2 2 0 0 1 22 8.688v6.624a2 2 0 0 1-.586 1.414l-4.688 4.688a2 2 0 0 1-1.414.586H8.688a2 2 0 0 1-1.414-.586z"/><path d="m9 9 6 6"/></svg><span class="alert-title">Freigabe nicht gespeichert</span><span class="alert-body">Die Bestellung wurde inzwischen geändert. Bitte neu prüfen.</span></div>
+</div>
+<div class="dialog-foot"><button type="button" class="btn btn-secondary" >Ablehnen</button><button type="button" class="btn" >Freigeben</button></div></div></div>
+<div class="state"><span class="state-label">Lädt</span><div class="dialog" role="dialog" aria-modal="true" aria-labelledby="dlg-t-loading">
+<div class="dialog-head"><h3 class="dialog-title" id="dlg-t-loading">Bestellung freigeben?</h3><button type="button" class="btn btn-ghost btn-icon" aria-label="Schließen" disabled><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button></div>
+<div class="dialog-body"><div class="actor"><span class="avatar avatar-agent avatar-sm" role="img" aria-label="KI-Agent"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8V4H8"/><rect width="16" height="12" x="4" y="8" rx="2"/><path d="M2 14h2"/><path d="M20 14h2"/><path d="M15 13v2"/><path d="M9 13v2"/></svg></span><span style="font-size:14px">Vorbereitet von <span class="nowrap"><strong>Einkauf-Agent</strong> <span class="actor-tag" title="KI-Agent">KI</span></span></span></div>
+<dl class="facts"><dt>Bestellung</dt><dd class="mono">B-1042</dd><dt>Lieferant</dt><dd>Stahlhandel Süd</dd><dt>Betrag</dt><dd class="num">12.480,00 €</dd><dt>Begründung</dt><dd>Bestand Draht 2 mm reicht noch 6 Tage.</dd></dl>
+
+</div>
+<div class="dialog-foot"><button type="button" class="btn btn-secondary" disabled>Ablehnen</button><button type="button" class="btn" aria-busy="true"><svg class="icon spin" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg>Wird freigegeben …</button></div></div></div>
+<div class="state"><span class="state-label">Ausprobieren (Tastatur: Tab, Esc)</span><div class="row"><button type="button" class="btn btn-secondary" data-open-dialog>Dialog öffnen</button></div><dialog class="dialog" data-dialog aria-labelledby="dlg-live-t"><div class="dialog-head"><h3 class="dialog-title" id="dlg-live-t">Agent anhalten?</h3><button type="button" class="btn btn-ghost btn-icon" aria-label="Schließen" data-close-dialog><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button></div><div class="dialog-body"><span>Einkauf-Agent <span class="actor-tag" title="KI-Agent">KI</span> beendet den laufenden Schritt nicht mehr. Neustart nur von Hand.</span></div><div class="dialog-foot"><button type="button" class="btn btn-secondary" data-close-dialog>Abbrechen</button><button type="button" class="btn btn-danger" data-close-dialog><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v10"/><path d="M18.4 6.6a9 9 0 1 1-12.77.04"/></svg>Anhalten</button></div></dialog></div>
+<div class="state"><span class="state-label">Hover / Fokus / Deaktiviert / Leer</span><span class="state-na">Gelten für die Bedienelemente im Dialog.</span></div>
+</div></section>
+<section id="c-KpiTile" aria-labelledby="h-KpiTile"><h2 id="h-KpiTile">Kennzahl-Kachel</h2>
+<div class="comp-meta"><span class="mono">KpiTile</span><span>·</span><span>Leitstand</span></div><p>Kennzahl mit Ziffern gleicher Breite, Veränderung mit Symbol und Text, Zustände für Grenzwert, Laden, keine Daten und Fehler.</p>
+<ul class="guide"><li>Werte immer <code>tabular-nums</code>; Einheit kleiner daneben.</li><li>Veränderung mit Pfeilsymbol und Vorzeichen, nicht nur Farbe.</li><li>Grenzwert überschritten: Rand und Status-Kennzeichen.</li><li>Dichte Stufe im Leitstand: 22px Wert, 12px Innenabstand.</li></ul>
+<div class="states" >
+<div class="state"><span class="state-label">Normal</span><div class="kpi "><span class="kpi-label">Kontostand</span><span class="kpi-value">48.250<span class="kpi-unit">€</span></span><span class="kpi-delta delta-up"><svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg>+3,2 % seit gestern</span></div></div>
+<div class="state"><span class="state-label">Rückgang</span><div class="kpi "><span class="kpi-label">Auftragsbestand</span><span class="kpi-value">1.204<span class="kpi-unit">Stk.</span></span><span class="kpi-delta delta-down"><svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><polyline points="22 17 13.5 8.5 8.5 13.5 2 7"/><polyline points="16 17 22 17 22 11"/></svg>−8,5 % seit gestern</span></div></div>
+<div class="state"><span class="state-label">Grenzwert (Warnung)</span><div class="kpi is-warning"><span class="kpi-label">Gesamtanlageneffektivität<span class="badge badge-warning"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>Unter Ziel</span></span><span class="kpi-value">61,4<span class="kpi-unit">%</span></span><span class="kpi-delta delta-flat"><svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg>Ziel 75 %</span></div></div>
+<div class="state"><span class="state-label">Fehler</span><div class="kpi is-error"><span class="kpi-label">Agentenkosten heute</span><span class="kpi-empty">–</span><span class="kpi-delta delta-down"><svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 9-6 6"/><path d="M2.586 16.726A2 2 0 0 1 2 15.312V8.688a2 2 0 0 1 .586-1.414l4.688-4.688A2 2 0 0 1 8.688 2h6.624a2 2 0 0 1 1.414.586l4.688 4.688A2 2 0 0 1 22 8.688v6.624a2 2 0 0 1-.586 1.414l-4.688 4.688a2 2 0 0 1-1.414.586H8.688a2 2 0 0 1-1.414-.586z"/><path d="m9 9 6 6"/></svg>Wert nicht verfügbar</span></div></div>
+<div class="state"><span class="state-label">Lädt</span><div class="kpi" aria-busy="true"><span class="skeleton" style="width:50%;height:12px"></span><span class="skeleton" style="width:70%;height:28px"></span><span class="skeleton" style="width:60%;height:12px"></span></div></div>
+<div class="state"><span class="state-label">Leer (noch keine Daten)</span><div class="kpi "><span class="kpi-label">Zahlungseingänge</span><span class="kpi-empty">Noch keine</span><span class="kpi-delta delta-flat">Erste Rechnung steht aus</span></div></div>
+<div class="state"><span class="state-label">Hover / Fokus (als Link)</span><a href="#" class="kpi card-interactive is-focus" style="color:inherit;text-decoration:none"><span class="kpi-label">Offene Freigaben<svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></span><span class="kpi-value">3</span><span class="kpi-delta delta-flat">älteste seit 2 h</span></a></div>
+<div class="state"><span class="state-label">Deaktiviert</span><span class="state-na">Nicht anwendbar; fehlende Rechte blenden die Kachel aus.</span></div>
+</div></section>
+<section id="c-Meter" aria-labelledby="h-Meter"><h2 id="h-Meter">Budget- und Fortschrittsbalken</h2>
+<div class="comp-meta"><span class="mono">Meter</span><span>·</span><span>Leitstand</span></div><p>Balken für Betriebsbudget, Ausgabenrahmen und Fortschritt; Grenzwerte mit Symbol und Text.</p>
+<ul class="guide"><li>Wert immer auch als Zahl („62,40 € von 100,00 €“).</li><li>Ab 80 % Warnung, ab 100 % Störung, jeweils mit Symbol und Satz.</li><li><code>role="progressbar"</code> (Fortschritt) bzw. <code>role="meter"</code> (Budget) mit <code>aria-valuenow</code>/<code>aria-valuemax</code>.</li><li>Unbestimmtes Laden: wandernder Abschnitt, ohne Bewegung bei reduzierter Bewegung.</li></ul>
+<div class="states states-wide">
+<div class="state"><span class="state-label">Budget normal</span><div class="meter " role="meter" aria-label="Betriebsbudget Einkauf-Agent" aria-valuenow="62" aria-valuemin="0" aria-valuemax="100"><div class="meter-head"><span class="meter-label">Betriebsbudget Einkauf-Agent</span><span class="meter-value">62,40 € von 100,00 €</span></div><div class="meter-track"><span class="meter-fill" style="width:62%"></span></div><span class="meter-foot">Monat Dezember</span></div></div>
+<div class="state"><span class="state-label">Budget Warnung (ab 80 %)</span><div class="meter is-warning" role="meter" aria-label="Betriebsbudget Vertrieb-Agent" aria-valuenow="85" aria-valuemin="0" aria-valuemax="100"><div class="meter-head"><span class="meter-label">Betriebsbudget Vertrieb-Agent</span><span class="meter-value">85,10 € von 100,00 €</span></div><div class="meter-track"><span class="meter-fill" style="width:85%"></span><span class="meter-marker" style="left:80%" title="Warnschwelle 80 %"></span></div><span class="meter-foot"><svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>85 % verbraucht</span></div></div>
+<div class="state"><span class="state-label">Budget erschöpft</span><div class="meter is-error" role="meter" aria-label="Betriebsbudget Marketing-Agent" aria-valuenow="100" aria-valuemin="0" aria-valuemax="100"><div class="meter-head"><span class="meter-label">Betriebsbudget Marketing-Agent</span><span class="meter-value">100,00 € von 100,00 €</span></div><div class="meter-track"><span class="meter-fill" style="width:100%"></span></div><span class="meter-foot"><svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 9-6 6"/><path d="M2.586 16.726A2 2 0 0 1 2 15.312V8.688a2 2 0 0 1 .586-1.414l4.688-4.688A2 2 0 0 1 8.688 2h6.624a2 2 0 0 1 1.414.586l4.688 4.688A2 2 0 0 1 22 8.688v6.624a2 2 0 0 1-.586 1.414l-4.688 4.688a2 2 0 0 1-1.414.586H8.688a2 2 0 0 1-1.414-.586z"/><path d="m9 9 6 6"/></svg>Erschöpft – Agent angehalten</span></div></div>
+<div class="state"><span class="state-label">Fortschritt</span><div class="meter " role="progressbar" aria-label="Produktentstehung" aria-valuenow="33" aria-valuemin="0" aria-valuemax="100"><div class="meter-head"><span class="meter-label">Produktentstehung</span><span class="meter-value">Schritt 4 von 12</span></div><div class="meter-track"><span class="meter-fill" style="width:33%"></span></div></div></div>
+<div class="state"><span class="state-label">Lädt (unbestimmt)</span><div class="meter is-loading" role="progressbar" aria-label="Simulation rechnet"><div class="meter-head"><span class="meter-label">Simulation rechnet Tag 14</span><span class="meter-value">…</span></div><div class="meter-track"><span class="meter-fill"></span></div></div></div>
+<div class="state"><span class="state-label">Leer</span><div class="meter " role="meter" aria-label="Ausgabenrahmen Einkauf" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100"><div class="meter-head"><span class="meter-label">Ausgabenrahmen Einkauf</span><span class="meter-value">0,00 € von 5.000,00 €</span></div><div class="meter-track"><span class="meter-fill" style="width:0%"></span></div><span class="meter-foot">Noch nichts ausgegeben</span></div></div>
+<div class="state"><span class="state-label">Hover / Fokus / Deaktiviert</span><span class="state-na">Balken sind nicht bedienbar.</span></div>
+</div></section>
+<section id="c-EventEntry" aria-labelledby="h-EventEntry"><h2 id="h-EventEntry">Eintrag im Ereignisstrom</h2>
+<div class="comp-meta"><span class="mono">EventEntry</span><span>·</span><span>Leitstand</span></div><p>Zeile im Ereignisstrom: Uhrzeit, Verursacher (Mensch, Agent, System), Aussage, Ereignisart und Bezug.</p>
+<ul class="guide"><li>Verursacher immer mit Avatar-Form und, bei Agenten, Kennzeichen „KI“.</li><li>Uhrzeit links mit Ziffern gleicher Breite; in der Simulation die Simulationszeit.</li><li>Neue, ungelesene Einträge: Balken links plus fette Zeit.</li><li>Ereignisse sind unveränderlich: kein Bearbeiten, nur Öffnen.</li></ul>
+<div class="states states-xwide">
+<div class="state"><span class="state-label">Normal, Neu (1), Hover (2), Fokus (3)</span><ol class="stream">
+<li class="event is-new" tabindex="0"><time class="event-time">10:24</time><span class="avatar avatar-agent avatar-sm" role="img" aria-label="KI-Agent"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8V4H8"/><rect width="16" height="12" x="4" y="8" rx="2"/><path d="M2 14h2"/><path d="M20 14h2"/><path d="M15 13v2"/><path d="M9 13v2"/></svg></span><span class="event-main"><span class="event-text"><strong>Einkauf-Agent</strong> <span class="actor-tag" title="KI-Agent">KI</span> hat Bestellung <span class="mono">B-1042</span> zur Freigabe eingereicht</span><span class="event-meta"><span class="badge badge-warning"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>Freigabe nötig</span><span>Bestellung auslösen</span></span></span></li>
+<li class="event is-hover" tabindex="0"><time class="event-time">10:19</time><span class="avatar avatar-human avatar-sm" role="img" aria-label="Mensch">PL</span><span class="event-main"><span class="event-text"><strong>Petra Lang</strong> hat die Aufgabe „Wartung Maschine 2“ an Jonas Krüger vergeben</span><span class="event-meta"><span>Aufgabe zuweisen</span></span></span></li>
+<li class="event is-focus" tabindex="0"><time class="event-time">10:00</time><span class="avatar avatar-system avatar-sm" role="img" aria-label="System"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><rect width="16" height="16" x="4" y="4" rx="2"/><rect width="6" height="6" x="9" y="9" rx="1"/><path d="M15 2v2"/><path d="M15 20v2"/><path d="M2 15h2"/><path d="M2 9h2"/><path d="M20 15h2"/><path d="M20 9h2"/><path d="M9 2v2"/><path d="M9 20v2"/></svg></span><span class="event-main"><span class="event-text"><strong>Simulationsuhr</strong> <span class="actor-tag actor-tag-system">SYSTEM</span> hat Tag 14 begonnen</span><span class="event-meta"><span>Zeitschritt</span></span></span></li>
+<li class="event " tabindex="0"><time class="event-time">09:42</time><span class="avatar avatar-system avatar-sm" role="img" aria-label="System"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><rect width="16" height="16" x="4" y="4" rx="2"/><rect width="6" height="6" x="9" y="9" rx="1"/><path d="M15 2v2"/><path d="M15 20v2"/><path d="M2 15h2"/><path d="M2 9h2"/><path d="M20 15h2"/><path d="M20 9h2"/><path d="M9 2v2"/><path d="M9 20v2"/></svg></span><span class="event-main"><span class="event-text"><strong>Maschine 2</strong> meldet eine Störung</span><span class="event-meta"><span class="badge badge-error"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><path d="m15 9-6 6"/><path d="M2.586 16.726A2 2 0 0 1 2 15.312V8.688a2 2 0 0 1 .586-1.414l4.688-4.688A2 2 0 0 1 8.688 2h6.624a2 2 0 0 1 1.414.586l4.688 4.688A2 2 0 0 1 22 8.688v6.624a2 2 0 0 1-.586 1.414l-4.688 4.688a2 2 0 0 1-1.414.586H8.688a2 2 0 0 1-1.414-.586z"/><path d="m9 9 6 6"/></svg>Störung</span><span>Störmeldung</span></span></span></li>
+</ol></div>
+<div class="state"><span class="state-label">Lädt</span><ol class="stream" aria-busy="true"><li class="event"><span class="event-time"><span class="skeleton" style="width:36px;height:12px"></span></span><span class="avatar avatar-sm is-loading" style="border-radius:var(--radius-md)"></span><span class="event-main" style="gap:6px"><span class="skeleton" style="width:80%;height:12px"></span><span class="skeleton" style="width:30%;height:10px"></span></span></li><li class="event"><span class="event-time"><span class="skeleton" style="width:36px;height:12px"></span></span><span class="avatar avatar-sm is-loading" style="border-radius:var(--radius-md)"></span><span class="event-main" style="gap:6px"><span class="skeleton" style="width:80%;height:12px"></span><span class="skeleton" style="width:30%;height:10px"></span></span></li></ol></div>
+<div class="state"><span class="state-label">Leer</span><ol class="stream"><li class="empty"><svg class="icon icon-lg" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg><span class="empty-title">Noch keine Ereignisse</span><span style="font-size:14px">Sobald jemand etwas tut, erscheint es hier.</span></li></ol></div>
+<div class="state"><span class="state-label">Fehler</span><div class="alert alert-error" role="alert"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><path d="m15 9-6 6"/><path d="M2.586 16.726A2 2 0 0 1 2 15.312V8.688a2 2 0 0 1 .586-1.414l4.688-4.688A2 2 0 0 1 8.688 2h6.624a2 2 0 0 1 1.414.586l4.688 4.688A2 2 0 0 1 22 8.688v6.624a2 2 0 0 1-.586 1.414l-4.688 4.688a2 2 0 0 1-1.414.586H8.688a2 2 0 0 1-1.414-.586z"/><path d="m9 9 6 6"/></svg><span class="alert-title">Live-Verbindung unterbrochen</span><span class="alert-body">Neue Ereignisse erscheinen nach dem Wiederverbinden.</span><span class="alert-actions"><button type="button" class="btn btn-secondary btn-sm"><svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg>Neu verbinden</button></span></div></div>
+<div class="state"><span class="state-label">Deaktiviert</span><span class="state-na">Nicht anwendbar.</span></div>
+</div></section>
+<section id="c-ChatMessage" aria-labelledby="h-ChatMessage"><h2 id="h-ChatMessage">Chat-Nachricht mit Quellenangabe</h2>
+<div class="comp-meta"><span class="mono">ChatMessage</span><span>·</span><span>Chat</span></div><p>Nachrichten von Mensch und Agent; Agentenantworten tragen nummerierte Quellen aus dem Firmenwissen.</p>
+<ul class="guide"><li>Antworten aus dem Firmenwissen tragen Fußnoten [1], [2] im Text und darunter die Quellen mit Titel, Fundstelle und Datum.</li><li>Eine Antwort ohne Quelle sagt das ausdrücklich („Keine Quelle gefunden“) statt zu raten.</li><li>Mensch: runder Avatar, leicht getönte Blase. Agent: eckiger Avatar, Kennzeichen „KI“, neutrale Blase.</li><li>Fehler beim Senden: Hinweis an der Nachricht und „Erneut senden“.</li></ul>
+<div class="states states-xwide">
+<div class="state"><span class="state-label">Gespräch: Mensch fragt, Agent antwortet mit Quellen</span><div class="chat">
+<div class="msg msg-human"><span class="avatar avatar-human avatar-sm" role="img" aria-label="Mensch">PL</span><div class="msg-body"><span class="msg-head"><span class="actor-name">Petra Lang</span><time class="muted">10:31</time></span><div class="msg-bubble">Welche Mindestmenge gilt bei Stahlhandel Süd für Draht 2 mm?</div></div></div>
+<div class="msg msg-agent"><span class="avatar avatar-agent avatar-sm" role="img" aria-label="KI-Agent"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8V4H8"/><rect width="16" height="12" x="4" y="8" rx="2"/><path d="M2 14h2"/><path d="M20 14h2"/><path d="M15 13v2"/><path d="M9 13v2"/></svg></span><div class="msg-body"><span class="msg-head"><span class="actor-name">Firmenwissen</span><span class="actor-tag" title="KI-Agent">KI</span><time class="muted">10:31</time></span><div class="msg-bubble">Die Mindestmenge liegt bei 500 kg je Bestellung<a class="cite" href="#">1</a>. Seit November gilt ab 2.000 kg ein Rabatt von 3 %<a class="cite" href="#">2</a>.</div>
+<div class="sources"><span class="sources-label">Quellen</span><a href="#" class="source"><span class="cite">1</span><svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/></svg><span class="source-title">Rahmenvertrag Stahlhandel Süd</span><span class="source-meta">S. 3 · 12.03.2026</span></a><a href="#" class="source is-hover"><span class="cite">2</span><svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg><span class="source-title">Mail: Preisanpassung ab November</span><span class="source-meta">28.10.2026</span></a></div></div></div>
+</div></div>
+<div class="state"><span class="state-label">Lädt (Agent schreibt)</span><div class="msg msg-agent"><span class="avatar avatar-agent avatar-sm" role="img" aria-label="KI-Agent"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8V4H8"/><rect width="16" height="12" x="4" y="8" rx="2"/><path d="M2 14h2"/><path d="M20 14h2"/><path d="M15 13v2"/><path d="M9 13v2"/></svg><span class="avatar-dot dot-busy" title="arbeitet"><span class="sr-only">arbeitet</span></span></span><div class="msg-body"><span class="msg-head"><span class="actor-name">Firmenwissen</span><span class="actor-tag" title="KI-Agent">KI</span><time class="muted">jetzt</time></span><div class="msg-bubble typing" aria-label="Antwort wird geschrieben"><span></span><span></span><span></span></div></div></div></div>
+<div class="state"><span class="state-label">Ohne Quelle</span><div class="msg msg-agent"><span class="avatar avatar-agent avatar-sm" role="img" aria-label="KI-Agent"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8V4H8"/><rect width="16" height="12" x="4" y="8" rx="2"/><path d="M2 14h2"/><path d="M20 14h2"/><path d="M15 13v2"/><path d="M9 13v2"/></svg></span><div class="msg-body"><span class="msg-head"><span class="actor-name">Firmenwissen</span><span class="actor-tag" title="KI-Agent">KI</span><time class="muted">10:33</time></span><div class="msg-bubble">Dazu habe ich im Firmenwissen nichts gefunden.</div><span class="badge"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M8 12h8"/></svg>Keine Quelle gefunden</span></div></div></div>
+<div class="state"><span class="state-label">Fehler (Senden fehlgeschlagen)</span><div class="msg msg-human is-error"><span class="avatar avatar-human avatar-sm" role="img" aria-label="Mensch">PL</span><div class="msg-body"><span class="msg-head"><span class="actor-name">Petra Lang</span><time class="muted">10:34</time></span><div class="msg-bubble">Wie hoch ist das Budget des Vertriebs-Agenten?</div><span class="field-error"><svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 9-6 6"/><path d="M2.586 16.726A2 2 0 0 1 2 15.312V8.688a2 2 0 0 1 .586-1.414l4.688-4.688A2 2 0 0 1 8.688 2h6.624a2 2 0 0 1 1.414.586l4.688 4.688A2 2 0 0 1 22 8.688v6.624a2 2 0 0 1-.586 1.414l-4.688 4.688a2 2 0 0 1-1.414.586H8.688a2 2 0 0 1-1.414-.586z"/><path d="m9 9 6 6"/></svg>Nicht gesendet. <button type="button" class="btn btn-ghost btn-sm">Erneut senden</button></span></div></div></div>
+<div class="state"><span class="state-label">Leer (Chat-Start) mit Eingabe</span><div class="card"><div class="empty"><svg class="icon icon-lg" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg><span class="empty-title">Frag das Firmenwissen</span><span style="font-size:14px">Antworten nennen immer ihre Quellen.</span></div><div class="composer"><label class="control"><input placeholder="Frage stellen …" aria-label="Nachricht"></label><button type="button" class="btn btn-icon" aria-label="Senden"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg></button></div></div></div>
+<div class="state"><span class="state-label">Fokus auf Quelle / Deaktiviert (Eingabe gesperrt)</span><div class="sources"><a href="#" class="source is-focus"><span class="cite">1</span><svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/></svg><span class="source-title">Rahmenvertrag Stahlhandel Süd</span><span class="source-meta">S. 3</span></a></div><div class="composer"><label class="control is-disabled"><input placeholder="Kein Recht zum Schreiben in diesem Raum" disabled aria-label="Nachricht"></label><button type="button" class="btn btn-icon" disabled aria-label="Senden"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg></button></div></div>
+</div></section>
+<section id="kontraste" aria-labelledby="h-kontraste"><h2 id="h-kontraste">Kontraste (gemessen)</h2><p>Gemessen mit der Formel aus WCAG 2.1 (relative Leuchtdichte) für jedes Token-Paar, das in den Bausteinen vorkommt. Anforderung: Text 4,5:1 (AA, 1.4.3), Bedienelemente, Fokusrahmen und Symbole 3:1 (AA, 1.4.11). <strong>Ergebnis: alle Paare erfüllen AA in Hell und Dunkel.</strong> Deaktivierte Elemente sind nach WCAG ausgenommen und nur zur Information aufgeführt.</p>
+<div class="table-wrap"><table class="ds-table tok-table"><thead><tr><th>Paar</th><th>Vordergrund / Hintergrund</th><th class="num">Hell</th><th class="num">Dunkel</th><th class="num">Mindestens</th><th>Ergebnis</th></tr></thead><tbody>
+<tr><td class="wrap">Text Haupt auf Seite</td><td class="mono wrap">text-primary / canvas</td><td class="num">16,05:1</td><td class="num">15,84:1</td><td class="num">4,5:1</td><td><span class="badge badge-ok"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>AA erfüllt</span></td></tr>
+<tr><td class="wrap">Text Haupt auf Karte</td><td class="mono wrap">text-primary / surface-base</td><td class="num">17,51:1</td><td class="num">14,59:1</td><td class="num">4,5:1</td><td><span class="badge badge-ok"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>AA erfüllt</span></td></tr>
+<tr><td class="wrap">Text Haupt auf vertiefter Fläche</td><td class="mono wrap">text-primary / surface-sunken</td><td class="num">15,06:1</td><td class="num">16,40:1</td><td class="num">4,5:1</td><td><span class="badge badge-ok"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>AA erfüllt</span></td></tr>
+<tr><td class="wrap">Text Haupt auf Dialog</td><td class="mono wrap">text-primary / surface-overlay</td><td class="num">17,51:1</td><td class="num">12,22:1</td><td class="num">4,5:1</td><td><span class="badge badge-ok"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>AA erfüllt</span></td></tr>
+<tr><td class="wrap">Text Haupt auf Zeile unter Zeiger</td><td class="mono wrap">text-primary / surface-hover</td><td class="num">15,60:1</td><td class="num">12,72:1</td><td class="num">4,5:1</td><td><span class="badge badge-ok"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>AA erfüllt</span></td></tr>
+<tr><td class="wrap">Text Haupt auf ausgewählter Zeile</td><td class="mono wrap">text-primary / surface-selected</td><td class="num">15,02:1</td><td class="num">11,16:1</td><td class="num">4,5:1</td><td><span class="badge badge-ok"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>AA erfüllt</span></td></tr>
+<tr><td class="wrap">Text Neben auf Seite</td><td class="mono wrap">text-secondary / canvas</td><td class="num">7,40:1</td><td class="num">9,88:1</td><td class="num">4,5:1</td><td><span class="badge badge-ok"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>AA erfüllt</span></td></tr>
+<tr><td class="wrap">Text Neben auf Karte</td><td class="mono wrap">text-secondary / surface-base</td><td class="num">8,08:1</td><td class="num">9,10:1</td><td class="num">4,5:1</td><td><span class="badge badge-ok"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>AA erfüllt</span></td></tr>
+<tr><td class="wrap">Text Neben auf vertiefter Fläche</td><td class="mono wrap">text-secondary / surface-sunken</td><td class="num">6,95:1</td><td class="num">10,23:1</td><td class="num">4,5:1</td><td><span class="badge badge-ok"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>AA erfüllt</span></td></tr>
+<tr><td class="wrap">Text leise auf Seite</td><td class="mono wrap">text-muted / canvas</td><td class="num">5,20:1</td><td class="num">6,74:1</td><td class="num">4,5:1</td><td><span class="badge badge-ok"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>AA erfüllt</span></td></tr>
+<tr><td class="wrap">Text leise auf Karte</td><td class="mono wrap">text-muted / surface-base</td><td class="num">5,67:1</td><td class="num">6,21:1</td><td class="num">4,5:1</td><td><span class="badge badge-ok"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>AA erfüllt</span></td></tr>
+<tr><td class="wrap">Text leise auf Zeile unter Zeiger</td><td class="mono wrap">text-muted / surface-hover</td><td class="num">5,05:1</td><td class="num">5,41:1</td><td class="num">4,5:1</td><td><span class="badge badge-ok"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>AA erfüllt</span></td></tr>
+<tr><td class="wrap">Text leise auf Dialog</td><td class="mono wrap">text-muted / surface-overlay</td><td class="num">5,67:1</td><td class="num">5,20:1</td><td class="num">4,5:1</td><td><span class="badge badge-ok"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>AA erfüllt</span></td></tr>
+<tr><td class="wrap">Text leise auf erhobener Fläche</td><td class="mono wrap">text-muted / surface-raised</td><td class="num">5,67:1</td><td class="num">5,68:1</td><td class="num">4,5:1</td><td><span class="badge badge-ok"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>AA erfüllt</span></td></tr>
+<tr><td class="wrap">Link auf Karte</td><td class="mono wrap">accent-text / surface-base</td><td class="num">7,35:1</td><td class="num">9,41:1</td><td class="num">4,5:1</td><td><span class="badge badge-ok"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>AA erfüllt</span></td></tr>
+<tr><td class="wrap">Link auf Seite</td><td class="mono wrap">accent-text / canvas</td><td class="num">6,74:1</td><td class="num">10,22:1</td><td class="num">4,5:1</td><td><span class="badge badge-ok"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>AA erfüllt</span></td></tr>
+<tr><td class="wrap">Akzenttext auf aktivem Punkt</td><td class="mono wrap">accent-text / surface-selected</td><td class="num">6,30:1</td><td class="num">7,20:1</td><td class="num">4,5:1</td><td><span class="badge badge-ok"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>AA erfüllt</span></td></tr>
+<tr><td class="wrap">Schrift auf Hauptaktion</td><td class="mono wrap">on-accent / accent</td><td class="num">6,20:1</td><td class="num">7,46:1</td><td class="num">4,5:1</td><td><span class="badge badge-ok"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>AA erfüllt</span></td></tr>
+<tr><td class="wrap">Schrift auf Hauptaktion (Zeiger)</td><td class="mono wrap">on-accent / accent-hover</td><td class="num">7,89:1</td><td class="num">9,12:1</td><td class="num">4,5:1</td><td><span class="badge badge-ok"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>AA erfüllt</span></td></tr>
+<tr><td class="wrap">Schrift auf Hauptaktion (gedrückt)</td><td class="mono wrap">on-accent / accent-pressed</td><td class="num">9,94:1</td><td class="num">10,81:1</td><td class="num">4,5:1</td><td><span class="badge badge-ok"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>AA erfüllt</span></td></tr>
+<tr><td class="wrap">Schrift auf zerstörender Aktion</td><td class="mono wrap">on-danger / action-danger</td><td class="num">6,54:1</td><td class="num">8,35:1</td><td class="num">4,5:1</td><td><span class="badge badge-ok"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>AA erfüllt</span></td></tr>
+<tr><td class="wrap">Schrift auf zerstörender Aktion (Zeiger)</td><td class="mono wrap">on-danger / action-danger-hover</td><td class="num">8,53:1</td><td class="num">10,62:1</td><td class="num">4,5:1</td><td><span class="badge badge-ok"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>AA erfüllt</span></td></tr>
+<tr><td class="wrap">Tooltip</td><td class="mono wrap">text-inverse / surface-inverse</td><td class="num">14,86:1</td><td class="num">14,48:1</td><td class="num">4,5:1</td><td><span class="badge badge-ok"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>AA erfüllt</span></td></tr>
+<tr><td class="wrap">Status in Ordnung, Kennzeichen</td><td class="mono wrap">status-ok-fg / status-ok-bg</td><td class="num">5,69:1</td><td class="num">7,85:1</td><td class="num">4,5:1</td><td><span class="badge badge-ok"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>AA erfüllt</span></td></tr>
+<tr><td class="wrap">Status Warnung, Kennzeichen</td><td class="mono wrap">status-warning-fg / status-warning-bg</td><td class="num">5,85:1</td><td class="num">8,01:1</td><td class="num">4,5:1</td><td><span class="badge badge-ok"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>AA erfüllt</span></td></tr>
+<tr><td class="wrap">Status Störung, Kennzeichen</td><td class="mono wrap">status-error-fg / status-error-bg</td><td class="num">5,42:1</td><td class="num">7,27:1</td><td class="num">4,5:1</td><td><span class="badge badge-ok"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>AA erfüllt</span></td></tr>
+<tr><td class="wrap">Status Information, Kennzeichen</td><td class="mono wrap">status-info-fg / status-info-bg</td><td class="num">5,46:1</td><td class="num">7,12:1</td><td class="num">4,5:1</td><td><span class="badge badge-ok"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>AA erfüllt</span></td></tr>
+<tr><td class="wrap">Status neutral, Kennzeichen</td><td class="mono wrap">status-neutral-fg / status-neutral-bg</td><td class="num">6,95:1</td><td class="num">7,52:1</td><td class="num">4,5:1</td><td><span class="badge badge-ok"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>AA erfüllt</span></td></tr>
+<tr><td class="wrap">Status in Ordnung auf Karte</td><td class="mono wrap">status-ok-fg / surface-base</td><td class="num">6,55:1</td><td class="num">9,18:1</td><td class="num">4,5:1</td><td><span class="badge badge-ok"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>AA erfüllt</span></td></tr>
+<tr><td class="wrap">Status Warnung auf Karte</td><td class="mono wrap">status-warning-fg / surface-base</td><td class="num">6,61:1</td><td class="num">9,56:1</td><td class="num">4,5:1</td><td><span class="badge badge-ok"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>AA erfüllt</span></td></tr>
+<tr><td class="wrap">Status Störung auf Karte</td><td class="mono wrap">status-error-fg / surface-base</td><td class="num">6,54:1</td><td class="num">7,86:1</td><td class="num">4,5:1</td><td><span class="badge badge-ok"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>AA erfüllt</span></td></tr>
+<tr><td class="wrap">Status Information auf Karte</td><td class="mono wrap">status-info-fg / surface-base</td><td class="num">6,50:1</td><td class="num">8,39:1</td><td class="num">4,5:1</td><td><span class="badge badge-ok"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>AA erfüllt</span></td></tr>
+<tr><td class="wrap">Text Haupt in Warnhinweis</td><td class="mono wrap">text-primary / status-warning-bg</td><td class="num">15,49:1</td><td class="num">12,23:1</td><td class="num">4,5:1</td><td><span class="badge badge-ok"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>AA erfüllt</span></td></tr>
+<tr><td class="wrap">Text Haupt in Störungshinweis</td><td class="mono wrap">text-primary / status-error-bg</td><td class="num">14,52:1</td><td class="num">13,49:1</td><td class="num">4,5:1</td><td><span class="badge badge-ok"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>AA erfüllt</span></td></tr>
+<tr><td class="wrap">Avatar Mensch</td><td class="mono wrap">actor-human-fg / actor-human-bg</td><td class="num">7,54:1</td><td class="num">8,02:1</td><td class="num">4,5:1</td><td><span class="badge badge-ok"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>AA erfüllt</span></td></tr>
+<tr><td class="wrap">Avatar KI-Agent</td><td class="mono wrap">actor-agent-fg / actor-agent-bg</td><td class="num">6,42:1</td><td class="num">7,70:1</td><td class="num">4,5:1</td><td><span class="badge badge-ok"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>AA erfüllt</span></td></tr>
+<tr><td class="wrap">Kennzeichen „KI“</td><td class="mono wrap">on-actor-agent-tag / actor-agent-tag-bg</td><td class="num">7,81:1</td><td class="num">9,10:1</td><td class="num">4,5:1</td><td><span class="badge badge-ok"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>AA erfüllt</span></td></tr>
+<tr><td class="wrap">Avatar System</td><td class="mono wrap">actor-system-fg / actor-system-bg</td><td class="num">6,95:1</td><td class="num">7,52:1</td><td class="num">4,5:1</td><td><span class="badge badge-ok"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>AA erfüllt</span></td></tr>
+<tr><td class="wrap">Rand Bedienelement auf Karte</td><td class="mono wrap">border-control / surface-base</td><td class="num">3,80:1</td><td class="num">3,86:1</td><td class="num">3:1</td><td><span class="badge badge-ok"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>AA erfüllt</span></td></tr>
+<tr><td class="wrap">Rand Bedienelement auf Seite</td><td class="mono wrap">border-control / canvas</td><td class="num">3,48:1</td><td class="num">4,19:1</td><td class="num">3:1</td><td><span class="badge badge-ok"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>AA erfüllt</span></td></tr>
+<tr><td class="wrap">Rand Bedienelement auf Dialog</td><td class="mono wrap">border-control / surface-overlay</td><td class="num">3,80:1</td><td class="num">3,23:1</td><td class="num">3:1</td><td><span class="badge badge-ok"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>AA erfüllt</span></td></tr>
+<tr><td class="wrap">Fokusrahmen auf Seite</td><td class="mono wrap">focus-ring / canvas</td><td class="num">5,29:1</td><td class="num">8,43:1</td><td class="num">3:1</td><td><span class="badge badge-ok"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>AA erfüllt</span></td></tr>
+<tr><td class="wrap">Fokusrahmen auf Karte</td><td class="mono wrap">focus-ring / surface-base</td><td class="num">5,77:1</td><td class="num">7,76:1</td><td class="num">3:1</td><td><span class="badge badge-ok"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>AA erfüllt</span></td></tr>
+<tr><td class="wrap">Fokusrahmen auf vertiefter Fläche</td><td class="mono wrap">focus-ring / surface-sunken</td><td class="num">4,96:1</td><td class="num">8,73:1</td><td class="num">3:1</td><td><span class="badge badge-ok"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>AA erfüllt</span></td></tr>
+<tr><td class="wrap">Hauptaktion als Fläche auf Karte</td><td class="mono wrap">accent / surface-base</td><td class="num">6,20:1</td><td class="num">7,18:1</td><td class="num">3:1</td><td><span class="badge badge-ok"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>AA erfüllt</span></td></tr>
+<tr><td class="wrap">Fortschritt auf Spur</td><td class="mono wrap">accent / surface-sunken</td><td class="num">5,33:1</td><td class="num">8,07:1</td><td class="num">3:1</td><td><span class="badge badge-ok"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>AA erfüllt</span></td></tr>
+<tr><td class="wrap">Schalter an: Knopf auf Spur</td><td class="mono wrap">on-accent / accent</td><td class="num">6,20:1</td><td class="num">7,46:1</td><td class="num">3:1</td><td><span class="badge badge-ok"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>AA erfüllt</span></td></tr>
+<tr><td class="wrap">Symbol Agent-Rand auf Karte</td><td class="mono wrap">actor-agent-fg / surface-base</td><td class="num">7,81:1</td><td class="num">9,05:1</td><td class="num">3:1</td><td><span class="badge badge-ok"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>AA erfüllt</span></td></tr>
+<tr><td class="wrap">Deaktivierter Text auf Karte (Info)</td><td class="mono wrap">text-disabled / surface-base</td><td class="num">2,61:1</td><td class="num">2,79:1</td><td class="num">–</td><td><span class="badge"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M8 12h8"/></svg>Ausgenommen</span></td></tr>
+</tbody></table></div></section>
+<section id="lizenzen" aria-labelledby="h-lizenzen"><h2 id="h-lizenzen">Schrift, Symbole, Lizenzen</h2><div class="table-wrap"><table class="ds-table tok-table"><thead><tr><th>Baustein</th><th>Quelle</th><th>Lizenz</th><th>Einbindung</th></tr></thead><tbody>
+<tr><td>Schrift Inter</td><td class="wrap">rsms.me/inter, github.com/rsms/inter (Rasmus Andersson)</td><td>SIL Open Font License 1.1: kommerzielle Nutzung, Einbetten und Weitergabe mit der Anwendung erlaubt; Schrift nicht einzeln verkaufen, Lizenztext beilegen</td><td class="wrap">Im Code-Task als WOFF2-Datei im Projekt (nicht von einem fremden Server), Lizenztext daneben</td></tr>
+<tr><td>Ersatzschriften</td><td class="wrap">Systemschriften des Geräts</td><td>werden nicht mitgeliefert</td><td class="wrap">Nur als Ersatzkette in CSS</td></tr>
+<tr><td>Symbole Lucide</td><td class="wrap">lucide.dev, github.com/lucide-icons/lucide</td><td>ISC (einzelne, aus Feather übernommene Symbole MIT): kommerzielle Nutzung erlaubt, Lizenzhinweis beilegen</td><td class="wrap">Im Code-Task über das npm-Paket <span class="mono">lucide-react</span> (ISC)</td></tr>
+<tr><td>Wortmarke „IndustryFour“</td><td class="wrap">eigener Schriftzug aus Inter, kein Logo</td><td>Projekt (AGPL); Arbeitstitel</td><td class="wrap">Als Text gesetzt, keine Grafik</td></tr>
+</tbody></table></div>
+<p class="muted" style="font-size:13px">Keine fremden Marken oder Logos. Alle Firmen- und Personennamen in den Beispielen sind erfunden.</p></section>
+<footer class="muted" style="font-size:13px">IndustryFour Design-System · Entwurf 2 · abgenommen am 08.12.2026 · erzeugt aus einer gemeinsamen Quelle für Datei und Artefakt.</footer>
+</main>
+</div>
+<script>
+(function () {
+  var root = document.documentElement;
+  var saved = null;
+  try { saved = localStorage.getItem('i4-theme'); } catch (e) {}
+  var theme = saved || (window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+  function setPressed(group, value) {
+    document.querySelectorAll('[data-' + group + ']').forEach(function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-' + group) === value)); });
+  }
+  function applyTheme(t) { root.setAttribute('data-theme', t); setPressed('set-theme', t); try { localStorage.setItem('i4-theme', t); } catch (e) {} }
+  function applyDensity(d) { document.body.setAttribute('data-density', d); setPressed('set-density', d); }
+  applyTheme(theme);
+  document.addEventListener('click', function (e) {
+    var t = e.target.closest('[data-set-theme]'); if (t) applyTheme(t.getAttribute('data-set-theme'));
+    var d = e.target.closest('[data-set-density]'); if (d) applyDensity(d.getAttribute('data-set-density'));
+    var g = e.target.closest('[data-grayscale]'); if (g) { var on = root.classList.toggle('grayscale'); g.setAttribute('aria-pressed', String(on)); }
+    var o = e.target.closest('[data-open-dialog]'); if (o) { var dl = document.querySelector('[data-dialog]'); if (dl && dl.showModal) dl.showModal(); }
+    var c = e.target.closest('[data-close-dialog]'); if (c) { var dl2 = c.closest('dialog'); if (dl2) dl2.close(); }
+    var sw = e.target.closest('button.switch[role="switch"]');
+    if (sw && sw.getAttribute('aria-disabled') !== 'true' && sw.getAttribute('aria-busy') !== 'true') {
+      var on2 = sw.getAttribute('aria-checked') !== 'true'; sw.setAttribute('aria-checked', String(on2));
+      var st = sw.querySelector('.switch-state'); if (st) st.textContent = on2 ? 'An' : 'Aus';
+    }
+    var a = e.target.closest('a[href="#"]'); if (a) e.preventDefault();
+  });
+})();
+</script>
+</body>
+</html>

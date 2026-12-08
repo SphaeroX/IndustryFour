@@ -55,6 +55,7 @@ Verbindlich ist [`Konzept.md`](Konzept.md), Abschnitt 13. Kurzfassung für die t
 
 - Vor jeder neuen Abhängigkeit Lizenz prüfen (`npm view <paket> license`) und die aktuelle Dokumentation lesen.
 - Frei erlaubt: MIT, BSD, Apache 2.0, ISC. Alles andere nur nach Rückfrage beim Nutzer; ohne Lizenz oder mit Nutzungsbeschränkung gar nicht.
+- Ausnahme für Schriften: Schriften dürfen zusätzlich unter SIL OFL 1.1 stehen (entschieden am 08.12.2026 in Vertretung des Nutzers; der Nutzer wird im Abschlussbericht informiert). Die Ausnahme gilt nur für Schriftdateien, nicht für Code; der Lizenztext liegt neben der Schriftdatei. Betrifft derzeit Inter (`docs/design.md`).
 - Kleine und mittlere Funktionen selbst bauen statt eine Abhängigkeit aufzunehmen. Ausnahme: Kryptografie (zum Beispiel Passwort-Hash) kommt immer aus einer etablierten Bibliothek.
 - Das Projekt selbst steht unter `AGPL-3.0-or-later` (Feld `license` in `package.json`). Eine Datei `LICENSE` mit dem vollen Text fehlt noch.
 - **Bekannte Lizenzfallen** (laut älterem Konzept des Nutzers, Stand 02.12.2026, nicht nachgeprüft; vor jeder Nutzung selbst prüfen): TimescaleDB (wichtige Teile unter einer eigenen Lizenz des Herstellers, nicht nur Apache 2.0), immudb (Business Source License), Restate (Business Source License), Stalwart (AGPL). Keiner dieser Bausteine ist für Version 1 vorgesehen.
