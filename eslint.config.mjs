@@ -5,6 +5,47 @@ import { defineConfig, globalIgnores } from 'eslint/config';
 import prettierConfig from 'eslint-config-prettier';
 import tseslint from 'typescript-eslint';
 
+// Architecture boundaries (docs/architecture.md). Each one is proven by a
+// counter-test in tests/unit/architecture/import-boundaries.test.ts.
+export const coreBoundary = {
+  files: ['packages/core/**/*.{ts,tsx}'],
+  rules: {
+    'no-restricted-imports': [
+      'error',
+      {
+        patterns: [
+          {
+            regex: '^(?![.])',
+            message:
+              'packages/core depends on nothing but the language itself: only relative imports.',
+          },
+        ],
+      },
+    ],
+  },
+};
+
+export const webBoundary = {
+  files: ['apps/web/**/*.{ts,tsx}'],
+  rules: {
+    'no-restricted-imports': [
+      'error',
+      {
+        patterns: [
+          {
+            regex: '^(node:|pg$|drizzle-orm|fastify|@fastify/|@node-rs/|@industryfour/server)',
+            message: 'The web UI talks only to the HTTP interface of the server.',
+          },
+          {
+            regex: '(^|/)(apps/)?server/src(/|$)',
+            message: 'The web UI talks only to the HTTP interface of the server.',
+          },
+        ],
+      },
+    ],
+  },
+};
+
 export default defineConfig(
   globalIgnores([
     '**/node_modules/',
@@ -13,12 +54,14 @@ export default defineConfig(
     'coverage/',
     'test-results/',
     'playwright-report/',
+    // Hand-maintained design reference (Task_01, Task_02), not application code.
+    'docs/',
   ]),
   {
     files: ['**/*.{js,cjs,mjs,jsx,ts,cts,mts,tsx}'],
     extends: [js.configs.recommended, tseslint.configs.recommended],
   },
-  // Architecture checks (restricted imports per folder) are added by the
-  // roadmap tasks that introduce the boundary, see docs/code-style.md.
+  coreBoundary,
+  webBoundary,
   prettierConfig,
 );

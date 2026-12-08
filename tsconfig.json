@@ -7,9 +7,11 @@
     "noUncheckedIndexedAccess": true,
     "noImplicitOverride": true,
     "verbatimModuleSyntax": true,
+    "erasableSyntaxOnly": true,
+    "allowImportingTsExtensions": true,
     "noEmit": true,
     "skipLibCheck": true,
     "types": ["node"]
   },
-  "include": ["tests", "*.config.ts"]
+  "include": ["tests", "tools", "scripts", "packages/core/src", "apps/server/src", "*.config.ts"]
 }

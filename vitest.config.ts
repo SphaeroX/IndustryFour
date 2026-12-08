@@ -17,6 +17,8 @@ export default defineConfig({
           name: 'integration',
           include: ['tests/integration/**/*.test.ts'],
           environment: 'node',
+          // Recreates the database industryfour_test and applies all migrations once per run.
+          globalSetup: ['tests/integration/global-setup.ts'],
         },
       },
     ],

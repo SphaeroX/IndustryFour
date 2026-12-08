@@ -1,0 +1,15 @@
+/** Error codes for a single form field. The UI maps them to text keys. */
+export type FieldErrorCode =
+  'required' | 'too_short' | 'too_long' | 'invalid_format' | 'not_selectable' | 'taken';
+
+export type FieldErrors<Field extends string> = Partial<Record<Field, FieldErrorCode>>;
+
+export type ValidationResult<Value, Field extends string> =
+  { ok: true; value: Value } | { ok: false; errors: FieldErrors<Field> };
+
+/** Reads a property of untrusted input as a string; anything else counts as missing. */
+export function readString(raw: unknown, key: string): string | undefined {
+  if (typeof raw !== 'object' || raw === null) return undefined;
+  const value = (raw as Record<string, unknown>)[key];
+  return typeof value === 'string' ? value : undefined;
+}
