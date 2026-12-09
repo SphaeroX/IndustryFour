@@ -208,6 +208,18 @@ function TaskItem({
   );
 }
 
+/** Design "eingang#leer": the empty line of a list. */
+function EmptyItem() {
+  const { t } = useI18n();
+  return (
+    <li className="empty">
+      <Inbox className="icon icon-lg" aria-hidden="true" />
+      <span className="empty-title">{t('tasks.empty.title')}</span>
+      <span style={{ fontSize: 14 }}>{t('tasks.empty.body')}</span>
+    </li>
+  );
+}
+
 function TaskGroup({
   id,
   title,
@@ -230,6 +242,7 @@ function TaskGroup({
         <span className="count count-neutral">{tasks.length}</span>
       </h2>
       <ul className="list">
+        {tasks.length === 0 ? <EmptyItem /> : null}
         {tasks.map((task) => (
           <TaskItem
             key={task.id}
@@ -920,11 +933,7 @@ export function TasksPage({ viewerId }: { viewerId: string }) {
         <section className="stack">
           <h2 className="list-group-title">{t('tasks.group.mine')}</h2>
           <ul className="list">
-            <li className="empty">
-              <Inbox className="icon icon-lg" aria-hidden="true" />
-              <span className="empty-title">{t('tasks.empty.title')}</span>
-              <span style={{ fontSize: 14 }}>{t('tasks.empty.body')}</span>
-            </li>
+            <EmptyItem />
           </ul>
         </section>
       </>

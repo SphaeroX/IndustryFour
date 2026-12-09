@@ -84,6 +84,10 @@ test('create, accept, document, complete, and find it in the audit trail', async
   await expect(card.locator('.badge').first()).toContainText('Erledigt');
   await expect(card.locator('.stream')).toContainText('Anna Acker hat die Aufgabe erledigt');
   if (isDesktop()) {
+    // The list beside the completed task says that nothing is open, not just "0".
+    await expect(page.locator('.inbox-list')).toContainText('Keine offenen Aufgaben');
+  }
+  if (isDesktop()) {
     await expect(
       page.locator('.sidenav a.nav-item', { hasText: 'Aufgaben' }).locator('.count'),
     ).toHaveCount(0);

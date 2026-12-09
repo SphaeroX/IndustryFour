@@ -78,6 +78,35 @@ async function lindnerOrgChart(page: Page): Promise<{
 }
 const ORG_PASSWORD = 'jonas-geheim-12345';
 
+/**
+ * Sales of the Lindner company for the inbox (Task_07): Jonas Krüger leads
+ * sales (template teamLead), the sales agent may work on tasks, one goal.
+ */
+async function lindnerSales(page: Page) {
+  const email = await newLindner(page);
+  const unit = await post<{ id: string }>(page, '/api/org-units', { name: 'Vertrieb' });
+  type Created = { actor: { email: string } };
+  const jonas = await post<Created>(page, '/api/actors', {
+    displayName: 'Jonas Krüger',
+    roleTitle: 'Teamleiter Vertrieb',
+    orgUnitId: unit.id,
+    roleTemplate: 'teamLead',
+    password: ORG_PASSWORD,
+  });
+  await post(page, '/api/actors', {
+    kind: 'agent',
+    displayName: 'Vertrieb-Agent',
+    roleTitle: 'Vertrieb',
+    orgUnitId: unit.id,
+    roleTemplate: 'sales',
+  });
+  const goal = await post<{ id: string }>(page, '/api/goals', { title: 'Lieferfähigkeit halten' });
+  return { email, unit, jonas: jonas.actor, goal };
+}
+
+/** Deadlines and the short id depend on when the test runs. */
+const TASK_VOLATILE = '.list-meta, .decision-head .badge, .decision-head .mono';
+
 const SCREENS: {
   name: string;
   design: string;
@@ -206,6 +235,66 @@ const SCREENS: {
     hide: '.nav-item .count',
   },
 ];
+SCREENS.push(
+  {
+    // Task_07: Jonas Krüger decides on a task assigned to him by the rule.
+    name: 'tasks-accept',
+    design: 'eingang.html',
+    state: 'aufgabe-annehmen',
+    prepare: async (page) => {
+      const { unit, jonas, goal } = await lindnerSales(page);
+      await post(page, '/api/tasks', {
+        title: 'Kundenanfrage Hartmann Rahmenbau',
+        description:
+          '„Wir suchen 20.000 Schrauben für Bilderrahmen, Lieferung in vier Wochen. Was kostet das?“',
+        goalId: goal.id,
+        orgUnitId: unit.id,
+      });
+      await page.request.delete('/api/session');
+      const login = await page.request.post('/api/session', {
+        data: { email: jonas.email, password: ORG_PASSWORD },
+      });
+      expect(login.status()).toBe(200);
+      const list = (await (await page.request.get('/api/tasks')).json()) as {
+        mine: { id: string }[];
+      };
+      return `/tasks/${list.mine[0]!.id}`;
+    },
+    act: async (page) => {
+      await expect(page.locator('article.decision .stream .event')).toHaveCount(2);
+      await expect(page.locator('.nav-item .count')).toHaveCount(1);
+    },
+    hide: TASK_VOLATILE,
+  },
+  {
+    name: 'tasks-empty',
+    design: 'eingang.html',
+    state: 'aufgaben-leer',
+    prepare: async (page) => {
+      await newLindner(page);
+      return '/tasks';
+    },
+  },
+  {
+    name: 'tasks-create',
+    design: 'eingang.html',
+    state: 'aufgabe-anlegen',
+    prepare: async (page) => {
+      await lindnerSales(page);
+      return '/tasks';
+    },
+    act: async (page) => {
+      await page.getByRole('button', { name: 'Aufgabe anlegen' }).click();
+      await expect(
+        page.getByLabel('Bereich', { exact: true }).locator('option', { hasText: 'Vertrieb' }),
+      ).toHaveCount(1);
+      await expect(
+        page.getByLabel('Zuweisen an').locator('option', { hasText: 'Jonas' }),
+      ).toHaveCount(1);
+    },
+  },
+);
+
 const THEMES = ['light', 'dark'] as const;
 
 /** The time of the first event depends on when the test runs. */
