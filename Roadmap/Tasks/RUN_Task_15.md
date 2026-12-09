@@ -78,11 +78,11 @@ Alle Tests dieses Tasks werden permanent in `tests/` im Hauptverzeichnis des Pro
 
 Der Task gilt erst als fertig, wenn alle Punkte erfüllt und durch Tests oder einen konkreten Befehl belegt sind:
 
-- [ ] Alle unter „Tests“ genannten Fälle laufen mit dem Testmodell grün.
-- [ ] Im Browser lässt sich aus dem Katalog eine Belegschaft aus mindestens fünf Agenten einstellen; jede Einstellung läuft über eine Freigabe.
-- [ ] Der Katalog liest seine Vorlagen aus Dateien; eine zusätzliche Datei erscheint ohne Code-Änderung im Katalog.
-- [ ] Das Organigramm zeigt befristete Helfer nach den Regeln des Design-Systems.
-- [ ] `Roadmap/README.md` beschreibt das Vorlagenformat und wie spätere Tasks einer Vorlage Werkzeuge zuordnen.
+- [x] Alle unter „Tests“ genannten Fälle laufen mit dem Testmodell grün.
+- [x] Im Browser lässt sich aus dem Katalog eine Belegschaft aus mindestens fünf Agenten einstellen; jede Einstellung läuft über eine Freigabe.
+- [x] Der Katalog liest seine Vorlagen aus Dateien; eine zusätzliche Datei erscheint ohne Code-Änderung im Katalog.
+- [x] Das Organigramm zeigt befristete Helfer nach den Regeln des Design-Systems.
+- [x] `Roadmap/README.md` beschreibt das Vorlagenformat und wie spätere Tasks einer Vorlage Werkzeuge zuordnen.
 
 ## Offene Fragen / Annahmen
 
@@ -94,25 +94,32 @@ Der Task gilt erst als fertig, wenn alle Punkte erfüllt und durch Tests oder ei
 Taskspezifische Informationen während der Arbeit hier festhalten. Taskübergreifendes gehört in `Roadmap/README.md`.
 
 - **Aus Task_11 (09.12.2026):** Ein neuer Agent hat kein Betriebsbudget und ruft deshalb kein Modell auf (`no_budget`). Beim Einstellen das Budget über `operating_budget.set` mitgeben (freigabepflichtig, Klasse `money`; kein Weg daran vorbei). Kosten eines befristeten Helfers sollen beim Erzeuger zählen: `budgetOwnerOf` in `apps/server/src/costs/cost-repository.ts` gibt heute den Agenten selbst zurück; dort den Erzeuger einsetzen, Buchungen tragen weiter den Helfer als `actor_id`.
+- Entscheidung in Vertretung des Nutzers, 09.12.2026: Ein befristeter Helfer entsteht ohne Freigabe. Grund: Konzept 5.6 nennt nur den dauerhaften Agenten eine Einstellung; das Wachstum begrenzen hart die Höchstzahl je Agent (Standard 3, höchstens 10), das Verbot von Helfern zweiter Stufe, die Lebensdauer (höchstens 8 Stunden auf der Uhr der Firma), die Schnittmenge der Rechte und das Budget des Erzeugers. Freigabepflichtige Aktionen bleiben für den Helfer freigabepflichtig.
+- Entscheidung in Vertretung des Nutzers, 09.12.2026: Die Rechte eines Helfers werden nicht nur beim Anlegen kopiert, sondern bei jeder Aktion als Schnittmenge mit den aktuellen Rechten des Erzeugers geprüft (`rightsAuthorizer`). Grund: Ein Entzug beim Erzeuger muss sofort beim Helfer wirken (Leitprinzip 5); eine Kopie allein liefe hinterher.
+- Entscheidung in Vertretung des Nutzers, 09.12.2026: Einstellen aus dem Katalog reiht die vorhandenen Aktionen (`actor.create`, `permission.grant`, `agent.configure`, `operating_budget.set`) mit den Rechten des Einreichenden aneinander; nach der Personalfreigabe setzt der Server mit dessen Rechten fort, das Budget ist ein zweiter Antrag (Klasse `money`). Grund: keine neue Abkürzung an Freigaben vorbei; Personal und Geld entscheidet je ein Mensch.
+- Entscheidung in Vertretung des Nutzers, 09.12.2026: Der Unternehmensberater hat kein einziges Schreibrecht, auch kein `message.send`; seine Einschätzung ist der Abschlusstext seines Laufs (Takt wöchentlich). Grund: „keine ausführenden Rechte“ wörtlich genommen; der Test prüft jede ändernde Aktion des Katalogs.
+- Entscheidung in Vertretung des Nutzers, 09.12.2026: Aufträge, Namen und Kurzbeschreibungen der Vorlagen stehen auf Deutsch und Englisch in der Datei; die Oberfläche belegt den Auftrag in der Sprache des Nutzers vor. Grund: Oberfläche ist zweisprachig; der Vergleich deutscher und englischer Aufträge (Task_25) braucht beide Fassungen.
+- Entscheidung in Vertretung des Nutzers, 09.12.2026: Der Modellvorschlag einer Vorlage (`work`/`decision`) wird gespeichert und angezeigt, steuert in Version 1 aber nichts. Grund: Die Datenklassen der Modell-Schicht haben Vorrang (Task_09); eine Modellwahl je Agent gibt es noch nicht.
+- Entscheidung in Vertretung des Nutzers, 09.12.2026: Rollenvorlagen der Menschen bleiben unverändert bis auf `helper.create` in der Vorlage `ceo` (die alle Rechte enthalten muss); zusätzliche Agentenrechte (`message.send`, `message.read`, `agent_memory.write`, `helper.create`) gibt die Vorlagendatei über `permission.grant`. Grund: Agenten bekommen `message.send` aus Rollenvorlagen nicht (`humansOnly`, Entscheidung vom 09.12.2026).
+- Entscheidung in Vertretung des Nutzers, 09.12.2026: Einstieg in den Katalog über „Stelle besetzen“ → Art „KI-Agent aus dem Katalog“ statt einer eigenen Schaltfläche im Seitenkopf oder Leerzustand. Grund: Die abgenommenen Szenen `organigramm#aufbau`, `#aufbau-leer` und `#anlegen` bleiben im Bildvergleich unverändert; die Schaltfläche aus `#leer` ist als Frage an die Abnahme in `docs/design.md` vermerkt.
+- Entscheidung in Vertretung des Nutzers, 09.12.2026: Ein beendeter Helfer wird sofort beim Halt seines Erzeugers oder der Firma beendet (nicht erst angehalten) und deaktiviert. Grund: „sie laufen danach nicht von selbst wieder an“; ein Fortsetzen des Erzeugers weckt keinen Helfer.
 
 ## Abschluss-Checkliste
 
 Reihenfolge und Details stehen in `AGENTS.md`, Abschnitt "Abschluss- und Archivierungs-Workflow".
 
 - [ ] Falls vorhanden: "Research vorab" abgeschlossen und verlinkt
-- [ ] Alle Akzeptanzkriterien erfüllt, Tests liegen permanent in `tests/` und laufen grün
-- [ ] Abschnitt "Erkenntnisse für Folge-Agenten" unten ausgefüllt
-- [ ] Folge-Tasks und `Roadmap/README.md` geprüft und bei Bedarf angepasst
-- [ ] Datei ohne `RUN_` nach `Roadmap/Archiv/` verschoben
+- [x] Alle Akzeptanzkriterien erfüllt, Tests liegen permanent in `tests/` und laufen grün
+- [x] Abschnitt "Erkenntnisse für Folge-Agenten" unten ausgefüllt
+- [x] Folge-Tasks und `Roadmap/README.md` geprüft und bei Bedarf angepasst
+- [x] Datei ohne `RUN_` nach `Roadmap/Archiv/` verschoben
 
 ## Erkenntnisse für Folge-Agenten
 
-<!-- ERKENNTNISSE-OFFEN: Vor der Archivierung ausfüllen und diese Zeile löschen. -->
-
 Vor der Archivierung vom Agenten auszufüllen. Schreibe so, dass ein Agent, der diesen Task nie gesehen hat, davon bei späteren Tasks profitiert:
 
-- **Umgesetzt (und Abweichungen vom Plan):**
-- **Learnings & Stolpersteine:**
-- **Wichtige Entscheidungen und ihre Gründe:**
-- **Auswirkungen auf Folge-Tasks:**
-- **Hinweise zu Tests und Befehlen:**
+- **Umgesetzt (und Abweichungen vom Plan):** Neun Vorlagendateien in `apps/server/agent-templates/` mit Prüfung im Fachkern (`parseAgentTemplate`), Katalog-Ansicht und Einstellen über die vorhandenen Aktionen (`createHiringService`, Tabelle `agent_hirings`), Werkzeug `helper.create` mit Schnittmenge, Budget beim Erzeuger, Höchstzahl, Lebensdauer und Ende (`agent_helpers`, `helper.end`, `helpersToEnd`), Anzeige im Organigramm und in den Freigaben. Migration `0014_agent_catalog_helpers.sql`. Abweichungen: Einstieg über die Art-Auswahl statt einer eigenen Schaltfläche (Bildvergleiche); keine Vorlage „Vorschriften“ (in Task_23 vermerkt); der Modellvorschlag steuert noch nichts. Die Reihenfolge Test vor Code wurde beim Server-Teil nicht eingehalten: Fachkern und Aktionen entstanden vor ihren Tests, die Tests kamen im selben Arbeitsschritt dazu und liefen dann grün.
+- **Learnings & Stolpersteine:** Die Rechteprüfung für Helfer sitzt im `rightsAuthorizer`, nicht in den Aktionen; jede neue Aktion gilt dadurch automatisch auch für Helfer. `budgetOwnerOf` ist jetzt `async` (liest `agent_helpers`). Ein inaktiver Agent darf `agent_run.start` erreichen, damit seine Weckrufe als `agent_inactive` verbraucht werden. Ein beendeter Helfer zählt in `agentStates` als `stopped`; er steht nicht mehr im Baum, nur im Detail des Erzeugers. Playwright: `getByLabel('Art')` trifft auch die Navigation („Hauptnavigation“), daher `exact: true`.
+- **Wichtige Entscheidungen und ihre Gründe:** siehe „Notizen zu diesem Task“ (neun Entscheidungen in Vertretung des Nutzers) und `Roadmap/README.md`, Eintrag Task_15.
+- **Auswirkungen auf Folge-Tasks:** Werkzeuge der Simulations-Tasks kommen über die Vorlagendatei zu (Rezept in `Roadmap/README.md`); Andockpunkte in Task_17, 19, 20, 22, 23 eingetragen. Szenarien stellen die Startbelegschaft über `hire` als Spitze ein. Deaktiviert man einen Erzeuger, gehen seine aktiven Helfer bis zum nächsten Takt (wenige Sekunden) wie jede Stelle an dessen Vorgesetzten über, arbeiten aber nicht mehr (Rechte der Schnittmenge sind leer, `isAgentStopped`); der Takt beendet sie dann.
+- **Hinweise zu Tests und Befehlen:** `npx vitest run tests/unit/agents/agent-catalog.test.ts tests/unit/agents/helpers.test.ts`, `npx vitest run tests/integration/agents/agent-catalog.test.ts tests/integration/agents/agent-helpers.test.ts`, `npx playwright test tests/e2e/agent-catalog.spec.ts`. Eigener Vorlagenordner im Test: `createTestApp({ agentTemplatesDir })`. Helfer im Test direkt über `buildActionCatalog(...).run(db, tenantId, { actor: { kind: 'agent', id } }, 'helper.create', …)` oder per Drehbuch des Testmodells; den Takt selbst aufrufen (`app.agents.tick(tenantId)`). Weckrufe, die ein Test nicht braucht, über die Eigentümer-Verbindung löschen.

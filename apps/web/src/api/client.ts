@@ -1,5 +1,7 @@
 import type {
+  AgentCatalogView,
   AgentDetailView,
+  HiringView,
   AnomalyListView,
   MailboxView,
   ActorPermissionsView,
@@ -91,8 +93,14 @@ export const api = {
   /** Agents (Task_12): definition and runs, emergency stop and resume. */
   getAgent: (id: string) =>
     request<AgentDetailView>('GET', `/api/agents/${encodeURIComponent(id)}`),
-  configureAgent: (id: string, input: { mission: string; tools: string[]; maxSteps: number }) =>
-    request<{ agentId: string }>('POST', `/api/agents/${encodeURIComponent(id)}/profile`, input),
+  configureAgent: (
+    id: string,
+    input: { mission: string; tools: string[]; maxSteps: number; maxHelpers?: number },
+  ) => request<{ agentId: string }>('POST', `/api/agents/${encodeURIComponent(id)}/profile`, input),
+  /** Task_15: the agent catalog; hiring is ready at once (201) or filed (202). */
+  getAgentCatalog: () => request<AgentCatalogView>('GET', '/api/agent-catalog'),
+  hireFromCatalog: (input: Record<string, unknown>) =>
+    request<{ hiring: HiringView }>('POST', '/api/agent-catalog/hire', input),
   stopAgents: (input: { targetType: 'tenant' } | { targetType: 'agent'; targetId: string }) =>
     request<{ stopId: string }>('POST', '/api/agent-stops', input),
   resumeAgents: (stopId: string) =>

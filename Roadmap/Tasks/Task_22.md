@@ -14,6 +14,7 @@ Der Geschäftsführer gibt eine Produktidee ein, ein Marktforschungs-Agent liefe
 - **Voraussetzung:** Task_20 ist archiviert (ebenso Task_21, das in der Reihenfolge davor liegt).
 - **Relevantes Vorwissen:** `docs/Konzept.md`, Abschnitte 5.3 (Projekträume, Übergabedokumente), 5.5 (Freigaben) und 8.1 (Produktentstehung, Stufen 1 bis 3).
   - **Aus früheren Tasks:** Aufgaben und Annahme (07), Freigaben mit eingefrorener Aktion (08), Agenten-Laufzeit und Werkzeuge (12), Chat (13), Vorlagen Marktforschung und Projektleiter (15), Projekträume und Dokumenttypen (16), Werkzeug „Marktdaten abrufen“ (20).
+  - **Andockpunkte aus Task_15 (Stand 09.12.2026):** Vorlagen `market-research` und `project-lead` haben das Werkzeug `helper.create`: Teilarbeiten können an befristete Helfer gehen (Schnittmenge der Rechte, Budget des Projektleiters, höchstens drei zugleich). Ihre Aufträge sind zweisprachig in den Vorlagendateien; Dokumentablage im Projektraum (Task_16) gehört nach dem Rezept in `Roadmap/README.md` in deren `tools`/`permissions`.
   - **Vorbild nur als Idee:** feste Dokumente als Übergabe zwischen Rollen (Konzept, Abschnitt 11).
   - **Design:** Ansicht „Chat und Projektraum“ laut `docs/design.md`; die Stufenanzeige nutzt vorhandene Bausteine. Screen: `docs/design/screens/projektraum.html` (Stufenanzeige „Stufe x von 10“).
 

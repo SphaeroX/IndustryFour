@@ -14,6 +14,7 @@ Ein Regelwerk erzeugt für die simulierte Firma Nachfrage, Kundenanfragen und Be
 - **Voraussetzung:** Task_18 ist archiviert (ebenso Task_19, das in der Reihenfolge davor liegt).
 - **Relevantes Vorwissen:** `docs/Konzept.md`, Abschnitte 3 (Leitprinzip 7), 6 (Bausteine Markt und Kunden, Vergleichsmaßstab), 7.6 (Vertrieb) und 8.1 (Marktanalyse).
   - **Aus früheren Tasks:** Eingangsschnittstelle für Nachrichten und Einordnung (14), Schnittstelle „Markt“, Zeitschritt und Zufallsquelle (17), Szenario-Format (17).
+  - **Andockpunkte aus Task_15 (Stand 09.12.2026):** Das Werkzeug „Marktdaten abrufen“ wird der Vorlage `market-research` (`apps/server/agent-templates/market-research.json`) unter `tools` und `permissions` zugeordnet (Rezept in `Roadmap/README.md`, Eintrag Task_15); `tests/unit/agents/agent-catalog.test.ts` prüft die Datei.
   - **Arbeitsannahme aus dem Konzept:** Der Markt ist in Version 1 vollständig simuliert, keine echte Web-Recherche.
   - **Vorbilder nur als Idee:** veröffentlichte Simulationen von Geschäften mit KI-Agenten (Konzept, Abschnitt 11). Kein Code daraus.
   - **Design:** Leitstand-Kachel „Auftragsbestand“ laut `docs/design.md`. Screen: `docs/design/screens/leitstand.html`, Kachel `data-tile="auftragsbestand"`.

@@ -93,7 +93,14 @@ function ApprovalItem({
   const dates = useDates();
   const who = toDecide ? approval.requester : approval.decider;
   const parts = [
-    toDecide ? who.displayName : t('approvals.meta.decider', { name: who.displayName }),
+    toDecide
+      ? approval.requesterCreator
+        ? t('approvals.meta.helper', {
+            name: who.displayName,
+            creator: approval.requesterCreator.displayName,
+          })
+        : who.displayName
+      : t('approvals.meta.decider', { name: who.displayName }),
     approval.amount
       ? formatMinorUnits(approval.amount.amountMinor, approval.amount.currency, language)
       : null,
@@ -370,6 +377,12 @@ function ApprovalDetail({
             <ActorAvatar kind={approval.requester.kind} name={approval.requester.displayName} />
             <span>
               {t('approvals.requestedBy')} <ActorName actor={approval.requester} />
+              {approval.requesterCreator ? (
+                <>
+                  {' '}
+                  {t('approvals.helperOf')} <ActorName actor={approval.requesterCreator} />
+                </>
+              ) : null}
             </span>
           </span>
           {approval.deadline ? (

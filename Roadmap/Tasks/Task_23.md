@@ -14,6 +14,7 @@ Ein gestartetes Produktvorhaben läuft durch Konstruktion, Hinweise zu Vorschrif
 - **Voraussetzung:** Task_22 ist archiviert.
 - **Relevantes Vorwissen:** `docs/Konzept.md`, Abschnitte 5.5 (Freigaben; Vorschriften nur als Hinweis), 8.1 (Stufen 4 bis 7) und 9 (Risiko „falsche Aussagen zu Vorschriften“).
   - **Aus früheren Tasks:** Stufenmodell und Projektauftrag (22), Dokumenttypen und Projektraum (16), Lager und Lieferantenkatalog (19), Maschinen und Stückliste im Szenario (21), Marktmodell mit Bekanntheit (20), Hauptbuch (18), Vorlagen Konstruktion, Vorschriften, Marketing (15).
+  - **Andockpunkte aus Task_15 (Stand 09.12.2026):** Im Katalog gibt es keine Vorlage „Vorschriften“; die neun Vorlagen sind Marktforschung, Projektleitung, Konstruktion (`design-engineering`), Verfahrensentwicklung, Marketing, Vertrieb, Buchhaltung, Instandhaltung, Unternehmensberatung. Die Stufe „Vorschriften“ übernimmt entweder die Konstruktion (Werkzeug in `design-engineering.json`) oder eine neue Vorlagendatei; beides ohne Code-Änderung am Katalog.
   - **Design:** vorhandene Bausteine aus `docs/design.md`; keine neue Ansichtsart.
 
 ## Umfang

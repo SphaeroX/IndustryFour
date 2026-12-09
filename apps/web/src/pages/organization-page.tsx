@@ -4,7 +4,9 @@ import {
   ChevronRight,
   CircleCheck,
   CircleMinus,
+  Hourglass,
   Info,
+  LibraryBig,
   ListChecks,
   Lock,
   Network,
@@ -29,11 +31,17 @@ import {
 import { Link, useNavigate, useParams } from 'react-router';
 import {
   formatMicros,
+  formatMinorUnits,
   isWithin,
+  parseMoneyInput,
   PASSWORD_MIN_LENGTH,
   ROLE_TITLE_SUGGESTIONS,
   type ActorCostView,
+  type AgentCatalogView,
   type AgentDetailView,
+  type AgentTemplate,
+  type HelperView,
+  type HiringView,
   type AgentStateView,
   type OrgChartAgentsView,
   type ActorPermissionsView,
@@ -86,7 +94,9 @@ type Panel =
   | { kind: 'move'; actorId: string }
   | { kind: 'deactivate'; actorId: string }
   | { kind: 'rights'; actorId: string }
-  | { kind: 'agent'; actorId: string };
+  | { kind: 'agent'; actorId: string }
+  | { kind: 'catalog' }
+  | { kind: 'hire'; template: AgentTemplate };
 
 type SaveError = 'forbidden' | 'unexpected' | null;
 
@@ -114,6 +124,8 @@ export function OrganizationPage() {
   const [panel, setPanel] = useState<Panel | null>(null);
   /** Task_08: the request filed for the last position (shown until the next change). */
   const [requested, setRequested] = useState<ApprovalDetailView | null>(null);
+  /** Task_15: the hiring from the catalog filed last (waits for approvals). */
+  const [filed, setFiled] = useState<HiringView | null>(null);
   const { state: session } = useSession();
   const viewerId = session.status === 'authenticated' ? session.session.actor.id : '';
   const detailRef = useRef<HTMLElement>(null);
@@ -318,6 +330,22 @@ export function OrganizationPage() {
           }}
         />
       ) : null}
+      {filed ? (
+        <Alert
+          kind="info"
+          title={t('org.catalog.filed.title')}
+          body={t('org.catalog.filed.body', { name: filed.displayName })}
+          {...(filed.personnelApprovalId
+            ? {
+                action: {
+                  label: t('approvals.open'),
+                  icon: ArrowRight,
+                  onClick: () => navigate(`/approvals/${filed.personnelApprovalId}`),
+                },
+              }
+            : {})}
+        />
+      ) : null}
       {side ? (
         <div className="org-layout">
           {chartView()}
@@ -390,6 +418,7 @@ export function OrganizationPage() {
           actor={node}
           cost={costs.get(node.id)}
           agent={agentsView.states[node.id]}
+          helper={agentsView.helpers[node.id]}
           units={chart.units}
           selected={node.id === selectedId}
           onSelect={selectPosition}
@@ -422,6 +451,7 @@ export function OrganizationPage() {
                   actor={child}
                   cost={costs.get(child.id)}
                   agent={agentsView.states[child.id]}
+                  helper={agentsView.helpers[child.id]}
                   units={chart.units}
                   selected={child.id === selectedId}
                   onSelect={selectPosition}
@@ -448,6 +478,35 @@ export function OrganizationPage() {
           onRequested={(approval) => {
             setPanel(null);
             setRequested(approval);
+          }}
+          onCatalog={() => setPanel({ kind: 'catalog' })}
+        />
+      );
+    }
+    if (panel?.kind === 'catalog') {
+      return (
+        <CatalogPanel
+          onClose={close}
+          onChoose={(template) => setPanel({ kind: 'hire', template })}
+        />
+      );
+    }
+    if (panel?.kind === 'hire') {
+      const viewer = actors.find((actor) => actor.id === viewerId);
+      return (
+        <HirePanel
+          template={panel.template}
+          actors={actors}
+          units={chart.units}
+          viewer={viewer}
+          onCancel={() => setPanel({ kind: 'catalog' })}
+          onSaved={(id) => {
+            setFiled(null);
+            void saved(id);
+          }}
+          onFiled={(hiring) => {
+            setPanel(null);
+            setFiled(hiring);
           }}
         />
       );
@@ -538,6 +597,12 @@ export function OrganizationPage() {
         units={chart.units}
         panelRef={detailRef}
       >
+        {agentsView.helpers[selected.id] ? (
+          <HelperFacts helper={agentsView.helpers[selected.id]!} actors={actors} />
+        ) : null}
+        {selected.kind === 'agent' ? (
+          <HelperList creatorId={selected.id} helpers={agentsView.helpers} actors={actors} />
+        ) : null}
         {selected.kind === 'agent' &&
         selected.status === 'active' &&
         agentInOperation(agentsView.states[selected.id]) ? (
@@ -668,12 +733,15 @@ interface PositionCardProps {
   selected: boolean;
   /** The top without anybody below it (design "aufbau-leer"). */
   alone?: boolean;
+  /** Task_15: a time-limited helper shows when it ends. */
+  helper?: HelperView | undefined;
   onSelect: () => void;
 }
 
 /** One position: a link that selects it. */
-function PositionCard({ actor, cost, agent, units, selected, alone, onSelect }: PositionCardProps) {
-  const { t } = useI18n();
+function PositionCard(props: PositionCardProps) {
+  const { actor, cost, agent, units, selected, alone, helper, onSelect } = props;
+  const { t, language } = useI18n();
   const unit = unitName(units, actor.orgUnitId);
   const task = agent?.taskTitle ?? unit ?? (alone ? t('org.top.alone') : undefined);
   const badge = agentBadge(agent);
@@ -711,6 +779,12 @@ function PositionCard({ actor, cost, agent, units, selected, alone, onSelect }: 
             {t('org.status.active')}
           </span>
         )}
+        {helper && !helper.endedAt ? (
+          <span className="badge">
+            <Hourglass className="icon" aria-hidden="true" />
+            {t('org.helper.until', { time: clockTime(helper.expiresAt, language) })}
+          </span>
+        ) : null}
       </span>
       {task ? <span className="position-task">{task}</span> : null}
       {cost?.budget ? <BudgetMeter budget={cost.budget} label={t('costs.budget.label')} /> : null}
@@ -896,6 +970,8 @@ interface CreateActorPanelProps {
   onCancel: () => void;
   onSaved: (actorId: string) => void;
   onRequested: (approval: ApprovalDetailView) => void;
+  /** Task_15: standard agents come from the catalog. */
+  onCatalog: () => void;
 }
 
 function CreateActorPanel(props: CreateActorPanelProps) {
@@ -953,9 +1029,19 @@ function CreateActorPanel(props: CreateActorPanelProps) {
       onSubmit={() => void submit()}
       onCancel={props.onCancel}
     >
-      <SelectField id="org-kind" label={t('org.create.kind')} {...bind('kind')}>
+      <SelectField
+        id="org-kind"
+        label={t('org.create.kind')}
+        {...bind('kind')}
+        onChange={(event) => {
+          // Task_15: a standard agent comes from the catalog.
+          if (event.target.value === 'catalog') props.onCatalog();
+          else bind('kind').onChange(event);
+        }}
+      >
         <option value="human">{t('org.create.kind.human')}</option>
         <option value="agent">{t('org.create.kind.agent')}</option>
+        <option value="catalog">{t('org.create.kind.catalog')}</option>
       </SelectField>
       <TextField
         id="org-name"
@@ -1028,7 +1114,16 @@ function CreateActorPanel(props: CreateActorPanelProps) {
           {...bind('password')}
         />
       ) : (
-        <p className="field-hint">{t('org.create.agentHint')}</p>
+        <>
+          <p className="field-hint">{t('org.create.agentHint')}</p>
+          <p className="field-hint">
+            {t('org.create.catalogHint')}{' '}
+            <button type="button" className="btn btn-ghost btn-sm" onClick={props.onCatalog}>
+              <LibraryBig className="icon" aria-hidden="true" />
+              {t('org.catalog.open')}
+            </button>
+          </p>
+        </>
       )}
     </FormPanel>
   );
@@ -1502,6 +1597,7 @@ function AgentPanel({ actor, onCancel, onSaved }: AgentPanelProps) {
   const [mission, setMission] = useState('');
   const [tools, setTools] = useState<string[]>([]);
   const [maxSteps, setMaxSteps] = useState('12');
+  const [maxHelpers, setMaxHelpers] = useState('3');
   useEffect(() => {
     void api.getAgent(actor.id).then((result) => {
       if (!result.ok) return;
@@ -1509,12 +1605,18 @@ function AgentPanel({ actor, onCancel, onSaved }: AgentPanelProps) {
       setMission(result.data.mission);
       setTools(result.data.tools);
       setMaxSteps(String(result.data.maxSteps));
+      setMaxHelpers(String(result.data.maxHelpers));
     });
   }, [actor.id]);
 
   async function submit() {
     const saved = await run(() =>
-      api.configureAgent(actor.id, { mission, tools, maxSteps: Number(maxSteps) }),
+      api.configureAgent(actor.id, {
+        mission,
+        tools,
+        maxSteps: Number(maxSteps),
+        maxHelpers: Number(maxHelpers),
+      }),
     );
     if (saved) onSaved();
   }
@@ -1575,6 +1677,442 @@ function AgentPanel({ actor, onCancel, onSaved }: AgentPanelProps) {
         error={fieldErrorText(i18n, 'org.agent', 'maxSteps', errors.maxSteps)}
         onChange={(event) => setMaxSteps(event.target.value)}
       />
+      {detail?.helper ? null : (
+        <TextField
+          id="agent-max-helpers"
+          label={t('org.agent.maxHelpers')}
+          hint={t('org.agent.maxHelpers.hint')}
+          inputMode="numeric"
+          value={maxHelpers}
+          disabled={busy}
+          error={fieldErrorText(i18n, 'org.agent', 'maxHelpers', errors.maxHelpers)}
+          onChange={(event) => setMaxHelpers(event.target.value)}
+        />
+      )}
     </FormPanel>
   );
+}
+
+/** "14:30" in the viewer's language (expiry of a helper on the same day). */
+function clockTime(iso: string, language: string): string {
+  return new Intl.DateTimeFormat(language, { timeStyle: 'short' }).format(new Date(iso));
+}
+
+function moment(iso: string, language: string): string {
+  return new Intl.DateTimeFormat(language, { dateStyle: 'short', timeStyle: 'short' }).format(
+    new Date(iso),
+  );
+}
+
+/** Task_15: a time-limited helper: whose it is, until when, and how it ended. */
+function HelperFacts({ helper, actors }: { helper: HelperView; actors: readonly ActorView[] }) {
+  const { t, language } = useI18n();
+  const creator = actors.find((actor) => actor.id === helper.creatorId);
+  return (
+    <dl className="facts">
+      <dt>{t('org.helper.kind')}</dt>
+      <dd>{t('org.helper.of', { name: creator?.displayName ?? '' })}</dd>
+      <dt>{t('org.helper.expires')}</dt>
+      <dd>{moment(helper.expiresAt, language)}</dd>
+      {helper.endedAt ? (
+        <>
+          <dt>{t('org.helper.ended')}</dt>
+          <dd>
+            {moment(helper.endedAt, language)}
+            {helper.endReason ? ` · ${t(`org.helper.end.${helper.endReason}`)}` : ''}
+          </dd>
+        </>
+      ) : null}
+    </dl>
+  );
+}
+
+interface HelperListProps {
+  creatorId: string;
+  helpers: Readonly<Record<string, HelperView>>;
+  actors: readonly ActorView[];
+}
+
+/** Task_15: the helpers an agent created, active ones first; ended ones stay listed. */
+function HelperList({ creatorId, helpers, actors }: HelperListProps) {
+  const { t, language } = useI18n();
+  const own = Object.entries(helpers)
+    .filter(([, helper]) => helper.creatorId === creatorId)
+    .sort(([, a], [, b]) => Number(a.endedAt !== null) - Number(b.endedAt !== null));
+  if (own.length === 0) return null;
+  return (
+    <div className="stack" style={{ gap: 'var(--space-1)' }}>
+      <span className="field-label">{t('org.helper.list')}</span>
+      <ul className="helper-list stack" style={{ gap: 4, fontSize: 13, margin: 0, padding: 0 }}>
+        {own.map(([id, helper]) => {
+          const actor = actors.find((candidate) => candidate.id === id);
+          return (
+            <li key={id} className="row" style={{ gap: 'var(--space-2)', flexWrap: 'wrap' }}>
+              <Link to={`/organization/${id}`}>{actor?.displayName ?? id.slice(0, 8)}</Link>
+              {helper.endedAt ? (
+                <>
+                  <span className="badge">
+                    <CircleMinus className="icon" aria-hidden="true" />
+                    {t('org.status.deactivated')}
+                  </span>
+                  <span className="muted">
+                    {helper.endReason ? t(`org.helper.end.${helper.endReason}`) : ''}
+                  </span>
+                </>
+              ) : (
+                <span className="badge">
+                  <Hourglass className="icon" aria-hidden="true" />
+                  {t('org.helper.until', { time: clockTime(helper.expiresAt, language) })}
+                </span>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+}
+
+type CatalogLoad =
+  { status: 'loading' } | { status: 'error' } | { status: 'ready'; view: AgentCatalogView };
+
+interface CatalogPanelProps {
+  onClose: () => void;
+  onChoose: (template: AgentTemplate) => void;
+}
+
+/**
+ * Task_15: the agent catalog (design addition "organigramm#katalog"): the
+ * standard agents to choose from, and where the viewer's own hirings stand.
+ * Without the rights a hiring needs it says which are missing ("#ohne-recht").
+ */
+function CatalogPanel({ onClose, onChoose }: CatalogPanelProps) {
+  const i18n = useI18n();
+  const { t, language } = i18n;
+  const navigate = useNavigate();
+  const [load, setLoad] = useState<CatalogLoad>({ status: 'loading' });
+  const panelRef = useRef<HTMLElement>(null);
+  useIntoView(panelRef);
+  useEffect(() => {
+    void api.getAgentCatalog().then((result) => {
+      setLoad(result.ok ? { status: 'ready', view: result.data } : { status: 'error' });
+    });
+  }, []);
+  const lang = language.startsWith('de') ? 'de' : 'en';
+  return (
+    <aside className="card detail" aria-labelledby="org-h-catalog" ref={panelRef}>
+      <div className="row" style={{ justifyContent: 'space-between' }}>
+        <h2 className="card-title" id="org-h-catalog">
+          {t('org.catalog.title')}
+        </h2>
+        <button
+          type="button"
+          className="btn btn-ghost btn-sm"
+          aria-label={t('org.form.cancel')}
+          onClick={onClose}
+        >
+          <X className="icon" aria-hidden="true" />
+        </button>
+      </div>
+      {load.status === 'loading' ? <p className="muted">{t('org.loading')}</p> : null}
+      {load.status === 'error' ? (
+        <Alert kind="error" title={t('org.error.title')} body={t('org.error.body')} />
+      ) : null}
+      {load.status === 'ready' ? (
+        <>
+          {!load.view.canHire ? (
+            <Alert
+              kind="info"
+              title={t('org.catalog.noRight.title')}
+              body={t('org.catalog.noRight.body', {
+                rights: load.view.missing.map((name) => permissionLabel(i18n, name)).join(', '),
+              })}
+            />
+          ) : (
+            <p className="field-hint">{t('org.catalog.hint')}</p>
+          )}
+          <ul className="stack" style={{ gap: 'var(--space-2)', margin: 0, padding: 0 }}>
+            {load.view.templates.map((template) => (
+              <li key={template.code} style={{ listStyle: 'none' }}>
+                <button
+                  type="button"
+                  className="card card-interactive position catalog-item"
+                  disabled={!load.view.canHire}
+                  onClick={() => onChoose(template)}
+                >
+                  <span className="position-head">
+                    <ActorAvatar kind="agent" name={template.name[lang]} size="md" />
+                    <span className="stack" style={{ gap: 2 }}>
+                      <span className="position-name">{template.name[lang]}</span>
+                      <span className="actor-role">{template.summary[lang]}</span>
+                    </span>
+                  </span>
+                  <span className="position-task">
+                    {t('org.catalog.budget', {
+                      amount: formatMinorUnits(
+                        template.budget.amountMinor,
+                        template.budget.currency,
+                        language,
+                      ),
+                    })}
+                    {template.permissions.length + template.tools.length > 0
+                      ? ` · ${t('org.catalog.tools', { count: template.tools.length })}`
+                      : ''}
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+          {load.view.problems.length > 0 ? (
+            <Alert
+              kind="error"
+              title={t('org.catalog.problems')}
+              body={load.view.problems.join(' · ')}
+            />
+          ) : null}
+          {load.view.hirings.length > 0 ? (
+            <div className="stack" style={{ gap: 'var(--space-1)' }}>
+              <span className="field-label">{t('org.catalog.hirings')}</span>
+              <ul className="stack" style={{ gap: 4, fontSize: 13, margin: 0, padding: 0 }}>
+                {load.view.hirings.map((hiring) => {
+                  const approval =
+                    hiring.state === 'awaiting_personnel'
+                      ? hiring.personnelApprovalId
+                      : hiring.state === 'awaiting_budget'
+                        ? hiring.budgetApprovalId
+                        : null;
+                  return (
+                    <li
+                      key={hiring.hiringId}
+                      className="hiring-item row"
+                      style={{ gap: 'var(--space-2)', flexWrap: 'wrap' }}
+                    >
+                      {hiring.actorId ? (
+                        <Link to={`/organization/${hiring.actorId}`}>{hiring.displayName}</Link>
+                      ) : (
+                        <span>{hiring.displayName}</span>
+                      )}
+                      <span
+                        className={`badge ${hiring.state === 'ready' ? 'badge-ok' : hiring.state.startsWith('awaiting') ? 'badge-warning' : ''}`.trim()}
+                      >
+                        {t(`org.catalog.state.${hiring.state}`)}
+                      </span>
+                      {approval ? (
+                        <button
+                          type="button"
+                          className="btn btn-ghost btn-sm"
+                          onClick={() => navigate(`/approvals/${approval}`)}
+                        >
+                          <ArrowRight className="icon" aria-hidden="true" />
+                          {t('approvals.open')}
+                        </button>
+                      ) : null}
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          ) : null}
+        </>
+      ) : null}
+    </aside>
+  );
+}
+
+interface HirePanelProps {
+  template: AgentTemplate;
+  actors: readonly ActorView[];
+  units: readonly OrgUnitView[];
+  viewer: ActorView | undefined;
+  onCancel: () => void;
+  onSaved: (actorId: string) => void;
+  onFiled: (hiring: HiringView) => void;
+}
+
+/**
+ * Task_15: adapts a template before the hiring: name, place, mission (in the
+ * viewer's language), tools and budget. Rights and role template come from
+ * the template; every step runs with the viewer's rights and approvals.
+ */
+function HirePanel({
+  template,
+  actors,
+  units,
+  viewer,
+  onCancel,
+  onSaved,
+  onFiled,
+}: HirePanelProps) {
+  const i18n = useI18n();
+  const { t, language } = i18n;
+  const lang = language.startsWith('de') ? 'de' : 'en';
+  const { busy, errors, failure, run } = useSave();
+  const [form, setForm] = useState({
+    displayName: '',
+    roleTitle: template.roleTitle[lang],
+    supervisorId: viewer?.id ?? '',
+    orgUnitId: viewer?.orgUnitId ?? '',
+    mission: template.mission[lang],
+    budget: new Intl.NumberFormat(language, {
+      minimumFractionDigits: 2,
+      useGrouping: false,
+    }).format(template.budget.amountMinor / 100),
+  });
+  const [tools, setTools] = useState<string[]>(template.tools);
+  const [budgetError, setBudgetError] = useState(false);
+  const anchor = useRef<HTMLParagraphElement>(null);
+  useIntoView(anchor);
+
+  function bind(field: keyof typeof form) {
+    return {
+      value: form[field],
+      disabled: busy,
+      error: fieldErrorText(i18n, 'org.hire', field, errors[field]),
+      onChange: (event: { target: { value: string } }) =>
+        setForm((current) => ({ ...current, [field]: event.target.value })),
+    };
+  }
+
+  async function submit() {
+    const budgetMinor = parseMoneyInput(form.budget);
+    setBudgetError(budgetMinor === null);
+    if (budgetMinor === null) return;
+    const data = await run(() =>
+      api.hireFromCatalog({
+        templateCode: template.code,
+        displayName: form.displayName,
+        roleTitle: form.roleTitle,
+        ...(form.supervisorId ? { supervisorId: form.supervisorId } : {}),
+        ...(form.orgUnitId ? { orgUnitId: form.orgUnitId } : {}),
+        mission: form.mission,
+        tools,
+        budgetMinor,
+      }),
+    );
+    if (!data) return;
+    if (data.hiring.state === 'ready' && data.hiring.actorId) onSaved(data.hiring.actorId);
+    else onFiled(data.hiring);
+  }
+
+  return (
+    <FormPanel
+      title={t('org.hire.title', { name: template.name[lang] })}
+      submitLabel={t('org.hire.submit')}
+      submitIcon={<UserPlus className="icon" aria-hidden="true" />}
+      busy={busy}
+      failure={failure}
+      onSubmit={() => void submit()}
+      onCancel={onCancel}
+    >
+      <p className="field-hint" ref={anchor}>
+        {t('org.hire.hint')}
+      </p>
+      <TextField
+        id="hire-name"
+        type="text"
+        label={t('org.create.displayName')}
+        autoComplete="off"
+        {...bind('displayName')}
+      />
+      <TextField
+        id="hire-role"
+        type="text"
+        label={t('org.create.roleTitle')}
+        autoComplete="off"
+        {...bind('roleTitle')}
+      />
+      <SelectField
+        id="hire-supervisor"
+        label={t('org.create.supervisorId')}
+        {...bind('supervisorId')}
+      >
+        {actors
+          .filter((actor) => actor.status === 'active')
+          .map((actor) => (
+            <option key={actor.id} value={actor.id}>
+              {actor.displayName}
+            </option>
+          ))}
+      </SelectField>
+      <SelectField id="hire-unit" label={t('org.create.orgUnitId')} {...bind('orgUnitId')}>
+        <option value="">{t('org.detail.noUnit')}</option>
+        <UnitOptions units={units} />
+      </SelectField>
+      <TextAreaField
+        id="hire-mission"
+        label={t('org.agent.mission')}
+        rows={5}
+        {...bind('mission')}
+      />
+      <fieldset
+        className="stack"
+        style={{ gap: 'var(--space-1)', border: 0, padding: 0, margin: 0 }}
+      >
+        <legend className="field-label">{t('org.agent.tools')}</legend>
+        {template.tools.map((name) => (
+          <label key={name} className="row" style={{ gap: 'var(--space-2)', fontSize: 13 }}>
+            <input
+              type="checkbox"
+              checked={tools.includes(name)}
+              disabled={busy}
+              onChange={(event) =>
+                setTools((current) =>
+                  event.target.checked
+                    ? [...current, name]
+                    : current.filter((tool) => tool !== name),
+                )
+              }
+            />
+            <span>{toolLabel(i18n, name)}</span>
+          </label>
+        ))}
+        {errors.tools ? (
+          <span className="field-error">
+            {fieldErrorText(i18n, 'org.hire', 'tools', errors.tools)}
+          </span>
+        ) : null}
+      </fieldset>
+      <TextField
+        id="hire-budget"
+        type="text"
+        inputMode="decimal"
+        label={t('org.hire.budget', { currency: template.budget.currency })}
+        hint={t('org.hire.budget.hint')}
+        value={form.budget}
+        disabled={busy}
+        error={
+          budgetError
+            ? t('field.error.invalid_format')
+            : fieldErrorText(i18n, 'org.hire', 'budgetMinor', errors.budgetMinor)
+        }
+        onChange={(event) => setForm((current) => ({ ...current, budget: event.target.value }))}
+      />
+      <p className="field-hint">
+        {t('org.hire.rights', {
+          template: t(`roleTitle.${template.roleTemplate as RoleTemplateCode}`),
+          rights: template.permissions
+            .map((grant) => permissionLabel(i18n, grant.permission))
+            .join(', '),
+        })}
+      </p>
+    </FormPanel>
+  );
+}
+
+/** A tool by its action text, else its permission text, else its name. */
+function toolLabel(i18n: Pick<I18n, 't' | 'has'>, name: string): string {
+  if (i18n.has(`action.${name}`)) return i18n.t(`action.${name}` as never);
+  return i18n.has(`permission.${name}`) ? permissionLabel(i18n, name) : name;
+}
+
+/** On a phone a side panel stands below the chart: bring it into view when it opens. */
+function useIntoView(ref: RefObject<HTMLElement | null>): void {
+  useEffect(() => {
+    const element = ref.current;
+    if (!element) return;
+    const top = element.getBoundingClientRect().top;
+    if (top < 0 || top > window.innerHeight * 0.75) {
+      element.closest('aside')?.scrollIntoView({ block: 'start' });
+    }
+  }, [ref]);
 }
