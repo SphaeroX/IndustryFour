@@ -9,10 +9,13 @@ import {
   type PriceSource,
   type TokenUsage,
 } from '@industryfour/core';
-import { defineAction, type InputSchema } from '../../actions/catalog.ts';
+import { ActionDeniedError, defineAction, type InputSchema } from '../../actions/catalog.ts';
 import { costReservations, modelCosts } from '../../db/schema.ts';
 import { currentPeriod } from '../cost-repository.ts';
 import { settlePeriod } from './budget-periods.ts';
+
+/** Denial of a second booking of the same call (nothing changes). */
+export const ALREADY_BOOKED = 'already_booked';
 
 /** Built by the budget guard of the server after a call, never by a request. */
 export interface BookModelCostInput {
@@ -123,8 +126,23 @@ export const bookModelCostAction = defineAction({
   external: false,
   approval: 'none',
   async handler(ctx, input) {
-    const { flag, amountMicros } = priceCall(input);
     let period = await currentPeriod(ctx.scope, ctx.clock);
+    if (input.reservationId !== null) {
+      // Lock the reservation first: a second booking of the same call waits here.
+      await ctx.scope.tx
+        .select({ id: costReservations.id })
+        .from(costReservations)
+        .where(eq(costReservations.id, input.reservationId))
+        .for('update');
+    }
+    // A call is booked once (rule 12): the orphan settlement may have booked a
+    // call that was still running elsewhere; its own late booking adds nothing.
+    const [booked] = await ctx.scope.tx
+      .select({ flag: modelCosts.flag, amountMicros: modelCosts.amountMicros })
+      .from(modelCosts)
+      .where(eq(modelCosts.callId, input.callId));
+    if (booked) throw new ActionDeniedError(ALREADY_BOOKED);
+    const { flag, amountMicros } = priceCall(input);
     if (input.reservationId !== null) {
       const [reservation] = await ctx.scope.tx
         .select()

@@ -495,11 +495,70 @@ describe('budget: parallel calls', () => {
     );
     expect(permit).toMatchObject({ ok: true });
     expect((await budgetOf(firm, bot)).reservedMicros).toBeGreaterThan(0);
-    expect(await settleOrphanedReservations(database.db, catalog)).toBeGreaterThanOrEqual(1);
+    // Only this company: the running calls of parallel test files are not orphans.
+    expect(await settleOrphanedReservations(database.db, catalog, { tenantId })).toBe(1);
     const budget = await budgetOf(firm, bot);
     expect(budget.reservedMicros).toBe(0);
     expect(budget.spentMicros).toBeGreaterThan(0);
     expect((await bookings(tenantId)).at(-1)).toMatchObject({ flag: 'estimated' });
+  });
+
+  it('settles orphans of the given company only, and a late booking of a settled call books nothing twice', async () => {
+    const firm = await pricedFirm();
+    const other = await pricedFirm();
+    const tenantId = firm.session.tenant.id;
+    const bot = await agent(firm);
+    const otherBot = await agent(other);
+    await setBudget(firm.cookie, bot.id, 5);
+    await setBudget(other.cookie, otherBot.id, 5);
+    const guard = createBudgetGuard({ db: database.db, catalog, clock });
+    const size = { system: 'x', messages: [], tools: [], maxOutputTokens: 100, maxAttempts: 3 };
+    const info = (tenant: string, callId: string, who: ActorView) => ({
+      tenantId: tenant,
+      callId,
+      request: asAgent(who),
+      connector: 'test' as const,
+      model: 'test',
+      dataClass: 'internal' as const,
+    });
+    const mine = info(tenantId, '99999999-3333-4333-8444-555555555555', bot);
+    const theirs = info(other.session.tenant.id, '99999999-4444-4333-8444-555555555555', otherBot);
+    const permit = await guard.before(mine, size);
+    expect(permit).toMatchObject({ ok: true });
+    expect(await guard.before(theirs, size)).toMatchObject({ ok: true });
+
+    expect(await settleOrphanedReservations(database.db, catalog, { tenantId })).toBe(1);
+    expect((await budgetOf(other, otherBot)).reservedMicros).toBeGreaterThan(0);
+
+    // The call was still running (another process): its own booking comes late.
+    await guard.after!({
+      ...mine,
+      reservation: (permit as { reservation: string }).reservation,
+      outcome: 'completed',
+      usage: { inputTokens: 10, outputTokens: 5 },
+      attempts: 1,
+    });
+    const rows = (await bookings(tenantId)).filter(
+      (row) => row.call_id === '99999999-3333-4333-8444-555555555555',
+    );
+    expect(rows).toHaveLength(1);
+    expect((await budgetOf(firm, bot)).reservedMicros).toBe(0);
+    await guard.after!({
+      ...theirs,
+      reservation: await withOwnerConnection(
+        async (client) =>
+          (
+            await client.query<{ id: string }>(
+              'select id from cost_reservations where call_id = $1',
+              ['99999999-4444-4333-8444-555555555555'],
+            )
+          ).rows[0]!.id,
+      ),
+      outcome: 'completed',
+      usage: { inputTokens: 10, outputTokens: 5 },
+      attempts: 1,
+    });
+    expect((await budgetOf(other, otherBot)).reservedMicros).toBe(0);
   });
 });
 

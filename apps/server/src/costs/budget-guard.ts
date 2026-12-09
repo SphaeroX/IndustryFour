@@ -11,7 +11,7 @@ import type { ActionCatalog } from '../actions/catalog.ts';
 import { withTenant, type Database } from '../db/database.ts';
 import { costReservations } from '../db/schema.ts';
 import type { ModelGuard } from '../models/model-layer.ts';
-import type { BookModelCostInput } from './actions/book-model-cost.ts';
+import { ALREADY_BOOKED, type BookModelCostInput } from './actions/book-model-cost.ts';
 import { applicableBudgets, budgetOwnerOf, findPrice, type PriceFound } from './cost-repository.ts';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
@@ -142,7 +142,10 @@ export function createBudgetGuard(options: {
         'model_cost.book',
         input,
       );
-      if (outcome.status !== 'done') throw new Error(`cost not booked: ${outcome.status}`);
+      const settledElsewhere = outcome.status === 'denied' && outcome.reason === ALREADY_BOOKED;
+      if (outcome.status !== 'done' && !settledElsewhere) {
+        throw new Error(`cost not booked: ${outcome.status}`);
+      }
     },
   };
 }
@@ -151,17 +154,21 @@ export function createBudgetGuard(options: {
  * Settles reservations left open by a crash between reserving and settling
  * (server start; version 1 runs one server process). They are booked like an
  * abort without reported tokens: estimated with the reserved bound. Returns the
- * number of settled reservations.
+ * number of settled reservations. With `tenantId` only that company (tests
+ * share one database and must not settle the running calls of others). A call
+ * that books itself afterwards books nothing twice (`model_cost.book`).
  */
 export async function settleOrphanedReservations(
   db: Database,
   catalog: ActionCatalog,
+  options: { tenantId?: string } = {},
 ): Promise<number> {
   const tenants = await db.execute<{ tenant_id: string }>(
     sql`select cost_reservations_open_tenants as tenant_id from cost_reservations_open_tenants()`,
   );
   let count = 0;
   for (const { tenant_id: tenantId } of tenants.rows) {
+    if (options.tenantId !== undefined && tenantId !== options.tenantId) continue;
     const open = await withTenant(db, tenantId, (scope) =>
       scope.tx
         .select()

@@ -202,8 +202,15 @@ async function emergencyStop(page: Page, agentId: string): Promise<void> {
   await expect(card.locator('.badge')).toHaveText('Ruht');
 
   // "Fortsetzen" woke the agent; its company allows no model, so the run ends
-  // before the test model and takes no step of the other test's script.
+  // before the test model and takes no step of the other test's script. The
+  // run of the first "Fortsetzen" may already have started when "Alle Agenten
+  // anhalten" came: the stop ends it as "stopped" (O-16), equally before the
+  // model. The last "Fortsetzen" wakes it again; that run (newest first) ends
+  // "model_refused". No run may end any other way.
   await expect
-    .poll(async () => (await runs(page, agentId)).at(-1), { timeout: 30_000 })
+    .poll(async () => (await runs(page, agentId)).at(0), { timeout: 30_000 })
     .toBe('model_refused');
+  for (const reason of await runs(page, agentId)) {
+    expect(['model_refused', 'stopped']).toContain(reason);
+  }
 }

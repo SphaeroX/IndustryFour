@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import {
   manualClock,
   type AgentDetailView,
@@ -255,11 +255,11 @@ describe('emergency stop', () => {
     model.script({ hang: true });
     const calls = model.calls.length;
     const ticking = app.agents.tick(firm.session.tenant.id);
-    for (let i = 0; i < 200 && model.calls.length === calls; i++) {
-      await new Promise((resolve) => setImmediate(resolve));
-      await new Promise((resolve) => setTimeout(resolve, 5));
-    }
-    expect(model.calls.length).toBe(calls + 1);
+    // Wait for the call to hang at the model (not a fixed time: slow under load).
+    await vi.waitFor(() => expect(model.calls.length).toBe(calls + 1), {
+      timeout: 15_000,
+      interval: 5,
+    });
     const stop = await api.post<{ stopId: string }>(firm.cookie, '/api/agent-stops', {
       targetType: 'tenant',
     });
@@ -281,7 +281,7 @@ describe('emergency stop', () => {
     model.script({ text: 'Wieder da.' });
     await app.agents.tick(firm.session.tenant.id);
     expect(await runsOf(firm.cookie, agent.id)).toHaveLength(2);
-  });
+  }, 30_000);
 });
 
 describe('tenant isolation', () => {
