@@ -196,6 +196,8 @@ describe('single permissions instead of roles', () => {
       'actor.move',
       // Chat for every template (decided for the user, 09.12.2026).
       'knowledge.search',
+      // Messages across the company for every human template (decided for the user, 09.12.2026).
+      'message.send',
       'permission.grant',
       'permission.read',
       'permission.revoke',

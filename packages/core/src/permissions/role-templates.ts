@@ -18,12 +18,24 @@ export interface TemplateEntry {
    * company level where it sits; such entries need no unit.
    */
   scope: 'tenant' | 'own_unit' | 'own_place';
+  /** Given to humans only; an agent created from the template does not get it. */
+  humansOnly?: true;
 }
 
 const atTenant = (...permissions: PermissionName[]): TemplateEntry[] =>
   permissions.map((permission) => ({ permission, scope: 'tenant' }));
 const inOwnUnit = (...permissions: PermissionName[]): TemplateEntry[] =>
   permissions.map((permission) => ({ permission, scope: 'own_unit' }));
+/**
+ * Every human writes messages to anybody in the company (superiors, colleagues
+ * of other units; concept 5.1: every actor has an address). Decided by the
+ * coordinating session for the user on 09.12.2026. Agents keep their templates.
+ */
+const HUMAN_MESSAGES: TemplateEntry = {
+  permission: 'message.send',
+  scope: 'tenant',
+  humansOnly: true,
+};
 
 export const ROLE_TEMPLATES = {
   ceo: atTenant(
@@ -78,7 +90,7 @@ export const ROLE_TEMPLATES = {
     'standing_approval.create',
     'standing_approval.revoke',
     'knowledge.search',
-  ),
+  ).concat(HUMAN_MESSAGES),
   teamLead: inOwnUnit(
     'actor.create',
     'actor.move',
@@ -87,7 +99,7 @@ export const ROLE_TEMPLATES = {
     'task.read',
     'task.work',
     'knowledge.search',
-  ),
+  ).concat(HUMAN_MESSAGES),
   // Task_08: foreman and employee work on their own tasks (gap from Task_07).
   // Every template carries the chat (knowledge.search) in its own scope: decided
   // for the user on 09.12.2026 (concept 5.3); the search only returns what the
@@ -98,12 +110,13 @@ export const ROLE_TEMPLATES = {
     'permission.read',
     'task.work',
     'knowledge.search',
-  ),
-  maintenance: inOwnUnit('task.work', 'knowledge.search'),
+  ).concat(HUMAN_MESSAGES),
+  maintenance: inOwnUnit('task.work', 'knowledge.search').concat(HUMAN_MESSAGES),
   // Own tasks at the own place; an employee may sit on the company level.
   employee: [
     { permission: 'task.work', scope: 'own_place' },
     { permission: 'knowledge.search', scope: 'own_place' },
+    HUMAN_MESSAGES,
   ],
   hr: atTenant(
     'actor.create',
@@ -112,14 +125,18 @@ export const ROLE_TEMPLATES = {
     'permission.read',
     'task.work',
     'knowledge.search',
+  ).concat(HUMAN_MESSAGES),
+  sales: inOwnUnit('task.work', 'knowledge.search').concat(HUMAN_MESSAGES),
+  marketing: inOwnUnit('task.work', 'knowledge.search').concat(HUMAN_MESSAGES),
+  accounting: inOwnUnit('task.work', 'test_purchase.place', 'knowledge.search').concat(
+    HUMAN_MESSAGES,
   ),
-  sales: inOwnUnit('task.work', 'knowledge.search'),
-  marketing: inOwnUnit('task.work', 'knowledge.search'),
-  accounting: inOwnUnit('task.work', 'test_purchase.place', 'knowledge.search'),
-  processEngineer: inOwnUnit('task.work', 'knowledge.search'),
-  projectManager: inOwnUnit('task.create', 'task.read', 'task.work', 'knowledge.search'),
-  /** Reads, never acts (concept 5.1). */
-  consultant: atTenant('audit.read', 'task.read', 'knowledge.search'),
+  processEngineer: inOwnUnit('task.work', 'knowledge.search').concat(HUMAN_MESSAGES),
+  projectManager: inOwnUnit('task.create', 'task.read', 'task.work', 'knowledge.search').concat(
+    HUMAN_MESSAGES,
+  ),
+  /** Reads, never acts (concept 5.1); a human consultant writes messages like everybody. */
+  consultant: atTenant('audit.read', 'task.read', 'knowledge.search').concat(HUMAN_MESSAGES),
 } satisfies Record<string, TemplateEntry[]>;
 
 export type RoleTemplateCode = keyof typeof ROLE_TEMPLATES;
@@ -128,10 +145,19 @@ export const ROLE_TEMPLATE_CODES = Object.keys(ROLE_TEMPLATES) as RoleTemplateCo
 export type ResolvedTemplate =
   { ok: true; grants: Grant[] } | { ok: false; code: 'required' | 'invalid_format' };
 
-/** The grants a template gives an actor in this org unit (null: no unit). */
-export function resolveRoleTemplate(code: string, orgUnitId: string | null): ResolvedTemplate {
+/**
+ * The grants a template gives an actor in this org unit (null: no unit). An
+ * agent does not get the entries for humans only.
+ */
+export function resolveRoleTemplate(
+  code: string,
+  orgUnitId: string | null,
+  kind: 'human' | 'agent' = 'human',
+): ResolvedTemplate {
   if (!Object.hasOwn(ROLE_TEMPLATES, code)) return { ok: false, code: 'invalid_format' };
-  const entries: TemplateEntry[] = ROLE_TEMPLATES[code as RoleTemplateCode];
+  const entries: TemplateEntry[] = ROLE_TEMPLATES[code as RoleTemplateCode].filter(
+    (entry: TemplateEntry) => kind === 'human' || !entry.humansOnly,
+  );
   const needsUnit = entries.some((entry) => entry.scope === 'own_unit');
   if (needsUnit && !orgUnitId) return { ok: false, code: 'required' };
   return {

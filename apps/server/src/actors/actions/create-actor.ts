@@ -159,7 +159,7 @@ export const createActorAction = defineAction({
       errors.loginName = 'taken';
     }
     const resolved = input.roleTemplate
-      ? resolveRoleTemplate(input.roleTemplate, input.orgUnitId ?? null)
+      ? resolveRoleTemplate(input.roleTemplate, input.orgUnitId ?? null, kind)
       : ({ ok: true, grants: [] } as const);
     // Task_08: an agent never gets permissions reserved for humans (deciding approvals).
     const template = resolved.ok

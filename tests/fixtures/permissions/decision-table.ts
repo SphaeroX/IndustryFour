@@ -37,7 +37,7 @@ const ALL = [
   'tenant.update',
 ];
 
-const foreman = (at: string): OracleGrant[] =>
+const foreman = (at: string, kind: 'human' | 'agent' = 'human'): OracleGrant[] =>
   // Task_08 (approved by the coordinating session): the foreman template got task.work.
   [
     'actor.create',
@@ -48,7 +48,10 @@ const foreman = (at: string): OracleGrant[] =>
     'task.work',
     // Chat for every template (decided for the user, 09.12.2026).
     'knowledge.search',
-  ].map((permission) => ({ permission, at }));
+  ]
+    .map((permission) => ({ permission, at }))
+    // Messages across the company for every human template (decided for the user, 09.12.2026).
+    .concat(kind === 'human' ? [{ permission: 'message.send', at: 'company' }] : []);
 
 export const ACTORS: Record<string, OracleActor> = {
   ceo: {
@@ -65,7 +68,7 @@ export const ACTORS: Record<string, OracleActor> = {
     grants: foreman('Halle 1').filter((grant) => grant.permission !== 'actor.create'),
   },
   meister2: { kind: 'human', unit: 'Halle 2', active: true, grants: foreman('Halle 2') },
-  agent1: { kind: 'agent', unit: 'Halle 1', active: true, grants: foreman('Halle 1') },
+  agent1: { kind: 'agent', unit: 'Halle 1', active: true, grants: foreman('Halle 1', 'agent') },
   leser: { kind: 'human', unit: 'Halle 1', active: true, grants: [] },
   ehemalig: { kind: 'human', unit: 'Halle 1', active: false, grants: foreman('Halle 1') },
   x: { kind: 'human', unit: 'Linie A', active: true, grants: [] },

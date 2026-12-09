@@ -38,6 +38,8 @@ const foreman: OwnPermissionsView = {
     { permission: 'task.work', scope: inUnit(HALLE1) },
     // Chat for every template (decided for the user, 09.12.2026).
     { permission: 'knowledge.search', scope: inUnit(HALLE1) },
+    // Messages across the company for every human template (decided for the user, 09.12.2026).
+    { permission: 'message.send', scope: { type: 'tenant' } },
   ],
 };
 const ceo: OwnPermissionsView = {

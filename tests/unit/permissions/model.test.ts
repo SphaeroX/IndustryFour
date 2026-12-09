@@ -8,6 +8,7 @@ import {
   PERMISSION_NAME_PATTERN,
   PERMISSIONS,
   resolveRoleTemplate,
+  ROLE_TEMPLATE_CODES,
   ROLE_TEMPLATES,
   scopeKey,
   type UnitNode,
@@ -154,9 +155,27 @@ describe('role templates', () => {
     for (const [code, entries] of Object.entries(ROLE_TEMPLATES)) {
       const chat = entries.filter((entry) => entry.permission === 'knowledge.search');
       expect(chat, code).toHaveLength(1);
-      const scopes = new Set(entries.map((entry) => entry.scope));
+      // Messages for humans are company-wide in every template (decided 09.12.2026).
+      const own = entries.filter((entry) => entry.permission !== 'message.send');
+      const scopes = new Set(own.map((entry) => entry.scope));
       expect(scopes.size, code).toBe(1);
-      expect(chat[0]!.scope, code).toBe(entries[0]!.scope);
+      expect(chat[0]!.scope, code).toBe(own[0]!.scope);
+    }
+  });
+
+  it('let every human write messages across the company; agents keep their template', () => {
+    // Decision of the coordinating session for the user, 09.12.2026 (concept 5.1:
+    // every actor has an address): humans write to superiors and colleagues of
+    // other units. Agents get it only where their template already had it.
+    for (const code of ROLE_TEMPLATE_CODES) {
+      const human = resolveRoleTemplate(code, 'halle');
+      const sends = human.ok ? human.grants.filter((g) => g.permission === 'message.send') : [];
+      expect(sends, code).toEqual([{ permission: 'message.send', scope: { type: 'tenant' } }]);
+      const agent = resolveRoleTemplate(code, 'halle', 'agent');
+      const agentSends = agent.ok
+        ? agent.grants.filter((g) => g.permission === 'message.send')
+        : [];
+      expect(agentSends, code).toHaveLength(code === 'ceo' ? 1 : 0);
     }
   });
 
@@ -171,6 +190,8 @@ describe('role templates', () => {
         { permission: 'task.work', scope: { type: 'org_unit', id: 'halle' } },
         // Chat for every template (decided for the user, 09.12.2026).
         { permission: 'knowledge.search', scope: { type: 'org_unit', id: 'halle' } },
+        // Messages across the company for humans (decided for the user, 09.12.2026).
+        { permission: 'message.send', scope: { type: 'tenant' } },
       ],
     });
     expect(resolveRoleTemplate('foreman', null)).toEqual({ ok: false, code: 'required' });
@@ -179,6 +200,7 @@ describe('role templates', () => {
       grants: [
         { permission: 'task.work', scope: { type: 'tenant' } },
         { permission: 'knowledge.search', scope: { type: 'tenant' } },
+        { permission: 'message.send', scope: { type: 'tenant' } },
       ],
     });
     expect(resolveRoleTemplate('nobody', null)).toEqual({ ok: false, code: 'invalid_format' });

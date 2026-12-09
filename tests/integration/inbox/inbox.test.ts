@@ -5,6 +5,7 @@ import {
   type CostOverviewView,
   type MailboxView,
   type OrgUnitView,
+  type OwnPermissionsView,
 } from '@industryfour/core';
 import type { App } from '../../../apps/server/src/app.ts';
 import { createTestModel, type TestModel } from '../../../apps/server/src/models/test-model.ts';
@@ -97,13 +98,14 @@ async function company(options: { model?: boolean } = {}) {
       roleTemplate,
     });
     expect(reply.status, JSON.stringify(reply.body)).toBe(201);
-    // The role templates carry no internal messages yet (open point of Task_14).
-    const grant = await api.post(firm.cookie, `/api/actors/${reply.body.actor.id}/permissions`, {
-      permission: 'message.send',
-      scopeType: 'tenant',
-    });
-    expect(grant.status, JSON.stringify(grant.body)).toBeLessThan(300);
-    return { actor: reply.body.actor, cookie: await login(reply.body.actor.email) };
+    // Every human template carries messages across the company (decided for the
+    // user on 09.12.2026; formerly granted here as the open point of Task_14).
+    const cookie = await login(reply.body.actor.email);
+    const own = await api.get<OwnPermissionsView>(cookie, '/api/session/permissions');
+    expect(own.body.grants).toContainEqual(
+      expect.objectContaining({ permission: 'message.send', scope: { type: 'tenant' } }),
+    );
+    return { actor: reply.body.actor, cookie };
   };
   const lead = await person('Lena Lead', vertrieb.id, ceo.actor.id, 'teamLead', 'Teamleitung');
   const anna = await person('Anna Acker', vertrieb.id, lead.actor.id, 'sales');
@@ -411,6 +413,23 @@ describe('messages between two actors', () => {
     expect(box.items.map((item) => [item.from.name, item.body, item.origin])).toEqual([
       ['Anna Acker', 'Kannst du Schrauben bestellen?', 'internal'],
     ]);
+  });
+
+  it('come from the role template for humans only; an agent of the same template has none', async () => {
+    const c = await company();
+    const sends = await withOwnerConnection(
+      async (client) =>
+        (
+          await client.query<{ actor_id: string; scope_type: string }>(
+            `select actor_id, scope_type from actor_permissions
+             where tenant_id = $1 and permission = 'message.send'`,
+            [c.tenantId],
+          )
+        ).rows,
+    );
+    const holders = new Map(sends.map((row) => [row.actor_id, row.scope_type]));
+    for (const human of [c.lead, c.anna, c.leo]) expect(holders.get(human.actor.id)).toBe('tenant');
+    expect(holders.has(c.agent.id)).toBe(false);
   });
 
   it('refuses an unknown address', async () => {
