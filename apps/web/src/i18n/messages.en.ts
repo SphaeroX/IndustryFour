@@ -1345,4 +1345,5 @@ export const en: Record<MessageKey, string> = {
   'approvals.field.documentId': 'Document',
   'approvals.field.version': 'Version',
   'approvals.field.contentHash': 'Check value',
+  'org.empty.catalog': 'View agent catalog',
 };

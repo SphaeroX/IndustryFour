@@ -1375,6 +1375,7 @@ export const de = {
   'approvals.field.documentId': 'Dokument',
   'approvals.field.version': 'Version',
   'approvals.field.contentHash': 'Prüfwert',
+  'org.empty.catalog': 'Agenten-Katalog ansehen',
 } as const;
 
 export type MessageKey = keyof typeof de;

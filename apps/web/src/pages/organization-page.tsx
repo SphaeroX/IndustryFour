@@ -392,6 +392,14 @@ export function OrganizationPage() {
                     <UserPlus className="icon" aria-hidden="true" />
                     {t('org.action.createActor')}
                   </button>
+                  {/* Task_16: standard agents from the catalog (Task_15), same right. */}
+                  <button
+                    type="button"
+                    className="btn btn-secondary"
+                    onClick={() => setPanel({ kind: 'catalog' })}
+                  >
+                    {t('org.empty.catalog')}
+                  </button>
                 </span>
               ) : null}
             </div>
