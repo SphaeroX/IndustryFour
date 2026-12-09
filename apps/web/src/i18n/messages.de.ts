@@ -786,6 +786,18 @@ export const de = {
   'models.form.failed': 'Die Zuordnung konnte nicht gespeichert werden.',
   'models.form.saved': 'Gespeichert',
   'models.form.savedBody': 'Ab dem nächsten Aufruf gilt die neue Zuordnung.',
+  'models.placeholders.title': 'Platzhalter statt Namen und Zahlen',
+  'models.placeholders.body':
+    'Vor dem Aufruf ersetzt der Server Namen von Menschen und Firmen, Beträge, Kunden-, Bestell- und Artikelnummern, Adressen, E-Mail, Telefon und Bankdaten durch Platzhalter wie [KUNDE_1]. In der Antwort stehen wieder die echten Werte. Die Zuordnung verlässt den Server nie.',
+  'models.placeholders.limits.title': 'Ein Schutz mit Lücken, kein Versprechen',
+  'models.placeholders.limits.body':
+    'Was nicht erkannt wird, geht im Klartext an das Modell. Im Test blieb etwa jede achte markierte Angabe unerkannt, in unbekannten Texten eher mehr: vor allem Vornamen allein, fremde Firmen und Orte, die nicht in den Stammdaten stehen, und ungewöhnlich geschriebene Nummern. Was nicht erkannt wird: Beschreibungen von Menschen (Rolle, Krankheit), Mengen, Termine, Zusammenhänge. Streng Vertrauliches deshalb über die Zuordnung schützen, nicht über Platzhalter.',
+  'models.placeholders.switches': 'Platzhalter verwenden',
+  'models.placeholders.switch.claude': 'Platzhalter für Claude',
+  'models.placeholders.switch.local': 'Platzhalter für das lokale Modell',
+  'models.placeholders.switch.test': 'Platzhalter für das Testmodell',
+  'models.placeholders.on': 'An',
+  'models.placeholders.off': 'Aus',
   'models.ceiling.none': 'Nichts',
   'models.ceiling.public': 'Bis Öffentlich',
   'models.ceiling.internal': 'Bis Intern',

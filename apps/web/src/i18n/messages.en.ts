@@ -766,6 +766,18 @@ export const en: Record<MessageKey, string> = {
   'models.form.failed': 'The routing could not be saved.',
   'models.form.saved': 'Saved',
   'models.form.savedBody': 'The new routing applies from the next call.',
+  'models.placeholders.title': 'Placeholders instead of names and figures',
+  'models.placeholders.body':
+    'Before the call the server replaces names of people and companies, amounts, customer, order and article numbers, addresses, e-mail, phone and bank details by placeholders such as [KUNDE_1]. The answer gets the real values back. The mapping never leaves the server.',
+  'models.placeholders.limits.title': 'A protective layer with gaps, not a promise',
+  'models.placeholders.limits.body':
+    'Whatever is not detected reaches the model in plain text. In our test about one in eight marked items went undetected, more in unfamiliar texts: mostly first names alone, outside companies and places that are not in the master data, and unusually written numbers. What is not detected: descriptions of people (role, illness), quantities, dates, context. Protect strictly confidential data through the routing, not through placeholders.',
+  'models.placeholders.switches': 'Use placeholders',
+  'models.placeholders.switch.claude': 'Placeholders for Claude',
+  'models.placeholders.switch.local': 'Placeholders for the self-hosted model',
+  'models.placeholders.switch.test': 'Placeholders for the test model',
+  'models.placeholders.on': 'On',
+  'models.placeholders.off': 'Off',
   'models.ceiling.none': 'Nothing',
   'models.ceiling.public': 'Up to public',
   'models.ceiling.internal': 'Up to internal',

@@ -8,6 +8,7 @@ import {
   type ModelConnectorKind,
   type ModelSettings,
   type ModelSettingsView,
+  type PlaceholderSettings,
 } from '@industryfour/core';
 import { api } from '../api/client.ts';
 import { Alert } from '../components/alert.tsx';
@@ -21,6 +22,9 @@ import { useSave } from './tasks-page.tsx';
  * environment provides (key, address), which model each data class goes to, and
  * the form to change the routing and the model names. Without a key the page
  * says plainly that no cloud model is used.
+ *
+ * Task_10 (design addition "geruest#ki-modelle"): a note on what the
+ * placeholders protect and what they miss, and a switch per connector.
  */
 
 type Load =
@@ -113,6 +117,59 @@ function Routing({ view }: { view: ModelSettingsView }) {
   );
 }
 
+function PlaceholderNote() {
+  const { t } = useI18n();
+  return (
+    <section className="card" aria-labelledby="models-h-placeholders">
+      <h2 className="card-title" id="models-h-placeholders">
+        {t('models.placeholders.title')}
+      </h2>
+      <p className="muted" style={{ fontSize: 14, margin: 0 }}>
+        {t('models.placeholders.body')}
+      </p>
+      <Alert
+        kind="info"
+        title={t('models.placeholders.limits.title')}
+        body={t('models.placeholders.limits.body')}
+      />
+    </section>
+  );
+}
+
+function PlaceholderSwitch({
+  kind,
+  on,
+  disabled,
+  onToggle,
+}: {
+  kind: ModelConnectorKind;
+  on: boolean;
+  disabled: boolean;
+  onToggle: () => void;
+}) {
+  const { t } = useI18n();
+  return (
+    <button
+      type="button"
+      className="switch"
+      role="switch"
+      aria-checked={on}
+      aria-disabled={disabled || undefined}
+      onClick={() => {
+        if (!disabled) onToggle();
+      }}
+    >
+      <span className="switch-track" />
+      <span className="switch-label">
+        <span>{t(`models.placeholders.switch.${kind}`)}</span>
+        <span className="switch-state">
+          {on ? t('models.placeholders.on') : t('models.placeholders.off')}
+        </span>
+      </span>
+    </button>
+  );
+}
+
 function SettingsForm({
   view,
   onSaved,
@@ -124,6 +181,7 @@ function SettingsForm({
   const { t } = i18n;
   const { busy, errors, failure, run } = useSave();
   const [form, setForm] = useState<Form>(() => formOf(view.settings));
+  const [switches, setSwitches] = useState<PlaceholderSettings>(() => view.placeholders);
   const [saved, setSaved] = useState(false);
   const locked = busy || !view.mayUpdate;
 
@@ -138,9 +196,12 @@ function SettingsForm({
   });
 
   async function submit() {
-    const input = Object.fromEntries(
-      Object.entries(form).filter(([, value]) => value.trim() !== ''),
-    );
+    const input = {
+      ...Object.fromEntries(Object.entries(form).filter(([, value]) => value.trim() !== '')),
+      claudePlaceholders: switches.claude,
+      localPlaceholders: switches.local,
+      testPlaceholders: switches.test,
+    };
     const data = await run(() => api.updateModelSettings(input));
     if (data) {
       setSaved(true);
@@ -191,6 +252,21 @@ function SettingsForm({
         {name('localDecisionModel')}
         {name('localWorkModel')}
         {ceiling('test')}
+        <div className="field">
+          <span className="field-label">{t('models.placeholders.switches')}</span>
+          {MODEL_CONNECTORS.map((kind) => (
+            <PlaceholderSwitch
+              key={kind}
+              kind={kind}
+              on={switches[kind]}
+              disabled={locked}
+              onToggle={() => {
+                setSaved(false);
+                setSwitches((current) => ({ ...current, [kind]: !current[kind] }));
+              }}
+            />
+          ))}
+        </div>
         {failure ? (
           <Alert
             kind="error"
@@ -276,6 +352,7 @@ export function ModelSettingsPage() {
         <div className="stack">
           <ConnectorList view={view} />
           <Routing view={view} />
+          <PlaceholderNote />
         </div>
         <div className="stack">
           <SettingsForm view={view} onSaved={(next) => setLoad({ status: 'ready', view: next })} />

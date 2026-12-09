@@ -42,3 +42,28 @@ test('a model name with spaces is refused with a field error', async ({ page }) 
   await page.getByRole('button', { name: 'Speichern' }).click();
   await expect(page.getByText('Ungültige Eingabe.')).toBeVisible();
 });
+
+// Task_10: placeholders per connector, with an honest note on their limits.
+test('the founder sees the placeholder note and switches placeholders per model', async ({
+  page,
+}) => {
+  await createTenantViaApi(page.request);
+  await page.goto('/settings/models');
+  const note = page.getByRole('region', { name: 'Platzhalter statt Namen und Zahlen' });
+  await expect(note.getByText(/Ein Schutz mit Lücken, kein Versprechen/)).toBeVisible();
+  await expect(note.getByText(/Was nicht erkannt wird/)).toBeVisible();
+
+  const claude = page.getByRole('switch', { name: /Platzhalter für Claude/ });
+  const local = page.getByRole('switch', { name: /Platzhalter für das lokale Modell/ });
+  await expect(claude).toHaveAttribute('aria-checked', 'true');
+  await expect(local).toHaveAttribute('aria-checked', 'false');
+  await local.click();
+  await expect(local).toHaveAttribute('aria-checked', 'true');
+  await page.getByRole('button', { name: 'Speichern' }).click();
+  await expect(page.getByText('Ab dem nächsten Aufruf gilt die neue Zuordnung.')).toBeVisible();
+
+  await page.reload();
+  await expect(
+    page.getByRole('switch', { name: /Platzhalter für das lokale Modell/ }),
+  ).toHaveAttribute('aria-checked', 'true');
+});
