@@ -11,6 +11,9 @@ import {
 } from 'drizzle-orm/pg-core';
 import type {
   ActorStatus,
+  CostFlag,
+  ModelPriceRates,
+  PriceSource,
   AssignmentRule,
   DataClass,
   EventActorKind,
@@ -37,6 +40,8 @@ export const tenants = pgTable('tenants', {
   operatingMode: text('operating_mode', { enum: ['simulation', 'live'] }).notNull(),
   masterActorId: uuid('master_actor_id'),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull(),
+  // Task_11 (0009_costs_budgets.sql): IANA time zone; budget periods are its months.
+  timeZone: text('time_zone').notNull().default('Europe/Berlin'),
 });
 
 export const actors = pgTable('actors', {
@@ -286,4 +291,94 @@ export const modelTranscripts = pgTable('model_transcripts', {
   request: jsonb('request').$type<JsonObject>().notNull(),
   response: jsonb('response').$type<JsonObject>().notNull(),
   createdAt: ts('created_at').notNull(),
+});
+
+// Task_11 (0009_costs_budgets.sql): money of model calls in micro units.
+const micros = (name: string) => bigint(name, { mode: 'number' });
+
+/** Price list of a company, append only. */
+export const modelPrices = pgTable('model_prices', {
+  tenantId: uuid('tenant_id').notNull(),
+  id: uuid('id').primaryKey(),
+  connector: text('connector').$type<ModelConnectorKind>().notNull(),
+  model: text('model').notNull(),
+  validFrom: ts('valid_from').notNull(),
+  currency: text('currency').$type<'USD'>().notNull(),
+  inputMicrosPerMTok: micros('input_micros_per_mtok').notNull(),
+  outputMicrosPerMTok: micros('output_micros_per_mtok').notNull(),
+  cacheWrite5mMicrosPerMTok: micros('cache_write_5m_micros_per_mtok').notNull(),
+  cacheWrite1hMicrosPerMTok: micros('cache_write_1h_micros_per_mtok').notNull(),
+  cacheReadMicrosPerMTok: micros('cache_read_micros_per_mtok').notNull(),
+  checkedOn: date('checked_on', { mode: 'string' }).notNull(),
+  note: text('note'),
+  createdBy: uuid('created_by'),
+  createdAt: ts('created_at').notNull(),
+});
+
+/** Monthly budget of an actor, or the company cap (actor null). */
+export const operatingBudgets = pgTable('operating_budgets', {
+  tenantId: uuid('tenant_id').notNull(),
+  id: uuid('id').primaryKey(),
+  actorId: uuid('actor_id'),
+  limitMicros: micros('limit_micros').notNull(),
+  currency: text('currency').$type<'USD'>().notNull(),
+  updatedBy: uuid('updated_by'),
+  updatedAt: ts('updated_at').notNull(),
+});
+
+/** Spent and reserved per budget and month. */
+export const budgetPeriods = pgTable('budget_periods', {
+  tenantId: uuid('tenant_id').notNull(),
+  budgetId: uuid('budget_id').notNull(),
+  period: text('period').notNull(),
+  spentMicros: micros('spent_micros').notNull(),
+  reservedMicros: micros('reserved_micros').notNull(),
+  warnedAt: ts('warned_at'),
+  exhaustedAt: ts('exhausted_at'),
+});
+
+/** Upper bound reserved before a call until it is settled. */
+export const costReservations = pgTable('cost_reservations', {
+  tenantId: uuid('tenant_id').notNull(),
+  id: uuid('id').primaryKey(),
+  callId: uuid('call_id').notNull(),
+  budgetIds: uuid('budget_ids').array().notNull(),
+  period: text('period').notNull(),
+  amountMicros: micros('amount_micros').notNull(),
+  actorId: uuid('actor_id'),
+  callerKind: text('caller_kind').$type<EventActorKind>().notNull(),
+  callerId: uuid('caller_id'),
+  taskId: uuid('task_id'),
+  connector: text('connector').$type<ModelConnectorKind>().notNull(),
+  model: text('model').notNull(),
+  priceId: uuid('price_id'),
+  priceSource: text('price_source').$type<'company' | 'default'>().notNull(),
+  rates: jsonb('rates').$type<ModelPriceRates>().notNull(),
+  createdAt: ts('created_at').notNull(),
+  settledAt: ts('settled_at'),
+});
+
+/** One booking per model call. */
+export const modelCosts = pgTable('model_costs', {
+  tenantId: uuid('tenant_id').notNull(),
+  callId: uuid('call_id').primaryKey(),
+  reservationId: uuid('reservation_id'),
+  actorId: uuid('actor_id'),
+  callerKind: text('caller_kind').$type<EventActorKind>().notNull(),
+  callerId: uuid('caller_id'),
+  taskId: uuid('task_id'),
+  projectId: uuid('project_id'),
+  connector: text('connector').$type<ModelConnectorKind>().notNull(),
+  model: text('model').notNull(),
+  period: text('period').notNull(),
+  flag: text('flag').$type<CostFlag>().notNull(),
+  amountMicros: micros('amount_micros'),
+  currency: text('currency').$type<'USD'>().notNull(),
+  inputTokens: integer('input_tokens'),
+  outputTokens: integer('output_tokens'),
+  priceId: uuid('price_id'),
+  priceSource: text('price_source').$type<PriceSource>().notNull(),
+  rates: jsonb('rates').$type<ModelPriceRates>(),
+  bookedAt: ts('booked_at').notNull(),
+  createdSeq: bigint('created_seq', { mode: 'number' }).generatedAlwaysAsIdentity(),
 });

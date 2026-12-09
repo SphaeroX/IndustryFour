@@ -49,6 +49,19 @@ export const PERMISSIONS = [
    * (Task_09). Company-wide; agents need a human approval (class permissions).
    */
   'model_settings.update',
+  /**
+   * See model costs and operating budgets (Task_11) of the actors at its place;
+   * the company cap and the totals of the company need it company-wide.
+   */
+  'cost.read',
+  /**
+   * Set the monthly operating budget of an agent at its place, or the company
+   * cap (company-wide). Class money: below the top it needs an approval; an
+   * agent never changes its own budget.
+   */
+  'operating_budget.set',
+  /** Add an entry to the price list of AI models (company-wide; agents need an approval). */
+  'model_price.set',
 ] as const;
 
 export type PermissionName = (typeof PERMISSIONS)[number];
@@ -79,6 +92,10 @@ export const SYSTEM_PERMISSIONS = [
   'model_call.record',
   /** Giving placeholders to protected items of a conversation (Task_10). */
   'placeholder_map.extend',
+  /** Reserving the upper bound of a model call against the budgets (Task_11). */
+  'model_cost.reserve',
+  /** Booking the cost of a model call and settling its reservation (Task_11). */
+  'model_cost.book',
 ] as const;
 
 /**

@@ -10,6 +10,7 @@ import {
   type ApiError,
   type Clock,
   type FieldErrorCode,
+  type ModelPricesView,
   type ModelSettingsView,
   type OrgChartView,
   type SessionView,
@@ -34,6 +35,9 @@ import {
   approvalSummaryView,
   standingApprovalListView,
 } from './approvals/approval-views.ts';
+import { createBudgetGuard, settleOrphanedReservations } from './costs/budget-guard.ts';
+import { priceList } from './costs/cost-repository.ts';
+import { costOverviewView, isPeriod } from './costs/cost-views.ts';
 import type { ModelConnectors } from './models/connector.ts';
 import { connectorsFromEnv } from './models/connectors/connector-config.ts';
 import { createModelLayer, type ModelLayer } from './models/model-layer.ts';
@@ -92,6 +96,11 @@ export interface AppOptions {
   deadlineSweep?: boolean;
   /** Connections to AI models (Task_09); default: from the environment (`.env`). */
   modelConnectors?: ModelConnectors;
+  /**
+   * Settles reservations of model costs left open by a stopped server (Task_11).
+   * Only the server at its start: tests share one database across processes.
+   */
+  settleOrphanedReservations?: boolean;
 }
 
 export async function buildApp(options: AppOptions): Promise<App> {
@@ -109,7 +118,10 @@ export async function buildApp(options: AppOptions): Promise<App> {
     log: (entry) => app.log.info({ modelCall: entry }, 'model call'),
     // Task_10: placeholders on the way out, plain text on the way back.
     filters: [createPlaceholderFilter({ db, catalog })],
+    // Task_11: price, budgets and reservation before the call, booking after it.
+    guard: createBudgetGuard({ db, catalog, clock }),
   });
+  if (options.settleOrphanedReservations) await settleOrphanedReservations(db, catalog);
   app.decorate('models', models);
   app.addHook('onRoute', (route) => {
     const methods = Array.isArray(route.method) ? route.method : [route.method];
@@ -644,6 +656,59 @@ export async function buildApp(options: AppOptions): Promise<App> {
     const outcome = await runAction(catalog, request, reply, 'model_settings.update', request.body);
     if (!outcome) return reply;
     return modelSettingsView(request);
+  });
+
+  // Model costs and operating budgets (Task_11).
+  const humanOf = (request: FastifyRequest) => ({
+    actor: { kind: 'human' as const, id: authOf(request).actorId },
+  });
+  const costPermissions = (request: FastifyRequest, scope: TenantScope) =>
+    Promise.all([
+      catalog.check(scope, humanOf(request), 'operating_budget.set'),
+      catalog.check(scope, humanOf(request), 'model_price.set'),
+    ]).then(([budget, price]) => ({ setBudget: budget.allowed, setPrice: price.allowed }));
+  const costRead = { config: { access: { permission: 'cost.read' } } };
+
+  app.get<{ Querystring: { period?: string } }>('/api/costs', costRead, async (request, reply) => {
+    const { period } = request.query;
+    if (period !== undefined && !isPeriod(period)) {
+      return sendValidationError(reply, { period: 'invalid_format' });
+    }
+    return inTenant(db, request, async (scope) =>
+      costOverviewView(
+        scope,
+        clock,
+        authOf(request).actorId,
+        period,
+        await costPermissions(request, scope),
+      ),
+    );
+  });
+
+  app.post('/api/operating-budgets', action('operating_budget.set'), async (request, reply) => {
+    const outcome = await runAction<{ budgetId: string }>(
+      catalog,
+      request,
+      reply,
+      'operating_budget.set',
+      request.body,
+    );
+    if (!outcome) return reply;
+    return { budgetId: outcome.budgetId };
+  });
+
+  const pricesView = (request: FastifyRequest): Promise<ModelPricesView> =>
+    inTenant(db, request, async (scope) => ({
+      prices: await priceList(scope, clock.now()),
+      permissions: { setPrice: (await costPermissions(request, scope)).setPrice },
+    }));
+
+  app.get('/api/model-prices', costRead, async (request) => pricesView(request));
+
+  app.post('/api/model-prices', action('model_price.set'), async (request, reply) => {
+    const outcome = await runAction(catalog, request, reply, 'model_price.set', request.body);
+    if (!outcome) return reply;
+    return reply.code(201).send(await pricesView(request));
   });
 
   // Audit trail (Task_04): with `audit.read`, filtered to the scopes of that permission.

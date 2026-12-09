@@ -7,6 +7,7 @@ const app = await buildApp({
   secureCookies: config.secureCookies,
   logger: true,
   deadlineSweep: true,
+  settleOrphanedReservations: true,
 });
 
 for (const signal of ['SIGINT', 'SIGTERM'] as const) {

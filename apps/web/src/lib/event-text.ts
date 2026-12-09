@@ -40,6 +40,12 @@ export const EVENT_NAMES = [
   'model_call.failed',
   'model_call.refused',
   'placeholder_map.extended',
+  'model_cost.reserved',
+  'model_cost.booked',
+  'operating_budget.changed',
+  'operating_budget.warning_reached',
+  'operating_budget.exhausted',
+  'model_price.added',
 ] as const;
 
 /** Object types this version can name (filter "Objekt"). */
@@ -57,6 +63,8 @@ export const SUBJECT_TYPES = [
   'model_settings',
   'model_call',
   'placeholder_map',
+  'operating_budget',
+  'model_price',
 ] as const;
 
 function isKey(key: string): key is MessageKey {

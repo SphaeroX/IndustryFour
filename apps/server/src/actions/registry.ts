@@ -14,6 +14,10 @@ import {
 import { createActorAction } from '../actors/actions/create-actor.ts';
 import { deactivateActorAction } from '../actors/actions/deactivate-actor.ts';
 import { moveActorAction } from '../actors/actions/move-actor.ts';
+import { bookModelCostAction } from '../costs/actions/book-model-cost.ts';
+import { reserveModelCostAction } from '../costs/actions/reserve-model-cost.ts';
+import { setModelPriceAction } from '../costs/actions/set-model-price.ts';
+import { setOperatingBudgetAction } from '../costs/actions/set-operating-budget.ts';
 import { recordModelCallAction } from '../models/actions/record-model-call.ts';
 import { updateModelSettingsAction } from '../models/actions/update-model-settings.ts';
 import { extendPlaceholderMapAction } from '../placeholders/actions/extend-placeholder-map.ts';
@@ -70,5 +74,9 @@ export function buildActionCatalog(options: CatalogOptions): ActionCatalog {
   catalog.register(updateModelSettingsAction);
   catalog.register(recordModelCallAction);
   catalog.register(extendPlaceholderMapAction);
+  catalog.register(reserveModelCostAction);
+  catalog.register(bookModelCostAction);
+  catalog.register(setOperatingBudgetAction);
+  catalog.register(setModelPriceAction);
   return catalog;
 }

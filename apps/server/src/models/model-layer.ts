@@ -35,8 +35,9 @@ import { loadModelSettings } from './model-settings-repository.ts';
  * Docking points for later tasks, without a rebuild:
  * - `filters` (Task_10 placeholders): change what the model sees after the
  *   choice and restore the answer before it goes back;
- * - `guard` (Task_11 budget): asked before the call with model and class, may
- *   refuse (no contact) or reserve; told the real token counts afterwards;
+ * - `guard` (Task_11 budget): asked after the outbound filters with model,
+ *   class and the size of the call, may refuse (no contact) or reserve; told
+ *   the real token counts afterwards, exactly once, whatever happened;
  * - `ModelRequest.tools` and the tool parts (Task_12 agent runtime).
  */
 
@@ -62,16 +63,38 @@ export interface ModelCallInfo {
   dataClass: DataClass;
 }
 
-/** Task_11: budget check before the call, settlement after it. */
+/**
+ * Size of the call as it leaves the server (after the filters), so a guard can
+ * work out an upper bound of its cost without knowing the connector.
+ */
+export interface GuardCallSize {
+  system: string;
+  messages: ConnectorCall['messages'];
+  tools: ConnectorCall['tools'];
+  maxOutputTokens: number;
+  /** Highest number of attempts; every attempt may cost tokens. */
+  maxAttempts: number;
+}
+
+/**
+ * Task_11: budget check before the call, settlement after it. `before` runs
+ * after the choice of the model and the outbound filters, before any contact;
+ * `after` runs exactly once for every call `before` let through, also when the
+ * call failed or something in the layer threw.
+ */
 export interface ModelGuard {
   before(
     info: ModelCallInfo,
+    size: GuardCallSize,
   ): Promise<{ ok: true; reservation?: string } | { ok: false; code: string }>;
   after?(
     info: ModelCallInfo & {
       reservation?: string;
       outcome: 'completed' | 'failed';
       usage: TokenUsage;
+      /** Why the call failed; missing when it completed. */
+      error?: ModelError;
+      attempts: number;
     },
   ): Promise<void>;
 }
@@ -218,8 +241,6 @@ export function createModelLayer(options: ModelLayerOptions): ModelLayer {
     if (!choice.ok) return refuse(choice.reason, null, null);
     const { connector: kind, model } = choice;
     const info: ModelCallInfo = { tenantId, callId, request, connector: kind, model, dataClass };
-    const permit = options.guard ? await options.guard.before(info) : { ok: true as const };
-    if (!permit.ok) return refuse('guard', kind, model, permit.code);
 
     let connectorCall: ConnectorCall = {
       model,
@@ -229,114 +250,138 @@ export function createModelLayer(options: ModelLayerOptions): ModelLayer {
       maxOutputTokens: request.maxOutputTokens ?? DEFAULT_MAX_OUTPUT_TOKENS,
       signal: callOptions.signal ?? new AbortController().signal,
     };
+    // Filters first: the guard sizes the call as the model would receive it.
     for (const filter of filters) connectorCall = await filter.outbound(connectorCall, info);
+    const permit = options.guard
+      ? await options.guard.before(info, {
+          system: connectorCall.system,
+          messages: connectorCall.messages,
+          tools: connectorCall.tools,
+          maxOutputTokens: connectorCall.maxOutputTokens,
+          maxAttempts: retry.maxAttempts,
+        })
+      : { ok: true as const };
+    if (!permit.ok) return refuse('guard', kind, model, permit.code);
 
     let outcome: ConnectorOutcome = { ok: false, error: 'unavailable' };
     let attempts = 0;
     // Every attempt costs tokens, the failed ones as well: the sum is reported.
     let usage: TokenUsage = NO_TOKEN_USAGE;
-    while (attempts < retry.maxAttempts) {
-      attempts += 1;
-      outcome = await attempt(kind, connectorCall, callOptions.signal);
-      if (outcome.usage) usage = addTokenUsage(usage, outcome.usage);
-      if (outcome.ok || callOptions.signal?.aborted) break;
-      if (!RETRYABLE_MODEL_ERRORS.includes(outcome.error) || attempts >= retry.maxAttempts) break;
-      const backoff = Math.min(retry.baseDelayMs * 2 ** (attempts - 1), retry.maxDelayMs);
-      const pause = Math.min(outcome.retryAfterMs ?? backoff, retry.maxDelayMs);
-      await sleep(pause, callOptions.signal ?? new AbortController().signal);
-      if (callOptions.signal?.aborted) {
-        outcome = { ok: false, error: 'cancelled' };
-        break;
-      }
-    }
-
-    const sent: JsonObject = {
-      system: connectorCall.system,
-      messages: connectorCall.messages as unknown as JsonObject[],
-      tools: connectorCall.tools.map((tool) => tool.name),
-      maxOutputTokens: connectorCall.maxOutputTokens,
+    let settled = false;
+    const settle = async (result: 'completed' | 'failed', error?: ModelError) => {
+      settled = true;
+      await options.guard?.after?.({
+        ...info,
+        ...reservationOf(permit),
+        outcome: result,
+        usage,
+        ...(error === undefined ? {} : { error }),
+        attempts,
+      });
     };
-    const durationMs = () => Math.round(performance.now() - started);
+    try {
+      while (attempts < retry.maxAttempts) {
+        attempts += 1;
+        outcome = await attempt(kind, connectorCall, callOptions.signal);
+        if (outcome.usage) usage = addTokenUsage(usage, outcome.usage);
+        if (outcome.ok || callOptions.signal?.aborted) break;
+        if (!RETRYABLE_MODEL_ERRORS.includes(outcome.error) || attempts >= retry.maxAttempts) break;
+        const backoff = Math.min(retry.baseDelayMs * 2 ** (attempts - 1), retry.maxDelayMs);
+        const pause = Math.min(outcome.retryAfterMs ?? backoff, retry.maxDelayMs);
+        await sleep(pause, callOptions.signal ?? new AbortController().signal);
+        if (callOptions.signal?.aborted) {
+          outcome = { ok: false, error: 'cancelled' };
+          break;
+        }
+      }
 
-    const fail = async (error: ModelError, response: JsonObject): Promise<ModelResult> => {
-      await options.guard?.after?.({ ...info, ...reservationOf(permit), outcome: 'failed', usage });
+      const sent: JsonObject = {
+        system: connectorCall.system,
+        messages: connectorCall.messages as unknown as JsonObject[],
+        tools: connectorCall.tools.map((tool) => tool.name),
+        maxOutputTokens: connectorCall.maxOutputTokens,
+      };
+      const durationMs = () => Math.round(performance.now() - started);
+
+      const fail = async (error: ModelError, response: JsonObject): Promise<ModelResult> => {
+        await settle('failed', error);
+        await record(tenantId, {
+          ...base,
+          outcome: 'failed',
+          connector: kind,
+          model,
+          errorCode: error,
+          usage,
+          attempts,
+          durationMs: durationMs(),
+          transcript: { request: sent, response },
+        });
+        return {
+          status: 'failed',
+          callId,
+          connector: kind,
+          model,
+          dataClass,
+          error,
+          usage,
+          attempts,
+        };
+      };
+
+      if (!outcome.ok) return await fail(outcome.error, { error: outcome.error });
+
+      let content = outcome.content;
+      try {
+        for (const filter of [...filters].reverse()) content = await filter.inbound(content, info);
+      } catch (error) {
+        if (!(error instanceof ModelFilterError)) throw error;
+        // The raw answer is kept as it came (with placeholders, never plain text).
+        return await fail(error.code, {
+          error: error.code,
+          content: outcome.content as unknown as JsonObject[],
+        });
+      }
+      const toolCalls = content.filter((part): part is ToolCallPart => part.type === 'tool_call');
+      const text = content
+        .map((part) => (part.type === 'text' ? part.text : ''))
+        .filter(Boolean)
+        .join('\n\n');
+      await settle('completed');
       await record(tenantId, {
         ...base,
-        outcome: 'failed',
+        outcome: 'completed',
         connector: kind,
         model,
-        errorCode: error,
+        stopReason: outcome.stopReason,
         usage,
         attempts,
         durationMs: durationMs(),
-        transcript: { request: sent, response },
+        transcript: {
+          request: sent,
+          response: {
+            content: outcome.content as unknown as JsonObject[],
+            stopReason: outcome.stopReason,
+          },
+        },
       });
       return {
-        status: 'failed',
+        status: 'completed',
         callId,
         connector: kind,
         model,
         dataClass,
-        error,
+        text,
+        content,
+        toolCalls,
+        stopReason: outcome.stopReason,
         usage,
         attempts,
       };
-    };
-
-    if (!outcome.ok) return fail(outcome.error, { error: outcome.error });
-
-    let content = outcome.content;
-    try {
-      for (const filter of [...filters].reverse()) content = await filter.inbound(content, info);
-    } catch (error) {
-      if (!(error instanceof ModelFilterError)) throw error;
-      // The raw answer is kept as it came (with placeholders, never plain text).
-      return fail(error.code, {
-        error: error.code,
-        content: outcome.content as unknown as JsonObject[],
-      });
+    } finally {
+      // Something threw before the settlement: the reservation must not stay
+      // blocked. Whatever was used so far is booked; the error goes on.
+      if (!settled) await settle('failed', outcome.ok ? 'bad_response' : outcome.error);
     }
-    const toolCalls = content.filter((part): part is ToolCallPart => part.type === 'tool_call');
-    const text = content
-      .map((part) => (part.type === 'text' ? part.text : ''))
-      .filter(Boolean)
-      .join('\n\n');
-    await options.guard?.after?.({
-      ...info,
-      ...reservationOf(permit),
-      outcome: 'completed',
-      usage,
-    });
-    await record(tenantId, {
-      ...base,
-      outcome: 'completed',
-      connector: kind,
-      model,
-      stopReason: outcome.stopReason,
-      usage,
-      attempts,
-      durationMs: durationMs(),
-      transcript: {
-        request: sent,
-        response: {
-          content: outcome.content as unknown as JsonObject[],
-          stopReason: outcome.stopReason,
-        },
-      },
-    });
-    return {
-      status: 'completed',
-      callId,
-      connector: kind,
-      model,
-      dataClass,
-      text,
-      content,
-      toolCalls,
-      stopReason: outcome.stopReason,
-      usage,
-      attempts,
-    };
   }
 
   /** One attempt with its own timeout; the caller's abort ends it as well. */
