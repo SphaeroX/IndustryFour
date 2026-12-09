@@ -505,5 +505,7 @@ describe('setup of the form', () => {
     const anna = (await get<{ permissions: object }>(c.anna.cookie, '/api/tasks/setup')).body;
     expect(anna.permissions).toEqual({ createTask: false, createGoal: false });
     expect((await post(c.anna.cookie, '/api/goals', { title: 'Eigenes Ziel' })).status).toBe(403);
+    const trail = await get<EventPage>(c.ceo.cookie, '/api/events?name=goal.created');
+    expect(trail.body.items.map((item) => item.subject.label)).toEqual(['Umsatz halten']);
   });
 });

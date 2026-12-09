@@ -13,11 +13,13 @@ import {
   Sun,
   type LucideIcon,
 } from 'lucide-react';
-import type { ReactNode } from 'react';
-import { NavLink } from 'react-router';
+import { useEffect, useState, type ReactNode } from 'react';
+import { NavLink, useLocation } from 'react-router';
 import type { SessionView } from '@industryfour/core';
 import { useI18n } from '../i18n/i18n.tsx';
 import type { MessageKey } from '../i18n/messages.de.ts';
+import { api } from '../api/client.ts';
+import { TASKS_CHANGED_EVENT } from '../lib/task-count.ts';
 import { useTheme } from '../lib/use-theme.ts';
 import { AccountMenu } from './account-menu.tsx';
 import { Wordmark } from './wordmark.tsx';
@@ -48,15 +50,42 @@ const PHONE: NavTarget[] = [
   { to: '/organization', label: 'nav.more', icon: Menu },
 ];
 
-function NavItem({ target }: { target: NavTarget }) {
+function NavItem({ target, count }: { target: NavTarget; count?: number }) {
   const { t } = useI18n();
   const Icon = target.icon;
   return (
     <NavLink to={target.to} end={target.to === '/'} className="nav-item">
       <Icon className="icon" aria-hidden="true" />
       <span className="nav-label">{t(target.label)}</span>
+      {count ? (
+        <span className="count count-neutral" aria-label={t('nav.openCount', { count })}>
+          {count}
+        </span>
+      ) : null}
     </NavLink>
   );
+}
+
+/** Open tasks assigned to the logged-in actor; reloads on navigation and after changes. */
+function useOpenTasks(): number {
+  const { pathname } = useLocation();
+  const [open, setOpen] = useState(0);
+  const [version, setVersion] = useState(0);
+  useEffect(() => {
+    const changed = () => setVersion((value) => value + 1);
+    window.addEventListener(TASKS_CHANGED_EVENT, changed);
+    return () => window.removeEventListener(TASKS_CHANGED_EVENT, changed);
+  }, []);
+  useEffect(() => {
+    let current = true;
+    void api.getTaskSummary().then((result) => {
+      if (current && result.ok) setOpen(result.data.open);
+    });
+    return () => {
+      current = false;
+    };
+  }, [pathname, version]);
+  return open;
 }
 
 function ModeChip() {
@@ -95,6 +124,7 @@ interface AppShellProps {
 export function AppShell({ session, onLogout, children }: AppShellProps) {
   const { t } = useI18n();
   const simulation = session.tenant.operatingMode === 'simulation';
+  const openTasks = useOpenTasks();
   return (
     <div className="app">
       <div className="shell">
@@ -105,7 +135,11 @@ export function AppShell({ session, onLogout, children }: AppShellProps) {
               {simulation ? <ModeChip /> : null}
             </div>
             {MAIN.map((target) => (
-              <NavItem key={target.to} target={target} />
+              <NavItem
+                key={target.to}
+                target={target}
+                count={target.to === '/tasks' ? openTasks : undefined}
+              />
             ))}
             <span className="nav-section">{t('nav.section.company')}</span>
             {COMPANY.map((target) => (

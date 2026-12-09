@@ -1,5 +1,10 @@
 import { ChevronDown, OctagonX } from 'lucide-react';
-import type { InputHTMLAttributes, ReactNode, SelectHTMLAttributes } from 'react';
+import type {
+  InputHTMLAttributes,
+  ReactNode,
+  SelectHTMLAttributes,
+  TextareaHTMLAttributes,
+} from 'react';
 
 interface FieldFrameProps {
   id: string;
@@ -96,6 +101,30 @@ export function SelectField({
           {children}
         </select>
         <ChevronDown className="icon icon-sm" aria-hidden="true" />
+      </span>
+    </FieldFrame>
+  );
+}
+
+interface TextAreaFieldProps extends Omit<TextareaHTMLAttributes<HTMLTextAreaElement>, 'id'> {
+  id: string;
+  label: string;
+  hint?: string;
+  error?: string;
+}
+
+/** Building block "TextField", multiline (reason, documentation). */
+export function TextAreaField({ id, label, hint, error, disabled, ...area }: TextAreaFieldProps) {
+  return (
+    <FieldFrame id={id} label={label} hint={hint} error={error}>
+      <span className={controlClass('control control-multiline', disabled, error)}>
+        <textarea
+          id={id}
+          disabled={disabled}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={describedBy(id, hint, error)}
+          {...area}
+        />
       </span>
     </FieldFrame>
   );

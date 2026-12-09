@@ -11,6 +11,11 @@ import type {
   OwnPermissionsView,
   Scope,
   SessionView,
+  GoalView,
+  TaskDetailView,
+  TaskListView,
+  TaskSetupView,
+  TaskSummaryView,
 } from '@industryfour/core';
 
 export type ApiResult<T> = { ok: true; data: T } | { ok: false; status: number; error: ApiError };
@@ -33,6 +38,8 @@ async function request<T>(method: string, url: string, body?: unknown): Promise<
     ? { ok: true, data: data as T }
     : { ok: false, status: response.status, error: data as ApiError };
 }
+
+export type TaskStep = 'accept' | 'reject' | 'start' | 'document' | 'complete' | 'cancel';
 
 /** The web UI talks to the server only through these calls (HTTP, JSON). */
 export const api = {
@@ -69,6 +76,20 @@ export const api = {
       `/api/actors/${encodeURIComponent(id)}/permissions`,
       changeInput(permission, scope),
     ),
+  /** Tasks (Task_07): the inbox, one task, the form, and the steps of a task. */
+  listTasks: () => request<TaskListView>('GET', '/api/tasks'),
+  getTaskSummary: () => request<TaskSummaryView>('GET', '/api/tasks/summary'),
+  getTaskSetup: () => request<TaskSetupView>('GET', '/api/tasks/setup'),
+  getTask: (id: string) => request<TaskDetailView>('GET', `/api/tasks/${encodeURIComponent(id)}`),
+  createTask: (input: Record<string, unknown>) =>
+    request<TaskDetailView>('POST', '/api/tasks', input),
+  taskStep: (id: string, step: TaskStep, input: Record<string, unknown> = {}) =>
+    request<TaskDetailView | { id: string }>(
+      'POST',
+      `/api/tasks/${encodeURIComponent(id)}/${step}`,
+      input,
+    ),
+  createGoal: (title: string) => request<GoalView>('POST', '/api/goals', { title }),
   revokePermission: (id: string, permission: string, scope: Scope) =>
     request<unknown>(
       'POST',

@@ -8,6 +8,7 @@ import { HomePage } from './pages/home-page.tsx';
 import { LoginPage } from './pages/login-page.tsx';
 import { OrganizationPage } from './pages/organization-page.tsx';
 import { SignupPage } from './pages/signup-page.tsx';
+import { TasksPage } from './pages/tasks-page.tsx';
 import { useSession } from './session/session.tsx';
 
 function AppRoutes() {
@@ -45,6 +46,8 @@ function AppRoutes() {
         <Route path="/audit-trail/:eventId" element={<AuditTrailPage />} />
         <Route path="/organization" element={<OrganizationPage />} />
         <Route path="/organization/:actorId" element={<OrganizationPage />} />
+        <Route path="/tasks" element={<TasksPage viewerId={session.actor.id} />} />
+        <Route path="/tasks/:taskId" element={<TasksPage viewerId={session.actor.id} />} />
         <Route path="/login" element={<Navigate to="/" replace />} />
         <Route path="/signup" element={<Navigate to="/" replace />} />
         <Route path="*" element={<ComingSoonPage />} />
