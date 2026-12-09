@@ -11,6 +11,7 @@ import type {
   EventDetailView,
   EventPage,
   LoginInput,
+  ModelSettingsView,
   OrgChartView,
   OrgUnitView,
   OwnPermissionsView,
@@ -126,6 +127,10 @@ export const api = {
     ),
   placeTestPurchase: (input: Record<string, unknown>) =>
     request<{ purchase: { id: string } } | Requested>('POST', '/api/test-purchases', input),
+  /** AI models (Task_09): which model may see which data class. */
+  getModelSettings: () => request<ModelSettingsView>('GET', '/api/model-settings'),
+  updateModelSettings: (input: Record<string, unknown>) =>
+    request<ModelSettingsView>('POST', '/api/model-settings', input),
   createGoal: (title: string) => request<GoalView>('POST', '/api/goals', { title }),
   revokePermission: (id: string, permission: string, scope: Scope) =>
     request<unknown>(

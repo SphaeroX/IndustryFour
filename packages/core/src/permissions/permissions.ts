@@ -44,6 +44,11 @@ export const PERMISSIONS = [
   'standing_approval.revoke',
   /** Stand-in for spending money until Task_18/19 (class "money"). */
   'test_purchase.place',
+  /**
+   * Decide which AI model may see which data class, and the model names
+   * (Task_09). Company-wide; agents need a human approval (class permissions).
+   */
+  'model_settings.update',
 ] as const;
 
 export type PermissionName = (typeof PERMISSIONS)[number];
@@ -63,11 +68,16 @@ export const BOOTSTRAP_PERMISSIONS = ['tenant.create'] as const;
 /**
  * Permissions of the system itself (Task_07): assigning tasks by their rule and
  * moving them on after an expired deadline; passing an approval request one
- * level up after its deadline (Task_08). Only the system (`kind: 'system'`)
+ * level up after its deadline (Task_08); recording model calls (Task_09). Only the system (`kind: 'system'`)
  * runs them; no human or agent can hold them, so nobody can steer the
  * assignment past its rule.
  */
-export const SYSTEM_PERMISSIONS = ['task.dispatch', 'approval.dispatch'] as const;
+export const SYSTEM_PERMISSIONS = [
+  'task.dispatch',
+  'approval.dispatch',
+  /** Recording a call to an AI model with its figures (Task_09, model layer). */
+  'model_call.record',
+] as const;
 
 /**
  * Permissions only a human may hold (Task_08): deciding for others and approving

@@ -47,6 +47,7 @@ export const ROLE_TEMPLATES = {
     'standing_approval.create',
     'standing_approval.revoke',
     'test_purchase.place',
+    'model_settings.update',
   ),
   manager: inOwnUnit(
     'actor.create',

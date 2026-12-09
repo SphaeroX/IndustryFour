@@ -328,6 +328,20 @@ SCREENS.push(
   },
 );
 
+SCREENS.push({
+  // Task_09: the AI models of a new company, no key in the environment.
+  name: 'model-settings',
+  design: 'geruest.html',
+  state: 'ki-modelle',
+  prepare: async (page) => {
+    await newLindner(page);
+    return '/settings/models';
+  },
+  act: async (page) => {
+    await expect(page.getByText('Kein Cloud-Modell eingerichtet')).toBeVisible();
+  },
+});
+
 const THEMES = ['light', 'dark'] as const;
 
 /** The time of the first event depends on when the test runs. */

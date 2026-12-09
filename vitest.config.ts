@@ -21,6 +21,15 @@ export default defineConfig({
           globalSetup: ['tests/integration/global-setup.ts'],
         },
       },
+      {
+        test: {
+          // Task_09: calls against real model providers. Skipped unless
+          // LIVE_MODEL_TESTS=1 (they cost money); run only with the user.
+          name: 'live',
+          include: ['tests/live/**/*.test.ts'],
+          environment: 'node',
+        },
+      },
     ],
   },
 });

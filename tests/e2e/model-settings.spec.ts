@@ -1,0 +1,44 @@
+import { expect, test } from '@playwright/test';
+import { createTenantViaApi } from './support/tenants.ts';
+
+// AI models (Task_09): the founder opens "KI-Modelle" from the account menu,
+// sees that no cloud model is set up (the browser tests never get a key) and
+// sends every data class to the test model. Nothing here calls a real model.
+
+test('the founder sees the model routing and changes it', async ({ page }) => {
+  await createTenantViaApi(page.request);
+  await page.goto('/');
+  await page.getByRole('button', { name: /Konto von Petra Lang/ }).click();
+  await page.getByRole('link', { name: 'KI-Modelle' }).click();
+
+  await expect(page).toHaveURL(/\/settings\/models$/);
+  await expect(page.getByRole('heading', { level: 1, name: 'KI-Modelle' })).toBeVisible();
+  await expect(page.getByText('Kein Cloud-Modell eingerichtet')).toBeVisible();
+  const connectors = page.getByRole('region', { name: 'Verbindungen' });
+  await expect(connectors.getByText('Kein Schlüssel')).toBeVisible();
+  await expect(connectors.getByText('Keine Adresse')).toBeVisible();
+  // Default of the concept: strictly confidential data goes to no model.
+  const routing = page.getByRole('region', { name: 'Wohin welche Daten gehen' });
+  await expect(
+    routing.getByText('Kein Modell darf diese Daten sehen; der Aufruf wird abgelehnt.'),
+  ).toBeVisible();
+
+  await page.getByLabel('Testmodell darf sehen').selectOption('strictly_confidential');
+  await page.getByRole('button', { name: 'Speichern' }).click();
+  await expect(page.getByText('Ab dem nächsten Aufruf gilt die neue Zuordnung.')).toBeVisible();
+  await expect(routing.getByText('Testmodell · test')).toHaveCount(4);
+
+  // The change is in the audit trail.
+  await page.goto('/audit-trail');
+  await expect(
+    page.getByText('hat festgelegt, welches KI-Modell welche Daten sehen darf'),
+  ).toBeVisible();
+});
+
+test('a model name with spaces is refused with a field error', async ({ page }) => {
+  await createTenantViaApi(page.request);
+  await page.goto('/settings/models');
+  await page.getByLabel('Claude: Modell für die Arbeit').fill('not a model');
+  await page.getByRole('button', { name: 'Speichern' }).click();
+  await expect(page.getByText('Ungültige Eingabe.')).toBeVisible();
+});

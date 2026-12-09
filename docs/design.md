@@ -303,6 +303,13 @@ In Vertretung des Nutzers am 09.12.2026 aufgenommen, nur mit vorhandenen Token u
 - **Zähler „Freigaben“** in Seitenleiste und Smartphone-Leiste in der Akzentfarbe (`count`) bei mehr als 0 offenen Anträgen, die man entscheidet; die Kachel „Offene Freigaben“ der Übersicht zeigt die Zahl und führt zu den Freigaben, bei 0 bleibt sie leer („Keine“).
 - **Stelle besetzen unterhalb der Spitze:** Nach „Anlegen“ entsteht keine Stelle, sondern ein Antrag; Hinweis „Antrag gestellt“ über dem Organigramm mit „Zur Freigabe“.
 
+### Ergänzungen aus Task_09 (zur Abnahme durch die koordinierende Sitzung)
+
+In Vertretung des Nutzers am 09.12.2026 aufgenommen, nur mit vorhandenen Token und Bausteinen (Seitenkopf, Hinweis, Karte, Liste, Plakette, Auswahl, Feld, Schaltfläche) und Lucide-Symbolen (`Bot`, `Save`). Das Design hat keine Seite für Einstellungen der KI-Modelle; der Zustand wurde aus der Anwendung übernommen (wie in Task_07 und Task_08). **Noch nicht abgenommen.**
+
+- **KI-Modelle ohne Schlüssel** (`screens/geruest.html#ki-modelle`, Bildvergleich `model-settings`): Seite `/settings/models`, erreichbar über den Eintrag „KI-Modelle“ im Kontomenü (nur mit `model_settings.update`; zweitrangige leise Schaltfläche über „Abmelden“). Oben Hinweis `alert-info` „Kein Cloud-Modell eingerichtet“, solange kein Schlüssel in der Umgebung steht. Links die Karte „Verbindungen“ (Claude, lokales Modell, Testmodell mit Plakette „Eingerichtet“, „Kein Schlüssel“ oder „Keine Adresse“) und die Karte „Wohin welche Daten gehen“ (je Datenklasse Modell und Name oder Grund der Ablehnung, Plakette „Erlaubt“/„Abgelehnt“); rechts die Karte „Zuordnung ändern“ (je Anschluss „… darf sehen“ als Auswahl von „Nichts“ bis „Alles, auch streng vertraulich“, Modellnamen für Entscheidungs-KI und Arbeit, „Speichern“). Auf dem Smartphone stehen die Karten untereinander.
+- **Zustände ohne eigenes Bild:** gespeichert → Hinweis „Gespeichert“ mit „Ab dem nächsten Aufruf gilt die neue Zuordnung.“; ungültiger Modellname → Feldfehler; Lädt und Fehler wie bei den Dauerfreigaben (Skelett, Fehlerhinweis mit „Erneut versuchen“).
+
 ## Kontraste (gemessen, WCAG 2.1)
 
 Text mindestens 4,5:1, Bedienelemente, Fokusrahmen und Symbole mindestens 3:1. Alle Paare erfüllen AA in beiden Schemata.

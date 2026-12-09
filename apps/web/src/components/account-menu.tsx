@@ -1,6 +1,8 @@
-import { ChevronDown, LogOut } from 'lucide-react';
+import { Bot, ChevronDown, LogOut } from 'lucide-react';
 import { useEffect, useId, useRef, useState } from 'react';
+import { Link } from 'react-router';
 import type { ActorView } from '@industryfour/core';
+import { api } from '../api/client.ts';
 import { useI18n } from '../i18n/i18n.tsx';
 import { LANGUAGES, type Language } from '../i18n/translate.ts';
 import { HumanAvatar } from './avatar.tsx';
@@ -11,13 +13,32 @@ interface AccountMenuProps {
   onLogout: () => void;
 }
 
-/** Account menu in the top bar: person, language, log out (design "geruest#konto"). */
+/**
+ * Account menu in the top bar: person, language, log out (design "geruest#konto");
+ * with `model_settings.update` also the link to the AI models (Task_09).
+ */
 export function AccountMenu({ actor, onLogout }: AccountMenuProps) {
   const { t, language, setLanguage } = useI18n();
   const [open, setOpen] = useState(false);
   const container = useRef<HTMLDivElement>(null);
   const button = useRef<HTMLButtonElement>(null);
   const menuId = useId();
+  const [mayModels, setMayModels] = useState(false);
+
+  useEffect(() => {
+    if (!open) return;
+    let current = true;
+    void api.getOwnPermissions().then((result) => {
+      if (current && result.ok) {
+        setMayModels(
+          result.data.grants.some((grant) => grant.permission === 'model_settings.update'),
+        );
+      }
+    });
+    return () => {
+      current = false;
+    };
+  }, [open]);
 
   useEffect(() => {
     if (!open) return;
@@ -75,6 +96,17 @@ export function AccountMenu({ actor, onLogout }: AccountMenuProps) {
               </option>
             ))}
           </SelectField>
+          {mayModels ? (
+            <Link
+              className="btn btn-ghost"
+              style={{ textDecoration: 'none' }}
+              to="/settings/models"
+              onClick={() => setOpen(false)}
+            >
+              <Bot className="icon" aria-hidden="true" />
+              {t('account.models')}
+            </Link>
+          ) : null}
           <button type="button" className="btn btn-secondary" onClick={onLogout}>
             <LogOut className="icon" aria-hidden="true" />
             {t('account.logout')}

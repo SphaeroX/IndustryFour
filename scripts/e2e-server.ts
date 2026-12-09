@@ -5,6 +5,7 @@ import { buildApp } from '../apps/server/src/app.ts';
 import { requireEnv } from '../apps/server/src/config.ts';
 import { withDatabaseName } from '../apps/server/src/db/connection-urls.ts';
 import { migrate, recreateDatabase } from '../apps/server/src/db/migrate.ts';
+import { createTestModel } from '../apps/server/src/models/test-model.ts';
 
 process.loadEnvFile(existsSync('.env') ? '.env' : '.env.example');
 const DATABASE = 'industryfour_e2e';
@@ -14,7 +15,20 @@ const appUrl = withDatabaseName(requireEnv('APP_DATABASE_URL'), DATABASE);
 await recreateDatabase(requireEnv('DATABASE_URL'), DATABASE);
 await migrate(ownerUrl, appUrl, withDatabaseName(requireEnv('AUDIT_DATABASE_URL'), DATABASE));
 
-const app = await buildApp({ appDatabaseUrl: appUrl, secureCookies: false, logger: false });
+// Task_09: the browser tests never reach a real model, whatever .env says.
+const app = await buildApp({
+  appDatabaseUrl: appUrl,
+  secureCookies: false,
+  logger: false,
+  modelConnectors: {
+    claude: createTestModel({
+      kind: 'claude',
+      status: { available: false, reason: 'missing_key' },
+    }),
+    local: createTestModel({ kind: 'local', status: { available: false, reason: 'missing_url' } }),
+    test: createTestModel(),
+  },
+});
 for (const signal of ['SIGINT', 'SIGTERM'] as const) {
   process.once(signal, () => void app.close().then(() => process.exit(0)));
 }

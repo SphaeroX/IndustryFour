@@ -5,6 +5,8 @@ import type {
   DataClass,
   EventActorKind,
   JsonObject,
+  ModelCeiling,
+  ModelConnectorKind,
   ApprovalReason,
   ApprovalState,
   PermissionLevel,
@@ -231,4 +233,30 @@ export const testPurchases = pgTable('test_purchases', {
   purpose: text('purpose').notNull(),
   placedBy: uuid('placed_by').notNull(),
   placedAt: ts('placed_at').notNull(),
+});
+
+/** Which model may see which data class, per company (0007_model_layer.sql, Task_09). */
+export const modelSettings = pgTable('model_settings', {
+  tenantId: uuid('tenant_id').primaryKey(),
+  claudeCeiling: text('claude_ceiling').$type<ModelCeiling>().notNull(),
+  localCeiling: text('local_ceiling').$type<ModelCeiling>().notNull(),
+  testCeiling: text('test_ceiling').$type<ModelCeiling>().notNull(),
+  claudeDecisionModel: text('claude_decision_model'),
+  claudeWorkModel: text('claude_work_model'),
+  localDecisionModel: text('local_decision_model'),
+  localWorkModel: text('local_work_model'),
+  updatedBy: uuid('updated_by').notNull(),
+  updatedAt: ts('updated_at').notNull(),
+});
+
+/** Full wording of a model call, apart from its event (0007_model_layer.sql). */
+export const modelTranscripts = pgTable('model_transcripts', {
+  id: uuid('id').primaryKey(),
+  tenantId: uuid('tenant_id').notNull(),
+  dataClass: text('data_class').$type<DataClass>().notNull(),
+  connector: text('connector').$type<ModelConnectorKind>().notNull(),
+  model: text('model').notNull(),
+  request: jsonb('request').$type<JsonObject>().notNull(),
+  response: jsonb('response').$type<JsonObject>().notNull(),
+  createdAt: ts('created_at').notNull(),
 });

@@ -35,6 +35,10 @@ export const EVENT_NAMES = [
   'standing_approval.revoked',
   'standing_approval.used',
   'test_purchase.placed',
+  'model_settings.updated',
+  'model_call.completed',
+  'model_call.failed',
+  'model_call.refused',
 ] as const;
 
 /** Object types this version can name (filter "Objekt"). */
@@ -49,6 +53,8 @@ export const SUBJECT_TYPES = [
   'standing_approval',
   'test_purchase',
   'approval_rule',
+  'model_settings',
+  'model_call',
 ] as const;
 
 function isKey(key: string): key is MessageKey {

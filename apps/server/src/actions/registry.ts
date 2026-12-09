@@ -14,6 +14,8 @@ import {
 import { createActorAction } from '../actors/actions/create-actor.ts';
 import { deactivateActorAction } from '../actors/actions/deactivate-actor.ts';
 import { moveActorAction } from '../actors/actions/move-actor.ts';
+import { recordModelCallAction } from '../models/actions/record-model-call.ts';
+import { updateModelSettingsAction } from '../models/actions/update-model-settings.ts';
 import { createOrgUnitAction } from '../org-units/actions/create-org-unit.ts';
 import { grantPermissionAction } from '../permissions/actions/grant-permission.ts';
 import { revokePermissionAction } from '../permissions/actions/revoke-permission.ts';
@@ -64,5 +66,7 @@ export function buildActionCatalog(options: CatalogOptions): ActionCatalog {
   catalog.register(createStandingApprovalAction);
   catalog.register(revokeStandingApprovalAction);
   catalog.register(placeTestPurchaseAction);
+  catalog.register(updateModelSettingsAction);
+  catalog.register(recordModelCallAction);
   return catalog;
 }

@@ -7,6 +7,7 @@ import { AuditTrailPage } from './pages/audit-trail-page.tsx';
 import { ComingSoonPage } from './pages/coming-soon-page.tsx';
 import { HomePage } from './pages/home-page.tsx';
 import { LoginPage } from './pages/login-page.tsx';
+import { ModelSettingsPage } from './pages/model-settings-page.tsx';
 import { OrganizationPage } from './pages/organization-page.tsx';
 import { SignupPage } from './pages/signup-page.tsx';
 import { StandingApprovalsPage } from './pages/standing-approvals-page.tsx';
@@ -56,6 +57,7 @@ function AppRoutes() {
           path="/approvals/:approvalId"
           element={<ApprovalsPage viewerId={session.actor.id} />}
         />
+        <Route path="/settings/models" element={<ModelSettingsPage />} />
         <Route path="/login" element={<Navigate to="/" replace />} />
         <Route path="/signup" element={<Navigate to="/" replace />} />
         <Route path="*" element={<ComingSoonPage />} />

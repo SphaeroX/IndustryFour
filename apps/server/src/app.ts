@@ -10,6 +10,7 @@ import {
   type ApiError,
   type Clock,
   type FieldErrorCode,
+  type ModelSettingsView,
   type OrgChartView,
   type SessionView,
 } from '@industryfour/core';
@@ -33,6 +34,10 @@ import {
   approvalSummaryView,
   standingApprovalListView,
 } from './approvals/approval-views.ts';
+import type { ModelConnectors } from './models/connector.ts';
+import { connectorsFromEnv } from './models/connectors/connector-config.ts';
+import { createModelLayer, type ModelLayer } from './models/model-layer.ts';
+import { loadModelSettings } from './models/model-settings-repository.ts';
 import { rightsAuthorizer } from './permissions/authorizer.ts';
 import {
   auditVisibility,
@@ -60,6 +65,8 @@ declare module 'fastify' {
   interface FastifyInstance {
     /** Every registered route, used by the test that finds unprotected routes. */
     routeCatalog: RouteEntry[];
+    /** The one way to an AI model (Task_09); later tasks call `app.models.call`. */
+    models: ModelLayer;
   }
 }
 
@@ -82,6 +89,8 @@ export interface AppOptions {
   authorize?: Authorizer;
   /** Runs the deadline run of tasks in the background (the server does; tests call it directly). */
   deadlineSweep?: boolean;
+  /** Connections to AI models (Task_09); default: from the environment (`.env`). */
+  modelConnectors?: ModelConnectors;
 }
 
 export async function buildApp(options: AppOptions): Promise<App> {
@@ -92,6 +101,13 @@ export async function buildApp(options: AppOptions): Promise<App> {
   const app = Fastify({ logger: options.logger, exposeHeadRoutes: false });
 
   app.decorate('routeCatalog', [] as RouteEntry[]);
+  const models = createModelLayer({
+    db,
+    catalog,
+    connectors: options.modelConnectors ?? connectorsFromEnv(),
+    log: (entry) => app.log.info({ modelCall: entry }, 'model call'),
+  });
+  app.decorate('models', models);
   app.addHook('onRoute', (route) => {
     const methods = Array.isArray(route.method) ? route.method : [route.method];
     for (const method of methods) {
@@ -598,6 +614,32 @@ export async function buildApp(options: AppOptions): Promise<App> {
     );
     if (!outcome) return reply;
     return reply.code(201).send({ purchase: { id: outcome.purchaseId } });
+  });
+
+  // AI models (Task_09): which model may see which data class, per company.
+  const modelSettingsView = (request: FastifyRequest): Promise<ModelSettingsView> =>
+    inTenant(db, request, async (scope) => ({
+      settings: await loadModelSettings(scope),
+      connectors: models.status(),
+      mayUpdate: (
+        await catalog.check(
+          scope,
+          { actor: { kind: 'human', id: authOf(request).actorId } },
+          'model_settings.update',
+        )
+      ).allowed,
+    }));
+
+  app.get(
+    '/api/model-settings',
+    { config: { access: { permission: 'model_settings.update' } } },
+    async (request) => modelSettingsView(request),
+  );
+
+  app.post('/api/model-settings', action('model_settings.update'), async (request, reply) => {
+    const outcome = await runAction(catalog, request, reply, 'model_settings.update', request.body);
+    if (!outcome) return reply;
+    return modelSettingsView(request);
   });
 
   // Audit trail (Task_04): with `audit.read`, filtered to the scopes of that permission.

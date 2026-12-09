@@ -35,6 +35,7 @@
 - **Protokollausgaben** enthalten keine Inhalte der Datenklassen „vertraulich“ und „streng vertraulich“.
 - **Geld** immer als ganze Cent (`bigint` in der Datenbank, `number` als sichere Ganzzahl im Code) mit Währungscode; formatieren mit `formatMinorUnits`, Eingaben lesen mit `parseMoneyInput` (`packages/core/src/money/money.ts`). Nie Gleitkomma für Beträge.
 - **Freigabepflicht einer Aktion** (seit Task_08) steht in ihrer Definition: `approval` (`possible` oder `for_agents`) mit `approvalClass`; geheime Felder brauchen `seal()`, Geldaktionen `spending()` (Betrag, Währung, Gegenpartei, Zweck für Dauerfreigaben). Keine Abkürzung, die eine freigabepflichtige Aktion ohne Freigabe ausführt, auch nicht in Tests oder Simulation.
+- **KI-Modelle** (seit Task_09) nur über die Modell-Schicht (`app.models.call`); nirgends sonst ein Anbieter, eine Anbieter-Bibliothek, ein Schlüssel oder ein `fetch` im Server (`tests/unit/architecture/model-boundary.test.ts`). Jede Eingabe an ein Modell trägt ihre Datenklasse (`dataClass`); ohne Kennzeichnung gilt sie als vertraulich. Modellnamen sind Einstellungen der Firma, nie Code.
 - **Annahmen** nicht stillschweigend treffen: im laufenden Roadmap-Task unter „Offene Fragen / Annahmen“ festhalten.
 
 ## Git

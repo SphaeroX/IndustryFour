@@ -1,16 +1,32 @@
 import { randomUUID } from 'node:crypto';
 import type { SessionView } from '@industryfour/core';
 import { buildApp, type App, type AppOptions } from '../../apps/server/src/app.ts';
+import { createTestModel } from '../../apps/server/src/models/test-model.ts';
 import { testAppUrl } from './database.ts';
 
-/** App against the test database; tests may pass a clock or a permission check. */
+/**
+ * App against the test database; tests may pass a clock, a permission check or
+ * model connectors. By default no real model is set up (whatever `.env` says):
+ * only the test model is there, so no test can reach a provider by accident.
+ */
 export async function createTestApp(
-  options: Pick<AppOptions, 'clock' | 'authorize'> = {},
+  options: Pick<AppOptions, 'clock' | 'authorize' | 'modelConnectors'> = {},
 ): Promise<App> {
   return buildApp({
     appDatabaseUrl: testAppUrl(),
     secureCookies: false,
     logger: false,
+    modelConnectors: {
+      claude: createTestModel({
+        kind: 'claude',
+        status: { available: false, reason: 'missing_key' },
+      }),
+      local: createTestModel({
+        kind: 'local',
+        status: { available: false, reason: 'missing_url' },
+      }),
+      test: createTestModel(),
+    },
     ...options,
   });
 }
