@@ -39,7 +39,7 @@ Für jeden Modellaufruf steht fest, was er gekostet hat und wem er zuzurechnen i
 
 Vom Nutzer für diesen Task gewählt. Vor dem ersten Code (aber nach der `RUN_`-Umbenennung) wird die Theorie aufgearbeitet. Erst wenn die Aufarbeitung steht, beginnen die Umsetzungsschritte.
 
-<!-- RESEARCH-OFFEN: Nach Abschluss der Aufarbeitung Link eintragen und diese Zeile löschen. -->
+**Aufarbeitung:** `docs/research/Task_11-kostenzaehlung-budgets.md`
 
 - **Zu klärende Fragen:**
   - Wie werden Kosten je Aufruf zuverlässig bestimmt: vom Anbieter gemeldete Tokenzahlen mal Preisliste? Was melden die beiden Anbindungen tatsächlich zurück?
@@ -57,7 +57,7 @@ Vorgehen:
 2. Die Theorie in `docs/research/Task_11-kostenzaehlung-budgets.md` aufarbeiten: Modell und Formeln mit Einheiten, betrachtete Varianten mit Vor- und Nachteilen, gewählter Ansatz mit Begründung, Gültigkeitsgrenzen und Annahmen, numerische Fallstricke.
 3. **Testorakel ableiten:** Referenzwerte, analytische Lösungen, Grenzfälle oder Erhaltungsgrößen festhalten, gegen die die Tests in `tests/` prüfen. Die Tests prüfen gegen diese Werte, nicht gegen die eigene Implementierung.
 4. Weicht das Ergebnis vom Plan dieses Tasks ab, Umsetzungsschritte und Akzeptanzkriterien anpassen und den Nutzer informieren, bevor Code entsteht. Ist oben eine Freigabe verlangt, die Aufarbeitung dem Nutzer vorlegen und erst nach seiner ausdrücklichen Zustimmung mit der Umsetzung beginnen.
-5. Link auf die Aufarbeitung hier eintragen: **Aufarbeitung:** `docs/research/…`
+5. Link auf die Aufarbeitung hier eintragen: **Aufarbeitung:** `docs/research/Task_11-kostenzaehlung-budgets.md`
 
 ## Hinweise und Tipps
 
@@ -117,6 +117,20 @@ Taskspezifische Informationen während der Arbeit hier festhalten. Taskübergrei
 
 - **Andockstelle aus Task_09 (Stand 09.12.2026):** `ModelLayerOptions.guard` in `apps/server/src/models/model-layer.ts`. `before(info)` läuft nach der Wahl des Modells und vor jedem Kontakt (`info`: Firma, Aufruf-Kennung, Anfrage mit `maxOutputTokens`, Anschluss, Modellname, Datenklasse) und antwortet `{ ok: true, reservation }` oder `{ ok: false, code }` (dann Ergebnis `refused` mit Grund `guard` und `detail = code`, Ereignis `model_call.refused` mit `guardCode`, kein Kontakt). `after(info)` bekommt `reservation`, `outcome` und die echten Tokens (`null`, wenn der Anbieter keine meldete; Fehlschläge mit `null`). Tokens stehen auch in jedem Ereignis `model_call.*` (`payload.usage.input/output`). Preise und Kosten gibt es noch nicht; Tokenzahlen pro Versuch werden nicht einzeln gemeldet (nur die des erfolgreichen Versuchs).
 - **Aus Task_10 (09.12.2026):** `guard.after` bekommt `usage` als Summe über alle Versuche eines Aufrufs, fehlgeschlagene eingeschlossen (`addTokenUsage` in `packages/core/src/models/model-call.ts`); eine Zahl ist `null` nur, wenn kein Versuch sie gemeldet hat. Auch `failed` mit `bad_placeholder` hat Tokens verbraucht. Das Ereignis `model_call.*` trägt dieselbe Summe.
+
+### Entscheidungen
+
+- Entscheidung in Vertretung des Nutzers, 09.12.2026: Geld der KI-Kosten in Mikro-Einheiten (1 µ = 10⁻⁶ der Währung) als ganze Zahl, je Aufruf einmal aufgerundet (exakt mit `BigInt`), Anzeige halb auf. Grund: Aufrufe kosten Bruchteile eines Cents; Aufrunden zählt nie zu wenig, Fehler höchstens 1 µ je Aufruf (Aufarbeitung, Abschnitt 2).
+- Entscheidung in Vertretung des Nutzers, 09.12.2026: Abrechnungswährung der KI-Kosten und Betriebsbudgets ist in Version 1 fest US-Dollar (Währung des Anbieters), jede Zeile trägt ihre Währung. Grund: Ein Umrechnungskurs wäre eine schwankende Annahme mit Geldwirkung; Task_18 rechnet beim Buchen um. Abweichung vom Design (Euro).
+- Entscheidung in Vertretung des Nutzers, 09.12.2026: Preisliste = mitgelieferte Startwerte (Daten, „Stand der Dokumentation vom 09.12.2026, vom Nutzer zu prüfen“) plus Einträge je Firma mit „gültig ab“ und „zuletzt geprüft“, nur hinzufügen; die Buchung hält Preise und Herkunft fest. Kein Startwert für das lokale Modell und für Haiku 5.5 (Preisstufen nach Eingabelänge nicht abgebildet). Grund: Preise sind Daten; alte Aufrufe nie umbewerten.
+- Entscheidung in Vertretung des Nutzers, 09.12.2026: Ein Cloud-Modell ohne Preis wird abgelehnt (`price_missing`), sobald ein Budget gilt (Agent oder Firmen-Obergrenze); sonst läuft es und wird „unbekannt“ gebucht. Ein lokales Modell ohne Preis läuft immer, „unbekannt“; mit eingetragenem Preis 0 „gemessen“. Grund: kein stilles „kostet nichts“ für die Cloud, ohne Menschen beim Chat zu blockieren.
+- Entscheidung in Vertretung des Nutzers, 09.12.2026: Reservierung einer oberen Schranke (Bytes nach dem Platzhalter-Filter + 2.000 Eingabe-Tokens, `maxOutputTokens`, mal Zahl der Versuche) unter Zeilensperre vor dem Kontakt, danach Abrechnung. Grund: Erhaltungsgröße „abgerechnet + reserviert ≤ Budget“ ohne Anbieter-Kontakt; Restüberziehung 0 unter der Annahme „ein Token je Byte höchstens“. Dafür ruft die Modell-Schicht den Wächter jetzt **nach** den Ausgangsfiltern auf (Platzhalter sind länger als kurze Namen).
+- Entscheidung in Vertretung des Nutzers, 09.12.2026: Zeitlimit und Abbruch ohne Tokenmeldung werden „geschätzt“ mit der ganzen Reservierung gebucht; Fehler, bei denen der Anbieter nichts rechnet, „geschätzt“ mit 0. Grund: vorsichtig, der Anbieter könnte gerechnet haben.
+- Entscheidung in Vertretung des Nutzers, 09.12.2026: Zeitraum = Kalendermonat in der Zeitzone der Firma (neue Spalte `tenants.time_zone`, Standard `Europe/Berlin`, in Version 1 nicht über die Oberfläche änderbar) nach der Firmen-Uhr; ein Aufruf zählt zum Monat seiner Reservierung. Grund: Annahme des Tasks; ein über die Grenze laufender Aufruf verlässt so seinen Zeitraum nie.
+- Entscheidung in Vertretung des Nutzers, 09.12.2026: Budget ändern ist die Aktion `operating_budget.set` mit `approval: 'possible'`, Klasse `money` (Vorgabe der koordinierenden Sitzung; das Konzept nennt die Klasse „Rechte und Budgets ändern“). Jeder außer der Spitze braucht eine Freigabe, Agenten immer; ein Agent kann sein eigenes Budget nie ändern oder beantragen. Grund: Budget ist eine Geldentscheidung; Senken mit Freigabe ist strenger als nötig, aber einfach.
+- Entscheidung in Vertretung des Nutzers, 09.12.2026: Ein Agent ohne Budget bekommt keine Modellaufrufe (`no_budget`). Grund: Konzept 5.6 („jeder Agent hat ein festes Monatsbudget“), vorsichtiger Standard.
+- Entscheidung in Vertretung des Nutzers, 09.12.2026: Die Firmen-Obergrenze (Annahme des Tasks) ist ein Budget ohne Akteur und wird schon jetzt durchgesetzt (alle Aufrufe der Firma). Grund: gleiche Mechanik, Task_17 braucht sie.
+- Entscheidung in Vertretung des Nutzers, 09.12.2026: Warnschwelle 80 % (Konzept), nicht 85 % (Beispielwert im Design, das selbst die Marke bei 80 % zeigt).
 
 ## Abschluss-Checkliste
 
