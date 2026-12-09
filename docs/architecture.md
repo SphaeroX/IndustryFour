@@ -156,7 +156,8 @@ Regeln, die aus dem Konzept folgen:
 
 ## Umgebung
 
-- **Anwendung starten:** `npm run db:up`, einmalig `.env` aus `.env.example` anlegen, dann `npm run dev`. Das wendet die Migrationen an und startet den Server (Port 3000, startet bei Änderungen neu) und die Oberfläche (http://127.0.0.1:5173, leitet `/api` an den Server weiter). Beenden mit Strg+C.
+- **Alles mit einem Schritt starten (Windows):** Doppelklick auf `start.bat` im Hauptverzeichnis (ruft `start.ps1` auf). Das Skript prüft Node.js, startet Docker Desktop, falls es nicht läuft, legt `.env` aus `.env.example` an oder ergänzt fehlende Einträge, installiert bei Bedarf die Abhängigkeiten, startet die Datenbank, dann `npm run dev`, und öffnet den Browser, sobald Oberfläche und Server antworten. Läuft die Anwendung schon, öffnet es nur den Browser. Beenden mit Strg+C; die Datenbank läuft weiter (`npm run db:down`). Ohne Browser: `start.bat -NoBrowser`. Das Skript nutzt nur die npm-Befehle des Projekts und ändert nichts an ihnen.
+- **Anwendung von Hand starten:** `npm run db:up`, einmalig `.env` aus `.env.example` anlegen, dann `npm run dev`. Das wendet die Migrationen an und startet den Server (Port 3000, startet bei Änderungen neu) und die Oberfläche (http://127.0.0.1:5173, leitet `/api` an den Server weiter). Beenden mit Strg+C.
 - Ausschließlich `npm` verwenden, keinen anderen Paketmanager. Abhängigkeiten immer mit `npm install` aus dem Hauptverzeichnis; das Lockfile wird eingecheckt.
 - Die Datenbank läuft lokal in Docker: `npm run db:up` startet sie, `npm run db:down` stoppt sie. Docker Desktop muss dafür laufen.
 - Lokale Einstellungen stehen in `.env` (Vorlage: `.env.example`). `.env` wird nie eingecheckt.
