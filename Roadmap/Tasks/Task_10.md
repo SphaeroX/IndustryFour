@@ -112,6 +112,8 @@ Der Task gilt erst als fertig, wenn alle Punkte erfüllt und durch Tests oder ei
 
 Taskspezifische Informationen während der Arbeit hier festhalten. Taskübergreifendes gehört in `Roadmap/README.md`.
 
+- **Andockstelle aus Task_09 (Stand 09.12.2026):** `ModelLayerOptions.filters` in `apps/server/src/models/model-layer.ts`. Ein Filter hat `outbound(call, info)` (nach der Wahl des Modells; `info.connector` sagt, ob es in die Cloud geht) und `inbound(content, info)` (Antwort zurück, in umgekehrter Reihenfolge). Die Datenklasse wird vorher aus den Original-Eingaben berechnet; ein Filter darf sie nicht senken. Der Wortlaut in `model_transcripts` ist das, was tatsächlich hinausging (nach dem Filter). Test-Muster: `tests/integration/models/model-layer.test.ts`, „lets a filter change what the model sees“. Der Filter wird in `buildApp` (`apps/server/src/app.ts`, `createModelLayer`) eingehängt.
+
 ## Abschluss-Checkliste
 
 Reihenfolge und Details stehen in `AGENTS.md`, Abschnitt "Abschluss- und Archivierungs-Workflow".

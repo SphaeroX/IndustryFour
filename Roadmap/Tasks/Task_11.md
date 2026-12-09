@@ -115,6 +115,8 @@ Der Task gilt erst als fertig, wenn alle Punkte erfüllt und durch Tests oder ei
 
 Taskspezifische Informationen während der Arbeit hier festhalten. Taskübergreifendes gehört in `Roadmap/README.md`.
 
+- **Andockstelle aus Task_09 (Stand 09.12.2026):** `ModelLayerOptions.guard` in `apps/server/src/models/model-layer.ts`. `before(info)` läuft nach der Wahl des Modells und vor jedem Kontakt (`info`: Firma, Aufruf-Kennung, Anfrage mit `maxOutputTokens`, Anschluss, Modellname, Datenklasse) und antwortet `{ ok: true, reservation }` oder `{ ok: false, code }` (dann Ergebnis `refused` mit Grund `guard` und `detail = code`, Ereignis `model_call.refused` mit `guardCode`, kein Kontakt). `after(info)` bekommt `reservation`, `outcome` und die echten Tokens (`null`, wenn der Anbieter keine meldete; Fehlschläge mit `null`). Tokens stehen auch in jedem Ereignis `model_call.*` (`payload.usage.input/output`). Preise und Kosten gibt es noch nicht; Tokenzahlen pro Versuch werden nicht einzeln gemeldet (nur die des erfolgreichen Versuchs).
+
 ## Abschluss-Checkliste
 
 Reihenfolge und Details stehen in `AGENTS.md`, Abschnitt "Abschluss- und Archivierungs-Workflow".

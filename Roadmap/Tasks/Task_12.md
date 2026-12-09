@@ -144,6 +144,8 @@ Der Task gilt erst als fertig, wenn alle Punkte erfüllt und durch Tests oder ei
 
 Taskspezifische Informationen während der Arbeit hier festhalten. Taskübergreifendes gehört in `Roadmap/README.md`.
 
+- **Andockstelle aus Task_09 (Stand 09.12.2026):** Werkzeuge als `ModelRequest.tools` (`name` = Aktionsname wie `task.accept`, `description`, `inputSchema` aus `catalog.describe()`; die Anschlüsse übersetzen den Punkt für den Anbieter in `-` und zurück). Antwort `completed` mit `toolCalls` und `content`; `content` unverändert als Assistenten-Nachricht in die nächste Runde geben (enthält Denkblöcke von Claude als `provider`-Teile), Ergebnisse als `tool_result` mit `toolCallId` und Datenklasse. Systemaktionen (z. B. `model_call.record`, Recht aus `SYSTEM_PERMISSIONS`) dürfen nie Werkzeuge werden. Agenten-Aufrufe tragen `caller: { kind: 'agent', id }` und `reason: { code, taskId }`. Testen mit `createTestModel()` und `script({ toolCalls: [...] })`. Der echte Zusatztest gehört ins Projekt `live` (`tests/live/`, nur mit `LIVE_MODEL_TESTS=1`).
+
 ## Abschluss-Checkliste
 
 Reihenfolge und Details stehen in `AGENTS.md`, Abschnitt "Abschluss- und Archivierungs-Workflow".
