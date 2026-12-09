@@ -113,6 +113,9 @@ async function lindnerSales(page: Page) {
   return { email, unit, jonas: jonas.actor, goal };
 }
 
+/** The day the design shows ("Dienstag, 8. Dezember 2026"); see `freeze`. */
+const DESIGN_DAY = 'Dienstag, 8. Dezember 2026';
+
 /** Deadlines and the short id depend on when the test runs. */
 const TASK_VOLATILE = '.list-meta, .decision-head .badge, .decision-head .mono';
 
@@ -124,6 +127,13 @@ const SCREENS: {
   /** Steps in the app after it has loaded (e.g. open a form). */
   act?: (page: Page) => Promise<void>;
   hide?: string;
+  /**
+   * Text that depends on the day the test runs (weekday, month name, date),
+   * replaced in the app by the text of the approved design before the picture
+   * is taken, so a hidden box has the same size as in the design on every day
+   * (docs/testing.md, "Bildvergleich"). Selector → text of the design.
+   */
+  freeze?: Record<string, string>;
   /**
    * Task_16: parts the app has and the approved design does not (recorded as
    * additions in docs/design.md); left out of the app picture only.
@@ -151,6 +161,7 @@ const SCREENS: {
     },
     // Date of the day heading: depends on when the test runs.
     hide: '.audit-list time',
+    freeze: { '.audit-list .list-group-title time': DESIGN_DAY },
   },
   {
     name: 'audit-trail-detail',
@@ -164,6 +175,10 @@ const SCREENS: {
     },
     // Dates, ids and hashes differ in every run; their boxes keep their size.
     hide: '.audit-list time, .audit-detail time, .audit-detail .mono',
+    freeze: {
+      '.audit-list .list-group-title time': DESIGN_DAY,
+      '.audit-detail .card-meta time': `${DESIGN_DAY}, 08:02:13`,
+    },
   },
   {
     name: 'org-chart',
@@ -379,6 +394,7 @@ SCREENS.push({
   },
   // The month in the selection depends on when the test runs.
   hide: '#costs-period',
+  freeze: { '#costs-period option': 'Dezember 2026' },
 });
 
 SCREENS.push(
@@ -557,6 +573,18 @@ async function settle(page: Page) {
   await page.evaluate(() => document.fonts.ready);
 }
 
+/** Replaces text that depends on the day with the text of the design (see `freeze`). */
+async function freeze(page: Page, texts: Record<string, string> | undefined) {
+  for (const [selector, text] of Object.entries(texts ?? {})) {
+    const count = await page.locator(selector).evaluateAll((elements, value) => {
+      for (const element of elements) element.textContent = value;
+      return elements.length;
+    }, text);
+    // A selector that no longer matches would silently stop freezing the date.
+    expect(count, `freeze: nothing matches ${selector}`).toBeGreaterThan(0);
+  }
+}
+
 /** Hides volatile text; the boxes keep their size, so the layout stays comparable. */
 async function hide(page: Page, selector: string | undefined) {
   if (selector)
@@ -588,6 +616,7 @@ for (const screen of SCREENS) {
       await expect(page.locator('h1')).toBeVisible();
       await expect(page.locator('[aria-busy="true"]')).toHaveCount(0);
       if (screen.act) await screen.act(page);
+      await freeze(page, screen.freeze);
       await settle(page);
       await hide(page, screen.hide);
       if (screen.remove) {
