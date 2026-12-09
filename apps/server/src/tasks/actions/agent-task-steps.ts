@@ -3,6 +3,7 @@ import { defineAction, InvalidInputError } from '../../actions/catalog.ts';
 import type { ToolContent } from '../../messages/actions/messages.ts';
 import { findActor } from '../../actors/actor-repository.ts';
 import { findTaskType } from '../task-repository.ts';
+import { messagesOfTask } from '../../inbox/inbox-repository.ts';
 import {
   assigneePlace,
   lockTask,
@@ -40,6 +41,12 @@ export const viewTaskAction = defineAction({
         state: task.state,
         dueOn: task.dueOn,
         documentation: task.documentation,
+        // Task_14: messages attached to the task (e.g. the original of a classified
+        // message), only as references: their text is read with message.read.
+        attachedMessages: (await messagesOfTask(ctx.scope, task.id)).map((message) => ({
+          messageId: message.id,
+          origin: message.origin,
+        })),
       },
     };
   },

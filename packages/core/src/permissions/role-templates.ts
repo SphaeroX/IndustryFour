@@ -58,6 +58,8 @@ export const ROLE_TEMPLATES = {
     'message.read',
     'agent_memory.write',
     'knowledge.search',
+    'inbox.configure',
+    'decision_settings.update',
   ),
   manager: inOwnUnit(
     'actor.create',

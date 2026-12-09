@@ -34,3 +34,6 @@ export * from './costs/index.ts';
 export * from './agents/agent-runtime.ts';
 export * from './agents/agent-views.ts';
 export * from './chat/chat.ts';
+export * from './inbox/decision.ts';
+export * from './inbox/anomalies.ts';
+export * from './inbox/inbox.ts';

@@ -195,6 +195,8 @@ export interface CostBookingRow {
   inputTokens: number | null;
   outputTokens: number | null;
   priceSource: CostCallView['priceSource'];
+  /** Task_14: the decision AI (system calls only). */
+  systemRole: 'decision_ai' | null;
 }
 
 export async function bookingsOf(scope: TenantScope, period: string): Promise<CostBookingRow[]> {
@@ -213,10 +215,12 @@ export async function bookingsOf(scope: TenantScope, period: string): Promise<Co
     input_tokens: number | null;
     output_tokens: number | null;
     price_source: CostCallView['priceSource'];
+    system_role: 'decision_ai' | null;
   }>(sql`
     select c.call_id, c.booked_at, c.actor_id, a.display_name as actor_name,
            a.kind as actor_kind, c.task_id, t.title as task_title, c.connector, c.model,
-           c.flag, c.amount_micros, c.input_tokens, c.output_tokens, c.price_source
+           c.flag, c.amount_micros, c.input_tokens, c.output_tokens, c.price_source,
+           c.system_role
     from model_costs c
     left join actors a on a.tenant_id = c.tenant_id and a.id = c.actor_id
     left join tasks t on t.tenant_id = c.tenant_id and t.id = c.task_id
@@ -237,6 +241,7 @@ export async function bookingsOf(scope: TenantScope, period: string): Promise<Co
     inputTokens: row.input_tokens,
     outputTokens: row.output_tokens,
     priceSource: row.price_source,
+    systemRole: row.system_role,
   }));
 }
 

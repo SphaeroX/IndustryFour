@@ -55,6 +55,9 @@ import {
   knowledgeConversationView,
 } from './chat/chat-views.ts';
 import { registerDevTestModelRoute } from './agents/dev-test-model.ts';
+import { createInboxService, type InboxService } from './inbox/inbox-service.ts';
+import { anomalyListView, mailboxView } from './inbox/inbox-views.ts';
+import { listCategories, listMailGroups, loadDecisionSettings } from './inbox/inbox-repository.ts';
 import { loadModelSettings, loadPlaceholderSettings } from './models/model-settings-repository.ts';
 import { rightsAuthorizer } from './permissions/authorizer.ts';
 import { createPlaceholderFilter } from './placeholders/placeholder-filter.ts';
@@ -88,6 +91,11 @@ declare module 'fastify' {
     models: ModelLayer;
     /** The agent runtime (Task_12); tests call `app.agents.tick()`. */
     agents: AgentRuntime;
+    /**
+     * Mailbox and decision AI (Task_14). `receive` is the inbound interface for
+     * messages from outside; in version 1 only the simulation calls it.
+     */
+    inbox: InboxService;
   }
 }
 
@@ -99,6 +107,9 @@ export interface RouteEntry {
 }
 
 export type App = FastifyInstance;
+
+/** How often the server routes pending messages and computes anomalies (Task_14). */
+export const INBOX_SWEEP_INTERVAL_MS = 60_000;
 
 export interface AppOptions {
   appDatabaseUrl: string;
@@ -127,6 +138,14 @@ export interface AppOptions {
    * Never set in production; `main.ts` sets it from I4_DEV_TEST_MODEL_SCRIPT.
    */
   devTestModelScript?: boolean;
+  /**
+   * Development only (Task_14): a route that feeds a message from outside into
+   * the inbound interface of the logged-in company, for the browser check.
+   * Never set in production; `main.ts` sets it with I4_DEV_TEST_MODEL_SCRIPT.
+   */
+  devInbound?: boolean;
+  /** Runs the routing of pending messages and the anomaly rules in the background. */
+  inboxSweep?: boolean;
 }
 
 export async function buildApp(options: AppOptions): Promise<App> {
@@ -150,11 +169,14 @@ export async function buildApp(options: AppOptions): Promise<App> {
   });
   if (options.settleOrphanedReservations) await settleOrphanedReservations(db, catalog);
   app.decorate('models', models);
+  const inbox = createInboxService({ db, catalog, models, clock });
+  app.decorate('inbox', inbox);
   const agents = createAgentRuntime({
     db,
     catalog,
     models,
     clock,
+    rateRisk: (tenantId, call) => inbox.rateRisk(tenantId, call),
     ...options.agentRuntime,
     onError: (error) => app.log.error(error),
   });
@@ -174,6 +196,15 @@ export async function buildApp(options: AppOptions): Promise<App> {
       });
     }
   });
+  if (options.inboxSweep) {
+    const timer = setInterval(() => {
+      void inbox
+        .classifyPending()
+        .then(() => inbox.sweepAnomalies())
+        .catch((error: unknown) => app.log.error(error));
+    }, INBOX_SWEEP_INTERVAL_MS);
+    app.addHook('onClose', async () => clearInterval(timer));
+  }
   if (options.deadlineSweep) {
     const stop = startDeadlineSweep(db, catalog, clock, (error) => app.log.error(error));
     app.addHook('onClose', async () => stop());
@@ -475,6 +506,85 @@ export async function buildApp(options: AppOptions): Promise<App> {
   );
 
   if (options.devTestModelScript) registerDevTestModelRoute(app, connectors.test);
+
+  // Mailbox and decision AI (Task_14).
+  app.get('/api/mailbox', anyone, async (request) =>
+    inTenant(db, request, async (scope) =>
+      mailboxView(scope, authOf(request).actorId, {
+        send: await may(request, scope, 'message.send'),
+        configure: await may(request, scope, 'mail_group.create'),
+      }),
+    ),
+  );
+
+  app.post('/api/mail', action('message.send'), async (request, reply) => {
+    const auth = authOf(request);
+    const outcome = await inbox.send(auth.tenantId, auth.actorId, bodyObject(request.body));
+    if (outcome.status === 'invalid') return sendValidationError(reply, outcome.errors);
+    if (outcome.status !== 'done') return sendError(reply, 403, { error: 'forbidden' });
+    return reply.code(201).send({ messageId: outcome.result.messageId });
+  });
+
+  app.get(
+    '/api/inbox-settings',
+    { config: { access: { permission: 'inbox.configure' } } },
+    async (request) =>
+      inTenant(db, request, async (scope) => ({
+        groups: await listMailGroups(scope),
+        categories: await listCategories(scope),
+        decision: await loadDecisionSettings(scope),
+      })),
+  );
+
+  app.post('/api/mail-groups', action('mail_group.create'), async (request, reply) => {
+    const outcome = await runAction<{ groupId: string; email: string }>(
+      catalog,
+      request,
+      reply,
+      'mail_group.create',
+      request.body,
+    );
+    if (!outcome) return reply;
+    return reply.code(201).send(outcome);
+  });
+
+  app.post('/api/message-categories', action('message_category.create'), async (request, reply) => {
+    const outcome = await runAction<{ categoryId: string }>(
+      catalog,
+      request,
+      reply,
+      'message_category.create',
+      request.body,
+    );
+    if (!outcome) return reply;
+    return reply.code(201).send(outcome);
+  });
+
+  app.post('/api/decision-settings', action('decision_settings.update'), async (request, reply) => {
+    const outcome = await runAction(
+      catalog,
+      request,
+      reply,
+      'decision_settings.update',
+      request.body,
+    );
+    if (!outcome) return reply;
+    return outcome;
+  });
+
+  app.get('/api/anomalies', anyone, async (request) =>
+    inTenant(db, request, (scope) => anomalyListView(scope, authOf(request).actorId)),
+  );
+
+  if (options.devInbound) {
+    // Development only: the logged-in company receives a message from outside.
+    app.post('/api/dev/inbound-messages', anyone, async (request, reply) => {
+      const outcome = await inbox.receive(authOf(request).tenantId, bodyObject(request.body));
+      if (outcome.status === 'invalid') return sendValidationError(reply, outcome.errors);
+      if (outcome.status !== 'done') return sendError(reply, 403, { error: 'forbidden' });
+      return reply.code(201).send({ messageId: outcome.result.messageId });
+    });
+  }
 
   app.post('/api/actors', action('actor.create'), async (request, reply) => {
     const outcome = await runAction<{ actorId: string }>(

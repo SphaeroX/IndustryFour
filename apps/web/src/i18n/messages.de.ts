@@ -525,6 +525,8 @@ export const de = {
     'Die Firma hat diese Aktion freigabepflichtig gemacht (Klasse „{class}“).',
   'approvals.why.agent':
     'Ein KI-Agent hat sie beantragt; die Klasse „{class}“ entscheidet ein Mensch.',
+  'approvals.why.decision_ai':
+    'Die Decision-KI hat den Aufruf des Agenten als riskant eingestuft; ein Mensch entscheidet.',
   'approvals.miss.other_grantee': 'Keine Dauerfreigabe gilt für diesen Antragsteller.',
   'approvals.miss.other_purpose': 'Der Zweck liegt außerhalb der Dauerfreigabe.',
   'approvals.miss.other_counterparty': 'Die Gegenpartei liegt außerhalb der Dauerfreigabe.',
@@ -540,6 +542,7 @@ export const de = {
   'approvals.class.external_message': 'Nachrichten an Externe',
   'approvals.class.production_release': 'Freigegebene Produktionsstände',
   'approvals.class.restricted_permission': 'Recht nur mit Freigabe',
+  'approvals.class.risk': 'Von der Decision-KI als riskant eingestuft',
   'approvals.reason.label': 'Deine Begründung',
   'approvals.reason.placeholder':
     'Pflicht bei Ablehnen und Überarbeitung, freiwillig beim Genehmigen',
@@ -858,6 +861,10 @@ export const de = {
   'permission.message.read': 'Eigene Nachrichten lesen',
   'permission.agent_memory.write': 'Eigenes Kerngedächtnis schreiben',
   'permission.knowledge.search': 'Firmenwissen im Chat fragen',
+  'permission.inbox.configure': 'Sammeladressen und Kategorien des Postfachs einrichten',
+  'permission.decision_settings.update': 'Einstellungen der Decision-KI ändern',
+  'action.decision_settings.update': 'Einstellungen der Decision-KI ändern',
+  'action.group_message.send': 'Nachricht an eine Sammeladresse senden',
   'action.operating_budget.set': 'Betriebsbudget festlegen',
   'action.model_price.set': 'Preis eines KI-Modells eintragen',
   'action.model_cost.reserve': 'KI-Kosten reservieren',

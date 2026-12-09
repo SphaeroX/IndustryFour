@@ -33,6 +33,8 @@ export interface BookModelCostInput {
   bound: { inputTokens: number; outputTokens: number } | null;
   /** Fixed estimate when nothing is known but the reservation (orphan after a crash). */
   estimateMicros?: number;
+  /** Task_14: the part of the system that called (a system caller only). */
+  systemRole?: 'decision_ai' | null;
 }
 
 /**
@@ -170,6 +172,7 @@ export const bookModelCostAction = defineAction({
       priceSource: input.price?.source ?? 'none',
       rates: input.price?.rates ?? null,
       bookedAt: ctx.clock.now(),
+      systemRole: input.caller.kind === 'system' ? (input.systemRole ?? null) : null,
     });
     await ctx.record({
       subject: { type: 'model_call', id: input.callId },

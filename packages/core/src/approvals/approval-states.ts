@@ -34,6 +34,11 @@ export const APPROVAL_REASONS = [
   'tenant_rule',
   /** The action may be done by humans directly, but an agent asks for it. */
   'agent',
+  /**
+   * Task_14: the decision AI rated an agent's call as risky (or could not rate
+   * it). Only ever on top of the fixed rules; the decider is always a human.
+   */
+  'decision_ai',
 ] as const;
 export type ApprovalReason = (typeof APPROVAL_REASONS)[number];
 

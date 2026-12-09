@@ -98,6 +98,21 @@ export interface Invocation {
   revises?: string;
   /** Task_12: the agent run that called the action as a tool. */
   run?: RunContext;
+  /**
+   * Task_14: the decision AI rated this call of an agent as risky (or could not
+   * rate it). Set only by the agent runtime. It can only add a need for an
+   * approval, never take one away: there is no value that lowers anything.
+   */
+  risk?: RiskRating;
+}
+
+/** A rating of the decision AI that asks for a human decision on top. */
+export interface RiskRating {
+  level: 'high';
+  /** One line from the model, or the code why there is no usable rating. */
+  reason: string;
+  callId: string | null;
+  model: string | null;
 }
 
 /** The agent run behind a tool call (Task_12). */
@@ -352,6 +367,26 @@ export function createActionCatalog(options: CatalogOptions): ActionCatalog {
     decision: AuthorizationDecision,
   ): Promise<ApprovalNeed | null> {
     if (invocation.approvalId || invocation.actor.kind === 'system') return null;
+    const fixed = await fixedNeedOf(scope, action, invocation, decision);
+    // Task_14: the decision AI only adds to the fixed rules; its request keeps
+    // the class of a fixed need and is never lifted by a standing approval.
+    if (invocation.risk?.level === 'high') {
+      return {
+        approvalClass: fixed?.approvalClass ?? action.approvalClass ?? 'risk',
+        reason: 'decision_ai',
+        ...(fixed?.decisionHours ? { decisionHours: fixed.decisionHours } : {}),
+      };
+    }
+    return fixed;
+  }
+
+  /** The need from the fixed rules (Task_08): class, permission level, company rule. */
+  async function fixedNeedOf(
+    scope: TenantScope,
+    action: ActionDefinition,
+    invocation: Invocation,
+    decision: AuthorizationDecision,
+  ): Promise<ApprovalNeed | null> {
     const approvalClass = action.approvalClass ?? 'restricted_permission';
     if (decision.allowed && decision.withApproval) {
       return { approvalClass: 'restricted_permission', reason: 'permission_level' };

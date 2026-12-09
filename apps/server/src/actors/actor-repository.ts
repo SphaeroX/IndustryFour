@@ -1,7 +1,7 @@
 import { and, asc, eq, sql } from 'drizzle-orm';
 import type { ActorView, OrgUnitView } from '@industryfour/core';
 import type { TenantScope } from '../db/database.ts';
-import { actors, orgUnits } from '../db/schema.ts';
+import { actors, mailGroups, orgUnits } from '../db/schema.ts';
 
 const actorColumns = {
   id: actors.id,
@@ -38,13 +38,20 @@ export async function findActor(scope: TenantScope, actorId: string): Promise<Ac
   return rows[0] ?? null;
 }
 
-/** Every address ever given in the tenant (actors are never deleted, so none is given twice). */
+/**
+ * Every address ever given in the tenant (actors are never deleted, so none is
+ * given twice), collective addresses included (Task_14: one namespace).
+ */
 export async function addressesInUse(scope: TenantScope): Promise<Set<string>> {
   const rows = await scope.tx
     .select({ email: actors.email })
     .from(actors)
     .where(eq(actors.tenantId, scope.tenantId));
-  return new Set(rows.map((row) => row.email));
+  const groups = await scope.tx
+    .select({ email: mailGroups.email })
+    .from(mailGroups)
+    .where(eq(mailGroups.tenantId, scope.tenantId));
+  return new Set([...rows, ...groups].map((row) => row.email));
 }
 
 /** Org units of the tenant by name. */

@@ -17,6 +17,13 @@ import { applicableBudgets, budgetOwnerOf, findPrice, type PriceFound } from './
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
 /** Who a booking is shown for: the budget owner, else whoever called. */
+/** Task_14: calls of the decision AI (system, reason `decision.*`) are shown on their own line. */
+function systemRoleOf(request: { caller: EventActor; reason: { code: string } }) {
+  return request.caller.kind === 'system' && request.reason.code.startsWith('decision.')
+    ? ('decision_ai' as const)
+    : null;
+}
+
 function actorOf(caller: EventActor, ownerId: string | null): string | null {
   return ownerId ?? (caller.kind === 'system' ? null : caller.id);
 }
@@ -126,6 +133,7 @@ export function createBudgetGuard(options: {
         attempts: info.attempts,
         price: known?.price ?? null,
         bound: known?.bound ?? null,
+        systemRole: systemRoleOf(info.request),
       };
       const outcome = await options.catalog.run(
         options.db,

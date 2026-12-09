@@ -32,6 +32,14 @@ export interface ActorCostView extends CostTotalsView {
   budget: BudgetStateView | null;
 }
 
+/**
+ * Task_14: a part of the system that calls models on its own (the decision AI).
+ * It is no actor of the org chart; its calls count against the company cap.
+ */
+export interface SystemCostView extends CostTotalsView {
+  role: 'decision_ai';
+}
+
 export interface TaskCostView extends CostTotalsView {
   taskId: string;
   title: string | null;
@@ -62,6 +70,8 @@ export interface CostOverviewView {
   company: BudgetStateView | null;
   totals: CostTotalsView;
   actors: ActorCostView[];
+  /** Lines of the system (Task_14), only company-wide and only with calls. */
+  systems: SystemCostView[];
   tasks: TaskCostView[];
   recent: CostCallView[];
   permissions: { setBudget: boolean; setPrice: boolean };

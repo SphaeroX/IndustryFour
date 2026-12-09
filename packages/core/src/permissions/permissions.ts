@@ -82,6 +82,16 @@ export const PERMISSIONS = [
    * holds only what the asker may see through his other permissions.
    */
   'knowledge.search',
+  /**
+   * Set up the mailbox of the company (Task_14): collective addresses and the
+   * categories the decision AI sorts their messages into. Company-wide.
+   */
+  'inbox.configure',
+  /**
+   * Change the settings of the decision AI (Task_14): thresholds of the anomaly
+   * rules and the actions it rates. Company-wide; agents need an approval.
+   */
+  'decision_settings.update',
 ] as const;
 
 export type PermissionName = (typeof PERMISSIONS)[number];
@@ -120,6 +130,20 @@ export const SYSTEM_PERMISSIONS = [
   'agent.dispatch',
   /** Storing the answer of the chat to a question (Task_13). */
   'chat.record',
+  /**
+   * Task_14: taking in a message from outside through the inbound interface
+   * (in version 1 only the simulation feeds it). Nobody else holds it.
+   */
+  'message.receive',
+  /**
+   * Task_14: routing a message to a collective address: storing its
+   * classification and creating the task by the rule of its type. The system
+   * has no `task.create`; this permission creates only tasks of a category of
+   * the collective address (or a general one for a human), with the same checks.
+   */
+  'message.dispatch',
+  /** Task_14: recording an anomaly the system found and reporting it to a human. */
+  'anomaly.report',
 ] as const;
 
 /**

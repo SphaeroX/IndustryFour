@@ -4,6 +4,7 @@ import {
   type ActorCostView,
   type Clock,
   type CostOverviewView,
+  type SystemCostView,
   type TaskCostView,
 } from '@industryfour/core';
 import type { TenantScope } from '../db/database.ts';
@@ -69,8 +70,17 @@ export async function costOverviewView(
   }
   const totals = emptyTotals();
   const tasks = new Map<string, TaskCostView>();
+  const systems = new Map<string, SystemCostView>();
   for (const row of rows) {
     addBooking(totals, row);
+    if (row.systemRole !== null) {
+      let line = systems.get(row.systemRole);
+      if (!line) {
+        line = { role: row.systemRole, ...emptyTotals() };
+        systems.set(row.systemRole, line);
+      }
+      addBooking(line, row);
+    }
     if (row.actorId !== null) {
       const line = lines.get(row.actorId);
       if (line) addBooking(line, row);
@@ -98,6 +108,7 @@ export async function costOverviewView(
         Number(b.kind === 'agent') - Number(a.kind === 'agent') ||
         a.displayName.localeCompare(b.displayName, 'de'),
     ),
+    systems: [...systems.values()],
     tasks: [...tasks.values()].sort(
       (a, b) => b.measuredMicros + b.estimatedMicros - (a.measuredMicros + a.estimatedMicros),
     ),

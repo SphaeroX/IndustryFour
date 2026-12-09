@@ -31,6 +31,8 @@ import type {
   ChatAnswerCode,
   ChatSegment,
   ChatSourceView,
+  AnomalyKind,
+  ClassificationFields,
 } from '@industryfour/core';
 
 // TypeScript view of the tables created by the SQL files in ./migrations.
@@ -384,6 +386,8 @@ export const modelCosts = pgTable('model_costs', {
   priceSource: text('price_source').$type<PriceSource>().notNull(),
   rates: jsonb('rates').$type<ModelPriceRates>(),
   bookedAt: ts('booked_at').notNull(),
+  // Task_14: the part of the system that called (the decision AI).
+  systemRole: text('system_role').$type<'decision_ai'>(),
   createdSeq: bigint('created_seq', { mode: 'number' }).generatedAlwaysAsIdentity(),
 });
 
@@ -424,7 +428,10 @@ export const messages = pgTable('messages', {
   tenantId: uuid('tenant_id').notNull(),
   id: uuid('id').primaryKey(),
   senderId: uuid('sender_id'),
-  recipientId: uuid('recipient_id').notNull(),
+  // Task_14: null when the message goes to a collective address (group_id).
+  recipientId: uuid('recipient_id'),
+  groupId: uuid('group_id'),
+  senderAddress: text('sender_address'),
   taskId: uuid('task_id'),
   body: text('body').notNull(),
   origin: text('origin').$type<'internal' | 'external'>().notNull(),
@@ -509,3 +516,70 @@ export interface StoredChatProposal {
   state: 'open' | 'confirmed' | 'dismissed';
   taskId: string | null;
 }
+
+// Task_14: mailbox and decision AI (0012_inbox_decision.sql).
+export const mailGroups = pgTable('mail_groups', {
+  tenantId: uuid('tenant_id').notNull(),
+  id: uuid('id').primaryKey(),
+  name: text('name').notNull(),
+  email: text('email').notNull(),
+  orgUnitId: uuid('org_unit_id').notNull(),
+  goalId: uuid('goal_id').notNull(),
+  createdBy: uuid('created_by').notNull(),
+  createdAt: ts('created_at').notNull(),
+  createdSeq: bigint('created_seq', { mode: 'number' }).generatedAlwaysAsIdentity(),
+});
+
+export const messageCategories = pgTable('message_categories', {
+  tenantId: uuid('tenant_id').notNull(),
+  id: uuid('id').primaryKey(),
+  groupId: uuid('group_id').notNull(),
+  code: text('code').notNull(),
+  name: text('name').notNull(),
+  description: text('description').notNull(),
+  taskTypeCode: text('task_type_code'),
+  goalId: uuid('goal_id'),
+  createdBy: uuid('created_by').notNull(),
+  createdAt: ts('created_at').notNull(),
+  createdSeq: bigint('created_seq', { mode: 'number' }).generatedAlwaysAsIdentity(),
+});
+
+export const messageClassifications = pgTable('message_classifications', {
+  tenantId: uuid('tenant_id').notNull(),
+  messageId: uuid('message_id').primaryKey(),
+  status: text('status').$type<'classified' | 'fallback'>().notNull(),
+  categoryCode: text('category_code'),
+  fallbackReason: text('fallback_reason'),
+  reason: text('reason'),
+  fields: jsonb('fields').$type<ClassificationFields>().notNull(),
+  callId: uuid('call_id'),
+  connector: text('connector').$type<ModelConnectorKind>(),
+  model: text('model'),
+  taskId: uuid('task_id').notNull(),
+  classifiedAt: ts('classified_at').notNull(),
+});
+
+export const decisionSettings = pgTable('decision_settings', {
+  tenantId: uuid('tenant_id').primaryKey(),
+  toolLoopThreshold: integer('tool_loop_threshold').notNull(),
+  burnFactor: integer('burn_factor').notNull(),
+  burnMinimumMicros: micros('burn_minimum_micros').notNull(),
+  handoffThreshold: integer('handoff_threshold').notNull(),
+  riskActions: text('risk_actions').array().notNull(),
+  updatedBy: uuid('updated_by').notNull(),
+  updatedAt: ts('updated_at').notNull(),
+});
+
+export const anomalies = pgTable('anomalies', {
+  tenantId: uuid('tenant_id').notNull(),
+  id: uuid('id').primaryKey(),
+  kind: text('kind').$type<AnomalyKind>().notNull(),
+  fingerprint: text('fingerprint').notNull(),
+  agentId: uuid('agent_id'),
+  taskId: uuid('task_id'),
+  runId: uuid('run_id'),
+  recipientId: uuid('recipient_id').notNull(),
+  figures: jsonb('figures').$type<JsonObject>().notNull(),
+  detectedAt: ts('detected_at').notNull(),
+  createdSeq: bigint('created_seq', { mode: 'number' }).generatedAlwaysAsIdentity(),
+});

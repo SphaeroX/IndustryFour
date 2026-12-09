@@ -155,6 +155,8 @@ export function createApprovalDesk(): ApprovalDesk {
       if (actor.kind === 'human' && actor.id === (await topOf(run.scope))) {
         return { basis: { kind: 'top' } };
       }
+      // Task_14: what the decision AI asks for on top is decided each time by a human.
+      if (run.need.reason === 'decision_ai') return { miss: null };
       return useStanding(run);
     },
 
@@ -252,7 +254,13 @@ export function createApprovalDesk(): ApprovalDesk {
           revision: 1,
         },
         // The frozen values in readable form (names, texts): details, not the hashed payload.
-        details: { input },
+        // Task_14: why the decision AI asked for it, in one line, with its model.
+        details: {
+          input,
+          ...(invocation.risk
+            ? { decision: { reason: invocation.risk.reason, model: invocation.risk.model } }
+            : {}),
+        },
       });
       return { approvalId: id, events: [event] };
     },

@@ -31,6 +31,7 @@ const app = await buildApp({
   // Task_12: agents run on the scripted test model (tests/e2e/agents.spec.ts).
   agentRuntime: { tick: true },
   devTestModelScript: true,
+  devInbound: true,
 });
 for (const signal of ['SIGINT', 'SIGTERM'] as const) {
   process.once(signal, () => void app.close().then(() => process.exit(0)));

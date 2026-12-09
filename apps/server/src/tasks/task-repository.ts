@@ -187,6 +187,8 @@ export async function orderedCandidates(
   scope: TenantScope,
   pool: { rule: TaskTypeView['rule']; orgUnitId: string | null; roleTitle: string | null },
   creatorId: string | null,
+  /** Task_14: only humans (a message the decision AI could not sort goes to a human). */
+  options: { humansOnly?: boolean } = {},
 ): Promise<string[]> {
   const facts = await actorFacts(scope);
   const units = await listUnitNodes(scope);
@@ -198,6 +200,7 @@ export async function orderedCandidates(
       (actor) =>
         actor.status === 'active' &&
         actor.id !== creatorId &&
+        (!options.humansOnly || actor.kind === 'human') &&
         canWork.has(actor.id) &&
         (pool.orgUnitId === null ||
           (actor.orgUnitId !== null && isUnitWithin(units, pool.orgUnitId, actor.orgUnitId))) &&

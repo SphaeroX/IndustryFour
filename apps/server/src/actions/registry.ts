@@ -1,3 +1,4 @@
+import { SYSTEM_PERMISSIONS } from '@industryfour/core';
 import {
   configureAgentAction,
   configureRuntimeAction,
@@ -61,6 +62,15 @@ import {
   startTaskAction,
 } from '../tasks/actions/task-transitions.ts';
 import { createTaskTypeAction } from '../task-types/actions/create-task-type.ts';
+import {
+  createMailGroupAction,
+  createMessageCategoryAction,
+  receiveMessageAction,
+  reportAnomalyAction,
+  routeMessageAction,
+  sendGroupMessageAction,
+  updateDecisionSettingsAction,
+} from '../inbox/actions/inbox-actions.ts';
 import { createActionCatalog, type ActionCatalog, type CatalogOptions } from './catalog.ts';
 
 /** All actions of the application. A new action is registered here (Roadmap/README.md). */
@@ -122,5 +132,21 @@ export function buildActionCatalog(options: CatalogOptions): ActionCatalog {
   catalog.register(askChatAction);
   catalog.register(answerChatAction);
   catalog.register(settleProposalAction);
+  // Task_14: mailbox and decision AI.
+  catalog.register(createMailGroupAction);
+  catalog.register(createMessageCategoryAction);
+  catalog.register(sendGroupMessageAction);
+  catalog.register(receiveMessageAction);
+  catalog.register(routeMessageAction);
+  catalog.register(reportAnomalyAction);
+  // The decision AI rates only actions an actor can call (no system actions).
+  catalog.register(
+    updateDecisionSettingsAction(() =>
+      catalog
+        .describe()
+        .filter((action) => !(SYSTEM_PERMISSIONS as readonly string[]).includes(action.permission))
+        .map((action) => action.name),
+    ),
+  );
   return catalog;
 }

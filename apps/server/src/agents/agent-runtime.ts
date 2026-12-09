@@ -18,7 +18,7 @@ import {
   type ToolTraits,
   type UserPart,
 } from '@industryfour/core';
-import type { ActionCatalog, ActionOutcome } from '../actions/catalog.ts';
+import type { ActionCatalog, ActionOutcome, RiskRating } from '../actions/catalog.ts';
 import { findActor } from '../actors/actor-repository.ts';
 import { withTenant, type Database, type TenantScope } from '../db/database.ts';
 import type { ModelLayer } from '../models/model-layer.ts';
@@ -66,6 +66,11 @@ export interface AgentRuntimeOptions {
   leaseOwner?: string;
   /** Tests only: let the "process" die after storing a step. */
   crashAfter?: 'model_step' | 'tool_step';
+  /**
+   * Task_14: the decision AI rates a tool call before it runs; a rating can
+   * only ask for a human approval on top (null: nothing to add).
+   */
+  rateRisk?: (tenantId: string, call: ToolCallPart) => Promise<RiskRating | null>;
   onError?: (error: unknown) => void;
 }
 
@@ -248,6 +253,17 @@ export function createAgentRuntime(options: AgentRuntimeOptions): AgentRuntime {
     return { messages, pending, lastStop };
   }
 
+  /** The rating of the decision AI; an error counts as "risky" (safe default). */
+  async function rate(tenantId: string, call: ToolCallPart): Promise<RiskRating | null> {
+    if (!options.rateRisk) return null;
+    try {
+      return await options.rateRisk(tenantId, call);
+    } catch (error) {
+      options.onError?.(error);
+      return { level: 'high', reason: 'rating_failed', callId: null, model: null };
+    }
+  }
+
   function resultPart(
     call: ToolCallPart,
     body: JsonObject,
@@ -319,12 +335,14 @@ export function createAgentRuntime(options: AgentRuntimeOptions): AgentRuntime {
         });
         continue;
       }
+      const risk = await rate(run.tenantId, call);
       await withTenant(db, run.tenantId, async (scope) => {
         const outcome = await catalog.execute(
           scope,
           {
             actor: { kind: 'agent', id: run.agentId },
             run: { runId: run.id, chainDepth: current.chainDepth },
+            ...(risk ? { risk } : {}),
           },
           call.name,
           call.input,
