@@ -33,6 +33,8 @@
 - **Personenbezogenes im Ereignis** nur in `details` (nicht gehasht), in den gehashten Nutzdaten nur Kennungen und Codes.
 - **Fehler an Nutzer** verraten nichts über fremde Firmen oder das Vorhandensein von Konten.
 - **Protokollausgaben** enthalten keine Inhalte der Datenklassen „vertraulich“ und „streng vertraulich“.
+- **Geld** immer als ganze Cent (`bigint` in der Datenbank, `number` als sichere Ganzzahl im Code) mit Währungscode; formatieren mit `formatMinorUnits`, Eingaben lesen mit `parseMoneyInput` (`packages/core/src/money/money.ts`). Nie Gleitkomma für Beträge.
+- **Freigabepflicht einer Aktion** (seit Task_08) steht in ihrer Definition: `approval` (`possible` oder `for_agents`) mit `approvalClass`; geheime Felder brauchen `seal()`, Geldaktionen `spending()` (Betrag, Währung, Gegenpartei, Zweck für Dauerfreigaben). Keine Abkürzung, die eine freigabepflichtige Aktion ohne Freigabe ausführt, auch nicht in Tests oder Simulation.
 - **Annahmen** nicht stillschweigend treffen: im laufenden Roadmap-Task unter „Offene Fragen / Annahmen“ festhalten.
 
 ## Git

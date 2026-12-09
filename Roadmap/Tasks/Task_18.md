@@ -15,6 +15,7 @@ Die simulierte Firma hat ein fiktives Bankkonto und ein Hauptbuch, in dem jede G
 - **Relevantes Vorwissen:** `docs/Konzept.md`, Abschnitte 3 (Leitprinzip 7), 5.8 (Bank), 6 (Baustein Bank, nachvollziehbare Bücher), 7.7 (vereinfachter Gehaltslauf) und 7.8 (einfaches Hauptbuch).
   - **Aus früheren Tasks:** Geldbeträge als ganze Zahl (08), Freigaben und Dauerfreigaben (08), Kostenereignisse der Modellaufrufe (11), Schnittstelle „Bank“ und Zeitschritt (17), Vorlage Buchhaltung (15).
   - **Vorbild nur als Idee:** Kontostand als Maßstab eines simulierten Geschäfts (Konzept, Abschnitt 11).
+  - **Andockpunkte aus Task_08 (Stand 09.12.2026):** Zahlungen sind Aktionen der Klasse `money` (`approval: 'possible'`, `approvalClass: 'money'`, `spending(input)` mit `amountMinor`, `currency`, `counterparty`, `purpose`); dann gilt eine passende Dauerfreigabe automatisch (Ereignis `standing_approval.used`), sonst entscheidet ein Mensch. Vorbild ist die Testaktion `test_purchase.place` (`apps/server/src/approvals/actions/place-test-purchase.ts`, Tabelle `test_purchases`), die durch echte Zahlungen ersetzt oder entfernt werden kann; Geld immer als `bigint`-Cent mit Währung (`packages/core/src/money/money.ts`).
   - **Design:** Leitstand-Kachel „Kontostand“ laut `docs/design.md`. Screen: `docs/design/screens/leitstand.html`, Kachel `data-tile="kontostand"` (Zustände wie im Leitstand).
 
 ## Umfang
