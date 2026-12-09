@@ -94,6 +94,7 @@ Der Task gilt erst als fertig, wenn alle Punkte erfüllt und durch Tests oder ei
 ## Notizen zu diesem Task
 
 Taskspezifische Informationen während der Arbeit hier festhalten. Taskübergreifendes gehört in `Roadmap/README.md`.
+- **Aus Task_16 (10.12.2026):** Projekt, Raum, Brett und Dokumente stehen (`docs/architecture.md`, Abschnitt Task_16; Format der Dokumenttypen in `Roadmap/README.md`). Die Stufen der Produktentstehung fehlen noch: Leiste „Produktentstehung“ (`.meter` in `projektraum#normal`) und „Schritt n von m“ auf den Karten sind in `pages/project-rooms-page.tsx` vorzusehen. Freigeben läuft über `document.submit` → Antrag `document.approve` (Entscheider: Mensch über dem Vorlegenden, nie der Verfasser); braucht eine Stufe einen anderen Entscheider, über eine Freigaberegel lösen. Agenten bekommen Dokumente mit `document.submit` und `recipientId` (Weckgrund `document_submitted`). Die Pflichtfelder der acht Typen schärfen (neue Datei-Version des Typs, alte Dokumentversionen bleiben). Bekannte Grenze: Die Spitze kann eigene Versionen nicht freigeben lassen (`own_document`).
 - **Aus Task_13 (09.12.2026):** „Vorhaben aus dem Chat anlegen“ folgt dem Rezept „Neue Aktion im Chat“ in `Roadmap/README.md` (Eintrag Task_13): Werkzeug speichert nur einen Vorschlag, die Bestätigung führt die Aktion mit den Rechten des Nutzers aus.
 
 ## Abschluss-Checkliste

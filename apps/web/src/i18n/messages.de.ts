@@ -1248,7 +1248,7 @@ export const de = {
   'event.kind.project.participant_added': 'Teilnehmer aufgenommen',
   'event.kind.project.participant_removed': 'Teilnehmer entfernt',
   'event.kind.project.message_posted': 'Nachricht im Projektraum',
-  'event.kind.project.reply_limit_reached': 'Obergrenze für Agenten-Antworten erreicht',
+  'event.kind.project.reply_limit_reached': 'Agenten-Obergrenze erreicht',
   'event.kind.document.created': 'Dokument angelegt',
   'event.kind.document.version_written': 'Neue Dokumentversion',
   'event.kind.document.submitted': 'Dokument vorgelegt',

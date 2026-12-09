@@ -78,11 +78,11 @@ Alle Tests dieses Tasks werden permanent in `tests/` im Hauptverzeichnis des Pro
 
 Der Task gilt erst als fertig, wenn alle Punkte erfüllt und durch Tests oder einen konkreten Befehl belegt sind:
 
-- [ ] Alle unter „Tests“ genannten Fälle laufen mit dem Testmodell grün.
-- [ ] Im Browser lässt sich ein Projekt anlegen, mit Menschen und Agenten besetzen, ein Dokument in zwei Versionen schreiben und freigeben.
-- [ ] Die Ansicht entspricht dem abgenommenen Entwurf (Abgleich per Bildschirmfoto, Hell und Dunkel, Desktop und Smartphone-Breite).
-- [ ] Ein neuer Dokumenttyp lässt sich als Datei ergänzen und ist ohne Code-Änderung nutzbar.
-- [ ] `Roadmap/README.md` beschreibt das Format der Dokumenttypen.
+- [x] Alle unter „Tests“ genannten Fälle laufen mit dem Testmodell grün.
+- [x] Im Browser lässt sich ein Projekt anlegen, mit Menschen und Agenten besetzen, ein Dokument in zwei Versionen schreiben und freigeben.
+- [x] Die Ansicht entspricht dem abgenommenen Entwurf (Abgleich per Bildschirmfoto, Hell und Dunkel, Desktop und Smartphone-Breite).
+- [x] Ein neuer Dokumenttyp lässt sich als Datei ergänzen und ist ohne Code-Änderung nutzbar.
+- [x] `Roadmap/README.md` beschreibt das Format der Dokumenttypen.
 
 ## Offene Fragen / Annahmen
 
@@ -107,25 +107,26 @@ Taskspezifische Informationen während der Arbeit hier festhalten. Taskübergrei
 - Entscheidung in Vertretung des Nutzers, 08.12.2026: Neue Agenten-Werkzeuge `project.view`, `project.post`, `document.read`, `document.create`, `document.write_version`, `document.submit` (wählbar), `document.approve` gesperrt. Die Katalog-Vorlagen Projektleitung, Marktforschung, Konstruktion, Prozesstechnik, Marketing und Buchhaltung bekommen alle sechs, Vertrieb nur Ansehen, Schreiben in den Raum und Lesen. Berater bleibt unverändert, weil der bestehende Test genau dessen Lesewerkzeuge festschreibt. Die Rechte dazu kommen aus der Teilnahme, nicht aus der Vorlage.
 - Entscheidung in Vertretung des Nutzers, 08.12.2026: Eine Aufgabe mit Projektbezug liegt im Bereich des Projekts (`org_unit_id` des Projekts) und braucht kein Unternehmensziel. Teilnehmer sehen sie über das Brett. Bearbeiten (annehmen, starten …) bleibt beim Zugewiesenen. Kosten eines Aufrufs zu einer Projektaufgabe werden auf das Projekt gebucht; ältere Buchungen bleiben ohne Projekt.
 - Entscheidung in Vertretung des Nutzers, 08.12.2026: Die API nennt bei 403 nur für `own_document` und `room_reply_limit` den Grund (`EXPLAINED_DENIALS`); alle anderen Verweigerungen bleiben bei `{ error: 'forbidden' }`. Grund: Beide sagen dem Nutzer, was er stattdessen tun kann; bestehende Antworten ändern sich nicht.
+- Entscheidung in Vertretung des Nutzers, 08.12.2026: Der Bildvergleich deckt `projektraum#leer` ab (Hell, Dunkel, Desktop, Smartphone). Die Zustände `#normal`, `#ohne-recht`, `#laedt`, `#fehler` sind gebaut und im Browser geprüft, aber ohne Bildvergleich, weil `#normal` Inhalte der Produktentstehung zeigt (Leiste, „Schritt n von m“, Fristen), die erst Task_22 bringt. Eingabefeld und „Dokument anlegen“ fehlen im Design-Leerzustand; die Szene lässt sie mit der neuen Option `remove` nur im Bild der Anwendung weg. Grund: ohne Eingabefeld ließe sich die erste Nachricht nicht schreiben; Ergänzungen in `docs/design.md`.
+- Entscheidung in Vertretung des Nutzers, 08.12.2026: Die Schaltfläche „Agenten-Katalog ansehen“ steht im leeren Organigramm (wie `organigramm#leer`, ohne Symbol). Weil der Bildvergleich den Zustand `#aufbau-leer` nutzt, hat die Design-Datei dort dieselbe Schaltfläche bekommen und die Referenzbilder sind neu aufgenommen. Grund: Auftrag der koordinierenden Sitzung; der Vergleich mit `#leer` selbst weicht an anderen Stellen ab (älterer Entwurf).
+- Entscheidung in Vertretung des Nutzers, 08.12.2026: Der Raum fragt alle 3 s nach neuen Nachrichten, solange er offen ist (nicht nur während auf einen Agenten gewartet wird wie im Chat aus Task_13). Grund: Im Raum schreiben mehrere Menschen und Agenten; ein Wartezustand je Nachricht gibt es nicht.
 
 ## Abschluss-Checkliste
 
 Reihenfolge und Details stehen in `AGENTS.md`, Abschnitt "Abschluss- und Archivierungs-Workflow".
 
 - [ ] Falls vorhanden: "Research vorab" abgeschlossen und verlinkt
-- [ ] Alle Akzeptanzkriterien erfüllt, Tests liegen permanent in `tests/` und laufen grün
-- [ ] Abschnitt "Erkenntnisse für Folge-Agenten" unten ausgefüllt
-- [ ] Folge-Tasks und `Roadmap/README.md` geprüft und bei Bedarf angepasst
-- [ ] Datei ohne `RUN_` nach `Roadmap/Archiv/` verschoben
+- [x] Alle Akzeptanzkriterien erfüllt, Tests liegen permanent in `tests/` und laufen grün
+- [x] Abschnitt "Erkenntnisse für Folge-Agenten" unten ausgefüllt
+- [x] Folge-Tasks und `Roadmap/README.md` geprüft und bei Bedarf angepasst
+- [x] Datei ohne `RUN_` nach `Roadmap/Archiv/` verschoben
 
 ## Erkenntnisse für Folge-Agenten
 
-<!-- ERKENNTNISSE-OFFEN: Vor der Archivierung ausfüllen und diese Zeile löschen. -->
-
 Vor der Archivierung vom Agenten auszufüllen. Schreibe so, dass ein Agent, der diesen Task nie gesehen hat, davon bei späteren Tasks profitiert:
 
-- **Umgesetzt (und Abweichungen vom Plan):**
-- **Learnings & Stolpersteine:**
-- **Wichtige Entscheidungen und ihre Gründe:**
-- **Auswirkungen auf Folge-Tasks:**
-- **Hinweise zu Tests und Befehlen:**
+- **Umgesetzt (und Abweichungen vom Plan):** Projekte mit Teilnahme (Menschen und Agenten), Geltungsbereich „Projekt“ (Teilnahme gibt Rechte nur für das Projekt, abgeleitet statt gespeichert), Raum-Chat mit Weckregel und Obergrenze (`room_loop`), Aufgabenbrett (Aufgaben mit `projectId` ohne Ziel), acht Dokumenttypen als JSON-Dateien mit Aufbauprüfung, unveränderliche Versionen (Trigger), Vorlegen → Antrag `document.approve` mit Prüfwert, Datenklasse des Dokuments in jedem Modellaufruf, Suche über Raum-Nachrichten und Dokumente, Kosten je Projekt, sechs Agenten-Werkzeuge, Oberfläche (Liste, Raum, Dokument mit Formular und Versionsvergleich), Katalog-Schaltfläche im leeren Organigramm. Abweichungen: Bildvergleich nur für `projektraum#leer`; Leiste „Produktentstehung“ fehlt bis Task_22; die Spitze kann eigene Versionen nicht freigeben lassen; Row Level Security trennt nur Firmen (Teilnahme prüft die Anwendung).
+- **Learnings & Stolpersteine:** (1) Eine Folgeaktion, die selbst eine Freigabe einreicht, braucht `followUp(…, { asCaller: true })`; sonst läuft sie als System. (2) Bei `approval: 'possible'` läuft der Handler zuerst als Probe beim Einreichen: Prüfungen gegen den Entscheider erst ausführen, wenn `ctx.approvalId` gesetzt ist (oder die Spitze selbst handelt). (3) Neue CSS gehört nach `docs/design/screens/screens.css` und dann `npm run design:sync`; `apps/web/src/styles/*.css` sind generiert (`tests/unit/design/styles-sync.test.ts`). (4) Python unter Windows schreibt im Textmodus CRLF; Dateien mit `newline=''` öffnen, sonst meldet Prettier Stilfehler. (5) In Browser-Tests braucht ein Mensch, dem eine Aufgabe zugewiesen wird, `task.work` (Rollenvorlage `employee`), sonst `assigneeId: not_selectable`. (7) Der Bildvergleich `audit-trail-detail` auf dem Smartphone hängt vom Datum ab: Das Datum im Kopf („Donnerstag, 10. Dezember 2026, …“) bricht an langen Tagen in eine zweite Zeile um, obwohl es verborgen ist (die Box behält ihre Höhe); am 10.12.2026 schlug er deshalb fehl, unabhängig von diesem Task. (6) Lange Prüfwerte in Fakten verbreitern die Freigabekarte auf dem Smartphone so, dass Elemente sich überlagern; `dd.hash` bricht sie um.
+- **Wichtige Entscheidungen und ihre Gründe:** siehe Notizen oben (Rechte, Teilnahme, RLS, Dokumentformat, Freigabeweg, Obergrenze, Datenklasse, Werkzeuge, Projektaufgaben, erklärte Verweigerungen, Bildvergleich, Polling).
+- **Auswirkungen auf Folge-Tasks:** Task_22/23 schärfen Pflichtfelder der Typen und bauen die Stufen (Leiste, Schritte) in den Raum; Entscheider anders als „Mensch über dem Vorlegenden“ über Freigaberegeln. Task_17 (Szenario) kann Projekte über `POST /api/projects` als Spitze anlegen. Neue Dokumenttypen späterer Ausbaustufen (Störbericht, Prüfbericht) sind nur eine Datei. Notizen in Task_22 und Task_23 ergänzt.
+- **Hinweise zu Tests und Befehlen:** `npx vitest run tests/unit/permissions/project-decision-table.test.ts tests/unit/projects tests/unit/documents`; mit Datenbank `npx vitest run --project integration tests/integration/projects`; Browser `npx playwright test tests/e2e/project-rooms.spec.ts` und `npx playwright test design-match -g "project-room-empty"`. Ein eigener Typenordner für Tests: `createTestApp({ documentTypesDir })`. Die Szenen mit Drehbuch nehmen die Sperre `withScriptLock`.

@@ -1219,7 +1219,7 @@ export const en: Record<MessageKey, string> = {
   'event.kind.project.participant_added': 'Participant added',
   'event.kind.project.participant_removed': 'Participant removed',
   'event.kind.project.message_posted': 'Message in project room',
-  'event.kind.project.reply_limit_reached': 'Agent reply limit reached',
+  'event.kind.project.reply_limit_reached': 'Agent limit reached',
   'event.kind.document.created': 'Document created',
   'event.kind.document.version_written': 'New document version',
   'event.kind.document.submitted': 'Document submitted',

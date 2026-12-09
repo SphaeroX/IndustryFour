@@ -364,6 +364,21 @@ In Vertretung des Nutzers am 09.12.2026 aufgenommen, nur mit vorhandenen Token u
 - **Agent festlegen:** zusätzliches Feld „Helfer gleichzeitig“ (0 bis 10), nicht bei Helfern.
 - **Freigaben:** Bei einem Antrag eines Helfers zeigt die Liste „<Helfer> (Helfer von <Erzeuger>)“ und der Kopf „Beantragt von <Helfer>, befristeter Helfer von <Erzeuger>“.
 
+### Ergänzungen aus Task_16 (zur Abnahme durch die koordinierende Sitzung)
+
+In Vertretung des Nutzers am 10.12.2026 aufgenommen, nur mit vorhandenen Token und Bausteinen (Seitenkopf, Teilnehmer `.participants`, Brett `.board`, Aufgabenkarte `.task-card`, Raum-Chat `.msg`/`.mention`, Liste, Plakette, Hinweis, Feld, Select, Kästchen, Fakten `.facts`, Tabelle `.ds-table`) und Lucide-Symbolen (`Folder`, `FileText`, `ListChecks`, `MessageSquare`, `UserPlus`, `UserMinus`, `Users`, `Send`, `FileCheck`, `Trash2`, `ArrowLeft`). Bildvergleich nur für `projektraum#leer` (Hell und Dunkel, Desktop und Smartphone); die übrigen Zustände im Browser geprüft. **Noch nicht abgenommen.**
+
+- **Projektraum `#leer`:** Abweichung, bewusst: unter dem leeren Raum-Chat steht das Eingabefeld (sonst ließe sich die erste Nachricht nicht schreiben), unter den Dokumenten die leise Schaltfläche „Dokument anlegen“ (`Plus`). Im Bildvergleich lässt die Szene beide weg (`remove`).
+- **Projektraum `#normal`:** Die Leiste „Produktentstehung“ (`.meter`) fehlt, bis Task_22 die Stufen bringt. Die Unterzeile nennt das Ziel des Projekts. Teilnehmer ohne Plakette; die Leitung steht zuerst (für Vorleser „Leitung“). Aufgabenkarten zeigen Zugewiesenen und bei Erledigtem „Erledigt“; „Schritt n von m“ und die Frist kommen mit den Abläufen.
+- **„Teilnehmer“** (nur mit `project.manage`): klappt eine Zeile auf mit Select „Mensch oder Agent“ und „Aufnehmen“; an jedem Teilnehmer außer der Leitung eine Symbol-Schaltfläche „<Name> entfernen“ (`UserMinus`).
+- **„Aufgabe anlegen“** im Raum: Karte mit Titel und Select der Teilnehmer, Fehler am Feld.
+- **Raum-Chat:** `@Name` eines Teilnehmers als `.mention`. Erreichen die Agenten die Obergrenze, steht unter dem Verlauf der Fehlertext „Die Agenten in diesem Raum haben die Obergrenze … erreicht“.
+- **Liste „Projekträume“** (`/project-rooms`, Muster Liste aus `eingang`): je Projekt Name, Leitung, Teilnehmerzahl, Datum, Plakette „Du nimmst teil“ (`badge-info`); „Projekt anlegen“ öffnet eine Formularkarte (Name, Ziel, Unternehmensziel, Projektleitung). Ohne Recht keine Schaltfläche.
+- **Dokument** (`/project-rooms/documents/:id`): Kopf mit „Zurück zum Projektraum“ (`ArrowLeft`), Titel, Unterzeile Typ · Verfasser · Version · Datenklasse, rechts Plakette „Entwurf“ (`badge-info`), „Wartet auf Freigabe“ (`badge-warning`) oder „Freigegeben“ (`badge-ok`), „Neue Version schreiben“, „Zur Freigabe vorlegen“ (`Send`), „Antrag ansehen“ (`FileCheck`). Darunter die aktuelle Version als Fakten (Tabellenfelder als Aufzählung), die Liste „Versionen“ und „Versionen vergleichen“ (zwei Selects, Kästchen „Nur Änderungen“, Tabelle Feld · Version a · Version b mit `del`/`ins`, geänderte Zeilen auf `--surface-sunken`). Die Design-Liste nennt Zustände „Fertig“, „In Arbeit“, „Offen“; die App nennt die drei Zustände des Dokuments „Freigegeben“, „Entwurf“, „Wartet auf Freigabe“.
+- **Dokument-Formular** (Muster `#anlegen`): je Feld des Typs ein Feld; Geld als Betrag und Währung, Menge als Wert und Einheit (Select, wenn der Typ Einheiten vorgibt) nebeneinander (`.field-row`, auf dem Smartphone untereinander), Tabellen als Karten je Zeile mit „Zeile entfernen“ und „Zeile hinzufügen“; Pflichtfelder mit „*“, Fehler am Feld.
+- **Freigabe eines Dokuments:** Titel „Dokumentversion freigeben?“, Fakten Dokument, Version, Prüfwert; lange Prüfwerte brechen um (`dd.hash`).
+- **Organigramm `#aufbau-leer`:** zweite Schaltfläche „Agenten-Katalog ansehen“ (sekundär, ohne Symbol) wie in `organigramm#leer`; die Design-Datei hat sie in diesem Zustand jetzt auch, die Referenzbilder sind neu aufgenommen.
+
 ## Kontraste (gemessen, WCAG 2.1)
 
 Text mindestens 4,5:1, Bedienelemente, Fokusrahmen und Symbole mindestens 3:1. Alle Paare erfüllen AA in beiden Schemata.

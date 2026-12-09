@@ -92,6 +92,7 @@ Der Task gilt erst als fertig, wenn alle Punkte erfüllt und durch Tests oder ei
 ## Notizen zu diesem Task
 
 Taskspezifische Informationen während der Arbeit hier festhalten. Taskübergreifendes gehört in `Roadmap/README.md`.
+- **Aus Task_16 (10.12.2026):** Die Typen `costing` (Kalkulation, `confidential`, Geld in Kleinsteinheiten) und `bill-of-materials` (Zeilen mit Menge und Einheit, Stückpreis) liegen in `apps/server/document-types/`; rechnen mit den Feldern, nie mit dem Text. Die Datenklasse eines Dokuments wirkt in jedem Modellaufruf, der es liest (`document.read`, Suche). Kosten von Modellaufrufen zu Projektaufgaben stehen je Projekt in `GET /api/costs` (`projects`).
 
 ## Abschluss-Checkliste
 
