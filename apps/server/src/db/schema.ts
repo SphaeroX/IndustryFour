@@ -27,6 +27,7 @@ import type {
   ScopeType,
   StandingPeriod,
   TaskState,
+  RunEndReason,
 } from '@industryfour/core';
 
 // TypeScript view of the tables created by the SQL files in ./migrations.
@@ -381,4 +382,101 @@ export const modelCosts = pgTable('model_costs', {
   rates: jsonb('rates').$type<ModelPriceRates>(),
   bookedAt: ts('booked_at').notNull(),
   createdSeq: bigint('created_seq', { mode: 'number' }).generatedAlwaysAsIdentity(),
+});
+
+// Task_12: agent runtime (0010_agent_runtime.sql).
+
+export const agentProfiles = pgTable('agent_profiles', {
+  tenantId: uuid('tenant_id').notNull(),
+  agentId: uuid('agent_id').notNull(),
+  mission: text('mission').notNull(),
+  tools: text('tools').array().notNull(),
+  maxSteps: integer('max_steps').notNull(),
+  scheduleMinutes: integer('schedule_minutes'),
+  nextScheduledAt: ts('next_scheduled_at'),
+  coreMemory: text('core_memory').notNull(),
+  updatedBy: uuid('updated_by'),
+  updatedAt: ts('updated_at').notNull(),
+});
+
+export const agentRuntimeSettings = pgTable('agent_runtime_settings', {
+  tenantId: uuid('tenant_id').primaryKey(),
+  maxConcurrentRuns: integer('max_concurrent_runs').notNull(),
+  updatedBy: uuid('updated_by'),
+  updatedAt: ts('updated_at').notNull(),
+});
+
+export const agentStops = pgTable('agent_stops', {
+  tenantId: uuid('tenant_id').notNull(),
+  id: uuid('id').primaryKey(),
+  targetType: text('target_type').$type<'agent' | 'org_unit' | 'tenant'>().notNull(),
+  targetId: uuid('target_id'),
+  stoppedBy: uuid('stopped_by').notNull(),
+  stoppedAt: ts('stopped_at').notNull(),
+  resumedBy: uuid('resumed_by'),
+  resumedAt: ts('resumed_at'),
+});
+
+export const messages = pgTable('messages', {
+  tenantId: uuid('tenant_id').notNull(),
+  id: uuid('id').primaryKey(),
+  senderId: uuid('sender_id'),
+  recipientId: uuid('recipient_id').notNull(),
+  taskId: uuid('task_id'),
+  body: text('body').notNull(),
+  origin: text('origin').$type<'internal' | 'external'>().notNull(),
+  chainDepth: integer('chain_depth').notNull(),
+  sentAt: ts('sent_at').notNull(),
+  readAt: ts('read_at'),
+  createdSeq: bigint('created_seq', { mode: 'number' }).generatedAlwaysAsIdentity(),
+});
+
+export const agentRuns = pgTable('agent_runs', {
+  tenantId: uuid('tenant_id').notNull(),
+  id: uuid('id').primaryKey(),
+  agentId: uuid('agent_id').notNull(),
+  taskId: uuid('task_id'),
+  state: text('state').$type<'running' | 'ended'>().notNull(),
+  endReason: text('end_reason').$type<RunEndReason>(),
+  endDetail: text('end_detail'),
+  triggers: jsonb('triggers').$type<JsonObject[]>().notNull(),
+  stepsUsed: integer('steps_used').notNull(),
+  maxSteps: integer('max_steps').notNull(),
+  chainDepth: integer('chain_depth').notNull(),
+  tainted: boolean('tainted').notNull(),
+  leaseOwner: text('lease_owner'),
+  leaseUntil: ts('lease_until'),
+  startedAt: ts('started_at').notNull(),
+  endedAt: ts('ended_at'),
+  createdSeq: bigint('created_seq', { mode: 'number' }).generatedAlwaysAsIdentity(),
+});
+
+export const agentWakeups = pgTable('agent_wakeups', {
+  tenantId: uuid('tenant_id').notNull(),
+  id: uuid('id').primaryKey(),
+  agentId: uuid('agent_id').notNull(),
+  reason: text('reason')
+    .$type<'task_assigned' | 'message' | 'approval_decided' | 'schedule' | 'resumed'>()
+    .notNull(),
+  taskId: uuid('task_id'),
+  approvalId: uuid('approval_id'),
+  messageId: uuid('message_id'),
+  chainDepth: integer('chain_depth').notNull(),
+  createdAt: ts('created_at').notNull(),
+  runId: uuid('run_id'),
+  createdSeq: bigint('created_seq', { mode: 'number' }).generatedAlwaysAsIdentity(),
+});
+
+export const agentRunSteps = pgTable('agent_run_steps', {
+  tenantId: uuid('tenant_id').notNull(),
+  runId: uuid('run_id').notNull(),
+  seq: integer('seq').notNull(),
+  kind: text('kind').$type<'prompt' | 'model' | 'tool'>().notNull(),
+  toolCallId: text('tool_call_id'),
+  toolName: text('tool_name'),
+  outcome: text('outcome'),
+  callId: uuid('call_id'),
+  content: jsonb('content').$type<JsonObject>().notNull(),
+  dataClass: text('data_class').$type<DataClass>().notNull(),
+  createdAt: ts('created_at').notNull(),
 });

@@ -17,7 +17,9 @@ export type FieldErrorCode =
   | 'not_allowed'
   | 'no_candidate'
   // Approvals (Task_08): the values changed since the decider saw them.
-  | 'stale';
+  | 'stale'
+  // Agents (Task_12): the core memory would pass its limit.
+  | 'memory_full';
 
 export type FieldErrors<Field extends string> = Partial<Record<Field, FieldErrorCode>>;
 

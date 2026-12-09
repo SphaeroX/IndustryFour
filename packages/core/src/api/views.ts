@@ -1,3 +1,4 @@
+import type { OrgChartAgentsView } from '../agents/agent-views.ts';
 import type { FieldErrorCode } from '../validation/validation.ts';
 import type { OperatingMode } from '../tenants/operating-mode.ts';
 import type { ActorKind, ActorStatus } from '../actors/org-chart.ts';
@@ -46,6 +47,8 @@ export interface OrgChartView {
     deactivateActor: boolean;
     createOrgUnit: boolean;
   };
+  /** Task_12: status of the agents, emergency stops and what the viewer may do with them. */
+  agents?: OrgChartAgentsView;
 }
 
 export const ORG_CHART_DEFAULT_DEPTH = 3;

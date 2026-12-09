@@ -51,6 +51,12 @@ export const ROLE_TEMPLATES = {
     'cost.read',
     'operating_budget.set',
     'model_price.set',
+    'agent.configure',
+    'agent.stop',
+    'agent.resume',
+    'message.send',
+    'message.read',
+    'agent_memory.write',
   ),
   manager: inOwnUnit(
     'actor.create',

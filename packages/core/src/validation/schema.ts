@@ -10,8 +10,11 @@ import type { FieldErrorCode, FieldErrors, ValidationResult } from './validation
 
 /** The subset of JSON Schema this module produces. */
 export interface JsonSchema {
-  type: 'object' | 'string' | 'integer' | 'boolean';
+  type: 'object' | 'string' | 'integer' | 'boolean' | 'array';
   description?: string;
+  /** Task_12: items of a list (`s.stringList`). */
+  items?: JsonSchema;
+  maxItems?: number;
   properties?: Record<string, JsonSchema>;
   required?: string[];
   additionalProperties?: false;
@@ -183,6 +186,49 @@ function boolean(options: { description?: string } = {}): FieldSchema<boolean, f
   };
 }
 
+/**
+ * A list of strings (Task_12: the tool list of an agent). Items are trimmed,
+ * duplicates dropped; an empty list is a value. A wrong item or a non-list is
+ * `invalid_format`, too many items `too_long`.
+ */
+function stringList(
+  options: { pattern?: RegExp; maxItems?: number; maxLength?: number; description?: string } = {},
+): FieldSchema<string[], false> {
+  return {
+    optional: false,
+    sensitive: false,
+    parseField(raw) {
+      if (raw === undefined || raw === null) return { ok: true, value: undefined };
+      if (!Array.isArray(raw)) return { ok: false, code: 'invalid_format' };
+      const value: string[] = [];
+      for (const item of raw) {
+        if (typeof item !== 'string') return { ok: false, code: 'invalid_format' };
+        const text = item.trim();
+        if (text === '' || (options.pattern && !options.pattern.test(text))) {
+          return { ok: false, code: 'invalid_format' };
+        }
+        if (options.maxLength !== undefined && text.length > options.maxLength) {
+          return { ok: false, code: 'too_long' };
+        }
+        if (!value.includes(text)) value.push(text);
+      }
+      if (options.maxItems !== undefined && value.length > options.maxItems) {
+        return { ok: false, code: 'too_long' };
+      }
+      return { ok: true, value };
+    },
+    jsonSchema() {
+      const items: JsonSchema = { type: 'string' };
+      if (options.pattern) items.pattern = options.pattern.source;
+      if (options.maxLength !== undefined) items.maxLength = options.maxLength;
+      const schema: JsonSchema = { type: 'array', items };
+      if (options.maxItems !== undefined) schema.maxItems = options.maxItems;
+      if (options.description) schema.description = options.description;
+      return schema;
+    },
+  };
+}
+
 function optional<T>(field: FieldSchema<T, boolean>): FieldSchema<T, true> {
   return { ...field, optional: true };
 }
@@ -239,4 +285,4 @@ function object<S extends Shape>(shape: S, options: ObjectOptions<S> = {}): Obje
 }
 
 /** Schema builders: `s.object({ name: s.string({ maxLength: 200 }) })`. */
-export const s = { object, string, uuid, integer, boolean, optional };
+export const s = { object, string, uuid, integer, boolean, stringList, optional };

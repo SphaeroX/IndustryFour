@@ -96,6 +96,15 @@ export interface Invocation {
   approvalId?: string;
   /** Submit a new version of this request after a revision was asked for. */
   revises?: string;
+  /** Task_12: the agent run that called the action as a tool. */
+  run?: RunContext;
+}
+
+/** The agent run behind a tool call (Task_12). */
+export interface RunContext {
+  runId: string;
+  /** Length of the chain of agent messages that woke the run (0: a human started it). */
+  chainDepth: number;
 }
 
 export interface FollowUpOptions {
@@ -119,6 +128,8 @@ export interface ActionContext {
   readonly clock: Clock;
   /** Sealed values of an approved run (see `seal`); empty otherwise. */
   readonly sealed: Readonly<Record<string, string>>;
+  /** The agent run that called the action as a tool, if any (Task_12). */
+  readonly run?: RunContext;
   /** Records an event of this action in the same transaction. */
   record(event: RecordInput): Promise<StoredEvent>;
   /**
@@ -407,6 +418,7 @@ export function createActionCatalog(options: CatalogOptions): ActionCatalog {
         actor: invocation.actor,
         clock: options.clock,
         sealed,
+        run: invocation.run,
         async record(event) {
           const eventName = event.name ?? action!.events[0];
           if (!action!.events.includes(eventName)) {
@@ -496,8 +508,11 @@ export function createActionCatalog(options: CatalogOptions): ActionCatalog {
         }
         const value2 = await action!.handler(contextFor(inner, basis, recorded), value);
         // Throwing rolls back the change (and the transaction of the caller).
-        if (recorded.length === 0) throw new ActionWithoutEventError(action!.name);
-        const cause = recorded[0]!.id;
+        // Task_12: an action that only reads changes nothing to record.
+        if (recorded.length === 0 && action!.effect !== 'read') {
+          throw new ActionWithoutEventError(action!.name);
+        }
+        const cause = recorded[0]?.id ?? invocation.causedBy ?? null;
         for (const next of followUps) {
           const outcome = await execute(
             inner,

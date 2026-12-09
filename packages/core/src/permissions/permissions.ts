@@ -62,6 +62,21 @@ export const PERMISSIONS = [
   'operating_budget.set',
   /** Add an entry to the price list of AI models (company-wide; agents need an approval). */
   'model_price.set',
+  /**
+   * Define an agent at its place (Task_12): mission, tools, step limit,
+   * schedule. Humans only; nobody defines himself.
+   */
+  'agent.configure',
+  /** Stop agents at its place at once (emergency stop); company-wide stops all. Humans only. */
+  'agent.stop',
+  /** Let stopped agents work again. Humans only. */
+  'agent.resume',
+  /** Send an internal message to an actor of the company (Task_12). */
+  'message.send',
+  /** Read the messages sent to oneself. */
+  'message.read',
+  /** Write one's own core memory (agents, Task_12). */
+  'agent_memory.write',
 ] as const;
 
 export type PermissionName = (typeof PERMISSIONS)[number];
@@ -96,10 +111,19 @@ export const SYSTEM_PERMISSIONS = [
   'model_cost.reserve',
   /** Booking the cost of a model call and settling its reservation (Task_11). */
   'model_cost.book',
+  /** Waking agents and running their runs: start, steps, end, takeover (Task_12). */
+  'agent.dispatch',
 ] as const;
 
 /**
  * Permissions only a human may hold (Task_08): deciding for others and approving
  * a frame. The database refuses them for agents (trigger on actor_permissions).
  */
-export const HUMAN_ONLY_PERMISSIONS = ['approval.decide', 'standing_approval.create'] as const;
+export const HUMAN_ONLY_PERMISSIONS = [
+  'approval.decide',
+  'standing_approval.create',
+  /** Task_12: an agent never defines, stops or resumes agents. */
+  'agent.configure',
+  'agent.stop',
+  'agent.resume',
+] as const;
