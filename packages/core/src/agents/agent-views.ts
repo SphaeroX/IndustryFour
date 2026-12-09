@@ -5,6 +5,8 @@ export interface AgentStateView {
   status: AgentStatus;
   taskId: string | null;
   taskTitle: string | null;
+  /** Has an operating budget (Task_11); without one an agent makes no model call. */
+  budget: boolean;
 }
 
 /** An active emergency stop. */

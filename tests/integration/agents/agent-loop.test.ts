@@ -237,6 +237,18 @@ describe('limits', () => {
     expect(runs[0]).toMatchObject({ endReason: 'budget', endDetail: 'no_budget' });
   });
 
+  it('the org chart tells which agents have an operating budget and can work at all', async () => {
+    const firm = await firmWithTestModel(app, api);
+    const ready = await createAgent(api, firm, { name: 'Mit Budget' });
+    const idle = await createAgent(api, firm, { name: 'Ohne Budget', budget: null });
+    const chart = await api.get<{ agents: { states: Record<string, { budget: boolean }> } }>(
+      firm.cookie,
+      '/api/org-chart',
+    );
+    expect(chart.body.agents.states[ready.id]!.budget).toBe(true);
+    expect(chart.body.agents.states[idle.id]!.budget).toBe(false);
+  });
+
   it('a full company starts no further run; the wake-up waits for the next tick (O-17)', async () => {
     const firm = await firmWithTestModel(app, api);
     expect(

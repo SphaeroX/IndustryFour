@@ -18,6 +18,7 @@ import {
   approvals,
   messages,
   tasks,
+  operatingBudgets,
 } from '../db/schema.ts';
 import { listUnitNodes } from '../permissions/permission-repository.ts';
 
@@ -240,6 +241,8 @@ export interface AgentState {
   /** The task the agent works on now, or its oldest open task. */
   taskId: string | null;
   taskTitle: string | null;
+  /** Has an operating budget; without one the guard refuses every model call. */
+  budget: boolean;
 }
 
 /** Status of every agent of the company for the org chart (Task_12). */
@@ -269,6 +272,10 @@ export async function agentStates(scope: TenantScope): Promise<Map<string, Agent
     .from(tasks)
     .where(and(eq(tasks.tenantId, scope.tenantId), inArray(tasks.state, [...WORK_STATES])))
     .orderBy(asc(tasks.createdSeq));
+  const budgets = await scope.tx
+    .select({ actorId: operatingBudgets.actorId })
+    .from(operatingBudgets)
+    .where(eq(operatingBudgets.tenantId, scope.tenantId));
   for (const { id } of agents) {
     const run = running.find((row) => row.agentId === id);
     const task = run?.taskId
@@ -282,6 +289,7 @@ export async function agentStates(scope: TenantScope): Promise<Map<string, Agent
       }),
       taskId: task?.id ?? null,
       taskTitle: task?.title ?? null,
+      budget: budgets.some((row) => row.actorId === id),
     });
   }
   return result;

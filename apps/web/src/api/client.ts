@@ -1,4 +1,5 @@
 import type {
+  AgentDetailView,
   ActorPermissionsView,
   ApprovalDetailView,
   ApprovalListView,
@@ -82,6 +83,19 @@ export const api = {
     request<{ actor: ActorView }>('POST', `/api/actors/${encodeURIComponent(id)}/deactivate`, {}),
   createOrgUnit: (input: { name: string; parentId?: string }) =>
     request<OrgUnitView>('POST', '/api/org-units', input),
+  /** Agents (Task_12): definition and runs, emergency stop and resume. */
+  getAgent: (id: string) =>
+    request<AgentDetailView>('GET', `/api/agents/${encodeURIComponent(id)}`),
+  configureAgent: (id: string, input: { mission: string; tools: string[]; maxSteps: number }) =>
+    request<{ agentId: string }>('POST', `/api/agents/${encodeURIComponent(id)}/profile`, input),
+  stopAgents: (input: { targetType: 'tenant' } | { targetType: 'agent'; targetId: string }) =>
+    request<{ stopId: string }>('POST', '/api/agent-stops', input),
+  resumeAgents: (stopId: string) =>
+    request<{ stopId: string }>(
+      'POST',
+      `/api/agent-stops/${encodeURIComponent(stopId)}/resume`,
+      {},
+    ),
   /** Rights (Task_06): one's own, an actor's as the viewer may change them, giving and taking. */
   getOwnPermissions: () => request<OwnPermissionsView>('GET', '/api/session/permissions'),
   getActorPermissions: (id: string) =>

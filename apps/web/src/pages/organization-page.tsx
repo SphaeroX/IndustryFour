@@ -3,10 +3,16 @@ import {
   ChevronDown,
   ChevronRight,
   CircleCheck,
+  CircleMinus,
+  Info,
   ListChecks,
   Lock,
   Network,
+  Pencil,
+  Play,
   Plus,
+  Power,
+  TriangleAlert,
   UserPlus,
   Users,
   X,
@@ -27,6 +33,9 @@ import {
   PASSWORD_MIN_LENGTH,
   ROLE_TITLE_SUGGESTIONS,
   type ActorCostView,
+  type AgentDetailView,
+  type AgentStateView,
+  type OrgChartAgentsView,
   type ActorPermissionsView,
   type ApprovalDetailView,
   type ActorView,
@@ -41,7 +50,8 @@ import { api, type ApiResult } from '../api/client.ts';
 import { Alert } from '../components/alert.tsx';
 import { ActorAvatar } from '../components/avatar.tsx';
 import { BudgetMeter } from '../components/budget-meter.tsx';
-import { SelectField, TextField } from '../components/fields.tsx';
+import { SelectField, TextAreaField, TextField } from '../components/fields.tsx';
+import { agentBadge, agentInOperation, ownStop, tenantStop } from '../lib/agent-status.ts';
 import { useI18n, type I18n } from '../i18n/i18n.tsx';
 import { countPositions, replaceSubtree, summaryText } from '../lib/org-chart.ts';
 import {
@@ -75,7 +85,8 @@ type Panel =
   | { kind: 'unit' }
   | { kind: 'move'; actorId: string }
   | { kind: 'deactivate'; actorId: string }
-  | { kind: 'rights'; actorId: string };
+  | { kind: 'rights'; actorId: string }
+  | { kind: 'agent'; actorId: string };
 
 type SaveError = 'forbidden' | 'unexpected' | null;
 
@@ -173,6 +184,33 @@ export function OrganizationPage() {
 
   const { chart, actors, own, costs, period } = load;
   const { permissions } = chart;
+  // Task_12: state of the agents, emergency stops and what the viewer may do.
+  const agentsView: OrgChartAgentsView = chart.agents ?? {
+    states: {},
+    stops: [],
+    permissions: { stop: false, resume: false, configure: false },
+  };
+  const companyStop = tenantStop(agentsView.stops);
+  // The emergency stop shows once an agent can work (has a budget) or something goes on.
+  const hasAgents = actors.some(
+    (actor) =>
+      actor.kind === 'agent' &&
+      actor.status === 'active' &&
+      agentInOperation(agentsView.states[actor.id]),
+  );
+
+  async function stopAgents(
+    target: { targetType: 'tenant' } | { targetType: 'agent'; targetId: string },
+  ) {
+    const result = await api.stopAgents(target);
+    if (!result.ok) return setLoad({ status: 'error' });
+    await reload();
+  }
+  async function resumeStop(stopId: string) {
+    const result = await api.resumeAgents(stopId);
+    if (!result.ok) return setLoad({ status: 'error' });
+    await reload();
+  }
   const readOnly = !Object.values(permissions).some(Boolean);
   const root = chart.root;
   const empty = !root || root.childCount === 0;
@@ -212,7 +250,9 @@ export function OrganizationPage() {
   return (
     <>
       <PageHead sub={summaryText(t, countPositions(actors))}>
-        {permissions.createOrgUnit || permissions.createActor ? (
+        {permissions.createOrgUnit ||
+        permissions.createActor ||
+        (agentsView.permissions.stop && hasAgents && !companyStop) ? (
           <div className="page-actions">
             {permissions.createOrgUnit ? (
               <button
@@ -230,9 +270,35 @@ export function OrganizationPage() {
                 {t('org.action.createActor')}
               </button>
             ) : null}
+            {agentsView.permissions.stop && hasAgents && !companyStop ? (
+              <button
+                type="button"
+                className="btn btn-danger"
+                onClick={() => void stopAgents({ targetType: 'tenant' })}
+              >
+                <Power className="icon" aria-hidden="true" />
+                {t('org.agents.stopAll')}
+              </button>
+            ) : null}
           </div>
         ) : null}
       </PageHead>
+      {companyStop ? (
+        <Alert
+          kind="info"
+          title={t('org.agents.stoppedAll.title')}
+          body={t('org.agents.stoppedAll.body')}
+          {...(agentsView.permissions.resume
+            ? {
+                action: {
+                  label: t('org.agents.resume'),
+                  icon: Play,
+                  onClick: () => void resumeStop(companyStop.stopId),
+                },
+              }
+            : {})}
+        />
+      ) : null}
       {readOnly ? (
         <Alert kind="info" title={t('org.readOnly.title')} body={t('org.readOnly.body')} />
       ) : null}
@@ -270,6 +336,7 @@ export function OrganizationPage() {
             <PositionCard
               actor={root}
               cost={costs.get(root.id)}
+              agent={agentsView.states[root.id]}
               units={chart.units}
               selected={root.id === selectedId}
               alone={empty}
@@ -321,6 +388,7 @@ export function OrganizationPage() {
         <PositionCard
           actor={node}
           cost={costs.get(node.id)}
+          agent={agentsView.states[node.id]}
           units={chart.units}
           selected={node.id === selectedId}
           onSelect={selectPosition}
@@ -352,6 +420,7 @@ export function OrganizationPage() {
                   key={child.id}
                   actor={child}
                   cost={costs.get(child.id)}
+                  agent={agentsView.states[child.id]}
                   units={chart.units}
                   selected={child.id === selectedId}
                   onSelect={selectPosition}
@@ -421,6 +490,11 @@ export function OrganizationPage() {
         />
       );
     }
+    if (panel?.kind === 'agent' && panel.actorId === selected.id) {
+      return (
+        <AgentPanel actor={selected} onCancel={close} onSaved={() => void saved(selected.id)} />
+      );
+    }
     if (panel?.kind === 'deactivate' && panel.actorId === selected.id) {
       return (
         <DeactivatePanel
@@ -463,6 +537,24 @@ export function OrganizationPage() {
         units={chart.units}
         panelRef={detailRef}
       >
+        {selected.kind === 'agent' &&
+        selected.status === 'active' &&
+        agentInOperation(agentsView.states[selected.id]) ? (
+          <AgentSection
+            agentId={selected.id}
+            state={agentsView.states[selected.id]}
+            mayStop={agentsView.permissions.stop}
+            mayConfigure={agentsView.permissions.configure}
+            stopId={
+              agentsView.permissions.resume
+                ? ownStop(agentsView.stops, selected.id)?.stopId
+                : undefined
+            }
+            onStop={() => void stopAgents({ targetType: 'agent', targetId: selected.id })}
+            onResume={(stopId) => void resumeStop(stopId)}
+            onConfigure={() => setPanel({ kind: 'agent', actorId: selected.id })}
+          />
+        ) : null}
         {canMove || canDeactivate ? (
           <div className="detail-actions">
             {canMove ? (
@@ -569,6 +661,8 @@ interface PositionCardProps {
   actor: ActorView;
   /** Task_11: shown as a meter when the agent has a budget. */
   cost?: ActorCostView | undefined;
+  /** Task_12: state and current task of an agent. */
+  agent?: AgentStateView | undefined;
   units: readonly OrgUnitView[];
   selected: boolean;
   /** The top without anybody below it (design "aufbau-leer"). */
@@ -577,10 +671,11 @@ interface PositionCardProps {
 }
 
 /** One position: a link that selects it. */
-function PositionCard({ actor, cost, units, selected, alone, onSelect }: PositionCardProps) {
+function PositionCard({ actor, cost, agent, units, selected, alone, onSelect }: PositionCardProps) {
   const { t } = useI18n();
   const unit = unitName(units, actor.orgUnitId);
-  const task = unit ?? (alone ? t('org.top.alone') : undefined);
+  const task = agent?.taskTitle ?? unit ?? (alone ? t('org.top.alone') : undefined);
+  const badge = agentBadge(agent);
   return (
     <Link
       to={`/organization/${actor.id}`}
@@ -589,7 +684,12 @@ function PositionCard({ actor, cost, units, selected, alone, onSelect }: Positio
       onClick={onSelect}
     >
       <span className="position-head">
-        <ActorAvatar kind={actor.kind} name={actor.displayName} size="md" />
+        <ActorAvatar
+          kind={actor.kind}
+          name={actor.displayName}
+          size="md"
+          dot={badge?.dot ? { className: badge.dot, label: t(badge.key) } : null}
+        />
         <span className="stack" style={{ gap: 2 }}>
           <span className="position-name">
             {actor.displayName}
@@ -599,10 +699,17 @@ function PositionCard({ actor, cost, units, selected, alone, onSelect }: Positio
         </span>
       </span>
       <span className="row" style={{ gap: 'var(--space-2)' }}>
-        <span className="badge badge-ok">
-          <CircleCheck className="icon" aria-hidden="true" />
-          {t('org.status.active')}
-        </span>
+        {badge ? (
+          <span className={`badge ${badge.tone}`.trim()}>
+            <BadgeIcon status={agent?.status} />
+            {t(badge.key)}
+          </span>
+        ) : (
+          <span className="badge badge-ok">
+            <CircleCheck className="icon" aria-hidden="true" />
+            {t('org.status.active')}
+          </span>
+        )}
       </span>
       {task ? <span className="position-task">{task}</span> : null}
       {cost?.budget ? <BudgetMeter budget={cost.budget} label={t('costs.budget.label')} /> : null}
@@ -1277,5 +1384,196 @@ function RightsPanel({ actor, self, units, panelRef, onClose }: RightsPanelProps
         </button>
       </div>
     </aside>
+  );
+}
+
+/** Icons of the agent badges (design organigramm#normal). */
+function BadgeIcon({ status }: { status: AgentStateView['status'] | undefined }) {
+  const Icon =
+    status === 'working' ? Info : status === 'waiting_approval' ? TriangleAlert : CircleMinus;
+  return <Icon className="icon" aria-hidden="true" />;
+}
+
+interface AgentSectionProps {
+  agentId: string;
+  state: AgentStateView | undefined;
+  mayStop: boolean;
+  mayConfigure: boolean;
+  /** The stop of exactly this agent, if the viewer may lift it. */
+  stopId: string | undefined;
+  onStop: () => void;
+  onResume: (stopId: string) => void;
+  onConfigure: () => void;
+}
+
+/** Task_12: work state, definition, latest runs and the emergency stop of one agent. */
+function AgentSection(props: AgentSectionProps) {
+  const { t, language } = useI18n();
+  const [detail, setDetail] = useState<AgentDetailView | null>(null);
+  const { agentId } = props;
+  useEffect(() => {
+    let current = true;
+    void api.getAgent(agentId).then((result) => {
+      if (current && result.ok) setDetail(result.data);
+    });
+    return () => {
+      current = false;
+    };
+  }, [agentId, props.state?.status]);
+  const status = props.state?.status ?? 'resting';
+  const time = new Intl.DateTimeFormat(language, { dateStyle: 'short', timeStyle: 'short' });
+  return (
+    <div className="stack" style={{ gap: 'var(--space-3)' }}>
+      <dl className="facts">
+        <dt>{t('org.agent.work')}</dt>
+        <dd>{t(`agent.status.${status}`)}</dd>
+        <dt>{t('org.agent.task')}</dt>
+        <dd>{props.state?.taskTitle ?? t('org.agent.noTask')}</dd>
+        <dt>{t('org.agent.mission')}</dt>
+        <dd>{detail?.mission || t('org.agent.noMission')}</dd>
+        <dt>{t('org.agent.tools')}</dt>
+        <dd className="mono" style={{ fontSize: 12 }}>
+          {detail ? detail.tools.join(', ') : ''}
+        </dd>
+        <dt>{t('org.agent.maxSteps')}</dt>
+        <dd>{detail?.maxSteps ?? ''}</dd>
+      </dl>
+      <div className="stack" style={{ gap: 'var(--space-1)' }}>
+        <span className="field-label">{t('org.agent.runs')}</span>
+        {detail && detail.runs.length > 0 ? (
+          <ul className="stack" style={{ gap: 2, fontSize: 13, margin: 0, paddingLeft: 18 }}>
+            {detail.runs.slice(0, 5).map((run) => (
+              <li key={run.runId}>
+                {time.format(new Date(run.startedAt))} ·{' '}
+                {t(run.endReason ? `org.agent.run.${run.endReason}` : 'org.agent.run.running')} ·{' '}
+                {t('org.agent.run.steps', { count: run.steps })}
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <span className="muted" style={{ fontSize: 13 }}>
+            {t('org.agent.noRuns')}
+          </span>
+        )}
+      </div>
+      {props.mayConfigure || props.mayStop || props.stopId ? (
+        <div className="detail-actions">
+          {props.mayConfigure ? (
+            <button type="button" className="btn btn-secondary" onClick={props.onConfigure}>
+              <Pencil className="icon" aria-hidden="true" />
+              {t('org.agent.configure')}
+            </button>
+          ) : null}
+          {props.stopId ? (
+            <button
+              type="button"
+              className="btn btn-secondary"
+              onClick={() => props.onResume(props.stopId!)}
+            >
+              <Play className="icon" aria-hidden="true" />
+              {t('org.agents.resume')}
+            </button>
+          ) : props.mayStop && status !== 'stopped' ? (
+            <button type="button" className="btn btn-danger" onClick={props.onStop}>
+              <Power className="icon" aria-hidden="true" />
+              {t('org.agent.stop')}
+            </button>
+          ) : null}
+        </div>
+      ) : null}
+      {props.mayStop ? <p className="hint-line">{t('org.agent.stopHint')}</p> : null}
+    </div>
+  );
+}
+
+interface AgentPanelProps {
+  actor: ActorView;
+  onCancel: () => void;
+  onSaved: () => void;
+}
+
+/** Task_12: defines mission, tools and step limit of an agent (humans only). */
+function AgentPanel({ actor, onCancel, onSaved }: AgentPanelProps) {
+  const i18n = useI18n();
+  const { t } = i18n;
+  const { busy, errors, failure, run } = useSave();
+  const [detail, setDetail] = useState<AgentDetailView | null>(null);
+  const [mission, setMission] = useState('');
+  const [tools, setTools] = useState<string[]>([]);
+  const [maxSteps, setMaxSteps] = useState('12');
+  useEffect(() => {
+    void api.getAgent(actor.id).then((result) => {
+      if (!result.ok) return;
+      setDetail(result.data);
+      setMission(result.data.mission);
+      setTools(result.data.tools);
+      setMaxSteps(String(result.data.maxSteps));
+    });
+  }, [actor.id]);
+
+  async function submit() {
+    const saved = await run(() =>
+      api.configureAgent(actor.id, { mission, tools, maxSteps: Number(maxSteps) }),
+    );
+    if (saved) onSaved();
+  }
+
+  return (
+    <FormPanel
+      title={t('org.agent.panel.title', { name: actor.displayName })}
+      submitLabel={t('org.agent.panel.save')}
+      busy={busy}
+      failure={failure}
+      onSubmit={() => void submit()}
+      onCancel={onCancel}
+    >
+      <TextAreaField
+        id="agent-mission"
+        label={t('org.agent.mission')}
+        value={mission}
+        disabled={busy}
+        rows={4}
+        error={fieldErrorText(i18n, 'org.agent', 'mission', errors.mission)}
+        onChange={(event) => setMission(event.target.value)}
+      />
+      <fieldset
+        className="stack"
+        style={{ gap: 'var(--space-1)', border: 0, padding: 0, margin: 0 }}
+      >
+        <legend className="field-label">{t('org.agent.tools')}</legend>
+        {(detail?.selectableTools ?? []).map((name) => (
+          <label key={name} className="row" style={{ gap: 'var(--space-2)', fontSize: 13 }}>
+            <input
+              type="checkbox"
+              checked={tools.includes(name)}
+              disabled={busy}
+              onChange={(event) =>
+                setTools((current) =>
+                  event.target.checked
+                    ? [...current, name]
+                    : current.filter((tool) => tool !== name),
+                )
+              }
+            />
+            <span className="mono">{name}</span>
+          </label>
+        ))}
+        {errors.tools ? (
+          <span className="field-error">
+            {fieldErrorText(i18n, 'org.agent', 'tools', errors.tools)}
+          </span>
+        ) : null}
+      </fieldset>
+      <TextField
+        id="agent-max-steps"
+        label={t('org.agent.maxSteps')}
+        hint={t('org.agent.maxSteps.hint')}
+        inputMode="numeric"
+        value={maxSteps}
+        disabled={busy}
+        error={fieldErrorText(i18n, 'org.agent', 'maxSteps', errors.maxSteps)}
+        onChange={(event) => setMaxSteps(event.target.value)}
+      />
+    </FormPanel>
   );
 }

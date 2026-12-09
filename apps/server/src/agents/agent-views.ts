@@ -56,7 +56,12 @@ export async function agentDetailView(
     maxSteps: profile.maxSteps,
     scheduleMinutes: profile.scheduleMinutes,
     coreMemory: profile.coreMemory,
-    state: states.get(agentId) ?? { status: 'resting', taskId: null, taskTitle: null },
+    state: states.get(agentId) ?? {
+      status: 'resting',
+      taskId: null,
+      taskTitle: null,
+      budget: false,
+    },
     runs: runs.map((run) => ({
       runId: run.id,
       taskId: run.taskId,
