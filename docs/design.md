@@ -281,6 +281,17 @@ In Vertretung des Nutzers am 08.12.2026 aufgenommen, nur mit vorhandenen Token u
 - **Texte ohne Rechte** (`organigramm.html#aufbau-ohne-recht`, `pruefpfad.html#ohne-recht`): statt „nur der Master-User“ der Hinweis auf das fehlende Recht.
 - **Zustände, die das Seitenfeld ohne eigenes Bild zeigt:** lädt (Satz „Rechte werden geladen“), Fehler (Hinweis `alert-error`), ohne Recht (Hinweis `alert-info` „Die Rechte dieser Stelle darfst du nicht sehen.“), keine Rechte (Satz „Keine Rechte …“), abgelehnte Vergabe (Hinweis `alert-error` mit „Niemand gibt mehr, als er selbst hat.“).
 
+### Ergänzungen aus Task_07 (zur Abnahme durch die koordinierende Sitzung)
+
+In Vertretung des Nutzers am 08.12.2026 aufgenommen, nur mit vorhandenen Token und Bausteinen (Liste, Entscheidungskarte, Ereignisstrom, Feld, Auswahl, Hinweis, Schaltfläche) und Lucide-Symbolen aus dem Symbolraster. Die Zustände wurden aus der Anwendung übernommen, weil `#aufgabe` und `#liste` Freigaben enthalten, die erst Task_08 bringt. **Noch nicht abgenommen.**
+
+- **Aufgabe annehmen, nur Aufgaben** (`screens/eingang.html#aufgabe-annehmen`, Bildvergleich `tasks-accept`): Liste nur mit der Gruppe „Deine Aufgaben“ (ohne Freigaben), rechts die Entscheidungskarte wie `#aufgabe`: Kopf mit Zustand und Annahmefrist, Kurzkennung, Titel, Ersteller und Regel, Beschreibung als Zitat, Faktenzeilen Ziel, Zuständig, „Wenn du ablehnst“ (nächster Empfänger) und „Wenn die Frist abläuft“, Feld „Begründung“ (Pflicht beim Ablehnen), „Ablehnen“ und „Annehmen“, darunter der Verlauf als Ereignisstrom und „Im Prüfpfad ansehen“.
+- **Keine Aufgaben** (`screens/eingang.html#aufgaben-leer`, Bildvergleich `tasks-empty`): Gruppe „Deine Aufgaben“ mit leerer Zeile („Keine offenen Aufgaben“); rechts nichts ausgewählt. Dieselbe leere Zeile steht in einer Gruppe, deren letzte Aufgabe gerade erledigt wurde.
+- **Aufgabe anlegen** (`screens/eingang.html#aufgabe-anlegen`, Bildvergleich `tasks-create`): Seitenfeld wie „Stelle besetzen“ mit Titel, Beschreibung, Unternehmensziel (Auswahl oder neues Ziel direkt anlegen), Aufgabentyp mit Regel, Bereich, „Zuweisen an“ („Nach Regel“ oder eine Stelle), Fällig am; Schaltfläche „Aufgabe anlegen“ im Seitenkopf nur mit `task.create`.
+- **Schritte nach der Annahme** (ohne eigenes Bild, in derselben Karte): angenommen → „Beginnen“; in Arbeit → Feld „Dokumentation“ (Pflicht, Fehler „Ohne Dokumentation lässt sich die Aufgabe nicht erledigen.“) und „Dokumentation speichern“; dokumentiert → „Als erledigt melden“; erledigt → Dokumentation als Zitat, Zustand „Erledigt“. „Aufgabe abbrechen“ als leise Gefahr-Schaltfläche mit Begründung, nur mit `task.cancel`.
+- **Zuständig ist ein Agent:** Hinweis `alert-info`, dass Agenten Aufgaben erst mit Task_12 selbst bearbeiten; keine gespielte Arbeit.
+- **Zähler „Aufgaben“** in der Seitenleiste (`count count-neutral`) nur bei mehr als 0 offenen eigenen Aufgaben. Der Zähler der Freigaben bleibt bis Task_08 weg.
+
 ## Kontraste (gemessen, WCAG 2.1)
 
 Text mindestens 4,5:1, Bedienelemente, Fokusrahmen und Symbole mindestens 3:1. Alle Paare erfüllen AA in beiden Schemata.
