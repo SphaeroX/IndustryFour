@@ -1,0 +1,73 @@
+{
+  "$schema": "./document-type.schema.json",
+  "format": 1,
+  "code": "requirements-list",
+  "name": {
+    "de": "Anforderungsliste",
+    "en": "Requirements list"
+  },
+  "summary": {
+    "de": "Technische Anforderungen der Konstruktion mit Werten",
+    "en": "Technical requirements of the design with values"
+  },
+  "dataClass": "internal",
+  "fields": [
+    {
+      "key": "product",
+      "type": "text",
+      "required": true,
+      "label": {
+        "de": "Produkt",
+        "en": "Product"
+      }
+    },
+    {
+      "key": "items",
+      "type": "rows",
+      "required": true,
+      "label": {
+        "de": "Anforderungen",
+        "en": "Requirements"
+      },
+      "columns": [
+        {
+          "key": "requirement",
+          "type": "text",
+          "required": true,
+          "label": {
+            "de": "Anforderung",
+            "en": "Requirement"
+          }
+        },
+        {
+          "key": "kind",
+          "type": "choice",
+          "required": true,
+          "label": {
+            "de": "Art",
+            "en": "Kind"
+          },
+          "options": ["fixed", "minimum", "wish"]
+        },
+        {
+          "key": "value",
+          "type": "quantity",
+          "required": false,
+          "label": {
+            "de": "Wert",
+            "en": "Value"
+          }
+        },
+        {
+          "key": "source",
+          "type": "text",
+          "required": false,
+          "label": {
+            "de": "Quelle",
+            "en": "Source"
+          }
+        }
+      ]
+    }
+  ]
+}

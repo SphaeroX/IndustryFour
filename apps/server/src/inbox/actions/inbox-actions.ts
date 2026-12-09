@@ -2,6 +2,8 @@ import { randomUUID } from 'node:crypto';
 import { and, eq } from 'drizzle-orm';
 import {
   AGENT_LIMITS,
+  ANOMALY_KINDS,
+  type AnomalyKind,
   checkClassificationFields,
   classificationDescription,
   classificationTitle,
@@ -498,12 +500,14 @@ export const routeMessageAction = defineAction({
 
 /** Reports an anomaly the system found to a human (system only; one per fingerprint). */
 export interface ReportAnomalyInput {
-  kind: 'tool_loop' | 'budget_burn' | 'handoffs';
+  kind: AnomalyKind;
   fingerprint: string;
   agentId: string | null;
   taskId: string | null;
   runId: string | null;
   recipientId: string;
+  /** Task_16: the project of a `room_loop`. */
+  projectId?: string;
   figures: Record<string, number | string>;
 }
 
@@ -513,7 +517,8 @@ const reportSchema: InputSchema<ReportAnomalyInput> = {
     const ok =
       typeof raw === 'object' &&
       raw !== null &&
-      ['tool_loop', 'budget_burn', 'handoffs'].includes(value.kind) &&
+      (ANOMALY_KINDS as readonly string[]).includes(value.kind) &&
+      (value.projectId === undefined || typeof value.projectId === 'string') &&
       typeof value.fingerprint === 'string' &&
       typeof value.recipientId === 'string' &&
       typeof value.figures === 'object';
@@ -556,6 +561,7 @@ export const reportAnomalyAction = defineAction({
       taskId: input.taskId,
       runId: input.runId,
       recipientId: input.recipientId,
+      projectId: input.projectId ?? null,
       figures: input.figures,
       detectedAt: ctx.clock.now(),
     });
@@ -569,6 +575,7 @@ export const reportAnomalyAction = defineAction({
         taskId: input.taskId,
         runId: input.runId,
         recipientId: input.recipientId,
+        ...(input.projectId ? { projectId: input.projectId } : {}),
         figures: input.figures,
       },
     });

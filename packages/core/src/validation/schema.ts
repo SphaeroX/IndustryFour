@@ -229,6 +229,34 @@ function stringList(
   };
 }
 
+/**
+ * A JSON object taken as it is (Task_16: the fields of a document version,
+ * which the document type checks). A list, text or number is `invalid_format`;
+ * an object longer than `maxLength` characters as JSON is `too_long`.
+ */
+function record(
+  options: { maxLength?: number; description?: string } = {},
+): FieldSchema<Record<string, unknown>, false> {
+  return {
+    optional: false,
+    sensitive: false,
+    parseField(raw) {
+      if (raw === undefined || raw === null) return { ok: true, value: undefined };
+      if (typeof raw !== 'object' || Array.isArray(raw))
+        return { ok: false, code: 'invalid_format' };
+      if (options.maxLength !== undefined && JSON.stringify(raw).length > options.maxLength) {
+        return { ok: false, code: 'too_long' };
+      }
+      return { ok: true, value: raw as Record<string, unknown> };
+    },
+    jsonSchema() {
+      const schema: JsonSchema = { type: 'object' };
+      if (options.description) schema.description = options.description;
+      return schema;
+    },
+  };
+}
+
 function optional<T>(field: FieldSchema<T, boolean>): FieldSchema<T, true> {
   return { ...field, optional: true };
 }
@@ -285,4 +313,4 @@ function object<S extends Shape>(shape: S, options: ObjectOptions<S> = {}): Obje
 }
 
 /** Schema builders: `s.object({ name: s.string({ maxLength: 200 }) })`. */
-export const s = { object, string, uuid, integer, boolean, stringList, optional };
+export const s = { object, string, uuid, integer, boolean, stringList, record, optional };

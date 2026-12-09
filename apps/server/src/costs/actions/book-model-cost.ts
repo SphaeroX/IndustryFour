@@ -11,6 +11,7 @@ import {
 } from '@industryfour/core';
 import { ActionDeniedError, defineAction, type InputSchema } from '../../actions/catalog.ts';
 import { costReservations, modelCosts } from '../../db/schema.ts';
+import { projectOfTask } from '../../projects/project-repository.ts';
 import { currentPeriod } from '../cost-repository.ts';
 import { settlePeriod } from './budget-periods.ts';
 
@@ -177,7 +178,8 @@ export const bookModelCostAction = defineAction({
       callerKind: input.caller.kind,
       callerId: input.caller.kind === 'system' ? null : input.caller.id,
       taskId: input.taskId,
-      projectId: null,
+      // Task_16: a call for a task of a project counts on the project (older bookings stay).
+      projectId: input.taskId ? await projectOfTask(ctx.scope, input.taskId) : null,
       connector: input.connector,
       model: input.model,
       period,

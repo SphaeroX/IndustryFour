@@ -7,10 +7,21 @@ import {
   type KnowledgeHit,
 } from '@industryfour/core';
 import type { TenantScope } from '../db/database.ts';
-import { actors, events, messages, orgUnits, tasks } from '../db/schema.ts';
+import {
+  actors,
+  documents,
+  documentVersions,
+  events,
+  messages,
+  orgUnits,
+  projectMessages,
+  projects,
+  tasks,
+} from '../db/schema.ts';
 import { eventVisibilityFilter } from '../events/event-repository.ts';
 import { memberGroupIds } from '../inbox/inbox-repository.ts';
 import { auditVisibility } from '../permissions/permission-views.ts';
+import { visibleProjectIds } from '../projects/project-repository.ts';
 import { actorRefs, taskVisibility, taskVisibilityFilter } from '../tasks/task-repository.ts';
 
 /**
@@ -228,12 +239,102 @@ export const messageKnowledge: KnowledgeSource = async (scope, actorId, match, l
   });
 };
 
+/**
+ * Task_16: messages of the project rooms the asker sees (taking part or
+ * `project.read`); nobody else finds them.
+ */
+export const projectMessageKnowledge: KnowledgeSource = async (scope, actorId, match, limit) => {
+  const visible = await visibleProjectIds(scope, actorId);
+  if (visible.length === 0) return [];
+  const document = sql`${projectMessages.body}`;
+  const rank = match.rank(document);
+  const rows = await scope.tx
+    .select({ message: projectMessages, project: projects.name, rank })
+    .from(projectMessages)
+    .innerJoin(
+      projects,
+      and(
+        eq(projects.tenantId, projectMessages.tenantId),
+        eq(projects.id, projectMessages.projectId),
+      ),
+    )
+    .where(
+      and(
+        eq(projectMessages.tenantId, scope.tenantId),
+        inArray(projectMessages.projectId, visible),
+        match.where(document),
+      ),
+    )
+    .orderBy(desc(rank))
+    .limit(limit);
+  if (rows.length === 0) return [];
+  const names = await actorRefs(scope);
+  return rows.map(({ message, project, rank }) => {
+    const from = names.get(message.authorId)?.displayName ?? message.authorId;
+    return {
+      kind: 'project_message' as const,
+      id: message.id,
+      title: project,
+      meta: `${day(message.createdAt)} · ${from}`,
+      text: `Room of project ${project} (projectId ${message.projectId}), ${from} on ${day(message.createdAt)}: ${message.body}`,
+      dataClass: 'internal' as DataClass,
+      rank: Number(rank),
+      about: `project:${message.projectId}`,
+    };
+  });
+};
+
+/**
+ * Task_16: the current version of the handoff documents of visible projects,
+ * with the data class of the document (it decides which model may read it).
+ */
+export const documentKnowledge: KnowledgeSource = async (scope, actorId, match, limit) => {
+  const visible = await visibleProjectIds(scope, actorId);
+  if (visible.length === 0) return [];
+  const document = sql`${documents.title} || ' ' || ${documentVersions.body}`;
+  const rank = match.rank(document);
+  const rows = await scope.tx
+    .select({ document: documents, body: documentVersions.body, rank })
+    .from(documents)
+    .innerJoin(
+      documentVersions,
+      and(
+        eq(documentVersions.tenantId, documents.tenantId),
+        eq(documentVersions.documentId, documents.id),
+        eq(documentVersions.version, documents.currentVersion),
+      ),
+    )
+    .where(
+      and(
+        eq(documents.tenantId, scope.tenantId),
+        inArray(documents.projectId, visible),
+        match.where(document),
+      ),
+    )
+    .orderBy(desc(rank))
+    .limit(limit);
+  return rows.map(({ document: row, body, rank }) => ({
+    kind: 'document' as const,
+    id: row.id,
+    title: row.title,
+    meta: `${row.typeCode} · v${row.currentVersion}`,
+    text:
+      `Document ${row.title} (type ${row.typeCode}, version ${row.currentVersion}` +
+      `${row.approvedVersion ? `, approved version ${row.approvedVersion}` : ''}):
+${body}`,
+    dataClass: row.dataClass,
+    rank: Number(rank),
+  }));
+};
+
 export const DEFAULT_KNOWLEDGE_SOURCES: KnowledgeSource[] = [
   taskKnowledge,
   eventKnowledge,
   actorKnowledge,
   orgUnitKnowledge,
   messageKnowledge,
+  projectMessageKnowledge,
+  documentKnowledge,
 ];
 
 /** V1: PostgreSQL full-text search over the sources, best hits first. */

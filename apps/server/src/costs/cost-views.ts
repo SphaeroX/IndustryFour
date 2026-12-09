@@ -4,6 +4,7 @@ import {
   type ActorCostView,
   type Clock,
   type CostOverviewView,
+  type ProjectCostView,
   type SystemCostView,
   type TaskCostView,
 } from '@industryfour/core';
@@ -71,7 +72,16 @@ export async function costOverviewView(
   const totals = emptyTotals();
   const tasks = new Map<string, TaskCostView>();
   const systems = new Map<string, SystemCostView>();
+  const projectLines = new Map<string, ProjectCostView>();
   for (const row of rows) {
+    if (row.projectId !== null) {
+      let line = projectLines.get(row.projectId);
+      if (!line) {
+        line = { projectId: row.projectId, name: row.projectName ?? '', ...emptyTotals() };
+        projectLines.set(row.projectId, line);
+      }
+      addBooking(line, row);
+    }
     addBooking(totals, row);
     if (row.systemRole !== null) {
       let line = systems.get(row.systemRole);
@@ -112,6 +122,7 @@ export async function costOverviewView(
     tasks: [...tasks.values()].sort(
       (a, b) => b.measuredMicros + b.estimatedMicros - (a.measuredMicros + a.estimatedMicros),
     ),
+    projects: [...projectLines.values()].sort((a, b) => a.name.localeCompare(b.name, 'de')),
     recent: rows.slice(0, RECENT_CALLS).map((row) => ({
       callId: row.callId,
       bookedAt: row.bookedAt.toISOString(),

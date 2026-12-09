@@ -12,7 +12,12 @@ import { testAppUrl } from './database.ts';
 export async function createTestApp(
   options: Pick<
     AppOptions,
-    'clock' | 'authorize' | 'modelConnectors' | 'agentRuntime' | 'agentTemplatesDir'
+    | 'clock'
+    | 'authorize'
+    | 'modelConnectors'
+    | 'agentRuntime'
+    | 'agentTemplatesDir'
+    | 'documentTypesDir'
   > = {},
 ): Promise<App> {
   return buildApp({

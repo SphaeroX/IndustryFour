@@ -17,30 +17,48 @@ const DATE_PATTERN = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
 /** Built-in task type, available in every company: general work, human first. */
 export const GENERAL_TASK_TYPE = 'general';
 
-export const createTaskInputSchema = s.object({
-  title: s.string({ maxLength: 200, description: 'Short title of the task.' }),
-  description: s.optional(
-    s.string({ maxLength: 4000, description: 'What is to be done, for whom, by when.' }),
-  ),
-  goalId: s.uuid({
-    description: 'Company goal the task serves (required: no work without purpose).',
-  }),
-  typeCode: s.optional(
-    s.string({
-      pattern: TASK_TYPE_CODE_PATTERN,
-      description: `Code of the task type; default "${GENERAL_TASK_TYPE}".`,
-    }),
-  ),
-  orgUnitId: s.optional(
-    s.uuid({ description: 'Org unit the task belongs to; its candidates come from there.' }),
-  ),
-  assigneeId: s.optional(
-    s.uuid({ description: 'Ask this actor first instead of the candidates of the rule.' }),
-  ),
-  dueOn: s.optional(
-    s.string({ pattern: DATE_PATTERN, description: 'Day by which the task is due (YYYY-MM-DD).' }),
-  ),
-});
+export const createTaskInputSchema = s.object(
+  {
+    title: s.string({ maxLength: 200, description: 'Short title of the task.' }),
+    description: s.optional(
+      s.string({ maxLength: 4000, description: 'What is to be done, for whom, by when.' }),
+    ),
+    goalId: s.optional(
+      s.uuid({
+        description:
+          'Company goal the task serves; required unless the task belongs to a project ' +
+          '(no work without purpose).',
+      }),
+    ),
+    // Task_16: a project that itself serves a goal is reference enough.
+    projectId: s.optional(s.uuid({ description: 'Project the task belongs to (its board).' })),
+    typeCode: s.optional(
+      s.string({
+        pattern: TASK_TYPE_CODE_PATTERN,
+        description: `Code of the task type; default "${GENERAL_TASK_TYPE}".`,
+      }),
+    ),
+    orgUnitId: s.optional(
+      s.uuid({ description: 'Org unit the task belongs to; its candidates come from there.' }),
+    ),
+    assigneeId: s.optional(
+      s.uuid({ description: 'Ask this actor first instead of the candidates of the rule.' }),
+    ),
+    dueOn: s.optional(
+      s.string({
+        pattern: DATE_PATTERN,
+        description: 'Day by which the task is due (YYYY-MM-DD).',
+      }),
+    ),
+  },
+  {
+    rules(value) {
+      return value.goalId === undefined && value.projectId === undefined
+        ? { goalId: 'required' }
+        : {};
+    },
+  },
+);
 export type CreateTaskInput = Infer<typeof createTaskInputSchema>;
 
 /** Input of the transitions without further data (assign, accept, start, complete, expire). */

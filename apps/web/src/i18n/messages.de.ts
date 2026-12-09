@@ -1214,6 +1214,18 @@ export const de = {
   'org.helper.end.run_ended': 'Lauf beendet',
   'action.task.view': 'Eigene Aufgabe ansehen',
   'org.create.kind.catalog': 'KI-Agent aus dem Katalog',
+  'permission.project.create': 'Projekte anlegen',
+  'permission.project.read': 'Projekträume lesen, ohne teilzunehmen',
+  'permission.project.manage': 'Projekte leiten: Teilnehmer und Zustand ändern',
+  'permission.project.post': 'Im Projektraum schreiben',
+  'permission.document.write': 'Übergabedokumente anlegen, fortschreiben und vorlegen',
+  'rights.scope.project': 'Projekt {name}',
+  'anomalies.kind.room_loop': 'Agenten antworten sich im Kreis',
+  'anomalies.text.room_loop': 'Im Projektraum {project} haben Agenten {count}-mal hintereinander ohne Menschen geantwortet. Die Agenten schweigen dort, bis ein Mensch schreibt oder ein Dokument kommt.',
+  'field.error.closed': 'Das Projekt ist abgeschlossen.',
+  'field.error.lead': 'Die Projektleitung bleibt im Projekt.',
+  'field.error.not_current': 'Nur die aktuelle Version kann vorgelegt werden.',
+  'field.error.already_submitted': 'Diese Version wartet schon auf Freigabe.',
 } as const;
 
 export type MessageKey = keyof typeof de;

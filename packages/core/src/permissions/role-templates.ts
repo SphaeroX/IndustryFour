@@ -73,6 +73,11 @@ export const ROLE_TEMPLATES = {
     'inbox.configure',
     'decision_settings.update',
     'helper.create',
+    'project.create',
+    'project.read',
+    'project.manage',
+    'project.post',
+    'document.write',
   ),
   manager: inOwnUnit(
     'actor.create',
@@ -91,6 +96,9 @@ export const ROLE_TEMPLATES = {
     'standing_approval.create',
     'standing_approval.revoke',
     'knowledge.search',
+    // Task_16: heads of a unit start projects there and read the projects of the unit.
+    'project.create',
+    'project.read',
   ).concat(HUMAN_MESSAGES),
   teamLead: inOwnUnit(
     'actor.create',
@@ -133,9 +141,14 @@ export const ROLE_TEMPLATES = {
     HUMAN_MESSAGES,
   ),
   processEngineer: inOwnUnit('task.work', 'knowledge.search').concat(HUMAN_MESSAGES),
-  projectManager: inOwnUnit('task.create', 'task.read', 'task.work', 'knowledge.search').concat(
-    HUMAN_MESSAGES,
-  ),
+  projectManager: inOwnUnit(
+    'task.create',
+    'task.read',
+    'task.work',
+    'knowledge.search',
+    // Task_16: a project manager starts projects in the own unit.
+    'project.create',
+  ).concat(HUMAN_MESSAGES),
   /** Reads, never acts (concept 5.1); a human consultant writes messages like everybody. */
   consultant: atTenant('audit.read', 'task.read', 'knowledge.search').concat(HUMAN_MESSAGES),
 } satisfies Record<string, TemplateEntry[]>;

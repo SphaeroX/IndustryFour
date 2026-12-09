@@ -38,6 +38,10 @@ export interface TestModel extends ModelConnector {
   script(...steps: TestModelStep[]): void;
   /** All text the model received (instructions, messages, tool results, tools). */
   receivedText(): string;
+  /** Answers of the script not used yet (Task_16: a test shows that nobody woke). */
+  remaining(): number;
+  /** Drops the answers not used yet. */
+  reset(): void;
 }
 
 export const TEST_MODEL_REPLY = 'Test model reply: no real model was called.';
@@ -98,5 +102,7 @@ export function createTestModel(
     script: (...next) => void steps.push(...next),
     receivedText: () =>
       calls.map((call) => JSON.stringify([call.system, call.messages, call.tools])).join('\n'),
+    remaining: () => steps.length,
+    reset: () => void steps.splice(0),
   };
 }

@@ -9,7 +9,8 @@ import {
 } from '@industryfour/core';
 import { ActionDeniedError, defineAction, InvalidInputError } from '../../actions/catalog.ts';
 import { actorPermissions } from '../../db/schema.ts';
-import { listGrants, listUnitNodes, loadHolder } from '../permission-repository.ts';
+import { placeTree } from '../../projects/project-repository.ts';
+import { listGrants, loadHolder } from '../permission-repository.ts';
 import { grantKey, locateTarget, prepareChange } from './permission-change.ts';
 
 /**
@@ -37,7 +38,8 @@ export const grantPermissionAction = defineAction({
     const grant = { permission: input.permission, scope: scopeOfInput(input) };
     const giver = await loadHolder(ctx.scope, ctx.actor);
     if (!giver) throw new ActionDeniedError('unknown_actor');
-    const units = await listUnitNodes(ctx.scope);
+    // Task_16: projects hang below their units (a unit scope covers them).
+    const units = await placeTree(ctx.scope);
     const decision = checkDelegation({ mode: 'grant', actor: giver, target, grant, units });
     if (!decision.allowed) throw new ActionDeniedError(decision.reason);
     if (hasGrant(before, grant)) throw new InvalidInputError({ permission: 'taken' });

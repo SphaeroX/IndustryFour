@@ -1,0 +1,82 @@
+{
+  "$schema": "./document-type.schema.json",
+  "format": 1,
+  "code": "bill-of-materials",
+  "name": {
+    "de": "Stückliste",
+    "en": "Bill of materials"
+  },
+  "summary": {
+    "de": "Teile und Mengen eines Produkts",
+    "en": "Parts and quantities of a product"
+  },
+  "dataClass": "internal",
+  "fields": [
+    {
+      "key": "product",
+      "type": "text",
+      "required": true,
+      "label": {
+        "de": "Produkt",
+        "en": "Product"
+      }
+    },
+    {
+      "key": "items",
+      "type": "rows",
+      "required": true,
+      "label": {
+        "de": "Positionen",
+        "en": "Items"
+      },
+      "columns": [
+        {
+          "key": "position",
+          "type": "integer",
+          "required": true,
+          "label": {
+            "de": "Pos.",
+            "en": "Pos."
+          }
+        },
+        {
+          "key": "article",
+          "type": "text",
+          "required": true,
+          "label": {
+            "de": "Artikel",
+            "en": "Article"
+          }
+        },
+        {
+          "key": "material",
+          "type": "text",
+          "required": false,
+          "label": {
+            "de": "Werkstoff",
+            "en": "Material"
+          }
+        },
+        {
+          "key": "quantity",
+          "type": "quantity",
+          "required": true,
+          "label": {
+            "de": "Menge",
+            "en": "Quantity"
+          },
+          "units": ["Stk", "kg", "g", "m", "mm", "l"]
+        },
+        {
+          "key": "unitPrice",
+          "type": "money",
+          "required": false,
+          "label": {
+            "de": "Preis je Einheit",
+            "en": "Price per unit"
+          }
+        }
+      ]
+    }
+  ]
+}

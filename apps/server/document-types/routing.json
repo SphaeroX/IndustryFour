@@ -1,0 +1,92 @@
+{
+  "$schema": "./document-type.schema.json",
+  "format": 1,
+  "code": "routing",
+  "name": {
+    "de": "Fertigungsablauf",
+    "en": "Routing"
+  },
+  "summary": {
+    "de": "Arbeitsgänge, Maschinen und Zeiten der Fertigung",
+    "en": "Operations, machines and times of production"
+  },
+  "dataClass": "internal",
+  "fields": [
+    {
+      "key": "product",
+      "type": "text",
+      "required": true,
+      "label": {
+        "de": "Produkt",
+        "en": "Product"
+      }
+    },
+    {
+      "key": "steps",
+      "type": "rows",
+      "required": true,
+      "label": {
+        "de": "Arbeitsgänge",
+        "en": "Operations"
+      },
+      "columns": [
+        {
+          "key": "step",
+          "type": "integer",
+          "required": true,
+          "label": {
+            "de": "Nr.",
+            "en": "No."
+          }
+        },
+        {
+          "key": "operation",
+          "type": "text",
+          "required": true,
+          "label": {
+            "de": "Arbeitsgang",
+            "en": "Operation"
+          }
+        },
+        {
+          "key": "machine",
+          "type": "text",
+          "required": false,
+          "label": {
+            "de": "Maschine",
+            "en": "Machine"
+          }
+        },
+        {
+          "key": "setupTime",
+          "type": "quantity",
+          "required": false,
+          "label": {
+            "de": "Rüstzeit",
+            "en": "Setup time"
+          },
+          "units": ["min", "h"]
+        },
+        {
+          "key": "cycleTime",
+          "type": "quantity",
+          "required": true,
+          "label": {
+            "de": "Stückzeit",
+            "en": "Time per piece"
+          },
+          "units": ["s", "min", "h"]
+        }
+      ]
+    },
+    {
+      "key": "notes",
+      "type": "longtext",
+      "required": false,
+      "label": {
+        "de": "Hinweise",
+        "en": "Notes"
+      }
+    }
+  ]
+}

@@ -8,6 +8,7 @@ import {
 import { InvalidInputError, type ActionContext } from '../../actions/catalog.ts';
 import { listOrgUnits } from '../../actors/actor-repository.ts';
 import { tasks } from '../../db/schema.ts';
+import { findProject } from '../../projects/project-repository.ts';
 import { chainMembers, findTaskType, listGoals, orderedCandidates } from '../task-repository.ts';
 
 /**
@@ -21,9 +22,16 @@ export async function insertTask(ctx: ActionContext, input: CreateTaskInput): Pr
   const typeCode = input.typeCode ?? GENERAL_TASK_TYPE;
   const type = await findTaskType(ctx.scope, typeCode);
   if (!type) errors.typeCode = 'not_found';
-  if (!(await listGoals(ctx.scope)).some((goal) => goal.id === input.goalId)) {
+  if (
+    input.goalId !== undefined &&
+    !(await listGoals(ctx.scope)).some((goal) => goal.id === input.goalId)
+  ) {
     errors.goalId = 'not_found';
   }
+  // Task_16: a task of a project lies on its board (and in the unit of the project).
+  const project = input.projectId ? await findProject(ctx.scope, input.projectId) : null;
+  if (input.projectId !== undefined && !project) errors.projectId = 'not_found';
+  else if (project && project.state !== 'active') errors.projectId = 'closed';
   if (
     input.orgUnitId !== undefined &&
     !(await listOrgUnits(ctx.scope)).some((unit) => unit.id === input.orgUnitId)
@@ -40,7 +48,7 @@ export async function insertTask(ctx: ActionContext, input: CreateTaskInput): Pr
   if (!type || Object.keys(errors).length > 0) throw new InvalidInputError(errors);
 
   const creatorId = ctx.actor.kind === 'system' ? null : ctx.actor.id;
-  const orgUnitId = input.orgUnitId ?? null;
+  const orgUnitId = input.orgUnitId ?? project?.orgUnitId ?? null;
   const candidateIds =
     input.assigneeId !== undefined
       ? [input.assigneeId]
@@ -66,7 +74,8 @@ export async function insertTask(ctx: ActionContext, input: CreateTaskInput): Pr
     typeCode,
     title: input.title,
     description: input.description ?? null,
-    goalId: input.goalId,
+    goalId: input.goalId ?? null,
+    projectId: project?.id ?? null,
     orgUnitId,
     creatorId,
     assigneeId: null,
@@ -87,7 +96,8 @@ export async function insertTask(ctx: ActionContext, input: CreateTaskInput): Pr
     payload: {
       typeCode,
       rule: type.rule,
-      goalId: input.goalId,
+      goalId: input.goalId ?? null,
+      ...(project ? { projectId: project.id } : {}),
       orgUnitId,
       direct: input.assigneeId !== undefined,
       dueOn: input.dueOn ?? null,

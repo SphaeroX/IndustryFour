@@ -12,6 +12,7 @@ import {
 import type {
   ActorStatus,
   HelperEndReason,
+  ProjectState,
   CostFlag,
   ModelPriceRates,
   PriceSource,
@@ -157,7 +158,9 @@ export const tasks = pgTable('tasks', {
   typeCode: text('type_code').notNull(),
   title: text('title').notNull(),
   description: text('description'),
-  goalId: uuid('goal_id').notNull(),
+  goalId: uuid('goal_id'),
+  /** Task_16: the project whose board shows the task. */
+  projectId: uuid('project_id'),
   orgUnitId: uuid('org_unit_id'),
   creatorId: uuid('creator_id'),
   assigneeId: uuid('assignee_id'),
@@ -470,12 +473,23 @@ export const agentWakeups = pgTable('agent_wakeups', {
   agentId: uuid('agent_id').notNull(),
   reason: text('reason')
     .$type<
-      'task_assigned' | 'message' | 'approval_decided' | 'schedule' | 'resumed' | 'helper_started'
+      | 'task_assigned'
+      | 'message'
+      | 'approval_decided'
+      | 'schedule'
+      | 'resumed'
+      | 'helper_started'
+      | 'project_mention'
+      | 'document_submitted'
     >()
     .notNull(),
   taskId: uuid('task_id'),
   approvalId: uuid('approval_id'),
   messageId: uuid('message_id'),
+  /** Task_16: the room message that named the agent. */
+  projectMessageId: uuid('project_message_id'),
+  /** Task_16: the document submitted to the agent. */
+  documentId: uuid('document_id'),
   chainDepth: integer('chain_depth').notNull(),
   createdAt: ts('created_at').notNull(),
   runId: uuid('run_id'),
@@ -584,6 +598,8 @@ export const anomalies = pgTable('anomalies', {
   taskId: uuid('task_id'),
   runId: uuid('run_id'),
   recipientId: uuid('recipient_id').notNull(),
+  /** Task_16: the project of a `room_loop`. */
+  projectId: uuid('project_id'),
   figures: jsonb('figures').$type<JsonObject>().notNull(),
   detectedAt: ts('detected_at').notNull(),
   createdSeq: bigint('created_seq', { mode: 'number' }).generatedAlwaysAsIdentity(),
@@ -630,3 +646,71 @@ export interface HiringPlan {
   currency: string;
   permissions: { permission: string; scope: 'own_place' | 'tenant' }[];
 }
+
+/** Task_16: projects (0015_projects_documents.sql). */
+export const projects = pgTable('projects', {
+  tenantId: uuid('tenant_id').notNull(),
+  id: uuid('id').primaryKey(),
+  name: text('name').notNull(),
+  objective: text('objective').notNull(),
+  goalId: uuid('goal_id').notNull(),
+  leadId: uuid('lead_id').notNull(),
+  orgUnitId: uuid('org_unit_id'),
+  state: text('state').$type<ProjectState>().notNull(),
+  agentReplyLimit: integer('agent_reply_limit').notNull(),
+  agentStreak: integer('agent_streak').notNull(),
+  createdBy: uuid('created_by').notNull(),
+  createdAt: ts('created_at').notNull(),
+  updatedAt: ts('updated_at').notNull(),
+  createdSeq: bigint('created_seq', { mode: 'number' }).generatedAlwaysAsIdentity(),
+});
+
+export const projectParticipants = pgTable('project_participants', {
+  tenantId: uuid('tenant_id').notNull(),
+  id: uuid('id').primaryKey(),
+  projectId: uuid('project_id').notNull(),
+  actorId: uuid('actor_id').notNull(),
+  addedBy: uuid('added_by'),
+  addedAt: ts('added_at').notNull(),
+  removedAt: ts('removed_at'),
+});
+
+export const projectMessages = pgTable('project_messages', {
+  tenantId: uuid('tenant_id').notNull(),
+  id: uuid('id').primaryKey(),
+  projectId: uuid('project_id').notNull(),
+  authorId: uuid('author_id').notNull(),
+  authorKind: text('author_kind').$type<'human' | 'agent'>().notNull(),
+  body: text('body').notNull(),
+  mentions: uuid('mentions').array().notNull(),
+  createdAt: ts('created_at').notNull(),
+  createdSeq: bigint('created_seq', { mode: 'number' }).generatedAlwaysAsIdentity(),
+});
+
+export const documents = pgTable('documents', {
+  tenantId: uuid('tenant_id').notNull(),
+  id: uuid('id').primaryKey(),
+  projectId: uuid('project_id').notNull(),
+  typeCode: text('type_code').notNull(),
+  title: text('title').notNull(),
+  dataClass: text('data_class').$type<DataClass>().notNull(),
+  createdBy: uuid('created_by').notNull(),
+  currentVersion: integer('current_version').notNull(),
+  approvedVersion: integer('approved_version'),
+  createdAt: ts('created_at').notNull(),
+  updatedAt: ts('updated_at').notNull(),
+  createdSeq: bigint('created_seq', { mode: 'number' }).generatedAlwaysAsIdentity(),
+});
+
+/** Immutable: the database refuses update, delete and truncate. */
+export const documentVersions = pgTable('document_versions', {
+  tenantId: uuid('tenant_id').notNull(),
+  documentId: uuid('document_id').notNull(),
+  version: integer('version').notNull(),
+  fields: jsonb('fields').$type<JsonObject>().notNull(),
+  body: text('body').notNull(),
+  contentHash: text('content_hash').notNull(),
+  authorId: uuid('author_id').notNull(),
+  authorKind: text('author_kind').$type<'human' | 'agent'>().notNull(),
+  createdAt: ts('created_at').notNull(),
+});

@@ -1,6 +1,7 @@
 import { scopeKey, type Grant, type PermissionChangeInput, type Scope } from '@industryfour/core';
 import { InvalidInputError } from '../../actions/catalog.ts';
 import type { TenantScope } from '../../db/database.ts';
+import { findProject } from '../../projects/project-repository.ts';
 import {
   actorLocation,
   findActorPlace,
@@ -31,6 +32,9 @@ export async function prepareChange(
     if (!units.some((unit) => unit.id === input.scopeId)) {
       throw new InvalidInputError({ scopeId: 'not_found' });
     }
+  }
+  if (input.scopeType === 'project' && !(await findProject(scope, input.scopeId!))) {
+    throw new InvalidInputError({ scopeId: 'not_found' });
   }
   return { target, before: await listGrants(scope, target.id) };
 }

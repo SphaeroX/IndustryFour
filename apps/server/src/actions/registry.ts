@@ -73,13 +73,28 @@ import {
   sendGroupMessageAction,
   updateDecisionSettingsAction,
 } from '../inbox/actions/inbox-actions.ts';
+import { documentActions } from '../projects/actions/document-actions.ts';
+import {
+  addParticipantAction,
+  createProjectAction,
+  postProjectMessageAction,
+  removeParticipantAction,
+  updateProjectAction,
+  viewProjectAction,
+} from '../projects/actions/project-actions.ts';
 import { createActionCatalog, type ActionCatalog, type CatalogOptions } from './catalog.ts';
 
 /** All actions of the application. A new action is registered here (Roadmap/README.md). */
-export function buildActionCatalog(options: CatalogOptions): ActionCatalog {
+export function buildActionCatalog(
+  options: CatalogOptions & {
+    /** Task_16: folder of the document types (default: apps/server/document-types). */
+    documentTypesDir?: string;
+  },
+): ActionCatalog {
+  const { documentTypesDir, ...catalogOptions } = options;
   // Task_08: the approval desk is always there; it is the only way to run an
   // action that needs a human decision.
-  const catalog = createActionCatalog({ approvals: createApprovalDesk(), ...options });
+  const catalog = createActionCatalog({ approvals: createApprovalDesk(), ...catalogOptions });
   catalog.register(createTenantAction);
   catalog.register(createActorAction);
   catalog.register(moveActorAction);
@@ -147,6 +162,19 @@ export function buildActionCatalog(options: CatalogOptions): ActionCatalog {
   // Task_15: hiring from the agent catalog (bookkeeping; the hiring runs the normal actions).
   catalog.register(fileHiringAction);
   catalog.register(advanceHiringAction);
+  // Task_16: project rooms and handoff documents.
+  catalog.register(createProjectAction);
+  catalog.register(addParticipantAction);
+  catalog.register(removeParticipantAction);
+  catalog.register(updateProjectAction);
+  catalog.register(postProjectMessageAction);
+  catalog.register(viewProjectAction);
+  const documents = documentActions(documentTypesDir);
+  catalog.register(documents.createDocumentAction);
+  catalog.register(documents.writeDocumentVersionAction);
+  catalog.register(documents.submitDocumentAction);
+  catalog.register(documents.approveDocumentAction);
+  catalog.register(documents.readDocumentAction);
   // The decision AI rates only actions an actor can call (no system actions).
   catalog.register(
     updateDecisionSettingsAction(() =>

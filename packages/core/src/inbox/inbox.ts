@@ -122,6 +122,9 @@ export interface AnomalyView {
   taskId: string | null;
   taskTitle: string | null;
   runId: string | null;
+  /** Task_16: the project of a `room_loop`. */
+  projectId?: string | null;
+  projectName?: string | null;
   figures: Record<string, number | string>;
   detectedAt: string;
 }

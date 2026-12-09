@@ -6,7 +6,13 @@ import type { ValidationResult } from '../validation/validation.ts';
  * fixed rules and the thresholds of the company. No model takes part; the
  * report is written from the kind and the figures.
  */
-export const ANOMALY_KINDS = ['tool_loop', 'budget_burn', 'handoffs'] as const;
+export const ANOMALY_KINDS = [
+  'tool_loop',
+  'budget_burn',
+  'handoffs',
+  // Task_16: agents answering each other in a project room up to the limit.
+  'room_loop',
+] as const;
 export type AnomalyKind = (typeof ANOMALY_KINDS)[number];
 
 export interface DecisionSettings {

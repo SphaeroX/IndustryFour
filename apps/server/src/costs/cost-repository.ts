@@ -197,6 +197,9 @@ export interface CostBookingRow {
   actorKind: 'human' | 'agent' | null;
   taskId: string | null;
   taskTitle: string | null;
+  /** Task_16: the project the call was booked on. */
+  projectId: string | null;
+  projectName: string | null;
   connector: ModelConnectorKind;
   model: string;
   flag: CostCallView['flag'];
@@ -217,6 +220,8 @@ export async function bookingsOf(scope: TenantScope, period: string): Promise<Co
     actor_kind: 'human' | 'agent' | null;
     task_id: string | null;
     task_title: string | null;
+    project_id: string | null;
+    project_name: string | null;
     connector: ModelConnectorKind;
     model: string;
     flag: CostCallView['flag'];
@@ -227,12 +232,14 @@ export async function bookingsOf(scope: TenantScope, period: string): Promise<Co
     system_role: 'decision_ai' | null;
   }>(sql`
     select c.call_id, c.booked_at, c.actor_id, a.display_name as actor_name,
-           a.kind as actor_kind, c.task_id, t.title as task_title, c.connector, c.model,
+           a.kind as actor_kind, c.task_id, t.title as task_title, c.project_id,
+           p.name as project_name, c.connector, c.model,
            c.flag, c.amount_micros, c.input_tokens, c.output_tokens, c.price_source,
            c.system_role
     from model_costs c
     left join actors a on a.tenant_id = c.tenant_id and a.id = c.actor_id
     left join tasks t on t.tenant_id = c.tenant_id and t.id = c.task_id
+    left join projects p on p.tenant_id = c.tenant_id and p.id = c.project_id
     where c.tenant_id = ${scope.tenantId} and c.period = ${period}
     order by c.booked_at desc, c.created_seq desc`);
   return result.rows.map((row) => ({
@@ -243,6 +250,8 @@ export async function bookingsOf(scope: TenantScope, period: string): Promise<Co
     actorKind: row.actor_kind,
     taskId: row.task_id,
     taskTitle: row.task_title,
+    projectId: row.project_id,
+    projectName: row.project_name,
     connector: row.connector,
     model: row.model,
     flag: row.flag,

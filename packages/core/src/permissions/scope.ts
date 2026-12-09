@@ -2,8 +2,9 @@
  * Scope of a permission and location of what an action touches (Task_06,
  * docs/research/Task_06-rechtemodell.md, section 2). `tenant` is the whole
  * company as scope and the company level (no org unit) as location. An org unit
- * covers itself and every unit below it in the current tree. Machines and
- * projects (Task_21, Task_16) cover exactly themselves.
+ * covers itself and every unit below it in the current tree, and since Task_16
+ * the projects of these units (when the tree lists them, `withProjects`).
+ * Machines and projects (Task_21, Task_16) cover exactly themselves.
  */
 export const SCOPE_TYPES = ['tenant', 'org_unit', 'machine', 'project'] as const;
 export type ScopeType = (typeof SCOPE_TYPES)[number];
@@ -32,7 +33,11 @@ export function covers(units: readonly UnitNode[], scope: Scope, location: Scope
   if (scope.type === 'tenant') return true;
   if (location.type === 'tenant') return false;
   if (scope.type === 'org_unit') {
-    return location.type === 'org_unit' && isUnitWithin(units, scope.id, location.id);
+    // Task_16: a project hangs below its unit in the tree (`withProjects`).
+    return (
+      (location.type === 'org_unit' || location.type === 'project') &&
+      isUnitWithin(units, scope.id, location.id)
+    );
   }
   return scope.type === location.type && scope.id === location.id;
 }

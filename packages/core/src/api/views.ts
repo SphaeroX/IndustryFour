@@ -107,4 +107,12 @@ export interface ApiError {
   error: ApiErrorCode;
   /** Present for `validation_failed`. */
   fields?: Record<string, FieldErrorCode>;
+  /**
+   * Task_16: present for `forbidden` when the reason helps the user act
+   * (`EXPLAINED_DENIALS`); other refusals say no more than "forbidden".
+   */
+  reason?: string;
 }
+
+/** Refusals whose reason the API names (Task_16): they say what to do instead. */
+export const EXPLAINED_DENIALS = ['own_document', 'room_reply_limit'] as const;

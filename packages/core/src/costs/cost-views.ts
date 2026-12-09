@@ -60,6 +60,12 @@ export interface CostCallView {
   priceSource: PriceSource;
 }
 
+/** Task_16: model costs of a project in the period. */
+export interface ProjectCostView extends CostTotalsView {
+  projectId: string;
+  name: string;
+}
+
 /** `GET /api/costs`: model costs and budgets of one period. */
 export interface CostOverviewView {
   period: string;
@@ -73,6 +79,8 @@ export interface CostOverviewView {
   /** Lines of the system (Task_14), only company-wide and only with calls. */
   systems: SystemCostView[];
   tasks: TaskCostView[];
+  /** Task_16: calls booked on a project (from its tasks), only with calls. */
+  projects: ProjectCostView[];
   recent: CostCallView[];
   permissions: { setBudget: boolean; setPrice: boolean };
 }

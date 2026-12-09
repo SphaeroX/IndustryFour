@@ -5,8 +5,8 @@ import { SCOPE_TYPES, type Scope } from './scope.ts';
 
 /**
  * Input of the actions `permission.grant` and `permission.revoke`
- * (POST /api/actors/:id/permissions and .../permissions/revoke). Machines and
- * projects are not selectable until they exist (Task_21, Task_16).
+ * (POST /api/actors/:id/permissions and .../permissions/revoke). Machines are
+ * not selectable until they exist (Task_21); projects since Task_16.
  */
 export const permissionChangeInputSchema = s.object(
   {
@@ -14,10 +14,13 @@ export const permissionChangeInputSchema = s.object(
     permission: s.string({ oneOf: PERMISSIONS, description: 'Single permission' }),
     scopeType: s.string({
       oneOf: SCOPE_TYPES,
-      selectable: ['tenant', 'org_unit'],
-      description: 'tenant: whole company; org_unit: the unit and everything below it',
+      selectable: ['tenant', 'org_unit', 'project'],
+      description:
+        'tenant: whole company; org_unit: the unit and everything below it; project: one project',
     }),
-    scopeId: s.optional(s.uuid({ description: 'The org unit; only with scopeType org_unit' })),
+    scopeId: s.optional(
+      s.uuid({ description: 'The org unit or project; not with scopeType tenant' }),
+    ),
     // Task_08: "with_approval": the holder may start the action, a human approves each run.
     level: s.optional(
       s.string({ oneOf: PERMISSION_LEVELS, description: 'full (default) or with_approval' }),
@@ -25,7 +28,11 @@ export const permissionChangeInputSchema = s.object(
   },
   {
     rules(value) {
-      if (value.scopeType === 'org_unit' && value.scopeId === undefined) {
+      if (
+        value.scopeType !== 'tenant' &&
+        value.scopeType !== undefined &&
+        value.scopeId === undefined
+      ) {
         return { scopeId: 'required' };
       }
       if (value.scopeType === 'tenant' && value.scopeId !== undefined) {

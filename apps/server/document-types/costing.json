@@ -1,0 +1,92 @@
+{
+  "$schema": "./document-type.schema.json",
+  "format": 1,
+  "code": "costing",
+  "name": {
+    "de": "Kalkulation",
+    "en": "Costing"
+  },
+  "summary": {
+    "de": "Herstellkosten und Preis je Stück",
+    "en": "Production costs and price per piece"
+  },
+  "dataClass": "confidential",
+  "fields": [
+    {
+      "key": "product",
+      "type": "text",
+      "required": true,
+      "label": {
+        "de": "Produkt",
+        "en": "Product"
+      }
+    },
+    {
+      "key": "lotSize",
+      "type": "quantity",
+      "required": true,
+      "label": {
+        "de": "Losgröße",
+        "en": "Lot size"
+      },
+      "units": ["Stk"]
+    },
+    {
+      "key": "costs",
+      "type": "rows",
+      "required": true,
+      "label": {
+        "de": "Kostenpositionen",
+        "en": "Cost items"
+      },
+      "columns": [
+        {
+          "key": "item",
+          "type": "text",
+          "required": true,
+          "label": {
+            "de": "Position",
+            "en": "Item"
+          }
+        },
+        {
+          "key": "kind",
+          "type": "choice",
+          "required": true,
+          "label": {
+            "de": "Art",
+            "en": "Kind"
+          },
+          "options": ["material", "labour", "machine", "overhead"]
+        },
+        {
+          "key": "amount",
+          "type": "money",
+          "required": true,
+          "label": {
+            "de": "Betrag je Stück",
+            "en": "Amount per piece"
+          }
+        }
+      ]
+    },
+    {
+      "key": "salesPrice",
+      "type": "money",
+      "required": true,
+      "label": {
+        "de": "Verkaufspreis je Stück",
+        "en": "Sales price per piece"
+      }
+    },
+    {
+      "key": "notes",
+      "type": "longtext",
+      "required": false,
+      "label": {
+        "de": "Annahmen",
+        "en": "Assumptions"
+      }
+    }
+  ]
+}

@@ -22,6 +22,8 @@ import type { ActionCatalog, ActionOutcome, RiskRating } from '../actions/catalo
 import { findActor } from '../actors/actor-repository.ts';
 import { withTenant, type Database, type TenantScope } from '../db/database.ts';
 import type { ModelLayer } from '../models/model-layer.ts';
+import { findDocument } from '../projects/document-repository.ts';
+import { findProject, findRoomMessages, listRoomMessages } from '../projects/project-repository.ts';
 import { findTaskRow } from '../tasks/task-repository.ts';
 import { findHelper } from './helper-repository.ts';
 import { helpersToEnd } from './helper-sweep.ts';
@@ -213,6 +215,48 @@ export function createAgentRuntime(options: AgentRuntimeOptions): AgentRuntime {
                 text: `Message ${message.id} from ${message.senderId ?? 'the system'}: ${message.body}`,
               },
         );
+      }
+      // Task_16: named in a project room: the message with what came just before it.
+      const named = await findRoomMessages(
+        scope,
+        wakeups.flatMap((wakeup) => (wakeup.projectMessageId ? [wakeup.projectMessageId] : [])),
+      );
+      for (const message of named) {
+        const project = await findProject(scope, message.projectId);
+        const before = (await listRoomMessages(scope, message.projectId, 50))
+          .filter((row) => row.createdSeq! < message.createdSeq!)
+          .slice(-5);
+        parts.push({
+          type: 'text',
+          dataClass: 'internal',
+          text:
+            `You were named in the room of project "${project?.name ?? ''}" ` +
+            `(projectId ${message.projectId}).
+` +
+            before
+              .map(
+                (row) => `Earlier, ${row.authorId}: ${row.body}
+`,
+              )
+              .join('') +
+            `Message ${message.id} from ${message.authorId}: ${message.body}
+` +
+            'Answer in the room with project.post. Name somebody with @ only when you need them.',
+        });
+      }
+      for (const documentId of wakeups.flatMap((wakeup) =>
+        wakeup.documentId ? [wakeup.documentId] : [],
+      )) {
+        const document = await findDocument(scope, documentId);
+        if (!document) continue;
+        parts.push({
+          type: 'text',
+          dataClass: 'internal',
+          text:
+            `Document ${document.id} "${document.title}" (type ${document.typeCode}, version ` +
+            `${document.currentVersion}) of project ${document.projectId} was submitted to you. ` +
+            'Read it with document.read.',
+        });
       }
       // Task_15: a helper starts with its subtask (its mission) for its creator.
       const helper = await findHelper(scope, run.agentId);

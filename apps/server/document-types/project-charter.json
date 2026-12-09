@@ -1,0 +1,90 @@
+{
+  "$schema": "./document-type.schema.json",
+  "format": 1,
+  "code": "project-charter",
+  "name": {
+    "de": "Projektauftrag",
+    "en": "Project charter"
+  },
+  "summary": {
+    "de": "Ziel, Umfang, Termine und Budget eines Projekts",
+    "en": "Objective, scope, dates and budget of a project"
+  },
+  "dataClass": "internal",
+  "fields": [
+    {
+      "key": "objective",
+      "type": "longtext",
+      "required": true,
+      "label": {
+        "de": "Ziel",
+        "en": "Objective"
+      }
+    },
+    {
+      "key": "scope",
+      "type": "longtext",
+      "required": true,
+      "label": {
+        "de": "Umfang",
+        "en": "Scope"
+      }
+    },
+    {
+      "key": "outOfScope",
+      "type": "longtext",
+      "required": false,
+      "label": {
+        "de": "Nicht im Umfang",
+        "en": "Out of scope"
+      }
+    },
+    {
+      "key": "dueOn",
+      "type": "date",
+      "required": true,
+      "label": {
+        "de": "Termin",
+        "en": "Due date"
+      }
+    },
+    {
+      "key": "budget",
+      "type": "money",
+      "required": false,
+      "label": {
+        "de": "Budget",
+        "en": "Budget"
+      }
+    },
+    {
+      "key": "milestones",
+      "type": "rows",
+      "required": false,
+      "label": {
+        "de": "Meilensteine",
+        "en": "Milestones"
+      },
+      "columns": [
+        {
+          "key": "title",
+          "type": "text",
+          "required": true,
+          "label": {
+            "de": "Meilenstein",
+            "en": "Milestone"
+          }
+        },
+        {
+          "key": "dueOn",
+          "type": "date",
+          "required": true,
+          "label": {
+            "de": "Termin",
+            "en": "Due date"
+          }
+        }
+      ]
+    }
+  ]
+}

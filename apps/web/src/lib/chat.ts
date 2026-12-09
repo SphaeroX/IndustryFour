@@ -50,6 +50,11 @@ export function sourceHref(source: Pick<ChatSourceView, 'kind' | 'id'>): string 
       return '/organization';
     case 'message':
       return '/mail';
+    // Task_16: the room message leads to its room, the document to its entry.
+    case 'project_message':
+      return '/project-rooms';
+    case 'document':
+      return `/project-rooms/documents/${id}`;
     case 'figure':
       return null;
   }

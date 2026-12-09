@@ -67,5 +67,10 @@ export function anomalyText(anomaly: AnomalyView, language: string): TextRef {
           threshold: figure(anomaly, 'threshold'),
         },
       };
+    case 'room_loop':
+      return {
+        key: 'anomalies.text.room_loop',
+        params: { project: anomaly.projectName ?? '', count: figure(anomaly, 'replies') },
+      };
   }
 }

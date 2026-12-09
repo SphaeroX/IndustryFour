@@ -19,7 +19,13 @@ export type FieldErrorCode =
   // Approvals (Task_08): the values changed since the decider saw them.
   | 'stale'
   // Agents (Task_12): the core memory would pass its limit.
-  | 'memory_full';
+  | 'memory_full'
+  // Projects and documents (Task_16): a closed project, the lead who cannot be
+  // removed, a version that is no longer the current one or already waits.
+  | 'closed'
+  | 'lead'
+  | 'not_current'
+  | 'already_submitted';
 
 export type FieldErrors<Field extends string> = Partial<Record<Field, FieldErrorCode>>;
 

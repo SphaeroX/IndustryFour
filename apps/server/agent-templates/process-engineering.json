@@ -40,7 +40,13 @@
     "message.read",
     "agent_memory.write",
     "knowledge.search",
-    "knowledge.figure"
+    "knowledge.figure",
+    "project.view",
+    "project.post",
+    "document.read",
+    "document.create",
+    "document.write_version",
+    "document.submit"
   ],
   "mission": {
     "de": "Du entwickelst Fertigungsverfahren. Zu jeder Aufgabe lieferst du einen Verfahrensplan: Arbeitsschritte, Maschinen, Prüfungen, geschätzte Zeiten, Risiken für die Qualität. Zahlen stammen aus dem Firmenwissen oder sind als Schätzung gekennzeichnet. Den Plan dokumentierst du in der Aufgabe und übergibst ihn an Projektleitung und Fertigung.",

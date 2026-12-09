@@ -45,6 +45,9 @@ const WAKE_REASONS = [
   'resumed',
   // Task_15: a new helper starts with its subtask.
   'helper_started',
+  // Task_16: named in a project room, or given a submitted document.
+  'project_mention',
+  'document_submitted',
 ] as const;
 
 export const wakeAgentInputSchema = s.object({
@@ -53,6 +56,8 @@ export const wakeAgentInputSchema = s.object({
   taskId: s.optional(s.uuid()),
   approvalId: s.optional(s.uuid()),
   messageId: s.optional(s.uuid()),
+  projectMessageId: s.optional(s.uuid()),
+  documentId: s.optional(s.uuid()),
   chainDepth: s.optional(s.integer({ min: 0, max: 100 })),
 });
 
@@ -82,6 +87,8 @@ export const wakeAgentAction = defineAction({
       taskId: input.taskId ?? null,
       approvalId: input.approvalId ?? null,
       messageId: input.messageId ?? null,
+      projectMessageId: input.projectMessageId ?? null,
+      documentId: input.documentId ?? null,
       chainDepth: input.chainDepth ?? 0,
       createdAt: now,
     });
@@ -110,6 +117,8 @@ export const wakeAgentAction = defineAction({
         taskId: input.taskId ?? null,
         approvalId: input.approvalId ?? null,
         messageId: input.messageId ?? null,
+        ...(input.projectMessageId ? { projectMessageId: input.projectMessageId } : {}),
+        ...(input.documentId ? { documentId: input.documentId } : {}),
       },
     });
     return { wakeupId: id };

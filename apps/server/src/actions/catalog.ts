@@ -122,11 +122,20 @@ export interface RunContext {
   chainDepth: number;
 }
 
-export interface FollowUpOptions {
-  /** The requester of an approved request runs its frozen action. */
-  actor: EventActor;
-  approvalId: string;
-}
+export type FollowUpOptions =
+  | {
+      /** The requester of an approved request runs its frozen action. */
+      actor: EventActor;
+      approvalId: string;
+    }
+  | {
+      /**
+       * Task_16: the same actor runs the follow-up with its own rights (e.g.
+       * submitting a document files the request to approve it). It may end as
+       * a filed request; a refusal undoes the whole action.
+       */
+      asCaller: true;
+    };
 
 export interface RecordInput {
   /** Defaults to the main event of the action. Must be one of `events`. */
@@ -145,6 +154,8 @@ export interface ActionContext {
   readonly sealed: Readonly<Record<string, string>>;
   /** The agent run that called the action as a tool, if any (Task_12). */
   readonly run?: RunContext;
+  /** Task_16: the approved request this run carries out, if any (who decided it). */
+  readonly approvalId?: string;
   /** Records an event of this action in the same transaction. */
   record(event: RecordInput): Promise<StoredEvent>;
   /**
@@ -454,6 +465,7 @@ export function createActionCatalog(options: CatalogOptions): ActionCatalog {
         clock: options.clock,
         sealed,
         run: invocation.run,
+        approvalId: invocation.approvalId,
         async record(event) {
           const eventName = event.name ?? action!.events[0];
           if (!action!.events.includes(eventName)) {
@@ -549,14 +561,22 @@ export function createActionCatalog(options: CatalogOptions): ActionCatalog {
         }
         const cause = recorded[0]?.id ?? invocation.causedBy ?? null;
         for (const next of followUps) {
+          const options = next.options;
+          const asCaller = options !== undefined && 'asCaller' in options;
           const outcome = await execute(
             inner,
-            next.options
-              ? { actor: next.options.actor, approvalId: next.options.approvalId, causedBy: cause }
-              : { actor: { kind: 'system' }, causedBy: cause },
+            options === undefined
+              ? { actor: { kind: 'system' }, causedBy: cause }
+              : 'asCaller' in options
+                ? { actor: invocation.actor, causedBy: cause, run: invocation.run }
+                : { actor: options.actor, approvalId: options.approvalId, causedBy: cause },
             next.name,
             next.input,
           );
+          if (asCaller && outcome.status === 'pending_approval') {
+            recorded.push(...outcome.events);
+            continue;
+          }
           if (outcome.status !== 'done') {
             // The run of an approved request tells the decider why it failed.
             if (next.options && outcome.status === 'invalid')

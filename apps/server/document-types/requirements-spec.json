@@ -1,0 +1,101 @@
+{
+  "$schema": "./document-type.schema.json",
+  "format": 1,
+  "code": "requirements-spec",
+  "name": {
+    "de": "Lastenheft",
+    "en": "Requirements specification"
+  },
+  "summary": {
+    "de": "Was der Auftraggeber vom Produkt verlangt",
+    "en": "What the client requires of the product"
+  },
+  "dataClass": "internal",
+  "fields": [
+    {
+      "key": "product",
+      "type": "text",
+      "required": true,
+      "label": {
+        "de": "Produkt",
+        "en": "Product"
+      }
+    },
+    {
+      "key": "purpose",
+      "type": "longtext",
+      "required": true,
+      "label": {
+        "de": "Einsatzzweck",
+        "en": "Purpose"
+      }
+    },
+    {
+      "key": "requirements",
+      "type": "rows",
+      "required": true,
+      "label": {
+        "de": "Anforderungen",
+        "en": "Requirements"
+      },
+      "columns": [
+        {
+          "key": "requirement",
+          "type": "text",
+          "required": true,
+          "label": {
+            "de": "Anforderung",
+            "en": "Requirement"
+          }
+        },
+        {
+          "key": "priority",
+          "type": "choice",
+          "required": true,
+          "label": {
+            "de": "Priorität",
+            "en": "Priority"
+          },
+          "options": ["must", "should", "could"]
+        },
+        {
+          "key": "value",
+          "type": "quantity",
+          "required": false,
+          "label": {
+            "de": "Wert",
+            "en": "Value"
+          }
+        }
+      ]
+    },
+    {
+      "key": "quantityPerYear",
+      "type": "quantity",
+      "required": false,
+      "label": {
+        "de": "Stückzahl pro Jahr",
+        "en": "Quantity per year"
+      },
+      "units": ["Stk"]
+    },
+    {
+      "key": "targetPrice",
+      "type": "money",
+      "required": false,
+      "label": {
+        "de": "Zielpreis pro Stück",
+        "en": "Target price per piece"
+      }
+    },
+    {
+      "key": "dueOn",
+      "type": "date",
+      "required": false,
+      "label": {
+        "de": "Liefertermin",
+        "en": "Delivery date"
+      }
+    }
+  ]
+}

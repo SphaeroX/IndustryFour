@@ -1,0 +1,63 @@
+{
+  "$schema": "./document-type.schema.json",
+  "format": 1,
+  "code": "product-copy",
+  "name": {
+    "de": "Produkttexte",
+    "en": "Product copy"
+  },
+  "summary": {
+    "de": "Name, Kurz- und Langtext für den Verkauf",
+    "en": "Name, short and long text for sales"
+  },
+  "dataClass": "public",
+  "fields": [
+    {
+      "key": "productName",
+      "type": "text",
+      "required": true,
+      "label": {
+        "de": "Produktname",
+        "en": "Product name"
+      },
+      "maxLength": 80
+    },
+    {
+      "key": "shortText",
+      "type": "text",
+      "required": true,
+      "label": {
+        "de": "Kurztext",
+        "en": "Short text"
+      }
+    },
+    {
+      "key": "longText",
+      "type": "longtext",
+      "required": true,
+      "label": {
+        "de": "Langtext",
+        "en": "Long text"
+      },
+      "maxLength": 4000
+    },
+    {
+      "key": "price",
+      "type": "money",
+      "required": false,
+      "label": {
+        "de": "Preis",
+        "en": "Price"
+      }
+    },
+    {
+      "key": "keywords",
+      "type": "text",
+      "required": false,
+      "label": {
+        "de": "Schlagworte",
+        "en": "Keywords"
+      }
+    }
+  ]
+}

@@ -23,6 +23,7 @@ import {
 import type { TenantScope } from '../db/database.ts';
 import { actorPermissions, actors, goals, tasks, taskTypes } from '../db/schema.ts';
 import { listGrants, listUnitNodes, scopeOfRow } from '../permissions/permission-repository.ts';
+import { visibleProjectIds } from '../projects/project-repository.ts';
 
 /** Read side of tasks, goals and task types (Task_07). Writes happen only in ./actions. */
 
@@ -219,7 +220,8 @@ export async function orderedCandidates(
  * Which tasks of others an actor may see (`task.read` with its scopes); his own
  * (assigned to him or created by him) he always sees.
  */
-export type TaskVisibility = { all: true } | { unitIds: readonly string[] };
+export type TaskVisibility =
+  { all: true } | { unitIds: readonly string[]; projectIds: readonly string[] };
 
 export async function taskVisibility(scope: TenantScope, actorId: string): Promise<TaskVisibility> {
   const grants = (await listGrants(scope, actorId)).filter(
@@ -234,14 +236,19 @@ export async function taskVisibility(scope: TenantScope, actorId: string): Promi
     unitIds: units
       .filter((unit) => roots.some((root) => isUnitWithin(units, root, unit.id)))
       .map((unit) => unit.id),
+    // Task_16: the board of a project one sees (taking part or `project.read`).
+    projectIds: await visibleProjectIds(scope, actorId),
   };
 }
 
 export function taskVisibilityFilter(actorId: string, visibility: TaskVisibility): SQL {
   const own = sql`(${tasks.assigneeId} = ${actorId} or ${tasks.creatorId} = ${actorId})`;
   if ('all' in visibility) return sql`true`;
-  if (visibility.unitIds.length === 0) return own;
-  return sql`(${own} or ${inArray(tasks.orgUnitId, [...visibility.unitIds])})`;
+  const parts = [own];
+  if (visibility.unitIds.length > 0) parts.push(inArray(tasks.orgUnitId, [...visibility.unitIds]));
+  if (visibility.projectIds.length > 0)
+    parts.push(inArray(tasks.projectId, [...visibility.projectIds]));
+  return sql`(${sql.join(parts, sql` or `)})`;
 }
 
 /** The task, if the actor may see it; null otherwise (the route answers 404). */
@@ -255,6 +262,7 @@ export async function findVisibleTask(
   if (task.assigneeId === actorId || task.creatorId === actorId) return task;
   const visibility = await taskVisibility(scope, actorId);
   if ('all' in visibility) return task;
+  if (task.projectId && visibility.projectIds.includes(task.projectId)) return task;
   return task.orgUnitId && visibility.unitIds.includes(task.orgUnitId) ? task : null;
 }
 

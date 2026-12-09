@@ -97,6 +97,23 @@ export const PERMISSIONS = [
    * task. Agents only; a helper never gets it (no helpers of helpers).
    */
   'helper.create',
+  /**
+   * Task_16: start a project at a place (its org unit or the company level), with
+   * a lead and participants. Participants get their rights from taking part.
+   */
+  'project.create',
+  /**
+   * See project rooms, their boards and documents without taking part (e.g. the
+   * head of a unit for the projects of the unit). Participants have it for their
+   * project by taking part.
+   */
+  'project.read',
+  /** Add and remove participants, change state and limits of a project (the lead has it). */
+  'project.manage',
+  /** Write into the room of a project (participants have it for their project). */
+  'project.post',
+  /** Create handoff documents, write versions and submit them (participants). */
+  'document.write',
 ] as const;
 
 export type PermissionName = (typeof PERMISSIONS)[number];

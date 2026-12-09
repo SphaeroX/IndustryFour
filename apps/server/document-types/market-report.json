@@ -1,0 +1,109 @@
+{
+  "$schema": "./document-type.schema.json",
+  "format": 1,
+  "code": "market-report",
+  "name": {
+    "de": "Marktbericht",
+    "en": "Market report"
+  },
+  "summary": {
+    "de": "Zielgruppe, Wettbewerb und Preisrahmen eines Produkts",
+    "en": "Target group, competition and price range of a product"
+  },
+  "dataClass": "internal",
+  "fields": [
+    {
+      "key": "product",
+      "type": "text",
+      "required": true,
+      "label": {
+        "de": "Produkt",
+        "en": "Product"
+      }
+    },
+    {
+      "key": "targetGroup",
+      "type": "longtext",
+      "required": true,
+      "label": {
+        "de": "Zielgruppe",
+        "en": "Target group"
+      }
+    },
+    {
+      "key": "marketVolume",
+      "type": "quantity",
+      "required": false,
+      "label": {
+        "de": "Marktvolumen pro Jahr",
+        "en": "Market volume per year"
+      },
+      "units": ["Stk", "kg", "t"]
+    },
+    {
+      "key": "competitors",
+      "type": "rows",
+      "required": false,
+      "label": {
+        "de": "Wettbewerber",
+        "en": "Competitors"
+      },
+      "columns": [
+        {
+          "key": "name",
+          "type": "text",
+          "required": true,
+          "label": {
+            "de": "Name",
+            "en": "Name"
+          }
+        },
+        {
+          "key": "price",
+          "type": "money",
+          "required": false,
+          "label": {
+            "de": "Preis",
+            "en": "Price"
+          }
+        },
+        {
+          "key": "note",
+          "type": "text",
+          "required": false,
+          "label": {
+            "de": "Bemerkung",
+            "en": "Note"
+          }
+        }
+      ]
+    },
+    {
+      "key": "priceLow",
+      "type": "money",
+      "required": false,
+      "label": {
+        "de": "Preis von",
+        "en": "Price from"
+      }
+    },
+    {
+      "key": "priceHigh",
+      "type": "money",
+      "required": false,
+      "label": {
+        "de": "Preis bis",
+        "en": "Price up to"
+      }
+    },
+    {
+      "key": "recommendation",
+      "type": "longtext",
+      "required": true,
+      "label": {
+        "de": "Empfehlung",
+        "en": "Recommendation"
+      }
+    }
+  ]
+}

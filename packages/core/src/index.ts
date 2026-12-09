@@ -39,3 +39,7 @@ export * from './chat/chat.ts';
 export * from './inbox/decision.ts';
 export * from './inbox/anomalies.ts';
 export * from './inbox/inbox.ts';
+export * from './projects/project-access.ts';
+export * from './projects/projects.ts';
+export * from './documents/document-types.ts';
+export * from './projects/project-views.ts';

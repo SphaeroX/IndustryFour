@@ -49,6 +49,8 @@ export const AGENT_FORBIDDEN_TOOLS = [
   'actor.deactivate',
   'actor.move',
   'tenant.update',
+  // Task_16: approving a document is a human decision (filed by `document.submit`).
+  'document.approve',
 ] as const;
 
 /** Tools of an agent without its own list. */
@@ -76,6 +78,13 @@ export const SELECTABLE_AGENT_TOOLS = [
   'test_purchase.place',
   // Task_15: create a time-limited helper (co-worker) for a part of a task.
   'helper.create',
+  // Task_16: the project room and its handoff documents (rights come from taking part).
+  'project.view',
+  'project.post',
+  'document.read',
+  'document.create',
+  'document.write_version',
+  'document.submit',
 ] as const;
 
 export interface ToolTraits {

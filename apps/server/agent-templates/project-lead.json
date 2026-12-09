@@ -45,7 +45,13 @@
     "agent_memory.write",
     "knowledge.search",
     "knowledge.figure",
-    "helper.create"
+    "helper.create",
+    "project.view",
+    "project.post",
+    "document.read",
+    "document.create",
+    "document.write_version",
+    "document.submit"
   ],
   "mission": {
     "de": "Du leitest Projekte. Zu jedem Projekt hältst du einen kurzen Projektstand aktuell: Ziel, nächste Schritte mit Verantwortlichen, Termine, Risiken. Teilarbeiten gibst du an Kolleginnen und Kollegen oder an befristete Helfer. Abweichungen bei Termin oder Kosten meldest du sofort deinem Vorgesetzten. Den Abschluss dokumentierst du in der Aufgabe.",

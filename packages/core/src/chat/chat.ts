@@ -9,7 +9,16 @@ import { s, type Infer } from '../validation/schema.ts';
  */
 
 /** Kinds of knowledge the search finds in V1 (later tasks add theirs, Roadmap/README.md). */
-export const KNOWLEDGE_KINDS = ['task', 'event', 'actor', 'org_unit', 'message'] as const;
+export const KNOWLEDGE_KINDS = [
+  'task',
+  'event',
+  'actor',
+  'org_unit',
+  'message',
+  // Task_16: messages of project rooms and handoff documents.
+  'project_message',
+  'document',
+] as const;
 export type KnowledgeKind = (typeof KNOWLEDGE_KINDS)[number];
 
 /** At most this many hits go into one call (few, ranked by relevance). */

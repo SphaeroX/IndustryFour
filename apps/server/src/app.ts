@@ -3,6 +3,7 @@ import Fastify, { type FastifyInstance, type FastifyReply, type FastifyRequest }
 import {
   buildOrgTree,
   checkPermission,
+  EXPLAINED_DENIALS,
   ORG_CHART_DEFAULT_DEPTH,
   ORG_CHART_MAX_DEPTH,
   parseEventQuery,
@@ -27,6 +28,7 @@ import {
 } from './auth/sessions.ts';
 import { connectDatabase, withTenant, type Database, type TenantScope } from './db/database.ts';
 import { systemClock } from './clock/system-clock.ts';
+import { registerProjectRoutes } from './projects/project-routes.ts';
 import { findEvent, listEvents } from './events/event-repository.ts';
 import { findApproval } from './approvals/approval-repository.ts';
 import {
@@ -152,13 +154,19 @@ export interface AppOptions {
   inboxSweep?: boolean | { intervalMs: number };
   /** Task_15: folder of the agent templates (default: apps/server/agent-templates). */
   agentTemplatesDir?: string;
+  /** Task_16: folder of the document types (default: apps/server/document-types). */
+  documentTypesDir?: string;
 }
 
 export async function buildApp(options: AppOptions): Promise<App> {
   const database = connectDatabase(options.appDatabaseUrl);
   const { db } = database;
   const clock = options.clock ?? systemClock;
-  const catalog = buildActionCatalog({ clock, authorize: options.authorize ?? rightsAuthorizer });
+  const catalog = buildActionCatalog({
+    clock,
+    authorize: options.authorize ?? rightsAuthorizer,
+    documentTypesDir: options.documentTypesDir,
+  });
   const app = Fastify({ logger: options.logger, exposeHeadRoutes: false });
 
   app.decorate('routeCatalog', [] as RouteEntry[]);
@@ -786,9 +794,26 @@ export async function buildApp(options: AppOptions): Promise<App> {
       return null;
     }
     if (outcome.status === 'invalid') await sendValidationError(reply, outcome.errors);
+    else if (
+      outcome.status === 'denied' &&
+      (EXPLAINED_DENIALS as readonly string[]).includes(outcome.reason)
+    )
+      await sendError(reply, 403, { error: 'forbidden', reason: outcome.reason });
     else await sendError(reply, 403, { error: 'forbidden' });
     return null;
   }
+
+  // Task_16: project rooms, their boards and handoff documents.
+  registerProjectRoutes(app, {
+    catalog,
+    anyone,
+    action,
+    inRequest: (request, fn) => inTenant(db, request, fn),
+    viewerOf: (request) => authOf(request).actorId,
+    runAction,
+    notFound: (reply) => sendError(reply, 404, { error: 'not_found' }),
+    documentTypesDir: options.documentTypesDir,
+  });
 
   // Permissions (Task_06): one's own, those of an actor, giving and taking them.
   app.get('/api/session/permissions', anyone, async (request) =>

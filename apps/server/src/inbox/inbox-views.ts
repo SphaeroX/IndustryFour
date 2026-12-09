@@ -6,7 +6,7 @@ import type {
   MailItemView,
 } from '@industryfour/core';
 import type { TenantScope } from '../db/database.ts';
-import { actors, anomalies, tasks } from '../db/schema.ts';
+import { actors, anomalies, tasks, projects } from '../db/schema.ts';
 import {
   classificationsOf,
   listCategories,
@@ -127,6 +127,14 @@ export async function anomalyListView(
           .from(tasks)
           .where(and(eq(tasks.tenantId, scope.tenantId), inArray(tasks.id, taskIds)))
       : [];
+  const projectIds = [...new Set(rows.flatMap((row) => (row.projectId ? [row.projectId] : [])))];
+  const projectNames =
+    projectIds.length > 0
+      ? await scope.tx
+          .select({ id: projects.id, name: projects.name })
+          .from(projects)
+          .where(and(eq(projects.tenantId, scope.tenantId), inArray(projects.id, projectIds)))
+      : [];
   return {
     items: rows.map((row) => ({
       id: row.id,
@@ -136,6 +144,8 @@ export async function anomalyListView(
       taskId: row.taskId,
       taskTitle: titles.find((task) => task.id === row.taskId)?.title ?? null,
       runId: row.runId,
+      projectId: row.projectId,
+      projectName: projectNames.find((project) => project.id === row.projectId)?.name ?? null,
       figures: row.figures as Record<string, number | string>,
       detectedAt: row.detectedAt.toISOString(),
     })),

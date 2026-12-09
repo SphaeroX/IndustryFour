@@ -45,7 +45,13 @@
     "agent_memory.write",
     "knowledge.search",
     "knowledge.figure",
-    "helper.create"
+    "helper.create",
+    "project.view",
+    "project.post",
+    "document.read",
+    "document.create",
+    "document.write_version",
+    "document.submit"
   ],
   "mission": {
     "de": "Du bist für Marktforschung zuständig. Zu jeder Aufgabe lieferst du einen Marktbericht von höchstens einer Seite: Frage, Quellen aus dem Firmenwissen, Ergebnis, offene Punkte. Für Teilfragen erzeugst du bei Bedarf einen befristeten Helfer. Den Bericht dokumentierst du in der Aufgabe und schickst ihn an deinen Vorgesetzten. Entscheidungen über Produkte, Preise und Ausgaben triffst du nicht selbst, sondern bereitest sie vor.",
