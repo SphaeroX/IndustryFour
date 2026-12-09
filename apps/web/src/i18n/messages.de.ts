@@ -690,7 +690,7 @@ export const de = {
   'tasks.fact.documentation': 'Dokumentation',
   'tasks.agent.title': 'Ein KI-Agent ist zuständig',
   'tasks.agent.body':
-    'KI-Agenten bearbeiten Aufgaben erst mit der Agenten-Laufzeit. Bis dahin läuft die Annahmefrist ab und die Aufgabe geht an den Nächsten.',
+    'Der Agent wird geweckt und bearbeitet die Aufgabe, wenn er ein Betriebsbudget hat und nicht angehalten ist. Nimmt er sie nicht an, läuft die Annahmefrist ab und die Aufgabe geht an den Nächsten.',
   'tasks.readOnly.title': 'Nur ansehen',
   'tasks.readOnly.body':
     'Annehmen, ablehnen und erledigen darf nur, wem die Aufgabe zugewiesen ist.',

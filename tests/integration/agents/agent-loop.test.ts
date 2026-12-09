@@ -199,6 +199,47 @@ describe('approvals', () => {
     expect(runs[0]!.endReason).toBe('completed');
     expect(JSON.stringify(model.calls.at(-1))).toContain('was decided: approved');
   });
+
+  it('after a rejection the agent is woken, learns it and documents it at the task', async () => {
+    const firm = await firmWithTestModel(app, api);
+    const agent = await createAgent(api, firm, {
+      permissions: ['task.work', 'test_purchase.place'],
+    });
+    await api.post(firm.cookie, `/api/agents/${agent.id}/profile`, {
+      mission: 'Kauft Material.',
+      tools: ['task.view', 'task.accept', 'task.start', 'task.document', 'test_purchase.place'],
+    });
+    const taskId = await taskFor(api, firm, agent.id, 'Bleche beschaffen');
+    model.script(
+      tool('task.accept', { taskId }),
+      tool('task.start', { taskId }),
+      tool('test_purchase.place', {
+        amountMinor: 9900,
+        currency: 'EUR',
+        counterparty: 'Stahl AG',
+        purpose: 'Bleche',
+      }),
+    );
+    await app.agents.tick(firm.session.tenant.id);
+    expect((await runsOf(firm.cookie, agent.id))[0]!.endReason).toBe('waiting_approval');
+
+    const list = await api.get<{ toDecide: ApprovalListItemView[] }>(firm.cookie, '/api/approvals');
+    const request = list.body.toDecide.find((item) => item.requester.id === agent.id)!;
+    await decide(api, firm, request.id, 'reject', 'Zu teuer, bitte zwei Angebote einholen.');
+
+    const note = 'Kauf abgelehnt: zu teuer, hole zwei Angebote ein.';
+    model.script(tool('task.document', { taskId, documentation: note }), { text: 'Vermerkt.' });
+    await app.agents.tick(firm.session.tenant.id);
+    const runs = await runsOf(firm.cookie, agent.id);
+    expect(runs).toHaveLength(2);
+    expect(runs[0]!.endReason).toBe('completed');
+    expect(JSON.stringify(model.calls.at(-2))).toContain('was decided: rejected');
+    const task = await api.get<{ documentation: string; state: string }>(
+      firm.cookie,
+      `/api/tasks/${taskId}`,
+    );
+    expect(task.body.documentation).toBe(note);
+  });
 });
 
 describe('limits', () => {

@@ -16,6 +16,7 @@ Die simulierte Firma hat ein Lager mit Beständen und Mindestbeständen sowie si
   - **Aus früheren Tasks:** Dauerfreigaben mit unteilbarer Verbrauchszählung (08), Agenten-Laufzeit und Werkzeuge mit eindeutiger Aufrufkennung (12), Schnittstelle „Lieferanten“, Zeitschritt und Zufallsquelle (17), Hauptbuch mit offenen Posten und Zahlung (18).
   - **Offen aus Task_12:** Der Auslöser „neues Ereignis im eigenen Bereich“ wird hier gebaut.
   - **Andockpunkte aus Task_08 (Stand 09.12.2026):** Bestellungen sind Aktionen der Klasse `money` mit `spending()`; Dauerfreigaben (Zweck oder Warengruppe, Gegenpartei, Grenze je Nutzung und je Zeitraum) decken sie ohne Einzelfreigabe, gezählt unteilbar unter Zeilensperre in `standing_approval_uses`. Vergleich von Zweck und Gegenpartei ohne Groß- und Kleinschreibung; eine Warengruppe ist bisher nur ein Text (`purpose`), keine eigene Tabelle.
+  - **Andockpunkte aus Task_12 (Stand 09.12.2026):** Wecken über die Systemaktion `agent.wake` (Gründe heute `task_assigned`, `message`, `approval_decided`, `schedule`, `resumed`; Liste `WAKE_REASONS` in `apps/server/src/agents/actions/agent-runs.ts`); ein neuer Grund „Ereignis im Bereich“ kommt dort dazu und wird im Prompt-Aufbau (`prompt()` in `apps/server/src/agents/agent-runtime.ts`) beschrieben. Bestellungen sind `external: true`, damit die Zweierregel greift.
   - **Design:** Leitstand-Kachel „Lager“ laut `docs/design.md`; übrige Ansichten aus vorhandenen Bausteinen. Screen: `docs/design/screens/leitstand.html`, Kachel `data-tile="lager"`.
 
 ## Umfang

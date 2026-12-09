@@ -677,7 +677,7 @@ export const en: Record<MessageKey, string> = {
   'tasks.fact.documentation': 'Documentation',
   'tasks.agent.title': 'An AI agent is assigned',
   'tasks.agent.body':
-    'AI agents work on tasks once the agent runtime exists. Until then the time to accept runs out and the task goes to the next one.',
+    'The agent is woken and works on the task if it has an operating budget and is not stopped. If it does not accept it, the time to accept runs out and the task goes to the next one.',
   'tasks.readOnly.title': 'View only',
   'tasks.readOnly.body': 'Only the assignee may accept, reject and complete this task.',
   'tasks.reason': 'Reason',

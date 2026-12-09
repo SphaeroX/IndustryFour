@@ -283,3 +283,43 @@ describe('emergency stop', () => {
     expect(await runsOf(firm.cookie, agent.id)).toHaveLength(2);
   });
 });
+
+describe('tenant isolation', () => {
+  it('another company neither sees nor stops, configures or messages an agent', async () => {
+    const owner = await firmWithTestModel(app, api);
+    const agent = await createAgent(api, owner);
+    const other = await firmWithTestModel(app, api);
+
+    expect((await api.get(other.cookie, `/api/agents/${agent.id}`)).status).toBe(404);
+    const chart = await api.get<{ agents: { states: Record<string, unknown> } }>(
+      other.cookie,
+      '/api/org-chart',
+    );
+    expect(chart.body.agents.states[agent.id]).toBeUndefined();
+
+    const stop = await api.post(other.cookie, '/api/agent-stops', {
+      targetType: 'agent',
+      targetId: agent.id,
+    });
+    expect(stop.status).toBeGreaterThanOrEqual(400);
+    const profile = await api.post(other.cookie, `/api/agents/${agent.id}/profile`, {
+      mission: 'Fremd.',
+      tools: ['task.view'],
+    });
+    expect(profile.status).toBeGreaterThanOrEqual(400);
+    const message = await api.post(other.cookie, '/api/messages', {
+      recipientId: agent.id,
+      body: 'Hallo von außen.',
+    });
+    expect(message.status).toBeGreaterThanOrEqual(400);
+
+    // Nothing reached the owner's agent.
+    const detail = await api.get<AgentDetailView>(owner.cookie, `/api/agents/${agent.id}`);
+    expect(detail.body.mission).toBe('');
+    expect(detail.body.state.status).toBe('resting');
+    await app.agents.tick(owner.session.tenant.id);
+    expect(
+      (await api.get<AgentDetailView>(owner.cookie, `/api/agents/${agent.id}`)).body.runs,
+    ).toEqual([]);
+  });
+});
