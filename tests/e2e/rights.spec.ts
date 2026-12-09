@@ -42,8 +42,9 @@ test('the master user gives and takes rights, the foreman sees only his own', as
   await detail.getByRole('button', { name: 'Rechte' }).click();
   await expect(detail.getByRole('heading', { name: 'Rechte von Jonas Krüger' })).toBeVisible();
   const grants = detail.locator('.list');
-  // Task_08 (with consent): the template "Meister" also carries "Aufgaben bearbeiten".
-  await expect(grants.locator('.list-item')).toHaveCount(4);
+  // Task_08 (with consent): the template "Meister" also carries "Aufgaben bearbeiten";
+  // since 09.12.2026 (with consent) also the chat.
+  await expect(grants.locator('.list-item')).toHaveCount(5);
   await expect(grants.locator('.list-item').filter({ hasText: 'Stellen besetzen' })).toContainText(
     'Bereich Halle 1',
   );
@@ -59,7 +60,7 @@ test('the master user gives and takes rights, the foreman sees only his own', as
   await expect(audit).toContainText('Gegeben von Petra Lang');
   await audit.getByRole('button', { name: 'Prüfpfad lesen nehmen' }).click();
   await expect(audit).toHaveCount(0);
-  await expect(grants.locator('.list-item')).toHaveCount(4);
+  await expect(grants.locator('.list-item')).toHaveCount(5);
 
   // The foreman: fills positions, but creates no areas and sees no audit trail.
   await loginAs(page, `jonas.krueger@${domain}`, PERSON_PASSWORD);

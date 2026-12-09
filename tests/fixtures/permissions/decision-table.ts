@@ -46,6 +46,8 @@ const foreman = (at: string): OracleGrant[] =>
     'permission.revoke',
     'permission.read',
     'task.work',
+    // Chat for every template (decided for the user, 09.12.2026).
+    'knowledge.search',
   ].map((permission) => ({ permission, at }));
 
 export const ACTORS: Record<string, OracleActor> = {

@@ -159,8 +159,12 @@ async function sampleCompany() {
   const lead2 = await person('Lars Zwei', 'Halle 2', { roleTemplate: 'teamLead' });
   // Scope "own position": only his own tasks.
   const leo = await person('Leo Leser', 'Linie A', { grants: ['knowledge.search', 'task.work'] });
-  // Without the permission of the chat (foreman template, Task_06).
-  const meister = await person('Max Meister', 'Halle 1', { roleTemplate: 'foreman' });
+  // Without the permission of the chat. Until 09.12.2026 the foreman template; since
+  // every template carries the chat (decided for the user), the same permissions
+  // of that template without knowledge.search, given one by one.
+  const meister = await person('Max Meister', 'Halle 1', {
+    grants: ['actor.create', 'actor.move', 'permission.read', 'task.work'],
+  });
   const goalId = await goalOf(api, firm);
   const task = async (
     title: string,

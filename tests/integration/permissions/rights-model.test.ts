@@ -194,6 +194,8 @@ describe('single permissions instead of roles', () => {
     expect(own.body.grants.map((grant) => grant.permission).sort()).toEqual([
       'actor.create',
       'actor.move',
+      // Chat for every template (decided for the user, 09.12.2026).
+      'knowledge.search',
       'permission.grant',
       'permission.read',
       'permission.revoke',
@@ -277,6 +279,8 @@ describe('delegation: nobody gives more than he holds', () => {
     expect(view.body.grants.map((grant) => [grant.permission, grant.scope])).toEqual([
       ['actor.create', { type: 'org_unit', id: linieA.id }],
       ['actor.move', { type: 'org_unit', id: linieA.id }],
+      // Chat for every template (decided for the user, 09.12.2026).
+      ['knowledge.search', { type: 'org_unit', id: linieA.id }],
       ['permission.read', { type: 'org_unit', id: linieA.id }],
       // Task_08 (approved by the coordinating session): own tasks at the own place.
       ['task.work', { type: 'org_unit', id: linieA.id }],

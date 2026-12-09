@@ -147,6 +147,19 @@ describe('role templates', () => {
     );
   });
 
+  it('give every template the chat in the scope the template has anyway', () => {
+    // Decision of the coordinating session for the user, 09.12.2026 (concept 5.3):
+    // everybody may ask the company knowledge; the search returns only what the
+    // asker may read, so the permission opens no further content.
+    for (const [code, entries] of Object.entries(ROLE_TEMPLATES)) {
+      const chat = entries.filter((entry) => entry.permission === 'knowledge.search');
+      expect(chat, code).toHaveLength(1);
+      const scopes = new Set(entries.map((entry) => entry.scope));
+      expect(scopes.size, code).toBe(1);
+      expect(chat[0]!.scope, code).toBe(entries[0]!.scope);
+    }
+  });
+
   it('bind unit-scoped templates to the unit of the new actor, which they require', () => {
     expect(resolveRoleTemplate('foreman', 'halle')).toEqual({
       ok: true,
@@ -156,12 +169,17 @@ describe('role templates', () => {
         { permission: 'permission.read', scope: { type: 'org_unit', id: 'halle' } },
         // Task_08 (approved by the coordinating session): own tasks at the own place.
         { permission: 'task.work', scope: { type: 'org_unit', id: 'halle' } },
+        // Chat for every template (decided for the user, 09.12.2026).
+        { permission: 'knowledge.search', scope: { type: 'org_unit', id: 'halle' } },
       ],
     });
     expect(resolveRoleTemplate('foreman', null)).toEqual({ ok: false, code: 'required' });
     expect(resolveRoleTemplate('employee', null)).toEqual({
       ok: true,
-      grants: [{ permission: 'task.work', scope: { type: 'tenant' } }],
+      grants: [
+        { permission: 'task.work', scope: { type: 'tenant' } },
+        { permission: 'knowledge.search', scope: { type: 'tenant' } },
+      ],
     });
     expect(resolveRoleTemplate('nobody', null)).toEqual({ ok: false, code: 'invalid_format' });
   });

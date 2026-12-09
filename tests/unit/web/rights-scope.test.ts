@@ -36,6 +36,8 @@ const foreman: OwnPermissionsView = {
     { permission: 'permission.read', scope: inUnit(HALLE1) },
     // Task_08 (approved by the coordinating session): foreman template got task.work.
     { permission: 'task.work', scope: inUnit(HALLE1) },
+    // Chat for every template (decided for the user, 09.12.2026).
+    { permission: 'knowledge.search', scope: inUnit(HALLE1) },
   ],
 };
 const ceo: OwnPermissionsView = {
