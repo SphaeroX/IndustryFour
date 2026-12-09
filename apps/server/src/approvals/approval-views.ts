@@ -20,12 +20,19 @@ import {
   standingApprovalUses,
 } from '../db/schema.ts';
 import { actorLocation, listUnitNodes, loadHolder } from '../permissions/permission-repository.ts';
+import { listHelpers } from '../agents/helper-repository.ts';
 import { actorRefs } from '../tasks/task-repository.ts';
 import { findApproval, usedInPeriod, type ApprovalRow } from './approval-repository.ts';
 
 /** Views of approvals (Task_08). Reads only; every change runs through the approval actions. */
 
 type Refs = ReadonlyMap<string, ActorRefView>;
+/** Task_15: helper id → creator id; a helper's request names both. */
+type Creators = ReadonlyMap<string, string>;
+
+async function creatorsOf(scope: TenantScope): Promise<Creators> {
+  return new Map((await listHelpers(scope)).map((row) => [row.helperId, row.creatorId]));
+}
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -40,13 +47,15 @@ function amountOf(row: ApprovalRow): ApprovalListItemView['amount'] {
     : null;
 }
 
-function listItem(row: ApprovalRow, refs: Refs): ApprovalListItemView {
+function listItem(row: ApprovalRow, refs: Refs, creators: Creators): ApprovalListItemView {
+  const creatorId = creators.get(row.requesterId);
   return {
     id: row.id,
     actionName: row.actionName,
     approvalClass: row.approvalClass,
     state: row.state,
     requester: ref(refs, row.requesterId),
+    requesterCreator: creatorId ? ref(refs, creatorId) : null,
     decider: ref(refs, row.deciderId),
     deadline: row.deadline?.toISOString() ?? null,
     revision: row.revision,
@@ -72,12 +81,15 @@ export async function approvalListView(
     )
     .orderBy(desc(approvals.updatedAt), desc(approvals.createdSeq));
   const refs = await actorRefs(scope);
+  const creators = await creatorsOf(scope);
   return {
     // Requests that went up keep showing the decision to the one who decided.
     toDecide: rows
       .filter((row) => row.deciderId === actorId && row.requesterId !== actorId)
-      .map((row) => listItem(row, refs)),
-    mine: rows.filter((row) => row.requesterId === actorId).map((row) => listItem(row, refs)),
+      .map((row) => listItem(row, refs, creators)),
+    mine: rows
+      .filter((row) => row.requesterId === actorId)
+      .map((row) => listItem(row, refs, creators)),
   };
 }
 
@@ -184,7 +196,7 @@ export async function approvalDetailView(
     for (const unit of units) names[unit.id] = unit.name;
   }
   return {
-    ...listItem(row, refs),
+    ...listItem(row, refs, await creatorsOf(scope)),
     reason: row.reason,
     standingMiss: (row.standingMiss as StandingMiss | null) ?? null,
     names,

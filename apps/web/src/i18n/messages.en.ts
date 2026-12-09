@@ -1128,4 +1128,18 @@ export const en: Record<MessageKey, string> = {
   'action.message.receive': 'Accept a message from outside',
   'action.message.route': 'Classify a message',
   'action.anomaly.report': 'Report an anomaly',
+  // Task_15: agent catalog and time-limited helpers.
+  'permission.helper.create': 'Create time-limited helpers (agents only)',
+  'action.helper.create': 'Create a time-limited helper',
+  'action.helper.end': 'End a time-limited helper',
+  'action.agent_hiring.file': 'Note a hiring from the catalog',
+  'action.agent_hiring.advance': 'Note the progress of a hiring',
+  'event.text.helper.created': '{actor} created the time-limited helper {subject}',
+  'event.text.helper.ended': 'The time-limited helper {subject} ended',
+  'event.kind.helper.created': 'Helper created',
+  'event.kind.helper.ended': 'Helper ended',
+  'event.text.agent_hiring.filed': '{actor} filed a hiring from the agent catalog',
+  'event.text.agent_hiring.advanced': 'A hiring from the agent catalog moved on',
+  'event.kind.agent_hiring.filed': 'Hiring filed',
+  'event.kind.agent_hiring.advanced': 'Hiring moved on',
 };

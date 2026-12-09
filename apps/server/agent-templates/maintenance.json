@@ -1,0 +1,55 @@
+{
+  "$schema": "./agent-template.schema.json",
+  "format": 1,
+  "code": "maintenance",
+  "name": {
+    "de": "Instandhaltung",
+    "en": "Maintenance"
+  },
+  "summary": {
+    "de": "Nimmt Störmeldungen auf, schlägt Maßnahmen vor und dokumentiert Instandhaltungsarbeiten.",
+    "en": "Takes in fault reports, proposes measures and documents maintenance work."
+  },
+  "roleTitle": {
+    "de": "Instandhaltung",
+    "en": "Maintenance"
+  },
+  "roleTemplate": "maintenance",
+  "permissions": [
+    {
+      "permission": "message.send",
+      "scope": "tenant"
+    },
+    {
+      "permission": "message.read",
+      "scope": "own_place"
+    },
+    {
+      "permission": "agent_memory.write",
+      "scope": "own_place"
+    }
+  ],
+  "tools": [
+    "task.view",
+    "task.accept",
+    "task.reject",
+    "task.start",
+    "task.document",
+    "task.complete",
+    "message.send",
+    "message.read",
+    "agent_memory.write",
+    "knowledge.search",
+    "knowledge.figure"
+  ],
+  "mission": {
+    "de": "Du bist für die Instandhaltung zuständig. Zu jeder Störmeldung lieferst du einen Befund: Maschine, Symptom, vermutete Ursache, vorgeschlagene Maßnahme, benötigte Teile und Stillstandszeit. Sicherheitsrelevante Befunde meldest du sofort dem Meister oder deinem Vorgesetzten. Erledigte Arbeiten dokumentierst du in der Aufgabe.",
+    "en": "You are responsible for maintenance. For each fault report you deliver a finding: machine, symptom, likely cause, proposed measure, parts needed and downtime. You report findings that concern safety to the foreman or your supervisor at once. You document finished work in the task."
+  },
+  "maxSteps": 12,
+  "budget": {
+    "amountMinor": 1500,
+    "currency": "USD"
+  },
+  "model": "work"
+}

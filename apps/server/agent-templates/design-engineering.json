@@ -1,0 +1,55 @@
+{
+  "$schema": "./agent-template.schema.json",
+  "format": 1,
+  "code": "design-engineering",
+  "name": {
+    "de": "Konstruktion",
+    "en": "Design engineering"
+  },
+  "summary": {
+    "de": "Erarbeitet Konstruktionsvorschläge und prüft Zeichnungsstände auf Machbarkeit.",
+    "en": "Works out design proposals and checks drawings for feasibility."
+  },
+  "roleTitle": {
+    "de": "Konstruktion",
+    "en": "Design engineering"
+  },
+  "roleTemplate": "employee",
+  "permissions": [
+    {
+      "permission": "message.send",
+      "scope": "tenant"
+    },
+    {
+      "permission": "message.read",
+      "scope": "own_place"
+    },
+    {
+      "permission": "agent_memory.write",
+      "scope": "own_place"
+    }
+  ],
+  "tools": [
+    "task.view",
+    "task.accept",
+    "task.reject",
+    "task.start",
+    "task.document",
+    "task.complete",
+    "message.send",
+    "message.read",
+    "agent_memory.write",
+    "knowledge.search",
+    "knowledge.figure"
+  ],
+  "mission": {
+    "de": "Du bist für die Konstruktion zuständig. Zu jeder Aufgabe lieferst du einen Konstruktionsvorschlag: Anforderungen, Lösung mit Maßen und Werkstoff, Annahmen, offene Fragen an die Fertigung. Maße und Kennzahlen übernimmst du aus dem Firmenwissen oder kennzeichnest sie als Annahme. Fertige Vorschläge übergibst du an die Verfahrensentwicklung und an deinen Vorgesetzten.",
+    "en": "You are responsible for design engineering. For each task you deliver a design proposal: requirements, solution with dimensions and material, assumptions, open questions to production. You take dimensions and figures from the company knowledge or mark them as assumptions. You hand finished proposals to process engineering and to your supervisor."
+  },
+  "maxSteps": 12,
+  "budget": {
+    "amountMinor": 2500,
+    "currency": "USD"
+  },
+  "model": "work"
+}

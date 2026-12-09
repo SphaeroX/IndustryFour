@@ -11,6 +11,7 @@ import {
 } from 'drizzle-orm/pg-core';
 import type {
   ActorStatus,
+  HelperEndReason,
   CostFlag,
   ModelPriceRates,
   PriceSource,
@@ -402,6 +403,8 @@ export const agentProfiles = pgTable('agent_profiles', {
   scheduleMinutes: integer('schedule_minutes'),
   nextScheduledAt: ts('next_scheduled_at'),
   coreMemory: text('core_memory').notNull(),
+  // Task_15 (0014_agent_catalog_helpers.sql).
+  maxHelpers: integer('max_helpers').notNull().default(3),
   updatedBy: uuid('updated_by'),
   updatedAt: ts('updated_at').notNull(),
 });
@@ -466,7 +469,9 @@ export const agentWakeups = pgTable('agent_wakeups', {
   id: uuid('id').primaryKey(),
   agentId: uuid('agent_id').notNull(),
   reason: text('reason')
-    .$type<'task_assigned' | 'message' | 'approval_decided' | 'schedule' | 'resumed'>()
+    .$type<
+      'task_assigned' | 'message' | 'approval_decided' | 'schedule' | 'resumed' | 'helper_started'
+    >()
     .notNull(),
   taskId: uuid('task_id'),
   approvalId: uuid('approval_id'),
@@ -583,3 +588,45 @@ export const anomalies = pgTable('anomalies', {
   detectedAt: ts('detected_at').notNull(),
   createdSeq: bigint('created_seq', { mode: 'number' }).generatedAlwaysAsIdentity(),
 });
+
+/** Task_15: time-limited helpers of agents (0014_agent_catalog_helpers.sql). */
+export const agentHelpers = pgTable('agent_helpers', {
+  tenantId: uuid('tenant_id').notNull(),
+  helperId: uuid('helper_id').notNull(),
+  creatorId: uuid('creator_id').notNull(),
+  taskId: uuid('task_id').notNull(),
+  subtask: text('subtask').notNull(),
+  createdAt: ts('created_at').notNull(),
+  expiresAt: ts('expires_at').notNull(),
+  endedAt: ts('ended_at'),
+  endReason: text('end_reason').$type<HelperEndReason>(),
+});
+
+/** Task_15: hirings from the agent catalog (0014_agent_catalog_helpers.sql). */
+export const agentHirings = pgTable('agent_hirings', {
+  tenantId: uuid('tenant_id').notNull(),
+  id: uuid('id').primaryKey(),
+  templateCode: text('template_code').notNull(),
+  displayName: text('display_name').notNull(),
+  requestedBy: uuid('requested_by').notNull(),
+  plan: jsonb('plan').$type<HiringPlan>().notNull(),
+  personnelApprovalId: uuid('personnel_approval_id'),
+  actorId: uuid('actor_id'),
+  configuredAt: ts('configured_at'),
+  budgetApprovalId: uuid('budget_approval_id'),
+  failure: text('failure'),
+  createdAt: ts('created_at').notNull(),
+  updatedAt: ts('updated_at').notNull(),
+  createdSeq: bigint('created_seq', { mode: 'number' }).generatedAlwaysAsIdentity(),
+});
+
+/** What a hiring will set up once the agent exists. */
+export interface HiringPlan {
+  mission: string;
+  tools: string[];
+  maxSteps: number;
+  scheduleMinutes: number | null;
+  budgetMinor: number;
+  currency: string;
+  permissions: { permission: string; scope: 'own_place' | 'tenant' }[];
+}

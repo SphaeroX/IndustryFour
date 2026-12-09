@@ -189,6 +189,7 @@ export function OrganizationPage() {
     states: {},
     stops: [],
     permissions: { stop: false, resume: false, configure: false },
+    helpers: {},
   };
   const companyStop = tenantStop(agentsView.stops);
   // The emergency stop shows once an agent can work (has a budget) or something goes on.

@@ -17,6 +17,7 @@ import {
 import { actors, agentProfiles, agentRuntimeSettings, agentStops } from '../../db/schema.ts';
 import { actorLocation, findActorPlace } from '../../permissions/permission-repository.ts';
 import { findProfile, isAgentStopped, listActiveStops } from '../agent-repository.ts';
+import { activeHelpers } from '../helper-repository.ts';
 
 /**
  * Actions of humans over agents (Task_12): defining an agent, the emergency
@@ -50,6 +51,7 @@ async function writeProfile(
     maxSteps: current.maxSteps,
     scheduleMinutes: current.scheduleMinutes,
     coreMemory: current.coreMemory,
+    maxHelpers: current.maxHelpers,
     updatedBy: ctx.actor.kind === 'system' ? null : ctx.actor.id,
     updatedAt: ctx.clock.now(),
     ...change,
@@ -82,6 +84,7 @@ export const configureAgentAction = defineAction({
       tools: input.tools,
       maxSteps: input.maxSteps ?? AGENT_LIMITS.defaultMaxSteps,
       scheduleMinutes: input.scheduleMinutes ?? null,
+      ...(input.maxHelpers !== undefined ? { maxHelpers: input.maxHelpers } : {}),
       nextScheduledAt: input.scheduleMinutes
         ? new Date(now.getTime() + input.scheduleMinutes * 60_000)
         : null,
@@ -94,6 +97,7 @@ export const configureAgentAction = defineAction({
         tools: input.tools,
         maxSteps: input.maxSteps ?? AGENT_LIMITS.defaultMaxSteps,
         scheduleMinutes: input.scheduleMinutes ?? null,
+        ...(input.maxHelpers !== undefined ? { maxHelpers: input.maxHelpers } : {}),
       },
       details: { mission: input.mission },
     });
@@ -145,6 +149,13 @@ export const stopAgentsAction = defineAction({
       dataClass: 'internal',
       payload: { stopId: id, targetType: input.targetType, targetId: input.targetId ?? null },
     });
+    // Task_15: the helpers the stop covers (directly or through their creator)
+    // end now, so they never start again by themselves after a resume.
+    for (const helper of await activeHelpers(ctx.scope)) {
+      if (await isAgentStopped(ctx.scope, helper.helperId)) {
+        ctx.followUp('helper.end', { helperId: helper.helperId, reason: 'stopped' });
+      }
+    }
     return { stopId: id };
   },
 });

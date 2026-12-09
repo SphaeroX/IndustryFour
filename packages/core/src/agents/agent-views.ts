@@ -1,4 +1,14 @@
 import type { AgentStatus, RunEndReason } from './agent-runtime.ts';
+import type { HelperEndReason } from './helpers.ts';
+
+/** A time-limited helper (Task_15): who created it, for which task, until when. */
+export interface HelperView {
+  creatorId: string;
+  taskId: string;
+  expiresAt: string;
+  endedAt: string | null;
+  endReason: HelperEndReason | null;
+}
 
 /** Status and current task of an agent in the org chart (Task_12). */
 export interface AgentStateView {
@@ -23,6 +33,8 @@ export interface OrgChartAgentsView {
   states: Record<string, AgentStateView>;
   stops: AgentStopView[];
   permissions: { stop: boolean; resume: boolean; configure: boolean };
+  /** Task_15: helpers by their actor id (active and ended). */
+  helpers: Record<string, HelperView>;
 }
 
 export interface AgentRunView {
@@ -44,6 +56,10 @@ export interface AgentDetailView {
   tools: string[];
   maxSteps: number;
   scheduleMinutes: number | null;
+  /** Task_15: helpers it may have at the same time. */
+  maxHelpers: number;
+  /** Task_15: set when this agent is a time-limited helper. */
+  helper: HelperView | null;
   coreMemory: string;
   state: AgentStateView;
   runs: AgentRunView[];

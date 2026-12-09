@@ -16,6 +16,7 @@ import {
   type ModelPriceView,
   type Scope,
 } from '@industryfour/core';
+import { findHelper } from '../agents/helper-repository.ts';
 import type { TenantScope } from '../db/database.ts';
 import { actors, budgetPeriods, modelPrices, operatingBudgets, tenants } from '../db/schema.ts';
 import { findActorPlace, listUnitNodes, loadHolder } from '../permissions/permission-repository.ts';
@@ -116,9 +117,17 @@ export async function applicableBudgets(
   };
 }
 
-/** Whose budget a call counts against: an agent's own (helpers: their creator, Task_15). */
-export function budgetOwnerOf(caller: { kind: string; id?: string }): string | null {
-  return caller.kind === 'agent' && caller.id ? caller.id : null;
+/**
+ * Whose budget a call counts against: an agent's own; a time-limited helper's
+ * calls count against its creator (Task_15: helpers have no budget of their own).
+ */
+export async function budgetOwnerOf(
+  scope: TenantScope,
+  caller: { kind: string; id?: string },
+): Promise<string | null> {
+  if (caller.kind !== 'agent' || !caller.id) return null;
+  const helper = await findHelper(scope, caller.id);
+  return helper ? helper.creatorId : caller.id;
 }
 
 export function budgetState(

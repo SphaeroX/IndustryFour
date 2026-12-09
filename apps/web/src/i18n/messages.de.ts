@@ -1153,6 +1153,20 @@ export const de = {
   'action.message.receive': 'Nachricht von außen annehmen',
   'action.message.route': 'Nachricht einordnen',
   'action.anomaly.report': 'Auffälligkeit melden',
+  // Task_15: agent catalog and time-limited helpers.
+  'permission.helper.create': 'Befristete Helfer erzeugen (nur Agenten)',
+  'action.helper.create': 'Befristeten Helfer erzeugen',
+  'action.helper.end': 'Befristeten Helfer beenden',
+  'action.agent_hiring.file': 'Einstellung aus dem Katalog vermerken',
+  'action.agent_hiring.advance': 'Stand einer Einstellung vermerken',
+  'event.text.helper.created': '{actor} hat den befristeten Helfer {subject} erzeugt',
+  'event.text.helper.ended': 'Der befristete Helfer {subject} wurde beendet',
+  'event.kind.helper.created': 'Helfer erzeugt',
+  'event.kind.helper.ended': 'Helfer beendet',
+  'event.text.agent_hiring.filed': '{actor} hat eine Einstellung aus dem Agenten-Katalog beantragt',
+  'event.text.agent_hiring.advanced': 'Eine Einstellung aus dem Agenten-Katalog ist weitergekommen',
+  'event.kind.agent_hiring.filed': 'Einstellung beantragt',
+  'event.kind.agent_hiring.advanced': 'Einstellung weiter',
 } as const;
 
 export type MessageKey = keyof typeof de;

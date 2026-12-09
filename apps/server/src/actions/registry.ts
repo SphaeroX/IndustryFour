@@ -20,6 +20,8 @@ import {
   searchKnowledgeAction,
   settleProposalAction,
 } from '../chat/actions/chat.ts';
+import { createHelperAction, endHelperAction } from '../agents/actions/helpers.ts';
+import { advanceHiringAction, fileHiringAction } from '../agent-catalog/actions/hiring.ts';
 import { readMessagesAction, sendMessageAction } from '../messages/actions/messages.ts';
 import { handOverTaskAction, viewTaskAction } from '../tasks/actions/agent-task-steps.ts';
 import { createApprovalDesk } from '../approvals/actions/approval-desk.ts';
@@ -139,6 +141,12 @@ export function buildActionCatalog(options: CatalogOptions): ActionCatalog {
   catalog.register(receiveMessageAction);
   catalog.register(routeMessageAction);
   catalog.register(reportAnomalyAction);
+  // Task_15: time-limited helpers of agents.
+  catalog.register(createHelperAction);
+  catalog.register(endHelperAction);
+  // Task_15: hiring from the agent catalog (bookkeeping; the hiring runs the normal actions).
+  catalog.register(fileHiringAction);
+  catalog.register(advanceHiringAction);
   // The decision AI rates only actions an actor can call (no system actions).
   catalog.register(
     updateDecisionSettingsAction(() =>

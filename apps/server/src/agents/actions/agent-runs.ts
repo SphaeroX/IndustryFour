@@ -43,6 +43,8 @@ const WAKE_REASONS = [
   'approval_decided',
   'schedule',
   'resumed',
+  // Task_15: a new helper starts with its subtask.
+  'helper_started',
 ] as const;
 
 export const wakeAgentInputSchema = s.object({
@@ -134,7 +136,11 @@ export const startRunAction = defineAction({
   async handler(ctx, input) {
     const agent = await findActorPlace(ctx.scope, input.agentId);
     if (!agent || agent.kind !== 'agent') throw new InvalidInputError({ agentId: 'not_found' });
-    if (await isAgentStopped(ctx.scope, input.agentId)) throw new ActionDeniedError('stopped');
+    // An inactive agent (also an ended helper) gets a run that ends at once and
+    // takes its wake-ups; a stopped active one waits for the resume.
+    if (agent.active && (await isAgentStopped(ctx.scope, input.agentId))) {
+      throw new ActionDeniedError('stopped');
+    }
     // Serialises starts of one company: the count below stays true until commit.
     await ctx.scope.tx.execute(
       sql`select pg_advisory_xact_lock(hashtext(${`agent_runs:${ctx.scope.tenantId}`}))`,

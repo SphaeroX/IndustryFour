@@ -47,6 +47,7 @@ import {
   type AgentRuntimeOptions,
 } from './agents/agent-runtime.ts';
 import { agentDetailView, orgChartAgentsView } from './agents/agent-views.ts';
+import { createHiringService } from './agent-catalog/hiring.ts';
 import { confirmProposal } from './chat/chat-proposals.ts';
 import { createChatService } from './chat/chat-service.ts';
 import {
@@ -149,6 +150,8 @@ export interface AppOptions {
    * every `INBOX_SWEEP_INTERVAL_MS` or at the given interval (browser tests).
    */
   inboxSweep?: boolean | { intervalMs: number };
+  /** Task_15: folder of the agent templates (default: apps/server/agent-templates). */
+  agentTemplatesDir?: string;
 }
 
 export async function buildApp(options: AppOptions): Promise<App> {
@@ -184,6 +187,7 @@ export async function buildApp(options: AppOptions): Promise<App> {
     onError: (error) => app.log.error(error),
   });
   app.decorate('agents', agents);
+  const hiring = createHiringService({ db, catalog, templatesDir: options.agentTemplatesDir });
   if (options.agentRuntime?.tick) {
     const stop = agents.start();
     app.addHook('onClose', async () => stop());
@@ -375,6 +379,20 @@ export async function buildApp(options: AppOptions): Promise<App> {
       return { agentId: request.params.id };
     },
   );
+
+  // Task_15: the agent catalog and hiring from it (each step with its approval).
+  app.get('/api/agent-catalog', anyone, async (request) => {
+    const auth = authOf(request);
+    return hiring.catalogView(auth.tenantId, auth.actorId);
+  });
+
+  app.post('/api/agent-catalog/hire', action('actor.create'), async (request, reply) => {
+    const auth = authOf(request);
+    const result = await hiring.hire(auth.tenantId, auth.actorId, request.body);
+    if (result.status === 'invalid') return sendValidationError(reply, result.errors);
+    if (result.status === 'denied') return sendError(reply, 403, { error: 'forbidden' });
+    return reply.code(result.hiring.state === 'ready' ? 201 : 202).send({ hiring: result.hiring });
+  });
 
   app.post('/api/agent-stops', action('agent.stop'), async (request, reply) => {
     const outcome = await runAction<{ stopId: string }>(
@@ -862,6 +880,10 @@ export async function buildApp(options: AppOptions): Promise<App> {
           input,
         );
         if (!outcome) return reply;
+        // Task_15: a hiring from the catalog goes on once its agent exists.
+        if (name === 'approval.approve') {
+          await hiring.afterDecision(authOf(request).tenantId, outcome.approvalId);
+        }
         return approvalDetail(request, outcome.approvalId);
       },
     );

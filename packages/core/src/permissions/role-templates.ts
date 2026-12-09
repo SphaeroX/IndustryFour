@@ -72,6 +72,7 @@ export const ROLE_TEMPLATES = {
     'knowledge.search',
     'inbox.configure',
     'decision_settings.update',
+    'helper.create',
   ),
   manager: inOwnUnit(
     'actor.create',

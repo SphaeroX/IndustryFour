@@ -106,6 +106,25 @@ export async function insertActor(ctx: ActionContext, actor: NewActor): Promise<
 }
 
 /**
+ * A free address in the mail domain of the company, derived from the name
+ * (Task_15: helpers get one like every actor).
+ */
+export async function newAddress(ctx: ActionContext, displayName: string): Promise<string> {
+  const [tenant] = await ctx.scope.tx
+    .select({ mailDomain: tenants.mailDomain })
+    .from(tenants)
+    .where(eq(tenants.id, ctx.scope.tenantId));
+  if (!tenant) throw new Error('Tenant of the scope not found');
+  const domain = `@${tenant.mailDomain}`;
+  const taken = new Set(
+    [...(await addressesInUse(ctx.scope))]
+      .filter((email) => email.endsWith(domain))
+      .map((email) => email.slice(0, -domain.length)),
+  );
+  return `${uniqueLocalPart(addressLocalPartOf(displayName), taken)}${domain}`;
+}
+
+/**
  * Action "Akteur anlegen": a human or an AI agent in the org chart, with
  * supervisor (default: the top), org unit and an address in the mail domain of
  * the tenant, derived from the name unless given. Only humans get a password.

@@ -12,6 +12,8 @@ export interface ApprovalListItemView {
   approvalClass: string;
   state: ApprovalState;
   requester: ActorRefView;
+  /** Task_15: the requester is a helper; this agent created it (and spends for it). */
+  requesterCreator?: ActorRefView | null;
   decider: ActorRefView;
   /** ISO 8601: until when the decider has to decide before it goes one level up. */
   deadline: string | null;

@@ -3,6 +3,7 @@ import {
   AGENT_LIMITS,
   agentStatusOf,
   DEFAULT_AGENT_TOOLS,
+  HELPER_LIMITS,
   isUnitWithin,
   type AgentStatus,
 } from '@industryfour/core';
@@ -21,6 +22,7 @@ import {
   operatingBudgets,
 } from '../db/schema.ts';
 import { listUnitNodes } from '../permissions/permission-repository.ts';
+import { findHelper } from './helper-repository.ts';
 
 /**
  * Reads of the agent runtime (Task_12). Writing happens only in the actions of
@@ -39,6 +41,8 @@ export interface AgentProfile {
   maxSteps: number;
   scheduleMinutes: number | null;
   coreMemory: string;
+  /** Task_15: helpers it may have at the same time. */
+  maxHelpers: number;
   /** False: no row yet, defaults apply. */
   stored: boolean;
 }
@@ -56,6 +60,7 @@ export async function findProfile(scope: TenantScope, agentId: string): Promise<
       maxSteps: AGENT_LIMITS.defaultMaxSteps,
       scheduleMinutes: null,
       coreMemory: '',
+      maxHelpers: HELPER_LIMITS.defaultMaxHelpers,
       stored: false,
     };
   }
@@ -66,6 +71,7 @@ export async function findProfile(scope: TenantScope, agentId: string): Promise<
     maxSteps: row.maxSteps,
     scheduleMinutes: row.scheduleMinutes,
     coreMemory: row.coreMemory,
+    maxHelpers: row.maxHelpers,
     stored: true,
   };
 }
@@ -88,6 +94,22 @@ export async function listActiveStops(scope: TenantScope) {
 
 /** Whether an active stop covers the agent (itself, its unit or above, the company). */
 export async function isAgentStopped(scope: TenantScope, agentId: string): Promise<boolean> {
+  // Task_15: a helper stops when it ended, and whenever its creator is stopped
+  // or no longer active (the stop of the creator stops its helpers).
+  const helper = await findHelper(scope, agentId);
+  if (helper) {
+    if (helper.endedAt) return true;
+    const [creator] = await scope.tx
+      .select({ status: actors.status })
+      .from(actors)
+      .where(and(eq(actors.tenantId, scope.tenantId), eq(actors.id, helper.creatorId)));
+    if (creator?.status !== 'active') return true;
+    if (await stoppedItself(scope, helper.creatorId)) return true;
+  }
+  return stoppedItself(scope, agentId);
+}
+
+async function stoppedItself(scope: TenantScope, agentId: string): Promise<boolean> {
   const stops = await listActiveStops(scope);
   if (stops.length === 0) return false;
   const [agent] = await scope.tx

@@ -1,0 +1,55 @@
+{
+  "$schema": "./agent-template.schema.json",
+  "format": 1,
+  "code": "marketing",
+  "name": {
+    "de": "Marketing",
+    "en": "Marketing"
+  },
+  "summary": {
+    "de": "Entwirft Texte und Kampagnenideen für Produkte und Zielgruppen.",
+    "en": "Drafts copy and campaign ideas for products and target groups."
+  },
+  "roleTitle": {
+    "de": "Marketing",
+    "en": "Marketing"
+  },
+  "roleTemplate": "marketing",
+  "permissions": [
+    {
+      "permission": "message.send",
+      "scope": "tenant"
+    },
+    {
+      "permission": "message.read",
+      "scope": "own_place"
+    },
+    {
+      "permission": "agent_memory.write",
+      "scope": "own_place"
+    }
+  ],
+  "tools": [
+    "task.view",
+    "task.accept",
+    "task.reject",
+    "task.start",
+    "task.document",
+    "task.complete",
+    "message.send",
+    "message.read",
+    "agent_memory.write",
+    "knowledge.search",
+    "knowledge.figure"
+  ],
+  "mission": {
+    "de": "Du bist für Marketing zuständig. Zu jeder Aufgabe lieferst du einen Entwurf: Zielgruppe, Botschaft, Text, Kanal und gewünschte Wirkung. Aussagen über Produkte stützt du auf das Firmenwissen. Entwürfe gehen zur Abnahme an deinen Vorgesetzten; Veröffentlichung und Ausgaben entscheidet ein Mensch.",
+    "en": "You are responsible for marketing. For each task you deliver a draft: target group, message, copy, channel and intended effect. You base statements about products on the company knowledge. Drafts go to your supervisor for sign-off; a human decides on publishing and spending."
+  },
+  "maxSteps": 12,
+  "budget": {
+    "amountMinor": 2000,
+    "currency": "USD"
+  },
+  "model": "work"
+}

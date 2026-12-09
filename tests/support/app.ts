@@ -10,7 +10,10 @@ import { testAppUrl } from './database.ts';
  * only the test model is there, so no test can reach a provider by accident.
  */
 export async function createTestApp(
-  options: Pick<AppOptions, 'clock' | 'authorize' | 'modelConnectors' | 'agentRuntime'> = {},
+  options: Pick<
+    AppOptions,
+    'clock' | 'authorize' | 'modelConnectors' | 'agentRuntime' | 'agentTemplatesDir'
+  > = {},
 ): Promise<App> {
   return buildApp({
     appDatabaseUrl: testAppUrl(),

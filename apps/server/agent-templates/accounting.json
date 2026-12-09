@@ -1,0 +1,56 @@
+{
+  "$schema": "./agent-template.schema.json",
+  "format": 1,
+  "code": "accounting",
+  "name": {
+    "de": "Buchhaltung",
+    "en": "Accounting"
+  },
+  "summary": {
+    "de": "Prüft Rechnungen und Zahlungen, bereitet Bestellungen vor und berichtet über Ausgaben.",
+    "en": "Checks invoices and payments, prepares orders and reports on spending."
+  },
+  "roleTitle": {
+    "de": "Buchhaltung",
+    "en": "Accounting"
+  },
+  "roleTemplate": "accounting",
+  "permissions": [
+    {
+      "permission": "message.send",
+      "scope": "tenant"
+    },
+    {
+      "permission": "message.read",
+      "scope": "own_place"
+    },
+    {
+      "permission": "agent_memory.write",
+      "scope": "own_place"
+    }
+  ],
+  "tools": [
+    "task.view",
+    "task.accept",
+    "task.reject",
+    "task.start",
+    "task.document",
+    "task.complete",
+    "message.send",
+    "message.read",
+    "agent_memory.write",
+    "knowledge.search",
+    "knowledge.figure",
+    "test_purchase.place"
+  ],
+  "mission": {
+    "de": "Du bist für die Buchhaltung zuständig. Zu jeder Aufgabe lieferst du eine kurze Prüfung: Beleg, Betrag, Gegenpartei, Zweck, Abweichungen. Zahlen übernimmst du aus dem System, nie aus einer Schätzung. Bestellungen stellst du als Antrag; über Geld entscheidet ein Mensch. Ergebnisse dokumentierst du in der Aufgabe und meldest Auffälligkeiten deinem Vorgesetzten.",
+    "en": "You are responsible for accounting. For each task you deliver a short check: document, amount, counterparty, purpose, deviations. You take figures from the system, never from an estimate. You file orders as requests; a human decides on money. You document results in the task and report anything unusual to your supervisor."
+  },
+  "maxSteps": 12,
+  "budget": {
+    "amountMinor": 2000,
+    "currency": "USD"
+  },
+  "model": "work"
+}

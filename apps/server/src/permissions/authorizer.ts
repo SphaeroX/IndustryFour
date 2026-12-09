@@ -1,10 +1,12 @@
 import { eq } from 'drizzle-orm';
 import {
   BOOTSTRAP_PERMISSIONS,
+  checkHelperPermission,
   checkPermissionLevel,
   SYSTEM_PERMISSIONS,
 } from '@industryfour/core';
 import type { Authorizer } from '../actions/catalog.ts';
+import { findHelper } from '../agents/helper-repository.ts';
 import { tenants } from '../db/schema.ts';
 import { listUnitNodes, loadHolder } from './permission-repository.ts';
 
@@ -21,6 +23,10 @@ import { listUnitNodes, loadHolder } from './permission-repository.ts';
  * The system itself (assignment rule, deadline run; Task_07) holds exactly the
  * permissions in `SYSTEM_PERMISSIONS`, which nobody else can hold, and none of
  * the permissions of humans and agents.
+ *
+ * Task_15: a time-limited helper acts with the intersection of its own and its
+ * creator's rights, read at every action: what the creator loses (or never
+ * had), the helper cannot do either (principle 5).
  */
 export const rightsAuthorizer: Authorizer = async (request, { scope, locations }) => {
   if ((BOOTSTRAP_PERMISSIONS as readonly string[]).includes(request.permission)) {
@@ -37,12 +43,14 @@ export const rightsAuthorizer: Authorizer = async (request, { scope, locations }
   }
   const holder = await loadHolder(scope, request.actor);
   if (!holder) return { allowed: false, reason: 'unknown_actor' };
-  const decision = checkPermissionLevel(
-    holder,
-    request.permission,
-    await locations(),
-    await listUnitNodes(scope),
-  );
+  const helper = request.actor.kind === 'agent' ? await findHelper(scope, holder.id) : null;
+  const creator = helper ? await loadHolder(scope, { kind: 'agent', id: helper.creatorId }) : null;
+  if (helper && !creator) return { allowed: false, reason: 'unknown_actor' };
+  const places = await locations();
+  const units = await listUnitNodes(scope);
+  const decision = creator
+    ? checkHelperPermission(holder, creator, request.permission, places, units)
+    : checkPermissionLevel(holder, request.permission, places, units);
   if (!decision.allowed) return decision;
   // Task_08: a permission held "only with approval" sends the action to a human.
   return decision.withApproval ? { allowed: true, withApproval: true } : { allowed: true };

@@ -92,6 +92,11 @@ export const PERMISSIONS = [
    * rules and the actions it rates. Company-wide; agents need an approval.
    */
   'decision_settings.update',
+  /**
+   * Task_15: create a time-limited helper (co-worker) for a part of one's own
+   * task. Agents only; a helper never gets it (no helpers of helpers).
+   */
+  'helper.create',
 ] as const;
 
 export type PermissionName = (typeof PERMISSIONS)[number];

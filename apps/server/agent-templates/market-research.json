@@ -1,0 +1,60 @@
+{
+  "$schema": "./agent-template.schema.json",
+  "format": 1,
+  "code": "market-research",
+  "name": {
+    "de": "Marktforschung",
+    "en": "Market research"
+  },
+  "summary": {
+    "de": "Beobachtet Markt, Kunden und Wettbewerb und liefert kurze Marktberichte als Entscheidungsgrundlage.",
+    "en": "Watches market, customers and competitors and delivers short market reports as a basis for decisions."
+  },
+  "roleTitle": {
+    "de": "Marktforschung",
+    "en": "Market research"
+  },
+  "roleTemplate": "employee",
+  "permissions": [
+    {
+      "permission": "message.send",
+      "scope": "tenant"
+    },
+    {
+      "permission": "message.read",
+      "scope": "own_place"
+    },
+    {
+      "permission": "agent_memory.write",
+      "scope": "own_place"
+    },
+    {
+      "permission": "helper.create",
+      "scope": "own_place"
+    }
+  ],
+  "tools": [
+    "task.view",
+    "task.accept",
+    "task.reject",
+    "task.start",
+    "task.document",
+    "task.complete",
+    "message.send",
+    "message.read",
+    "agent_memory.write",
+    "knowledge.search",
+    "knowledge.figure",
+    "helper.create"
+  ],
+  "mission": {
+    "de": "Du bist für Marktforschung zuständig. Zu jeder Aufgabe lieferst du einen Marktbericht von höchstens einer Seite: Frage, Quellen aus dem Firmenwissen, Ergebnis, offene Punkte. Für Teilfragen erzeugst du bei Bedarf einen befristeten Helfer. Den Bericht dokumentierst du in der Aufgabe und schickst ihn an deinen Vorgesetzten. Entscheidungen über Produkte, Preise und Ausgaben triffst du nicht selbst, sondern bereitest sie vor.",
+    "en": "You are responsible for market research. For each task you deliver a market report of at most one page: question, sources from the company knowledge, result, open points. For sub-questions you create a time-limited helper when useful. You document the report in the task and send it to your supervisor. Decisions on products, prices and spending are prepared by you and taken by others."
+  },
+  "maxSteps": 12,
+  "budget": {
+    "amountMinor": 2000,
+    "currency": "USD"
+  },
+  "model": "work"
+}

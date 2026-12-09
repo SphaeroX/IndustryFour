@@ -74,6 +74,8 @@ export const SELECTABLE_AGENT_TOOLS = [
   'knowledge.search',
   'knowledge.figure',
   'test_purchase.place',
+  // Task_15: create a time-limited helper (co-worker) for a part of a task.
+  'helper.create',
 ] as const;
 
 export interface ToolTraits {
@@ -113,6 +115,8 @@ export const agentConfigureInputSchema = s.object(
     scheduleMinutes: s.optional(
       s.integer({ min: 15, max: 10080, description: 'Wake up on its own every n minutes.' }),
     ),
+    // Task_15: helpers the agent may have at the same time (default 3).
+    maxHelpers: s.optional(s.integer({ min: 0, max: 10 })),
   },
   {
     rules(value) {

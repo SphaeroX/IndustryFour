@@ -23,6 +23,8 @@ import { findActor } from '../actors/actor-repository.ts';
 import { withTenant, type Database, type TenantScope } from '../db/database.ts';
 import type { ModelLayer } from '../models/model-layer.ts';
 import { findTaskRow } from '../tasks/task-repository.ts';
+import { findHelper } from './helper-repository.ts';
+import { helpersToEnd } from './helper-sweep.ts';
 import {
   dueSchedules,
   expiredRuns,
@@ -211,6 +213,19 @@ export function createAgentRuntime(options: AgentRuntimeOptions): AgentRuntime {
                 text: `Message ${message.id} from ${message.senderId ?? 'the system'}: ${message.body}`,
               },
         );
+      }
+      // Task_15: a helper starts with its subtask (its mission) for its creator.
+      const helper = await findHelper(scope, run.agentId);
+      if (helper && wakeups.some((wakeup) => wakeup.reason === 'helper_started')) {
+        parts.push({
+          type: 'text',
+          dataClass: 'internal',
+          text:
+            `You are a time-limited helper of agent ${helper.creatorId} for its task ` +
+            `${helper.taskId}. Do your subtask (your mission), then send the result to your ` +
+            `creator with message.send (recipientId ${helper.creatorId}). You end when you are ` +
+            `done, when the task ends or at ${helper.expiresAt.toISOString()}.`,
+        });
       }
       if (wakeups.some((wakeup) => wakeup.reason === 'resumed' || wakeup.reason === 'schedule')) {
         parts.push({ type: 'text', dataClass: 'internal', text: 'Check your open work.' });
@@ -475,6 +490,9 @@ export function createAgentRuntime(options: AgentRuntimeOptions): AgentRuntime {
 
   async function tickTenant(tenantId: string, runs: Promise<void>[]) {
     const now = clock.now();
+    // Task_15: helpers whose task, lifetime, creator or run ended end first.
+    const ending = await withTenant(db, tenantId, (scope) => helpersToEnd(scope, now));
+    for (const end of ending) await systemRun(tenantId, 'helper.end', end);
     const { schedules, expired } = await withTenant(db, tenantId, async (scope) => ({
       schedules: await dueSchedules(scope, now),
       expired: await expiredRuns(scope, now),

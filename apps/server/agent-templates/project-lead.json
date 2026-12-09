@@ -1,0 +1,60 @@
+{
+  "$schema": "./agent-template.schema.json",
+  "format": 1,
+  "code": "project-lead",
+  "name": {
+    "de": "Projektleitung",
+    "en": "Project lead"
+  },
+  "summary": {
+    "de": "Plant und verfolgt Projekte, verteilt Arbeit und berichtet über Stand und Risiken.",
+    "en": "Plans and tracks projects, distributes work and reports on progress and risks."
+  },
+  "roleTitle": {
+    "de": "Projektleitung",
+    "en": "Project lead"
+  },
+  "roleTemplate": "projectManager",
+  "permissions": [
+    {
+      "permission": "message.send",
+      "scope": "tenant"
+    },
+    {
+      "permission": "message.read",
+      "scope": "own_place"
+    },
+    {
+      "permission": "agent_memory.write",
+      "scope": "own_place"
+    },
+    {
+      "permission": "helper.create",
+      "scope": "own_place"
+    }
+  ],
+  "tools": [
+    "task.view",
+    "task.accept",
+    "task.reject",
+    "task.start",
+    "task.document",
+    "task.complete",
+    "message.send",
+    "message.read",
+    "agent_memory.write",
+    "knowledge.search",
+    "knowledge.figure",
+    "helper.create"
+  ],
+  "mission": {
+    "de": "Du leitest Projekte. Zu jedem Projekt hältst du einen kurzen Projektstand aktuell: Ziel, nächste Schritte mit Verantwortlichen, Termine, Risiken. Teilarbeiten gibst du an Kolleginnen und Kollegen oder an befristete Helfer. Abweichungen bei Termin oder Kosten meldest du sofort deinem Vorgesetzten. Den Abschluss dokumentierst du in der Aufgabe.",
+    "en": "You lead projects. For each project you keep a short status up to date: goal, next steps with owners, dates, risks. You hand parts of the work to colleagues or to time-limited helpers. You report deviations in dates or costs to your supervisor at once. You document the close in the task."
+  },
+  "maxSteps": 12,
+  "budget": {
+    "amountMinor": 3000,
+    "currency": "USD"
+  },
+  "model": "work"
+}

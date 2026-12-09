@@ -24,8 +24,10 @@ function systemRoleOf(request: { caller: EventActor; reason: { code: string } })
     : null;
 }
 
-function actorOf(caller: EventActor, ownerId: string | null): string | null {
-  return ownerId ?? (caller.kind === 'system' ? null : caller.id);
+function actorOf(caller: EventActor): string | null {
+  // Task_15: a helper's call is booked as its own (audit trail, cost list); the
+  // budget it counts against is its creator's (the reservation names it).
+  return caller.kind === 'system' ? null : caller.id;
 }
 
 function taskOf(request: ModelRequest): string | null {
@@ -57,11 +59,18 @@ export function createBudgetGuard(options: {
 
   return {
     async before(info, size) {
-      const ownerId = budgetOwnerOf(info.request.caller);
-      const { price, budgets } = await withTenant(options.db, info.tenantId, async (scope) => ({
-        price: await findPrice(scope, info.connector, info.model, options.clock.now()),
-        budgets: await applicableBudgets(scope, ownerId),
-      }));
+      const { ownerId, price, budgets } = await withTenant(
+        options.db,
+        info.tenantId,
+        async (scope) => {
+          const owner = await budgetOwnerOf(scope, info.request.caller);
+          return {
+            ownerId: owner,
+            price: await findPrice(scope, info.connector, info.model, options.clock.now()),
+            budgets: await applicableBudgets(scope, owner),
+          };
+        },
+      );
       const inputBytes = utf8Length(
         size.system + JSON.stringify(size.messages) + JSON.stringify(size.tools),
       );
@@ -99,7 +108,7 @@ export function createBudgetGuard(options: {
           budgetIds,
           amountMicros,
           call: {
-            actorId: actorOf(info.request.caller, ownerId),
+            actorId: actorOf(info.request.caller),
             caller: info.request.caller,
             taskId: taskOf(info.request),
             connector: info.connector,
@@ -123,7 +132,7 @@ export function createBudgetGuard(options: {
       const input: BookModelCostInput = {
         callId: info.callId,
         reservationId: info.reservation ?? null,
-        actorId: actorOf(caller, known?.ownerId ?? null),
+        actorId: actorOf(caller),
         caller,
         taskId: taskOf(info.request),
         connector: info.connector,

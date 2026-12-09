@@ -8,6 +8,7 @@ import { findActor } from '../actors/actor-repository.ts';
 import type { TenantScope } from '../db/database.ts';
 import { agentStops } from '../db/schema.ts';
 import { agentStates, findProfile, listRunsOf } from './agent-repository.ts';
+import { findHelper, helperView, listHelpers } from './helper-repository.ts';
 
 /** Views of the agent runtime for the UI (Task_12). */
 
@@ -22,8 +23,10 @@ export async function orgChartAgentsView(
     .select()
     .from(agentStops)
     .where(and(eq(agentStops.tenantId, scope.tenantId), isNull(agentStops.resumedAt)));
+  const helpers = await listHelpers(scope);
   return {
     states: Object.fromEntries(states),
+    helpers: Object.fromEntries(helpers.map((row) => [row.helperId, helperView(row)])),
     stops: stops.map((stop) => ({
       stopId: stop.id,
       targetType: stop.targetType,
@@ -55,6 +58,8 @@ export async function agentDetailView(
     tools: profile.tools,
     maxSteps: profile.maxSteps,
     scheduleMinutes: profile.scheduleMinutes,
+    maxHelpers: profile.maxHelpers,
+    helper: await findHelper(scope, agentId).then((row) => (row ? helperView(row) : null)),
     coreMemory: profile.coreMemory,
     state: states.get(agentId) ?? {
       status: 'resting',
