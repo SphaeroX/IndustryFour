@@ -1,13 +1,20 @@
-import { modelSettingsInputSchema, settingsFromInput, type JsonObject } from '@industryfour/core';
+import {
+  modelSettingsInputSchema,
+  placeholdersFromInput,
+  settingsFromInput,
+  type JsonObject,
+  type PlaceholderSettings,
+} from '@industryfour/core';
 import { defineAction, InvalidInputError } from '../../actions/catalog.ts';
 import { modelSettings } from '../../db/schema.ts';
-import { loadModelSettings } from '../model-settings-repository.ts';
+import { loadModelSettings, loadPlaceholderSettings } from '../model-settings-repository.ts';
 
 /**
  * Action "KI-Modelle festlegen" (Task_09, concept 5.7): which model may see
  * which data class, and the model names for the decision AI and for work. It
  * decides where company data goes, so it is reserved: agents ask a human first.
- * The event keeps before and after.
+ * Since Task_10 also whether each connector gets placeholders (missing: the
+ * default, on for Claude only). The event keeps before and after.
  */
 export const updateModelSettingsAction = defineAction({
   name: 'model_settings.update',
@@ -25,6 +32,8 @@ export const updateModelSettingsAction = defineAction({
     if (ctx.actor.kind === 'system') throw new InvalidInputError({ claudeCeiling: 'not_allowed' });
     const before = await loadModelSettings(ctx.scope);
     const after = settingsFromInput(input);
+    const placeholdersBefore = await loadPlaceholderSettings(ctx.scope);
+    const placeholders = placeholdersFromInput(input);
     const row = {
       claudeCeiling: after.claude.ceiling,
       localCeiling: after.local.ceiling,
@@ -33,6 +42,9 @@ export const updateModelSettingsAction = defineAction({
       claudeWorkModel: after.claude.workModel,
       localDecisionModel: after.local.decisionModel,
       localWorkModel: after.local.workModel,
+      claudePlaceholders: placeholders.claude,
+      localPlaceholders: placeholders.local,
+      testPlaceholders: placeholders.test,
       updatedBy: ctx.actor.id,
       updatedAt: ctx.clock.now(),
     };
@@ -43,8 +55,8 @@ export const updateModelSettingsAction = defineAction({
     await ctx.record({
       subject: { type: 'model_settings', id: ctx.scope.tenantId },
       payload: {
-        before: ceilings(before),
-        after: ceilings(after),
+        before: { ...ceilings(before), placeholders: switches(placeholdersBefore) },
+        after: { ...ceilings(after), placeholders: switches(placeholders) },
       },
       // Model names may contain characters the payload does not allow (`/`).
       details: { before: names(before), after: names(after) },
@@ -59,6 +71,10 @@ function ceilings(settings: ReturnType<typeof settingsFromInput>): JsonObject {
     local: settings.local.ceiling,
     test: settings.test.ceiling,
   };
+}
+
+function switches(placeholders: PlaceholderSettings): JsonObject {
+  return { claude: placeholders.claude, local: placeholders.local, test: placeholders.test };
 }
 
 function names(settings: ReturnType<typeof settingsFromInput>): JsonObject {

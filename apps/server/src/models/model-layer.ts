@@ -76,6 +76,20 @@ export interface ModelGuard {
   ): Promise<void>;
 }
 
+/**
+ * Thrown by a filter on the way back when the answer cannot be passed on
+ * (Task_10: an unknown or damaged placeholder). The call fails with this error
+ * instead of handing on a guess; it is not retried.
+ */
+export class ModelFilterError extends Error {
+  readonly code: 'bad_placeholder';
+  constructor(code: 'bad_placeholder') {
+    super(`model answer refused by a filter: ${code}`);
+    this.code = code;
+    this.name = 'ModelFilterError';
+  }
+}
+
 /** Task_10: placeholders for personal data on the way out, real names on the way back. */
 export interface ModelFilter {
   outbound(call: ConnectorCall, info: ModelCallInfo): Promise<ConnectorCall>;
@@ -117,6 +131,7 @@ export interface ModelLayer {
 }
 
 const REASON_CODE = /^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)*$/;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
 export function createModelLayer(options: ModelLayerOptions): ModelLayer {
   const retry = options.retry ?? DEFAULT_RETRY;
@@ -156,6 +171,9 @@ export function createModelLayer(options: ModelLayerOptions): ModelLayer {
   ): Promise<ModelResult> {
     if (!REASON_CODE.test(request.reason.code)) {
       throw new Error('ModelRequest.reason.code must look like `chat.answer`');
+    }
+    if (request.conversationId !== undefined && !UUID.test(request.conversationId)) {
+      throw new Error('ModelRequest.conversationId must be a UUID');
     }
     const callId = randomUUID();
     const started = performance.now();
@@ -240,18 +258,18 @@ export function createModelLayer(options: ModelLayerOptions): ModelLayer {
     };
     const durationMs = () => Math.round(performance.now() - started);
 
-    if (!outcome.ok) {
+    const fail = async (error: ModelError, response: JsonObject): Promise<ModelResult> => {
       await options.guard?.after?.({ ...info, ...reservationOf(permit), outcome: 'failed', usage });
       await record(tenantId, {
         ...base,
         outcome: 'failed',
         connector: kind,
         model,
-        errorCode: outcome.error,
+        errorCode: error,
         usage,
         attempts,
         durationMs: durationMs(),
-        transcript: { request: sent, response: { error: outcome.error } },
+        transcript: { request: sent, response },
       });
       return {
         status: 'failed',
@@ -259,14 +277,25 @@ export function createModelLayer(options: ModelLayerOptions): ModelLayer {
         connector: kind,
         model,
         dataClass,
-        error: outcome.error,
+        error,
         usage,
         attempts,
       };
-    }
+    };
+
+    if (!outcome.ok) return fail(outcome.error, { error: outcome.error });
 
     let content = outcome.content;
-    for (const filter of [...filters].reverse()) content = await filter.inbound(content, info);
+    try {
+      for (const filter of [...filters].reverse()) content = await filter.inbound(content, info);
+    } catch (error) {
+      if (!(error instanceof ModelFilterError)) throw error;
+      // The raw answer is kept as it came (with placeholders, never plain text).
+      return fail(error.code, {
+        error: error.code,
+        content: outcome.content as unknown as JsonObject[],
+      });
+    }
     const toolCalls = content.filter((part): part is ToolCallPart => part.type === 'tool_call');
     const text = content
       .map((part) => (part.type === 'text' ? part.text : ''))

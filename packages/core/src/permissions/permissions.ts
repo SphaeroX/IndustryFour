@@ -77,6 +77,8 @@ export const SYSTEM_PERMISSIONS = [
   'approval.dispatch',
   /** Recording a call to an AI model with its figures (Task_09, model layer). */
   'model_call.record',
+  /** Giving placeholders to protected items of a conversation (Task_10). */
+  'placeholder_map.extend',
 ] as const;
 
 /**

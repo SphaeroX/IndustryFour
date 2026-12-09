@@ -10,7 +10,7 @@ import type { FieldErrorCode, FieldErrors, ValidationResult } from './validation
 
 /** The subset of JSON Schema this module produces. */
 export interface JsonSchema {
-  type: 'object' | 'string' | 'integer';
+  type: 'object' | 'string' | 'integer' | 'boolean';
   description?: string;
   properties?: Record<string, JsonSchema>;
   required?: string[];
@@ -165,6 +165,24 @@ function integer(
   };
 }
 
+/** Yes or no (Task_10: switches); anything but a JSON boolean is `invalid_format`. */
+function boolean(options: { description?: string } = {}): FieldSchema<boolean, false> {
+  return {
+    optional: false,
+    sensitive: false,
+    parseField(raw) {
+      if (raw === undefined || raw === null) return { ok: true, value: undefined };
+      if (typeof raw !== 'boolean') return { ok: false, code: 'invalid_format' };
+      return { ok: true, value: raw };
+    },
+    jsonSchema() {
+      const schema: JsonSchema = { type: 'boolean' };
+      if (options.description) schema.description = options.description;
+      return schema;
+    },
+  };
+}
+
 function optional<T>(field: FieldSchema<T, boolean>): FieldSchema<T, true> {
   return { ...field, optional: true };
 }
@@ -221,4 +239,4 @@ function object<S extends Shape>(shape: S, options: ObjectOptions<S> = {}): Obje
 }
 
 /** Schema builders: `s.object({ name: s.string({ maxLength: 200 }) })`. */
-export const s = { object, string, uuid, integer, optional };
+export const s = { object, string, uuid, integer, boolean, optional };

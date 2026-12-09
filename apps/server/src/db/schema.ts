@@ -1,4 +1,14 @@
-import { bigint, date, integer, jsonb, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core';
+import {
+  bigint,
+  boolean,
+  date,
+  integer,
+  jsonb,
+  pgTable,
+  text,
+  timestamp,
+  uuid,
+} from 'drizzle-orm/pg-core';
 import type {
   ActorStatus,
   AssignmentRule,
@@ -7,6 +17,7 @@ import type {
   JsonObject,
   ModelCeiling,
   ModelConnectorKind,
+  PlaceholderKind,
   ApprovalReason,
   ApprovalState,
   PermissionLevel,
@@ -247,6 +258,22 @@ export const modelSettings = pgTable('model_settings', {
   localWorkModel: text('local_work_model'),
   updatedBy: uuid('updated_by').notNull(),
   updatedAt: ts('updated_at').notNull(),
+  // Task_10 (0008_placeholders.sql): placeholders per connector.
+  claudePlaceholders: boolean('claude_placeholders').notNull(),
+  localPlaceholders: boolean('local_placeholders').notNull(),
+  testPlaceholders: boolean('test_placeholders').notNull(),
+});
+
+/** Placeholder table of a conversation (0008_placeholders.sql); strictly confidential. */
+export const placeholderEntries = pgTable('placeholder_entries', {
+  tenantId: uuid('tenant_id').notNull(),
+  conversationId: uuid('conversation_id').notNull(),
+  placeholder: text('placeholder').notNull(),
+  kind: text('kind').$type<PlaceholderKind>().notNull(),
+  entityKey: text('entity_key').notNull(),
+  value: text('value').notNull(),
+  dataClass: text('data_class').$type<'strictly_confidential'>().notNull(),
+  createdAt: ts('created_at').notNull(),
 });
 
 /** Full wording of a model call, apart from its event (0007_model_layer.sql). */

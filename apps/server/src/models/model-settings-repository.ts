@@ -1,5 +1,10 @@
 import { eq } from 'drizzle-orm';
-import { DEFAULT_MODEL_SETTINGS, type ModelSettings } from '@industryfour/core';
+import {
+  DEFAULT_MODEL_SETTINGS,
+  DEFAULT_PLACEHOLDER_SETTINGS,
+  type ModelSettings,
+  type PlaceholderSettings,
+} from '@industryfour/core';
 import type { TenantScope } from '../db/database.ts';
 import { modelSettings } from '../db/schema.ts';
 
@@ -27,4 +32,17 @@ export async function loadModelSettings(scope: TenantScope): Promise<ModelSettin
     },
     test: { ceiling: row.testCeiling, decisionModel: null, workModel: null },
   };
+}
+
+/** Task_10: which connectors get placeholders; without a row the default holds. */
+export async function loadPlaceholderSettings(scope: TenantScope): Promise<PlaceholderSettings> {
+  const [row] = await scope.tx
+    .select({
+      claude: modelSettings.claudePlaceholders,
+      local: modelSettings.localPlaceholders,
+      test: modelSettings.testPlaceholders,
+    })
+    .from(modelSettings)
+    .where(eq(modelSettings.tenantId, scope.tenantId));
+  return row ?? DEFAULT_PLACEHOLDER_SETTINGS;
 }

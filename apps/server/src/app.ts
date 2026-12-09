@@ -37,8 +37,9 @@ import {
 import type { ModelConnectors } from './models/connector.ts';
 import { connectorsFromEnv } from './models/connectors/connector-config.ts';
 import { createModelLayer, type ModelLayer } from './models/model-layer.ts';
-import { loadModelSettings } from './models/model-settings-repository.ts';
+import { loadModelSettings, loadPlaceholderSettings } from './models/model-settings-repository.ts';
 import { rightsAuthorizer } from './permissions/authorizer.ts';
+import { createPlaceholderFilter } from './placeholders/placeholder-filter.ts';
 import {
   auditVisibility,
   ownPermissionsView,
@@ -106,6 +107,8 @@ export async function buildApp(options: AppOptions): Promise<App> {
     catalog,
     connectors: options.modelConnectors ?? connectorsFromEnv(),
     log: (entry) => app.log.info({ modelCall: entry }, 'model call'),
+    // Task_10: placeholders on the way out, plain text on the way back.
+    filters: [createPlaceholderFilter({ db, catalog })],
   });
   app.decorate('models', models);
   app.addHook('onRoute', (route) => {
@@ -620,6 +623,7 @@ export async function buildApp(options: AppOptions): Promise<App> {
   const modelSettingsView = (request: FastifyRequest): Promise<ModelSettingsView> =>
     inTenant(db, request, async (scope) => ({
       settings: await loadModelSettings(scope),
+      placeholders: await loadPlaceholderSettings(scope),
       connectors: models.status(),
       mayUpdate: (
         await catalog.check(

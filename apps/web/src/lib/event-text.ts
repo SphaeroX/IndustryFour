@@ -39,6 +39,7 @@ export const EVENT_NAMES = [
   'model_call.completed',
   'model_call.failed',
   'model_call.refused',
+  'placeholder_map.extended',
 ] as const;
 
 /** Object types this version can name (filter "Objekt"). */
@@ -55,6 +56,7 @@ export const SUBJECT_TYPES = [
   'approval_rule',
   'model_settings',
   'model_call',
+  'placeholder_map',
 ] as const;
 
 function isKey(key: string): key is MessageKey {

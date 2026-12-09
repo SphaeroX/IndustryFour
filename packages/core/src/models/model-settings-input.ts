@@ -21,6 +21,17 @@ export const modelSettingsInputSchema = s.object({
   claudeWorkModel: modelName('Claude model for work.'),
   localDecisionModel: modelName('Self-hosted model for the decision AI.'),
   localWorkModel: modelName('Self-hosted model for work.'),
+  claudePlaceholders: s.optional(
+    s.boolean({
+      description: 'Replace names and figures by placeholders for Claude (default on).',
+    }),
+  ),
+  localPlaceholders: s.optional(
+    s.boolean({ description: 'Placeholders for the self-hosted model (default off).' }),
+  ),
+  testPlaceholders: s.optional(
+    s.boolean({ description: 'Placeholders for the test model (default off).' }),
+  ),
 });
 
 export type ModelSettingsInput = Infer<typeof modelSettingsInputSchema>;
@@ -41,9 +52,30 @@ export function settingsFromInput(input: ModelSettingsInput): ModelSettings {
   };
 }
 
+/**
+ * Task_10: whether a connector gets placeholders instead of names and figures.
+ * Kept apart from `ModelSettings`, which holds the routing.
+ */
+export type PlaceholderSettings = Record<ModelConnectorKind, boolean>;
+
+export const DEFAULT_PLACEHOLDER_SETTINGS: PlaceholderSettings = {
+  claude: true,
+  local: false,
+  test: false,
+};
+
+export function placeholdersFromInput(input: ModelSettingsInput): PlaceholderSettings {
+  return {
+    claude: input.claudePlaceholders ?? DEFAULT_PLACEHOLDER_SETTINGS.claude,
+    local: input.localPlaceholders ?? DEFAULT_PLACEHOLDER_SETTINGS.local,
+    test: input.testPlaceholders ?? DEFAULT_PLACEHOLDER_SETTINGS.test,
+  };
+}
+
 /** GET /api/model-settings: the routing, what the environment provides, and what one may change. */
 export interface ModelSettingsView {
   settings: ModelSettings;
+  placeholders: PlaceholderSettings;
   connectors: Record<ModelConnectorKind, ConnectorStatus>;
   mayUpdate: boolean;
 }

@@ -75,6 +75,12 @@ export interface ModelRequest {
   messages: ModelMessage[];
   tools?: ModelTool[];
   maxOutputTokens?: number;
+  /**
+   * Task_10: calls of one conversation (an agent run, a chat) share their
+   * placeholders, so the same name keeps the same placeholder across turns.
+   * Without it, every call has its own table.
+   */
+  conversationId?: string;
 }
 
 export type StopReason = 'end' | 'tool_use' | 'max_tokens' | 'refusal' | 'other';
@@ -116,6 +122,11 @@ export const MODEL_ERRORS = [
   'too_large',
   'cancelled',
   'bad_response',
+  /**
+   * Task_10: the answer holds a placeholder that was never given or was
+   * damaged; the layer refuses to guess a name. Not retried.
+   */
+  'bad_placeholder',
 ] as const;
 export type ModelError = (typeof MODEL_ERRORS)[number];
 
