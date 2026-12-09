@@ -250,6 +250,14 @@ function BudgetCard({
           </div>
         </li>
         {agents.map(line)}
+        {view.systems.map((system) => (
+          <li className="list-item" key={system.role} style={{ display: 'block' }}>
+            <div className="stack" style={{ gap: 'var(--space-2)' }}>
+              <span className="list-title">{t(`costs.system.${system.role}`)}</span>
+              <TotalsLine totals={system} />
+            </div>
+          </li>
+        ))}
       </ul>
       {agents.length === 0 ? (
         <p className="muted" style={{ fontSize: 14, margin: 0 }}>

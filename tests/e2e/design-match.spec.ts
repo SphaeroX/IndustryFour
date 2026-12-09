@@ -1,7 +1,14 @@
 import { expect, test, type Page } from '@playwright/test';
 import { DESIGN_URL } from '../../playwright.config.ts';
 import { decideAPosition, noApprovals, standingApprovals } from './support/approval-scenes.ts';
-import { agentAnswers, askAboutWire, chatFirm, post as postJson } from './support/chat-scenes.ts';
+import {
+  agentAnswers,
+  askAboutWire,
+  chatFirm,
+  post as postJson,
+  withScriptLock,
+} from './support/chat-scenes.ts';
+import { INQUIRY, LOOP_SCRIPT, salesAddress, waitForRunEnd } from './support/inbox-scenes.ts';
 import { createTenantViaApi, loginAsLindner, uniqueLabel } from './support/tenants.ts';
 
 // Screenshot comparison with the approved design (docs/design.md, "Bildvergleich").
@@ -445,6 +452,71 @@ SCREENS.push(
 const THEMES = ['light', 'dark'] as const;
 
 /** The time of the first event depends on when the test runs. */
+SCREENS.push(
+  {
+    // Task_14: a customer inquiry to the collective address, classified by the
+    // decision AI into a task, and a message from outside to Petra herself.
+    name: 'mail',
+    design: 'eingang.html',
+    state: 'postfach',
+    prepare: async (page) => {
+      test.setTimeout(120_000);
+      const firm = await chatFirm(page);
+      const address = await salesAddress(page, firm);
+      const session = (await (await page.request.get('/api/session')).json()) as {
+        actor: { email: string };
+      };
+      await postJson(page, '/api/dev/inbound-messages', {
+        from: 'einkauf@kunde-maier.example',
+        to: session.actor.email,
+        body: 'Wann kommt unsere Lieferung vom 2. Dezember?',
+      });
+      await withScriptLock(async () => {
+        await postJson(page, '/api/dev/test-model/script', { steps: [{ text: INQUIRY }] });
+        await postJson(page, '/api/dev/inbound-messages', {
+          from: 'anfrage@maier-gmbh.example',
+          to: address,
+          body: 'Bitte ein Angebot für 5000 Schrauben M8, Lieferung bis 20.12.',
+        });
+      });
+      return '/mail';
+    },
+    act: async (page) => {
+      await expect(page.getByText('Eingeordnet: Anfrage')).toBeVisible();
+    },
+    // Times and the mail domain of the company differ per run.
+    hide: '.list-meta time, .page-sub, .list-meta.mono',
+  },
+  {
+    // Task_14: an agent read its mail four times in a row; Petra, its supervisor, sees it.
+    name: 'anomalies',
+    design: 'eingang.html',
+    state: 'auffaelligkeiten',
+    prepare: async (page) => {
+      test.setTimeout(120_000);
+      const firm = await chatFirm(page);
+      await withScriptLock(async () => {
+        await postJson(page, '/api/dev/test-model/script', { steps: LOOP_SCRIPT });
+        await postJson(page, '/api/messages', {
+          recipientId: firm.agentId,
+          body: 'Lies deine Post.',
+        });
+        await waitForRunEnd(page, firm.agentId);
+      });
+      await expect
+        .poll(async () => {
+          const view = (await (await page.request.get('/api/anomalies')).json()) as {
+            items: unknown[];
+          };
+          return view.items.length;
+        })
+        .toBe(1);
+      return '/anomalies';
+    },
+    hide: '.list-meta time',
+  },
+);
+
 const VOLATILE = '.event-time';
 
 /**

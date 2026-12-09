@@ -1,4 +1,4 @@
-import { Bot, ChevronDown, CircleDollarSign, LogOut } from 'lucide-react';
+import { Bot, ChevronDown, CircleDollarSign, LogOut, Mail, TriangleAlert } from 'lucide-react';
 import { useEffect, useId, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import type { ActorView } from '@industryfour/core';
@@ -16,7 +16,8 @@ interface AccountMenuProps {
 /**
  * Account menu in the top bar: person, language, log out (design "geruest#konto");
  * with `model_settings.update` also the link to the AI models (Task_09), with
- * `cost.read` the link to the AI costs (Task_11).
+ * `cost.read` the link to the AI costs (Task_11); for everyone the mailbox and
+ * the anomalies (Task_14).
  */
 export function AccountMenu({ actor, onLogout }: AccountMenuProps) {
   const { t, language, setLanguage } = useI18n();
@@ -99,6 +100,24 @@ export function AccountMenu({ actor, onLogout }: AccountMenuProps) {
               </option>
             ))}
           </SelectField>
+          <Link
+            className="btn btn-ghost"
+            style={{ textDecoration: 'none' }}
+            to="/mail"
+            onClick={() => setOpen(false)}
+          >
+            <Mail className="icon" aria-hidden="true" />
+            {t('account.mail')}
+          </Link>
+          <Link
+            className="btn btn-ghost"
+            style={{ textDecoration: 'none' }}
+            to="/anomalies"
+            onClick={() => setOpen(false)}
+          >
+            <TriangleAlert className="icon" aria-hidden="true" />
+            {t('account.anomalies')}
+          </Link>
           {mayModels ? (
             <Link
               className="btn btn-ghost"

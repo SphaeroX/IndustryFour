@@ -32,6 +32,8 @@ const app = await buildApp({
   agentRuntime: { tick: true },
   devTestModelScript: true,
   devInbound: true,
+  // Task_14: anomalies show up within seconds (tests/e2e/inbox.spec.ts).
+  inboxSweep: { intervalMs: 2_000 },
 });
 for (const signal of ['SIGINT', 'SIGTERM'] as const) {
   process.once(signal, () => void app.close().then(() => process.exit(0)));

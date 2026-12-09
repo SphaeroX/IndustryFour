@@ -1,5 +1,7 @@
 import type {
   AgentDetailView,
+  AnomalyListView,
+  MailboxView,
   ActorPermissionsView,
   ApprovalDetailView,
   ApprovalListView,
@@ -183,6 +185,10 @@ export const api = {
       `/api/chat/proposals/${encodeURIComponent(entryId)}/dismiss`,
       {},
     ),
+  getMailbox: () => request<MailboxView>('GET', '/api/mailbox'),
+  sendMail: (input: { to: string; body: string }) =>
+    request<{ messageId: string }>('POST', '/api/mail', input),
+  getAnomalies: () => request<AnomalyListView>('GET', '/api/anomalies'),
   createGoal: (title: string) => request<GoalView>('POST', '/api/goals', { title }),
   revokePermission: (id: string, permission: string, scope: Scope) =>
     request<unknown>(

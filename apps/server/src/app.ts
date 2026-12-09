@@ -144,8 +144,11 @@ export interface AppOptions {
    * Never set in production; `main.ts` sets it with I4_DEV_TEST_MODEL_SCRIPT.
    */
   devInbound?: boolean;
-  /** Runs the routing of pending messages and the anomaly rules in the background. */
-  inboxSweep?: boolean;
+  /**
+   * Runs the routing of pending messages and the anomaly rules in the background,
+   * every `INBOX_SWEEP_INTERVAL_MS` or at the given interval (browser tests).
+   */
+  inboxSweep?: boolean | { intervalMs: number };
 }
 
 export async function buildApp(options: AppOptions): Promise<App> {
@@ -197,12 +200,17 @@ export async function buildApp(options: AppOptions): Promise<App> {
     }
   });
   if (options.inboxSweep) {
-    const timer = setInterval(() => {
-      void inbox
-        .classifyPending()
-        .then(() => inbox.sweepAnomalies())
-        .catch((error: unknown) => app.log.error(error));
-    }, INBOX_SWEEP_INTERVAL_MS);
+    const timer = setInterval(
+      () => {
+        void inbox
+          .classifyPending()
+          .then(() => inbox.sweepAnomalies())
+          .catch((error: unknown) => app.log.error(error));
+      },
+      typeof options.inboxSweep === 'object'
+        ? options.inboxSweep.intervalMs
+        : INBOX_SWEEP_INTERVAL_MS,
+    );
     app.addHook('onClose', async () => clearInterval(timer));
   }
   if (options.deadlineSweep) {

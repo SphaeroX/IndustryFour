@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router';
 import { AppShell } from './components/app-shell.tsx';
 import { useI18n } from './i18n/i18n.tsx';
+import { AnomaliesPage } from './pages/anomalies-page.tsx';
 import { ApprovalsPage } from './pages/approvals-page.tsx';
 import { AuditTrailPage } from './pages/audit-trail-page.tsx';
 import { ChatPage } from './pages/chat-page.tsx';
@@ -9,6 +10,7 @@ import { ComingSoonPage } from './pages/coming-soon-page.tsx';
 import { HomePage } from './pages/home-page.tsx';
 import { LoginPage } from './pages/login-page.tsx';
 import { CostsPage } from './pages/costs-page.tsx';
+import { MailPage } from './pages/mail-page.tsx';
 import { ModelSettingsPage } from './pages/model-settings-page.tsx';
 import { OrganizationPage } from './pages/organization-page.tsx';
 import { SignupPage } from './pages/signup-page.tsx';
@@ -63,6 +65,8 @@ function AppRoutes() {
         />
         <Route path="/settings/models" element={<ModelSettingsPage />} />
         <Route path="/costs" element={<CostsPage />} />
+        <Route path="/mail" element={<MailPage />} />
+        <Route path="/anomalies" element={<AnomaliesPage />} />
         <Route path="/login" element={<Navigate to="/" replace />} />
         <Route path="/signup" element={<Navigate to="/" replace />} />
         <Route path="*" element={<ComingSoonPage />} />
