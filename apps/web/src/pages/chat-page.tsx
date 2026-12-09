@@ -2,6 +2,8 @@ import {
   AtSign,
   ChevronDown,
   CircleMinus,
+  FileText,
+  Folder,
   Info,
   ListChecks,
   Mail,
@@ -299,6 +301,8 @@ const SOURCE_ICONS: Record<ChatSourceView['kind'], LucideIcon> = {
   actor: UserRound,
   org_unit: Network,
   message: Mail,
+  project_message: Folder,
+  document: FileText,
   figure: Package,
 };
 

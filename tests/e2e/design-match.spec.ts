@@ -124,6 +124,11 @@ const SCREENS: {
   /** Steps in the app after it has loaded (e.g. open a form). */
   act?: (page: Page) => Promise<void>;
   hide?: string;
+  /**
+   * Task_16: parts the app has and the approved design does not (recorded as
+   * additions in docs/design.md); left out of the app picture only.
+   */
+  remove?: string;
 }[] = [
   { name: 'login', design: 'anmeldung.html', state: 'normal', prepare: async () => '/login' },
   { name: 'signup', design: 'anmeldung.html', state: 'firma', prepare: async () => '/signup' },
@@ -517,6 +522,28 @@ SCREENS.push(
   },
 );
 
+SCREENS.push({
+  // Task_16: a room just created by Petra Lang, nothing in it yet.
+  name: 'project-room-empty',
+  design: 'projektraum.html',
+  state: 'leer',
+  prepare: async (page) => {
+    await newLindner(page);
+    const session = (await (await page.request.get('/api/session')).json()) as {
+      actor: { id: string };
+    };
+    const goal = await post<{ id: string }>(page, '/api/goals', { title: 'Neues Produkt' });
+    const project = await post<{ id: string }>(page, '/api/projects', {
+      name: 'Bilderrahmen-Schraube',
+      objective: 'Produkt bis Tag 40 im Verkauf',
+      goalId: goal.id,
+      leadId: session.actor.id,
+    });
+    return `/project-rooms/${project.id}`;
+  },
+  remove: '.chat-compose, .doc-create',
+});
+
 const VOLATILE = '.event-time';
 
 /**
@@ -563,6 +590,9 @@ for (const screen of SCREENS) {
       if (screen.act) await screen.act(page);
       await settle(page);
       await hide(page, screen.hide);
+      if (screen.remove) {
+        await page.addStyleTag({ content: `${screen.remove} { display: none !important; }` });
+      }
       await expect(page).toHaveScreenshot(file(testInfo.project.name), {
         fullPage: true,
         mask: [page.locator(VOLATILE)],

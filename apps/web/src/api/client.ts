@@ -32,6 +32,15 @@ import type {
   TaskListView,
   TaskSetupView,
   TaskSummaryView,
+  ProjectSummaryView,
+  ProjectRoomView,
+  ProjectMessageView,
+  ProjectBoardView,
+  DocumentSummaryView,
+  DocumentDetailView,
+  DocumentVersionView,
+  DocumentType,
+  DocumentFields,
 } from '@industryfour/core';
 
 export type ApiResult<T> = { ok: true; data: T } | { ok: false; status: number; error: ApiError };
@@ -197,6 +206,51 @@ export const api = {
   sendMail: (input: { to: string; body: string }) =>
     request<{ messageId: string }>('POST', '/api/mail', input),
   getAnomalies: () => request<AnomalyListView>('GET', '/api/anomalies'),
+  // Task_16: project rooms and handoff documents.
+  listProjects: () => request<ProjectSummaryView[]>('GET', '/api/projects'),
+  createProject: (input: Record<string, unknown>) =>
+    request<{ id: string }>('POST', '/api/projects', input),
+  getProject: (id: string) =>
+    request<ProjectRoomView>('GET', `/api/projects/${encodeURIComponent(id)}`),
+  addParticipant: (id: string, actorId: string) =>
+    request<unknown>('POST', `/api/projects/${encodeURIComponent(id)}/participants`, { actorId }),
+  removeParticipant: (id: string, actorId: string) =>
+    request<unknown>('POST', `/api/projects/${encodeURIComponent(id)}/participants/remove`, {
+      actorId,
+    }),
+  getProjectMessages: (id: string) =>
+    request<ProjectMessageView[]>('GET', `/api/projects/${encodeURIComponent(id)}/messages`),
+  postProjectMessage: (id: string, body: string) =>
+    request<{ id: string }>('POST', `/api/projects/${encodeURIComponent(id)}/messages`, { body }),
+  getProjectBoard: (id: string) =>
+    request<ProjectBoardView>('GET', `/api/projects/${encodeURIComponent(id)}/board`),
+  getProjectDocuments: (id: string) =>
+    request<DocumentSummaryView[]>('GET', `/api/projects/${encodeURIComponent(id)}/documents`),
+  createDocument: (projectId: string, input: Record<string, unknown>) =>
+    request<{ id: string; version: number }>(
+      'POST',
+      `/api/projects/${encodeURIComponent(projectId)}/documents`,
+      input,
+    ),
+  getDocumentTypes: () =>
+    request<{ types: DocumentType[]; problems: string[] }>('GET', '/api/document-types'),
+  getDocument: (id: string) =>
+    request<DocumentDetailView>('GET', `/api/documents/${encodeURIComponent(id)}`),
+  getDocumentVersion: (id: string, version: number) =>
+    request<DocumentVersionView>(
+      'GET',
+      `/api/documents/${encodeURIComponent(id)}/versions/${version}`,
+    ),
+  writeDocumentVersion: (id: string, fields: DocumentFields) =>
+    request<{ id: string; version: number }>(
+      'POST',
+      `/api/documents/${encodeURIComponent(id)}/versions`,
+      { fields },
+    ),
+  submitDocument: (id: string, version: number) =>
+    request<{ approvalId?: string }>('POST', `/api/documents/${encodeURIComponent(id)}/submit`, {
+      version,
+    }),
   createGoal: (title: string) => request<GoalView>('POST', '/api/goals', { title }),
   revokePermission: (id: string, permission: string, scope: Scope) =>
     request<unknown>(

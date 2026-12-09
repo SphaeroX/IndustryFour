@@ -501,7 +501,8 @@ function FactRow({ label, value, num }: { label: string; value: string; num: boo
   return (
     <>
       <dt>{label}</dt>
-      <dd className={num ? 'num' : undefined}>{value}</dd>
+      {/* Task_16: a long check value (hash) wraps instead of widening the card. */}
+      <dd className={num ? 'num' : /^\S{40,}$/.test(value) ? 'hash' : undefined}>{value}</dd>
     </>
   );
 }

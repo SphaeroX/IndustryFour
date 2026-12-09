@@ -57,6 +57,19 @@ export const EVENT_NAMES = [
   'message_category.created',
   'decision_settings.updated',
   'anomaly.reported',
+  // Task_16: project rooms and handoff documents.
+  'project.created',
+  'project.updated',
+  'project.viewed',
+  'project.participant_added',
+  'project.participant_removed',
+  'project.message_posted',
+  'project.reply_limit_reached',
+  'document.created',
+  'document.version_written',
+  'document.submitted',
+  'document.approved',
+  'document.read',
 ] as const;
 
 /** Object types this version can name (filter "Objekt"). */
@@ -82,6 +95,8 @@ export const SUBJECT_TYPES = [
   'message_category',
   'decision_settings',
   'anomaly',
+  'project',
+  'document',
 ] as const;
 
 function isKey(key: string): key is MessageKey {

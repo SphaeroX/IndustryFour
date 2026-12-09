@@ -618,6 +618,14 @@ a.link { color: var(--accent-text); font-weight: 500; }
 .task-card { display: grid; gap: var(--space-2); padding: var(--space-3); }
 .task-card .actor { font-size: 13px; }
 .task-title { font-weight: 600; font-size: 14px; }
+/* Task_16: handoff documents (form, facts, version comparison). */
+.field-row { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: var(--space-3); align-items: start; }
+.facts .fact { display: contents; }
+.plain-list { margin: 0; padding-left: var(--space-4); }
+.check { display: inline-flex; align-items: center; gap: var(--space-2); font-size: 14px; }
+.ds-table tr.is-changed > * { background: var(--surface-sunken); }
+.ds-table del { color: var(--text-secondary); }
+.ds-table ins { text-decoration: none; font-weight: 600; }
 .room-bottom { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: var(--space-6); align-items: start; }
 
 /* Eingang (Aufgaben und Freigaben) */
@@ -696,6 +704,7 @@ a.position { text-decoration: none; }
   .org-top { width: 100%; }
   .org-branches { grid-template-columns: minmax(0, 1fr); border-top: 0; padding-top: 0; }
   .board { grid-template-columns: minmax(0, 1fr); }
+  .field-row { grid-template-columns: minmax(0, 1fr); }
   .room-chat { order: -1; }
   .board-section { order: 2; }
   .steps .list-item { flex-wrap: wrap; }

@@ -33,8 +33,14 @@ export function mayOpenRights(
 export function scopeText(
   scope: Scope,
   units: readonly OrgUnitView[],
+  projects: readonly { id: string; name: string }[] = [],
 ): { key: MessageKey; name: string } {
   if (scope.type === 'tenant') return { key: 'rights.scope.tenant', name: '' };
+  // Task_16: a right in exactly one project.
+  if (scope.type === 'project') {
+    const name = projects.find((project) => project.id === scope.id)?.name ?? scope.id;
+    return { key: 'rights.scope.project', name };
+  }
   const name = units.find((unit) => unit.id === scope.id)?.name ?? scope.id;
   return { key: 'rights.scope.unit', name };
 }

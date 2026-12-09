@@ -10,6 +10,8 @@ import { ComingSoonPage } from './pages/coming-soon-page.tsx';
 import { HomePage } from './pages/home-page.tsx';
 import { LoginPage } from './pages/login-page.tsx';
 import { CostsPage } from './pages/costs-page.tsx';
+import { DocumentPage, NewDocumentPage } from './pages/document-page.tsx';
+import { ProjectListPage, ProjectRoomPage } from './pages/project-rooms-page.tsx';
 import { MailPage } from './pages/mail-page.tsx';
 import { ModelSettingsPage } from './pages/model-settings-page.tsx';
 import { OrganizationPage } from './pages/organization-page.tsx';
@@ -67,6 +69,10 @@ function AppRoutes() {
         <Route path="/costs" element={<CostsPage />} />
         <Route path="/mail" element={<MailPage />} />
         <Route path="/anomalies" element={<AnomaliesPage />} />
+        <Route path="/project-rooms" element={<ProjectListPage />} />
+        <Route path="/project-rooms/documents/:documentId" element={<DocumentPage />} />
+        <Route path="/project-rooms/:projectId/documents/new" element={<NewDocumentPage />} />
+        <Route path="/project-rooms/:projectId" element={<ProjectRoomPage />} />
         <Route path="/login" element={<Navigate to="/" replace />} />
         <Route path="/signup" element={<Navigate to="/" replace />} />
         <Route path="*" element={<ComingSoonPage />} />
