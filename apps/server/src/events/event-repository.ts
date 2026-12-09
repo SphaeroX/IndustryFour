@@ -70,7 +70,10 @@ function selectEvents(scope: TenantScope, where: SQL | undefined) {
  */
 export type EventVisibility = { all: true } | { unitIds: readonly string[] };
 
-function visibilityFilter(scope: TenantScope, visibility: EventVisibility): SQL | undefined {
+export function eventVisibilityFilter(
+  scope: TenantScope,
+  visibility: EventVisibility,
+): SQL | undefined {
   if ('all' in visibility) return undefined;
   const ids = [...visibility.unitIds];
   if (ids.length === 0) return sql`false`;
@@ -129,7 +132,7 @@ export async function listEvents(
   visibility: EventVisibility = ALL,
 ): Promise<EventPage> {
   const filters: (SQL | undefined)[] = [
-    visibilityFilter(scope, visibility),
+    eventVisibilityFilter(scope, visibility),
     query.from ? gte(events.occurredAt, query.from) : undefined,
     query.to ? lt(events.occurredAt, query.to) : undefined,
     query.actor === 'system'
@@ -158,7 +161,7 @@ async function findRow(
   if (!UUID_PATTERN.test(id)) return undefined;
   const [row] = await selectEvents(
     scope,
-    and(eq(events.id, id.toLowerCase()), visibilityFilter(scope, visibility)),
+    and(eq(events.id, id.toLowerCase()), eventVisibilityFilter(scope, visibility)),
   );
   return row;
 }

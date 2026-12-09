@@ -33,3 +33,4 @@ export * from './placeholders/index.ts';
 export * from './costs/index.ts';
 export * from './agents/agent-runtime.ts';
 export * from './agents/agent-views.ts';
+export * from './chat/chat.ts';

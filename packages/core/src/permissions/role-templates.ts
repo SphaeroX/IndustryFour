@@ -57,6 +57,7 @@ export const ROLE_TEMPLATES = {
     'message.send',
     'message.read',
     'agent_memory.write',
+    'knowledge.search',
   ),
   manager: inOwnUnit(
     'actor.create',
@@ -74,6 +75,7 @@ export const ROLE_TEMPLATES = {
     'approval.decide',
     'standing_approval.create',
     'standing_approval.revoke',
+    'knowledge.search',
   ),
   teamLead: inOwnUnit(
     'actor.create',
@@ -82,20 +84,31 @@ export const ROLE_TEMPLATES = {
     'task.create',
     'task.read',
     'task.work',
+    'knowledge.search',
   ),
   // Task_08: foreman and employee work on their own tasks (gap from Task_07).
   foreman: inOwnUnit('actor.create', 'actor.move', 'permission.read', 'task.work'),
+  // Task_13: the chat (knowledge.search) is not yet in the templates foreman,
+  // maintenance, employee, sales, marketing and processEngineer: fixed tests of
+  // Task_06/08 pin them. Until approved, these actors get it by a grant.
   maintenance: inOwnUnit('task.work'),
   // Own tasks at the own place; an employee may sit on the company level.
   employee: [{ permission: 'task.work', scope: 'own_place' }],
-  hr: atTenant('actor.create', 'actor.move', 'actor.deactivate', 'permission.read', 'task.work'),
+  hr: atTenant(
+    'actor.create',
+    'actor.move',
+    'actor.deactivate',
+    'permission.read',
+    'task.work',
+    'knowledge.search',
+  ),
   sales: inOwnUnit('task.work'),
   marketing: inOwnUnit('task.work'),
-  accounting: inOwnUnit('task.work', 'test_purchase.place'),
+  accounting: inOwnUnit('task.work', 'test_purchase.place', 'knowledge.search'),
   processEngineer: inOwnUnit('task.work'),
-  projectManager: inOwnUnit('task.create', 'task.read', 'task.work'),
+  projectManager: inOwnUnit('task.create', 'task.read', 'task.work', 'knowledge.search'),
   /** Reads, never acts (concept 5.1). */
-  consultant: atTenant('audit.read', 'task.read'),
+  consultant: atTenant('audit.read', 'task.read', 'knowledge.search'),
 } satisfies Record<string, TemplateEntry[]>;
 
 export type RoleTemplateCode = keyof typeof ROLE_TEMPLATES;

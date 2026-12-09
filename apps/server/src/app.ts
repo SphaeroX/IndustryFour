@@ -47,6 +47,13 @@ import {
   type AgentRuntimeOptions,
 } from './agents/agent-runtime.ts';
 import { agentDetailView, orgChartAgentsView } from './agents/agent-views.ts';
+import { confirmProposal } from './chat/chat-proposals.ts';
+import { createChatService } from './chat/chat-service.ts';
+import {
+  chatOverviewView,
+  directConversationView,
+  knowledgeConversationView,
+} from './chat/chat-views.ts';
 import { registerDevTestModelRoute } from './agents/dev-test-model.ts';
 import { loadModelSettings, loadPlaceholderSettings } from './models/model-settings-repository.ts';
 import { rightsAuthorizer } from './permissions/authorizer.ts';
@@ -383,6 +390,89 @@ export async function buildApp(options: AppOptions): Promise<App> {
     if (!outcome) return reply;
     return reply.code(201).send({ messageId: outcome.messageId });
   });
+
+  // Central chat (Task_13): the company knowledge and conversations with actors.
+  const chat = createChatService({ db, catalog, models });
+  const may = (request: FastifyRequest, scope: TenantScope, name: string) =>
+    catalog
+      .check(scope, { actor: { kind: 'human', id: authOf(request).actorId } }, name)
+      .then((decision) => decision.allowed);
+
+  app.get('/api/chat', anyone, async (request) =>
+    inTenant(db, request, async (scope) =>
+      chatOverviewView(scope, authOf(request).actorId, {
+        canAsk: await may(request, scope, 'chat.ask'),
+        canSend: await may(request, scope, 'message.send'),
+      }),
+    ),
+  );
+
+  const knowledgeView = (request: FastifyRequest) =>
+    inTenant(db, request, async (scope) =>
+      knowledgeConversationView(
+        scope,
+        authOf(request).actorId,
+        await may(request, scope, 'chat.ask'),
+      ),
+    );
+
+  app.get('/api/chat/knowledge', anyone, async (request) => knowledgeView(request));
+
+  app.post('/api/chat/knowledge', action('chat.ask'), async (request, reply) => {
+    const auth = authOf(request);
+    const outcome = await chat.ask(auth.tenantId, auth.actorId, bodyObject(request.body));
+    if (outcome.status === 'invalid') return sendValidationError(reply, outcome.errors);
+    if (outcome.status !== 'done') return sendError(reply, 403, { error: 'forbidden' });
+    return reply.code(201).send(await knowledgeView(request));
+  });
+
+  app.get<{ Params: { id: string } }>('/api/chat/with/:id', anyone, async (request, reply) => {
+    if (!isUuid(request.params.id)) return sendError(reply, 404, { error: 'not_found' });
+    const view = await inTenant(db, request, async (scope) =>
+      directConversationView(
+        scope,
+        authOf(request).actorId,
+        request.params.id.toLowerCase(),
+        await may(request, scope, 'message.send'),
+      ),
+    );
+    return view ?? sendError(reply, 404, { error: 'not_found' });
+  });
+
+  app.post<{ Params: { id: string } }>(
+    '/api/chat/proposals/:id/confirm',
+    action('task.create'),
+    async (request, reply) => {
+      const auth = authOf(request);
+      if (!isUuid(request.params.id)) return sendError(reply, 404, { error: 'not_found' });
+      const outcome = await confirmProposal(
+        db,
+        catalog,
+        auth.tenantId,
+        auth.actorId,
+        request.params.id.toLowerCase(),
+        bodyObject(request.body),
+      );
+      if (outcome.status === 'not_found') return sendError(reply, 404, { error: 'not_found' });
+      if (outcome.status === 'invalid') return sendValidationError(reply, outcome.errors);
+      if (outcome.status === 'denied') return sendError(reply, 403, { error: 'forbidden' });
+      const view = await knowledgeView(request);
+      return reply.code(outcome.status === 'pending_approval' ? 202 : 200).send(view);
+    },
+  );
+
+  app.post<{ Params: { id: string } }>(
+    '/api/chat/proposals/:id/dismiss',
+    action('chat_proposal.settle'),
+    async (request, reply) => {
+      const outcome = await runAction(catalog, request, reply, 'chat_proposal.settle', {
+        entryId: request.params.id,
+        decision: 'dismissed',
+      });
+      if (!outcome) return reply;
+      return knowledgeView(request);
+    },
+  );
 
   if (options.devTestModelScript) registerDevTestModelRoute(app, connectors.test);
 

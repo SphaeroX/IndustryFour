@@ -28,6 +28,9 @@ import type {
   StandingPeriod,
   TaskState,
   RunEndReason,
+  ChatAnswerCode,
+  ChatSegment,
+  ChatSourceView,
 } from '@industryfour/core';
 
 // TypeScript view of the tables created by the SQL files in ./migrations.
@@ -480,3 +483,29 @@ export const agentRunSteps = pgTable('agent_run_steps', {
   dataClass: text('data_class').$type<DataClass>().notNull(),
   createdAt: ts('created_at').notNull(),
 });
+
+// Task_13: central chat (0011_chat.sql). Private to the asker.
+export const chatEntries = pgTable('chat_entries', {
+  tenantId: uuid('tenant_id').notNull(),
+  id: uuid('id').primaryKey(),
+  ownerId: uuid('owner_id').notNull(),
+  questionId: uuid('question_id'),
+  role: text('role').$type<'question' | 'answer'>().notNull(),
+  body: text('body'),
+  status: text('status').$type<'answered' | ChatAnswerCode>(),
+  segments: jsonb('segments').$type<ChatSegment[]>().notNull(),
+  sources: jsonb('sources').$type<ChatSourceView[]>().notNull(),
+  proposal: jsonb('proposal').$type<StoredChatProposal>(),
+  createdAt: ts('created_at').notNull(),
+  createdSeq: bigint('created_seq', { mode: 'number' }).generatedAlwaysAsIdentity(),
+});
+
+/** A proposal as stored; the view adds the name of the assignee. */
+export interface StoredChatProposal {
+  action: 'task.create';
+  title: string;
+  description: string | null;
+  assigneeId: string | null;
+  state: 'open' | 'confirmed' | 'dismissed';
+  taskId: string | null;
+}

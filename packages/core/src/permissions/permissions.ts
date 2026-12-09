@@ -77,6 +77,11 @@ export const PERMISSIONS = [
   'message.read',
   /** Write one's own core memory (agents, Task_12). */
   'agent_memory.write',
+  /**
+   * Ask the company knowledge in the chat and search it (Task_13). The answer
+   * holds only what the asker may see through his other permissions.
+   */
+  'knowledge.search',
 ] as const;
 
 export type PermissionName = (typeof PERMISSIONS)[number];
@@ -113,6 +118,8 @@ export const SYSTEM_PERMISSIONS = [
   'model_cost.book',
   /** Waking agents and running their runs: start, steps, end, takeover (Task_12). */
   'agent.dispatch',
+  /** Storing the answer of the chat to a question (Task_13). */
+  'chat.record',
 ] as const;
 
 /**

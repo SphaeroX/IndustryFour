@@ -234,7 +234,7 @@ export async function taskVisibility(scope: TenantScope, actorId: string): Promi
   };
 }
 
-function visibleFilter(actorId: string, visibility: TaskVisibility): SQL {
+export function taskVisibilityFilter(actorId: string, visibility: TaskVisibility): SQL {
   const own = sql`(${tasks.assigneeId} = ${actorId} or ${tasks.creatorId} = ${actorId})`;
   if ('all' in visibility) return sql`true`;
   if (visibility.unitIds.length === 0) return own;
@@ -267,7 +267,7 @@ export async function listVisibleTasks(scope: TenantScope, actorId: string): Pro
       and(
         eq(tasks.tenantId, scope.tenantId),
         inArray(tasks.state, OPEN),
-        visibleFilter(actorId, visibility),
+        taskVisibilityFilter(actorId, visibility),
       ),
     )
     .orderBy(desc(tasks.createdSeq));

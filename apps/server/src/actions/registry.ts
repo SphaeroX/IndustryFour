@@ -12,6 +12,13 @@ import {
   takeOverRunAction,
   wakeAgentAction,
 } from '../agents/actions/agent-runs.ts';
+import {
+  answerChatAction,
+  askChatAction,
+  readFigureAction,
+  searchKnowledgeAction,
+  settleProposalAction,
+} from '../chat/actions/chat.ts';
 import { readMessagesAction, sendMessageAction } from '../messages/actions/messages.ts';
 import { handOverTaskAction, viewTaskAction } from '../tasks/actions/agent-task-steps.ts';
 import { createApprovalDesk } from '../approvals/actions/approval-desk.ts';
@@ -109,5 +116,11 @@ export function buildActionCatalog(options: CatalogOptions): ActionCatalog {
   catalog.register(resumeAgentsAction);
   catalog.register(configureRuntimeAction);
   catalog.register(writeMemoryAction);
+  // Task_13: central chat with knowledge retrieval.
+  catalog.register(searchKnowledgeAction);
+  catalog.register(readFigureAction);
+  catalog.register(askChatAction);
+  catalog.register(answerChatAction);
+  catalog.register(settleProposalAction);
   return catalog;
 }

@@ -1,0 +1,210 @@
+import { and, desc, eq, sql, type SQL } from 'drizzle-orm';
+import {
+  KNOWLEDGE_HIT_LIMIT,
+  searchTermsOf,
+  type DataClass,
+  type KnowledgeHit,
+} from '@industryfour/core';
+import type { TenantScope } from '../db/database.ts';
+import { actors, events, orgUnits, tasks } from '../db/schema.ts';
+import { eventVisibilityFilter } from '../events/event-repository.ts';
+import { auditVisibility } from '../permissions/permission-views.ts';
+import { actorRefs, taskVisibility, taskVisibilityFilter } from '../tasks/task-repository.ts';
+
+/**
+ * The knowledge search of the chat (Task_13) behind its own interface, so a
+ * later version can swap the technique (vectors, another index) without
+ * touching the chat. It reads through the normal read paths with the rights of
+ * the asker: tasks as `taskVisibility` allows (own ones and `task.read`),
+ * events as `auditVisibility` allows (`audit.read`), the org chart for
+ * everybody. There is no second permission check beside these.
+ */
+export interface KnowledgeSearch {
+  search(scope: TenantScope, actorId: string, query: string): Promise<KnowledgeHit[]>;
+}
+
+/** One source of knowledge; later tasks add theirs (Roadmap/README.md, Task_13). */
+export type KnowledgeSource = (
+  scope: TenantScope,
+  actorId: string,
+  match: TextMatch,
+  limit: number,
+) => Promise<KnowledgeHit[]>;
+
+/** Full-text match of a document expression against the question, German and English. */
+export interface TextMatch {
+  where(document: SQL): SQL;
+  rank(document: SQL): SQL<number>;
+}
+
+function textMatch(terms: string[]): TextMatch {
+  const text = terms.join(' ');
+  // Any of the words (or), not all of them: questions are sentences, not filters.
+  const query = (config: 'german' | 'english') =>
+    sql`replace(plainto_tsquery(${sql.raw(`'${config}'`)}, ${text})::text, '&', '|')::tsquery`;
+  const vector = (config: 'german' | 'english', document: SQL) =>
+    sql`to_tsvector(${sql.raw(`'${config}'`)}, ${document})`;
+  return {
+    where: (document) =>
+      sql`(${vector('german', document)} @@ ${query('german')} or ${vector('english', document)} @@ ${query('english')})`,
+    rank: (document) =>
+      sql<number>`greatest(ts_rank(${vector('german', document)}, ${query('german')}), ts_rank(${vector('english', document)}, ${query('english')}))`,
+  };
+}
+
+const day = (date: Date) => date.toISOString().slice(0, 10);
+
+/** Tasks the asker may see, in every state (as the task view shows them). */
+export const taskKnowledge: KnowledgeSource = async (scope, actorId, match, limit) => {
+  const document = sql`${tasks.title} || ' ' || coalesce(${tasks.description}, '') || ' ' || coalesce(${tasks.documentation}, '')`;
+  const visibility = await taskVisibility(scope, actorId);
+  const rank = match.rank(document);
+  const rows = await scope.tx
+    .select({ task: tasks, rank })
+    .from(tasks)
+    .where(
+      and(
+        eq(tasks.tenantId, scope.tenantId),
+        taskVisibilityFilter(actorId, visibility),
+        match.where(document),
+      ),
+    )
+    .orderBy(desc(rank))
+    .limit(limit);
+  if (rows.length === 0) return [];
+  const names = await actorRefs(scope);
+  return rows.map(({ task, rank }) => {
+    const assignee = task.assigneeId ? (names.get(task.assigneeId)?.displayName ?? null) : null;
+    const lines = [
+      `State: ${task.state}${assignee ? `; assignee: ${assignee}` : ''}${task.dueOn ? `; due: ${task.dueOn}` : ''}; created: ${day(task.createdAt)}`,
+      task.description ? `Description: ${task.description}` : null,
+      task.documentation ? `Documentation: ${task.documentation}` : null,
+    ];
+    return {
+      kind: 'task' as const,
+      id: task.id,
+      title: task.title,
+      meta: [task.state, assignee].filter(Boolean).join(' · '),
+      text: lines.filter(Boolean).join('\n'),
+      // Task text is internal (as for the agents, Task_12).
+      dataClass: 'internal' as DataClass,
+      rank: Number(rank),
+    };
+  });
+};
+
+/** Events of the audit trail the asker may see (`audit.read` with its scopes). */
+export const eventKnowledge: KnowledgeSource = async (scope, actorId, match, limit) => {
+  const document = sql`replace(${events.name}, '.', ' ') || ' ' || (${events.details}::text)`;
+  const visibility = await auditVisibility(scope, actorId);
+  const rank = match.rank(document);
+  const rows = await scope.tx
+    .select({ event: events, rank })
+    .from(events)
+    .where(
+      and(
+        eq(events.tenantId, scope.tenantId),
+        eventVisibilityFilter(scope, visibility),
+        match.where(document),
+      ),
+    )
+    .orderBy(desc(rank))
+    .limit(limit);
+  if (rows.length === 0) return [];
+  const names = await actorRefs(scope);
+  return rows.map(({ event, rank }) => {
+    const by = event.actorId ? (names.get(event.actorId)?.displayName ?? event.actorId) : 'system';
+    return {
+      kind: 'event' as const,
+      id: event.id,
+      title: event.name,
+      meta: `${day(event.occurredAt)} · ${by}`,
+      text:
+        `Event ${event.name} on ${event.occurredAt.toISOString()} by ${by}; ` +
+        `about ${event.subjectType} ${event.subjectId}. Details: ${JSON.stringify(event.details)}`,
+      dataClass: event.dataClass,
+      rank: Number(rank),
+      about: `${event.subjectType}:${event.subjectId}`,
+    };
+  });
+};
+
+/** People and agents of the org chart (readable by everybody, Task_05). */
+export const actorKnowledge: KnowledgeSource = async (scope, _actorId, match, limit) => {
+  const document = sql`${actors.displayName} || ' ' || ${actors.roleTitle}`;
+  const rank = match.rank(document);
+  const rows = await scope.tx
+    .select({ actor: actors, unit: orgUnits.name, rank })
+    .from(actors)
+    .leftJoin(
+      orgUnits,
+      and(eq(orgUnits.tenantId, actors.tenantId), eq(orgUnits.id, actors.orgUnitId)),
+    )
+    .where(and(eq(actors.tenantId, scope.tenantId), match.where(document)))
+    .orderBy(desc(rank))
+    .limit(limit);
+  return rows.map(({ actor, unit, rank }) => ({
+    kind: 'actor' as const,
+    id: actor.id,
+    title: actor.displayName,
+    meta: [actor.roleTitle, unit].filter(Boolean).join(' · '),
+    text:
+      `${actor.kind === 'agent' ? 'AI agent' : 'Person'} ${actor.displayName}, role: ` +
+      `${actor.roleTitle}; org unit: ${unit ?? 'company level'}; status: ${actor.status}`,
+    dataClass: 'internal' as DataClass,
+    rank: Number(rank),
+  }));
+};
+
+/** Org units of the org chart. */
+export const orgUnitKnowledge: KnowledgeSource = async (scope, _actorId, match, limit) => {
+  const document = sql`${orgUnits.name}`;
+  const rank = match.rank(document);
+  const rows = await scope.tx
+    .select({ unit: orgUnits, rank })
+    .from(orgUnits)
+    .where(and(eq(orgUnits.tenantId, scope.tenantId), match.where(document)))
+    .orderBy(desc(rank))
+    .limit(limit);
+  return rows.map(({ unit, rank }) => ({
+    kind: 'org_unit' as const,
+    id: unit.id,
+    title: unit.name,
+    meta: '',
+    text: `Org unit ${unit.name}`,
+    dataClass: 'internal' as DataClass,
+    rank: Number(rank),
+  }));
+};
+
+export const DEFAULT_KNOWLEDGE_SOURCES: KnowledgeSource[] = [
+  taskKnowledge,
+  eventKnowledge,
+  actorKnowledge,
+  orgUnitKnowledge,
+];
+
+/** V1: PostgreSQL full-text search over the sources, best hits first. */
+export function createPostgresKnowledgeSearch(
+  options: { sources?: KnowledgeSource[]; limit?: number } = {},
+): KnowledgeSearch {
+  const sources = options.sources ?? DEFAULT_KNOWLEDGE_SOURCES;
+  const limit = options.limit ?? KNOWLEDGE_HIT_LIMIT;
+  return {
+    async search(scope, actorId, query) {
+      const terms = searchTermsOf(query);
+      if (terms.length === 0) return [];
+      const match = textMatch(terms);
+      const hits: KnowledgeHit[] = [];
+      for (const source of sources) hits.push(...(await source(scope, actorId, match, limit)));
+      // The history of a task found itself repeats its text: the task is enough.
+      const tasksFound = new Set(
+        hits.flatMap((hit) => (hit.kind === 'task' ? [`task:${hit.id}`] : [])),
+      );
+      return hits
+        .filter((hit) => !hit.about || !tasksFound.has(hit.about))
+        .sort((a, b) => b.rank - a.rank)
+        .slice(0, limit);
+    },
+  };
+}
