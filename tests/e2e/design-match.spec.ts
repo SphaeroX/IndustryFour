@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { DESIGN_URL } from '../../playwright.config.ts';
+import { decideAPosition, noApprovals, standingApprovals } from './support/approval-scenes.ts';
 import { createTenantViaApi, loginAsLindner, uniqueLabel } from './support/tenants.ts';
 
 // Screenshot comparison with the approved design (docs/design.md, "Bildvergleich").
@@ -292,6 +293,38 @@ SCREENS.push(
         page.getByLabel('Zuweisen an').locator('option', { hasText: 'Jonas' }),
       ).toHaveCount(1);
     },
+  },
+);
+
+SCREENS.push(
+  {
+    // Task_08: the founder decides a position Jonas Krüger asked for.
+    name: 'approvals-decide',
+    design: 'eingang.html',
+    state: 'freigabe-stelle',
+    prepare: decideAPosition,
+    act: async (page) => {
+      await expect(page.locator('article.decision .stream .event')).toHaveCount(1);
+      await expect(page.locator('.nav-item .count').first()).toHaveText('1');
+    },
+    // Deadline and times depend on when the test runs.
+    hide: `${TASK_VOLATILE}, .decision-meta > span:not(.actor)`,
+  },
+  {
+    name: 'approvals-empty',
+    design: 'eingang.html',
+    state: 'freigaben-leer',
+    prepare: noApprovals,
+  },
+  {
+    name: 'standing-approvals',
+    design: 'eingang.html',
+    state: 'dauerfreigaben',
+    prepare: standingApprovals,
+    act: async (page) => {
+      await expect(page.getByText('Jonas Krüger: 120,50 € bei Stahlhandel Süd')).toBeVisible();
+    },
+    hide: '.list-meta',
   },
 );
 

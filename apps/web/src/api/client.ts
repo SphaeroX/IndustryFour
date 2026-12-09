@@ -1,5 +1,10 @@
 import type {
   ActorPermissionsView,
+  ApprovalDetailView,
+  ApprovalListView,
+  ApprovalSummaryView,
+  StandingApprovalListView,
+  StandingApprovalView,
   ActorView,
   ApiError,
   CreateTenantInput,
@@ -39,6 +44,13 @@ async function request<T>(method: string, url: string, body?: unknown): Promise<
     : { ok: false, status: response.status, error: data as ApiError };
 }
 
+export type ApprovalDecision = 'approve' | 'reject' | 'request-revision';
+
+/** Answer of an action that was filed as an approval request (202). */
+export interface Requested {
+  approval: ApprovalDetailView;
+}
+
 export type TaskStep = 'accept' | 'reject' | 'start' | 'document' | 'complete' | 'cancel';
 
 /** The web UI talks to the server only through these calls (HTTP, JSON). */
@@ -58,8 +70,9 @@ export const api = {
       'GET',
       root ? `/api/org-chart?root=${encodeURIComponent(root)}` : '/api/org-chart',
     ),
+  /** Task_08: filled at once by the top, otherwise a request for approval (202). */
   createActor: (input: Record<string, unknown>) =>
-    request<{ actor: ActorView }>('POST', '/api/actors', input),
+    request<{ actor: ActorView } | Requested>('POST', '/api/actors', input),
   moveActor: (id: string, input: { supervisorId?: string; orgUnitId?: string }) =>
     request<{ actor: ActorView }>('POST', `/api/actors/${encodeURIComponent(id)}/move`, input),
   deactivateActor: (id: string) =>
@@ -89,6 +102,30 @@ export const api = {
       `/api/tasks/${encodeURIComponent(id)}/${step}`,
       input,
     ),
+  /** Approvals (Task_08): the inbox, one request, the three outcomes, resubmitting. */
+  listApprovals: () => request<ApprovalListView>('GET', '/api/approvals'),
+  getApprovalSummary: () => request<ApprovalSummaryView>('GET', '/api/approvals/summary'),
+  getApproval: (id: string) =>
+    request<ApprovalDetailView>('GET', `/api/approvals/${encodeURIComponent(id)}`),
+  decideApproval: (
+    id: string,
+    step: ApprovalDecision,
+    input: { checksum: string; reason?: string },
+  ) =>
+    request<ApprovalDetailView>('POST', `/api/approvals/${encodeURIComponent(id)}/${step}`, input),
+  resubmitApproval: (id: string, input: Record<string, unknown>) =>
+    request<Requested>('POST', `/api/approvals/${encodeURIComponent(id)}/resubmit`, input),
+  listStandingApprovals: () => request<StandingApprovalListView>('GET', '/api/standing-approvals'),
+  createStandingApproval: (input: Record<string, unknown>) =>
+    request<StandingApprovalView>('POST', '/api/standing-approvals', input),
+  revokeStandingApproval: (id: string) =>
+    request<StandingApprovalView>(
+      'POST',
+      `/api/standing-approvals/${encodeURIComponent(id)}/revoke`,
+      {},
+    ),
+  placeTestPurchase: (input: Record<string, unknown>) =>
+    request<{ purchase: { id: string } } | Requested>('POST', '/api/test-purchases', input),
   createGoal: (title: string) => request<GoalView>('POST', '/api/goals', { title }),
   revokePermission: (id: string, permission: string, scope: Scope) =>
     request<unknown>(

@@ -511,6 +511,26 @@ describe('rejecting and asking for a revision', () => {
     const view = await get<ActorView>(c.ceo.cookie, `/api/actors/${nina.id}`);
     expect(view.body.roleTitle).toBe('Schichtleiterin');
   });
+
+  it('secrets are only stored sealed: a resubmission asks for them again', async () => {
+    const c = await company();
+    const { approval } = (await post<Pending>(c.max.cookie, '/api/actors', c.newPosition())).body;
+    expect(approval.input).not.toHaveProperty('password');
+    expect(approval.secretFields).toEqual(['password']);
+    await decide(c.hans, approval.id, 'request-revision', {
+      checksum: approval.checksum,
+      reason: 'Bitte als Schichtleiterin.',
+    });
+    const withoutSecret: Record<string, unknown> = c.newPosition({ roleTitle: 'Schichtleiterin' });
+    delete withoutSecret.password;
+    const missing = await post(
+      c.max.cookie,
+      `/api/approvals/${approval.id}/resubmit`,
+      withoutSecret,
+    );
+    expect(missing.status).toBe(422);
+    expect(missing.body).toMatchObject({ fields: { password: 'required' } });
+  });
 });
 
 describe('permission level "only with approval" and company rules', () => {

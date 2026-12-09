@@ -1,4 +1,5 @@
 import {
+  ArrowRight,
   ChevronDown,
   ChevronRight,
   CircleCheck,
@@ -25,6 +26,7 @@ import {
   PASSWORD_MIN_LENGTH,
   ROLE_TITLE_SUGGESTIONS,
   type ActorPermissionsView,
+  type ApprovalDetailView,
   type ActorView,
   type FieldErrors,
   type OrgChartNodeView,
@@ -87,6 +89,8 @@ export function OrganizationPage() {
   const [load, setLoad] = useState<Load>({ status: 'loading' });
   const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(new Set());
   const [panel, setPanel] = useState<Panel | null>(null);
+  /** Task_08: the request filed for the last position (shown until the next change). */
+  const [requested, setRequested] = useState<ApprovalDetailView | null>(null);
   const { state: session } = useSession();
   const viewerId = session.status === 'authenticated' ? session.session.actor.id : '';
   const detailRef = useRef<HTMLElement>(null);
@@ -207,6 +211,21 @@ export function OrganizationPage() {
       </PageHead>
       {readOnly ? (
         <Alert kind="info" title={t('org.readOnly.title')} body={t('org.readOnly.body')} />
+      ) : null}
+      {requested ? (
+        <Alert
+          kind="info"
+          title={t('org.requested.title')}
+          body={t('org.requested.body', {
+            name: String(requested.input.displayName ?? ''),
+            decider: requested.decider.displayName,
+          })}
+          action={{
+            label: t('approvals.open'),
+            icon: ArrowRight,
+            onClick: () => navigate(`/approvals/${requested.id}`),
+          }}
+        />
       ) : null}
       {side ? (
         <div className="org-layout">
@@ -329,6 +348,10 @@ export function OrganizationPage() {
           templatesFor={(orgUnitId) => grantableTemplates(own, viewerId, orgUnitId, chart.units)}
           onCancel={close}
           onSaved={(id) => void saved(id)}
+          onRequested={(approval) => {
+            setPanel(null);
+            setRequested(approval);
+          }}
         />
       );
     }
@@ -695,6 +718,7 @@ interface CreateActorPanelProps {
   templatesFor: (orgUnitId: string | null) => RoleTemplateCode[];
   onCancel: () => void;
   onSaved: (actorId: string) => void;
+  onRequested: (approval: ApprovalDetailView) => void;
 }
 
 function CreateActorPanel(props: CreateActorPanelProps) {
@@ -736,7 +760,10 @@ function CreateActorPanel(props: CreateActorPanelProps) {
       ),
     );
     const data = await run(() => api.createActor(input));
-    if (data) props.onSaved(data.actor.id);
+    if (!data) return;
+    // Task_08: unless the top fills it, a position waits for a human decision.
+    if ('approval' in data) props.onRequested(data.approval);
+    else props.onSaved(data.actor.id);
   }
 
   return (

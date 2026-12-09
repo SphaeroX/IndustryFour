@@ -1,7 +1,8 @@
-import { Check, CircleCheck, UserPlus } from 'lucide-react';
+import { Check, ChevronRight, CircleCheck, UserPlus } from 'lucide-react';
 import { Link, useNavigate } from 'react-router';
 import type { SessionView } from '@industryfour/core';
 import { Alert } from '../components/alert.tsx';
+import { useOpenApprovals } from '../components/app-shell.tsx';
 import { HumanAvatar } from '../components/avatar.tsx';
 import { useI18n } from '../i18n/i18n.tsx';
 
@@ -16,6 +17,8 @@ export function HomePage({ session }: { session: SessionView }) {
   const { tenant } = session;
   const founder = tenant.founder;
   const createdAt = new Date(tenant.createdAt);
+  // Task_08: pending requests I decide, from real data.
+  const openApprovals = useOpenApprovals();
   const [before, after] = t('home.recent.tenantCreated', { name: '\u0000' }).split('\u0000');
 
   return (
@@ -81,11 +84,27 @@ export function HomePage({ session }: { session: SessionView }) {
         </ul>
       </section>
       <div className="grid-kpi">
-        <div className="kpi">
-          <span className="kpi-label">{t('home.kpi.approvals')}</span>
-          <span className="kpi-empty">{t('home.kpi.none')}</span>
-          <span className="kpi-delta delta-flat">{t('home.kpi.approvals.hint')}</span>
-        </div>
+        {openApprovals > 0 ? (
+          // Design "geruest": the tile leads to the approvals waiting for me.
+          <Link
+            className="kpi card-interactive is-warning"
+            style={{ color: 'inherit', textDecoration: 'none' }}
+            to="/approvals"
+          >
+            <span className="kpi-label">
+              {t('home.kpi.approvals')}
+              <ChevronRight className="icon icon-sm" aria-hidden="true" />
+            </span>
+            <span className="kpi-value">{openApprovals}</span>
+            <span className="kpi-delta delta-flat">{t('home.kpi.approvals.open')}</span>
+          </Link>
+        ) : (
+          <div className="kpi">
+            <span className="kpi-label">{t('home.kpi.approvals')}</span>
+            <span className="kpi-empty">{t('home.kpi.none')}</span>
+            <span className="kpi-delta delta-flat">{t('home.kpi.approvals.hint')}</span>
+          </div>
+        )}
         <div className="kpi">
           <span className="kpi-label">{t('home.kpi.tasks')}</span>
           <span className="kpi-empty">{t('home.kpi.none')}</span>

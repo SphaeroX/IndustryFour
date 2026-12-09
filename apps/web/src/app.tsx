@@ -2,12 +2,14 @@ import { useEffect } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router';
 import { AppShell } from './components/app-shell.tsx';
 import { useI18n } from './i18n/i18n.tsx';
+import { ApprovalsPage } from './pages/approvals-page.tsx';
 import { AuditTrailPage } from './pages/audit-trail-page.tsx';
 import { ComingSoonPage } from './pages/coming-soon-page.tsx';
 import { HomePage } from './pages/home-page.tsx';
 import { LoginPage } from './pages/login-page.tsx';
 import { OrganizationPage } from './pages/organization-page.tsx';
 import { SignupPage } from './pages/signup-page.tsx';
+import { StandingApprovalsPage } from './pages/standing-approvals-page.tsx';
 import { TasksPage } from './pages/tasks-page.tsx';
 import { useSession } from './session/session.tsx';
 
@@ -48,6 +50,12 @@ function AppRoutes() {
         <Route path="/organization/:actorId" element={<OrganizationPage />} />
         <Route path="/tasks" element={<TasksPage viewerId={session.actor.id} />} />
         <Route path="/tasks/:taskId" element={<TasksPage viewerId={session.actor.id} />} />
+        <Route path="/approvals" element={<ApprovalsPage viewerId={session.actor.id} />} />
+        <Route path="/approvals/standing" element={<StandingApprovalsPage />} />
+        <Route
+          path="/approvals/:approvalId"
+          element={<ApprovalsPage viewerId={session.actor.id} />}
+        />
         <Route path="/login" element={<Navigate to="/" replace />} />
         <Route path="/signup" element={<Navigate to="/" replace />} />
         <Route path="*" element={<ComingSoonPage />} />

@@ -16,6 +16,8 @@ export interface ApprovalListItemView {
   /** ISO 8601: until when the decider has to decide before it goes one level up. */
   deadline: string | null;
   revision: number;
+  /** Exactly the values that run when approved (secrets sealed, never shown). */
+  input: JsonObject;
   /** Amount of a money request (cent), for the list. */
   amount: { amountMinor: number; currency: string } | null;
   createdAt: string;
@@ -51,12 +53,15 @@ export interface ApprovalDetailView extends ApprovalListItemView {
   reason: ApprovalReason;
   /** Why no standing approval covered it (money), if one was near. */
   standingMiss: StandingMiss | null;
-  /** Exactly the values that run when approved (secrets sealed, never shown). */
-  input: JsonObject;
   /** Names of actors and org units the input refers to, for the facts. */
   names: Record<string, string>;
   /** Check value over the frozen values; the decision sends it back. */
   checksum: string;
+  /**
+   * Input fields stored only sealed (a password as its hash): not in `input`,
+   * so a resubmission must give them again.
+   */
+  secretFields: string[];
   executedAt: string | null;
   /** What the logged-in actor may do now (the server checks again). */
   actions: { decide: boolean; resubmit: boolean };

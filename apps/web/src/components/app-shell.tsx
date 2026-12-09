@@ -19,7 +19,7 @@ import type { SessionView } from '@industryfour/core';
 import { useI18n } from '../i18n/i18n.tsx';
 import type { MessageKey } from '../i18n/messages.de.ts';
 import { api } from '../api/client.ts';
-import { TASKS_CHANGED_EVENT } from '../lib/task-count.ts';
+import { APPROVALS_CHANGED_EVENT, TASKS_CHANGED_EVENT } from '../lib/task-count.ts';
 import { useTheme } from '../lib/use-theme.ts';
 import { AccountMenu } from './account-menu.tsx';
 import { Wordmark } from './wordmark.tsx';
@@ -50,7 +50,16 @@ const PHONE: NavTarget[] = [
   { to: '/organization', label: 'nav.more', icon: Menu },
 ];
 
-function NavItem({ target, count }: { target: NavTarget; count?: number }) {
+function NavItem({
+  target,
+  count,
+  tone = 'neutral',
+}: {
+  target: NavTarget;
+  count?: number;
+  /** Approvals wait for a decision: the accent counter of the design. */
+  tone?: 'neutral' | 'accent';
+}) {
   const { t } = useI18n();
   const Icon = target.icon;
   return (
@@ -58,7 +67,10 @@ function NavItem({ target, count }: { target: NavTarget; count?: number }) {
       <Icon className="icon" aria-hidden="true" />
       <span className="nav-label">{t(target.label)}</span>
       {count ? (
-        <span className="count count-neutral" aria-label={t('nav.openCount', { count })}>
+        <span
+          className={tone === 'accent' ? 'count' : 'count count-neutral'}
+          aria-label={t('nav.openCount', { count })}
+        >
           {count}
         </span>
       ) : null}
@@ -66,27 +78,35 @@ function NavItem({ target, count }: { target: NavTarget; count?: number }) {
   );
 }
 
-/** Open tasks assigned to the logged-in actor; reloads on navigation and after changes. */
-function useOpenTasks(): number {
+/** An open count of the logged-in actor; reloads on navigation and after changes. */
+function useOpenCount(
+  event: string,
+  load: () => Promise<{ ok: true; data: { open: number } } | { ok: false }>,
+): number {
   const { pathname } = useLocation();
   const [open, setOpen] = useState(0);
   const [version, setVersion] = useState(0);
   useEffect(() => {
     const changed = () => setVersion((value) => value + 1);
-    window.addEventListener(TASKS_CHANGED_EVENT, changed);
-    return () => window.removeEventListener(TASKS_CHANGED_EVENT, changed);
-  }, []);
+    window.addEventListener(event, changed);
+    return () => window.removeEventListener(event, changed);
+  }, [event]);
   useEffect(() => {
     let current = true;
-    void api.getTaskSummary().then((result) => {
+    void load().then((result) => {
       if (current && result.ok) setOpen(result.data.open);
     });
     return () => {
       current = false;
     };
-  }, [pathname, version]);
+  }, [pathname, version, load]);
   return open;
 }
+
+/** Open tasks assigned to the logged-in actor (Task_07). */
+const useOpenTasks = () => useOpenCount(TASKS_CHANGED_EVENT, api.getTaskSummary);
+/** Pending requests the logged-in actor decides (Task_08). */
+export const useOpenApprovals = () => useOpenCount(APPROVALS_CHANGED_EVENT, api.getApprovalSummary);
 
 function ModeChip() {
   const { t } = useI18n();
@@ -125,6 +145,7 @@ export function AppShell({ session, onLogout, children }: AppShellProps) {
   const { t } = useI18n();
   const simulation = session.tenant.operatingMode === 'simulation';
   const openTasks = useOpenTasks();
+  const openApprovals = useOpenApprovals();
   return (
     <div className="app">
       <div className="shell">
@@ -138,7 +159,14 @@ export function AppShell({ session, onLogout, children }: AppShellProps) {
               <NavItem
                 key={target.to}
                 target={target}
-                count={target.to === '/tasks' ? openTasks : undefined}
+                count={
+                  target.to === '/tasks'
+                    ? openTasks
+                    : target.to === '/approvals'
+                      ? openApprovals
+                      : undefined
+                }
+                tone={target.to === '/approvals' ? 'accent' : 'neutral'}
               />
             ))}
             <span className="nav-section">{t('nav.section.company')}</span>
@@ -162,7 +190,12 @@ export function AppShell({ session, onLogout, children }: AppShellProps) {
           <main className="page">{children}</main>
           <nav className="bottomnav bottomnav-app" aria-label={t('nav.mainPhone')}>
             {PHONE.map((target) => (
-              <NavItem key={target.label} target={target} />
+              <NavItem
+                key={target.label}
+                target={target}
+                count={target.to === '/approvals' ? openApprovals : undefined}
+                tone="accent"
+              />
             ))}
           </nav>
         </div>

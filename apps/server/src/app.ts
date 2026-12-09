@@ -403,7 +403,9 @@ export async function buildApp(options: AppOptions): Promise<App> {
     if (outcome.status === 'pending_approval') {
       // Task_08: filed as a request; it runs once a human approved it.
       const approval = await inTenant(db, request, (scope) =>
-        approvalDetailView(scope, auth.actorId, outcome.approvalId),
+        approvalDetailView(scope, auth.actorId, outcome.approvalId, (action) =>
+          secretFieldsOf(actions, action),
+        ),
       );
       await reply.code(202).send({ approval });
       return null;
@@ -468,7 +470,11 @@ export async function buildApp(options: AppOptions): Promise<App> {
   );
 
   const approvalDetail = (request: FastifyRequest, id: string) =>
-    inTenant(db, request, (scope) => approvalDetailView(scope, authOf(request).actorId, id));
+    inTenant(db, request, (scope) =>
+      approvalDetailView(scope, authOf(request).actorId, id, (name) =>
+        secretFieldsOf(catalog, name),
+      ),
+    );
 
   app.get<{ Params: { id: string } }>('/api/approvals/:id', anyone, async (request, reply) => {
     const view = await approvalDetail(request, request.params.id);
@@ -656,4 +662,9 @@ function sendValidationError(reply: FastifyReply, fields: Partial<Record<string,
     error: 'validation_failed',
     fields: fields as Record<string, FieldErrorCode>,
   });
+}
+
+/** Sensitive input fields of an action: stored only sealed, re-entered on resubmission. */
+function secretFieldsOf(catalog: ActionCatalog, actionName: string): string[] {
+  return catalog.get(actionName)?.input.sensitiveFields() ?? [];
 }

@@ -57,16 +57,19 @@ type ListState =
   { status: 'loading' } | { status: 'error' } | { status: 'ready'; list: TaskListView };
 type DetailState =
   { status: 'loading' } | { status: 'missing' } | { status: 'ready'; task: TaskDetailView };
-type SaveError = 'forbidden' | 'unexpected' | null;
+export type SaveError = 'forbidden' | 'unexpected' | null;
 
-function saveOutcome<T>(result: ApiResult<T>): { errors: FieldErrors<string>; failure: SaveError } {
+export function saveOutcome<T>(result: ApiResult<T>): {
+  errors: FieldErrors<string>;
+  failure: SaveError;
+} {
   if (result.ok) return { errors: {}, failure: null };
   if (result.status === 422 && result.error.fields)
     return { errors: result.error.fields, failure: null };
   return { errors: {}, failure: result.status === 403 ? 'forbidden' : 'unexpected' };
 }
 
-function useSave() {
+export function useSave() {
   const [busy, setBusy] = useState(false);
   const [errors, setErrors] = useState<FieldErrors<string>>({});
   const [failure, setFailure] = useState<SaveError>(null);
@@ -87,7 +90,7 @@ function useSave() {
   return { busy, errors, failure, run, reset };
 }
 
-function useDates() {
+export function useDates() {
   const { language } = useI18n();
   return useMemo(() => {
     const moment = new Intl.DateTimeFormat(language, {
@@ -135,7 +138,7 @@ function StateBadge({ state, deadline }: { state: TaskState; deadline?: string |
 }
 
 /** Name of an actor with the tag of agents (design "Mensch, KI-Agent, System"). */
-function ActorName({ actor }: { actor: ActorRefView | null }) {
+export function ActorName({ actor }: { actor: ActorRefView | null }) {
   const { t } = useI18n();
   if (!actor) {
     return (

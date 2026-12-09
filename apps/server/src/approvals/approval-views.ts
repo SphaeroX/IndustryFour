@@ -50,6 +50,7 @@ function listItem(row: ApprovalRow, refs: Refs): ApprovalListItemView {
     decider: ref(refs, row.deciderId),
     deadline: row.deadline?.toISOString() ?? null,
     revision: row.revision,
+    input: row.input,
     amount: amountOf(row),
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
@@ -153,6 +154,8 @@ export async function approvalDetailView(
   scope: TenantScope,
   actorId: string,
   approvalId: string,
+  /** Sensitive input fields of an action (from the catalog); sealed, never shown. */
+  secretFieldsOf: (actionName: string) => string[] = () => [],
 ): Promise<ApprovalDetailView | null> {
   const row = await findApproval(scope, approvalId);
   if (!row) return null;
@@ -184,9 +187,9 @@ export async function approvalDetailView(
     ...listItem(row, refs),
     reason: row.reason,
     standingMiss: (row.standingMiss as StandingMiss | null) ?? null,
-    input: row.input,
     names,
     checksum: row.checksum,
+    secretFields: secretFieldsOf(row.actionName),
     executedAt: row.executedAt?.toISOString() ?? null,
     actions: {
       decide: row.state === 'pending' && row.deciderId === actorId && row.requesterId !== actorId,

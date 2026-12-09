@@ -167,9 +167,20 @@ test('org chart: actions and templates only within the own scope', async ({ page
   await page.goto('/organization');
   await page.getByRole('button', { name: 'Stelle besetzen' }).first().click();
   const templates = page.getByLabel('Rechte nach Vorlage').locator('option');
-  await expect(templates).toHaveText(['Keine Rechte', 'Mitarbeiter']);
+  // Task_08 (with consent): "Mitarbeiter" carries "Aufgaben bearbeiten" for the own place;
+  // without an area that is the whole company, beyond the foreman's scope.
+  await expect(templates).toHaveText(['Keine Rechte']);
   await page.getByLabel('Bereich', { exact: true }).selectOption({ label: 'Halle 1' });
-  await expect(templates).toHaveText(['Keine Rechte', 'Meister', 'Mitarbeiter']);
+  // Holding "Aufgaben bearbeiten" himself, the foreman may hand on every template made of it.
+  await expect(templates).toHaveText([
+    'Keine Rechte',
+    'Meister',
+    'Instandhalter',
+    'Mitarbeiter',
+    'Vertrieb',
+    'Marketing',
+    'Verfahrensentwickler',
+  ]);
   await page.getByLabel('Rechte nach Vorlage').selectOption({ label: 'Meister' });
   await page.getByLabel('Bereich', { exact: true }).selectOption({ label: 'Halle 2' });
   await expect(page.getByLabel('Rechte nach Vorlage')).toHaveValue('');
