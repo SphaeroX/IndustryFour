@@ -4,6 +4,7 @@ import {
   CircleMinus,
   Info,
   ListChecks,
+  Mail,
   Network,
   OctagonX,
   Package,
@@ -297,6 +298,7 @@ const SOURCE_ICONS: Record<ChatSourceView['kind'], LucideIcon> = {
   event: ScrollText,
   actor: UserRound,
   org_unit: Network,
+  message: Mail,
   figure: Package,
 };
 

@@ -64,8 +64,17 @@ export const DEFAULT_AGENT_TOOLS = [
   'agent_memory.write',
 ] as const;
 
-/** Tools a human may put on the list (the UI offers these). */
-export const SELECTABLE_AGENT_TOOLS = [...DEFAULT_AGENT_TOOLS, 'test_purchase.place'] as const;
+/**
+ * Tools a human may put on the list (the UI offers these). The knowledge tools
+ * of the chat (Task_13) since 09.12.2026 (decided by the coordinating session
+ * for the user): they read with the rights of the agent.
+ */
+export const SELECTABLE_AGENT_TOOLS = [
+  ...DEFAULT_AGENT_TOOLS,
+  'knowledge.search',
+  'knowledge.figure',
+  'test_purchase.place',
+] as const;
 
 export interface ToolTraits {
   effect: 'read' | 'write' | 'irreversible';

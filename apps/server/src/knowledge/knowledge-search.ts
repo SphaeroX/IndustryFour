@@ -1,13 +1,15 @@
-import { and, desc, eq, sql, type SQL } from 'drizzle-orm';
+import { and, desc, eq, inArray, or, sql, type SQL } from 'drizzle-orm';
 import {
+  externalContentBlock,
   KNOWLEDGE_HIT_LIMIT,
   searchTermsOf,
   type DataClass,
   type KnowledgeHit,
 } from '@industryfour/core';
 import type { TenantScope } from '../db/database.ts';
-import { actors, events, orgUnits, tasks } from '../db/schema.ts';
+import { actors, events, messages, orgUnits, tasks } from '../db/schema.ts';
 import { eventVisibilityFilter } from '../events/event-repository.ts';
+import { memberGroupIds } from '../inbox/inbox-repository.ts';
 import { auditVisibility } from '../permissions/permission-views.ts';
 import { actorRefs, taskVisibility, taskVisibilityFilter } from '../tasks/task-repository.ts';
 
@@ -177,11 +179,61 @@ export const orgUnitKnowledge: KnowledgeSource = async (scope, _actorId, match, 
   }));
 };
 
+/**
+ * Messages of the own mailbox (Task_14 visibility: sent, received, and those of
+ * the collective addresses one reads); nobody finds the mail of somebody else.
+ * A message from outside is a hit from outside: marked as data, confidential,
+ * and it taints an agent run that reads it (rule of two).
+ */
+export const messageKnowledge: KnowledgeSource = async (scope, actorId, match, limit) => {
+  const document = sql`${messages.body}`;
+  const groups = await memberGroupIds(scope, actorId);
+  const rank = match.rank(document);
+  const rows = await scope.tx
+    .select({ message: messages, rank })
+    .from(messages)
+    .where(
+      and(
+        eq(messages.tenantId, scope.tenantId),
+        or(
+          eq(messages.recipientId, actorId),
+          eq(messages.senderId, actorId),
+          groups.size > 0 ? inArray(messages.groupId, [...groups]) : undefined,
+        ),
+        match.where(document),
+      ),
+    )
+    .orderBy(desc(rank))
+    .limit(limit);
+  if (rows.length === 0) return [];
+  const names = await actorRefs(scope);
+  return rows.map(({ message, rank }) => {
+    const from = message.senderId
+      ? (names.get(message.senderId)?.displayName ?? message.senderId)
+      : (message.senderAddress ?? 'system');
+    const external = message.origin === 'external';
+    return {
+      kind: 'message' as const,
+      id: message.id,
+      title: from,
+      meta: day(message.sentAt),
+      text: external
+        ? `Message from outside (${from}) on ${day(message.sentAt)}:
+` + externalContentBlock(`message:${message.id}`, message.body)
+        : `Message from ${from} on ${day(message.sentAt)}: ${message.body}`,
+      dataClass: (external ? 'confidential' : 'internal') as DataClass,
+      rank: Number(rank),
+      ...(external ? { origin: 'external' as const } : {}),
+    };
+  });
+};
+
 export const DEFAULT_KNOWLEDGE_SOURCES: KnowledgeSource[] = [
   taskKnowledge,
   eventKnowledge,
   actorKnowledge,
   orgUnitKnowledge,
+  messageKnowledge,
 ];
 
 /** V1: PostgreSQL full-text search over the sources, best hits first. */

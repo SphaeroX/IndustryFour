@@ -61,7 +61,8 @@ export const searchKnowledgeAction = defineAction({
   async handler(ctx, input): Promise<ToolContent<KnowledgeHit[]>> {
     const hits = await knowledgeSearch.search(ctx.scope, actorIdOf(ctx.actor), input.query);
     return {
-      origin: 'internal',
+      // Internal knowledge, unless a hit itself comes from outside (rule of two).
+      origin: hits.some((hit) => hit.origin === 'external') ? 'external' : 'internal',
       dataClass: hits.length ? highestDataClass(hits.map((hit) => hit.dataClass)) : 'internal',
       data: hits,
     };

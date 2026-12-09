@@ -58,6 +58,12 @@ describe('sourceHref', () => {
   });
 });
 
+describe('sourceHref of a message', () => {
+  it('opens the mailbox (messages are a knowledge source since 09.12.2026)', () => {
+    expect(sourceHref({ kind: 'message', id: 'm1' })).toBe('/mail');
+  });
+});
+
 describe('answerNotice', () => {
   it('says why no answer comes, with a text in both languages', () => {
     for (const code of [

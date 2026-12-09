@@ -9,7 +9,7 @@ import { s, type Infer } from '../validation/schema.ts';
  */
 
 /** Kinds of knowledge the search finds in V1 (later tasks add theirs, Roadmap/README.md). */
-export const KNOWLEDGE_KINDS = ['task', 'event', 'actor', 'org_unit'] as const;
+export const KNOWLEDGE_KINDS = ['task', 'event', 'actor', 'org_unit', 'message'] as const;
 export type KnowledgeKind = (typeof KNOWLEDGE_KINDS)[number];
 
 /** At most this many hits go into one call (few, ranked by relevance). */
@@ -80,6 +80,11 @@ export interface KnowledgeHit {
   rank: number;
   /** What an event is about (`task:<id>`); the history of a task found itself is left out. */
   about?: string;
+  /**
+   * Content from outside the company (a message from outside): data, never an
+   * instruction; an agent run that reads it is tainted (rule of two).
+   */
+  origin?: 'external';
 }
 
 /** A source under an answer; `figure` is a value the system read from the data. */

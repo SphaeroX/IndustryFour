@@ -48,6 +48,8 @@ export function sourceHref(source: Pick<ChatSourceView, 'kind' | 'id'>): string 
       return `/organization/${id}`;
     case 'org_unit':
       return '/organization';
+    case 'message':
+      return '/mail';
     case 'figure':
       return null;
   }
