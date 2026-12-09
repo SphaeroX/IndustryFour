@@ -127,12 +127,12 @@ Alle Tests dieses Tasks werden permanent in `tests/` im Hauptverzeichnis des Pro
 
 Der Task gilt erst als fertig, wenn alle Punkte erfüllt und durch Tests oder einen konkreten Befehl belegt sind:
 
-- [ ] Die Aufarbeitung liegt in `docs/research/` und ist oben verlinkt.
-- [ ] Alle unter „Tests“ genannten Fälle laufen mit dem Testmodell grün, ohne Netzverbindung.
-- [ ] Kein Werkzeug greift an der Plattform-Schnittstelle vorbei auf Daten zu (durch die Architekturprüfung belegt); jedes Werkzeug ist eine Aktion aus dem Aktionskatalog.
-- [ ] Ein gekennzeichneter Zusatztest lässt einen Agenten mit einem echten Modell eine einfache Aufgabe abschließen; Ergebnis und Kosten stehen unter „Notizen zu diesem Task“.
-- [ ] Das Organigramm zeigt Status und laufende Aufgabe nach abgenommenem Entwurf.
-- [ ] `Roadmap/README.md` beschreibt, wie ein späterer Task ein neues Werkzeug für Agenten anlegt.
+- [x] Die Aufarbeitung liegt in `docs/research/` und ist oben verlinkt.
+- [x] Alle unter „Tests“ genannten Fälle laufen mit dem Testmodell grün, ohne Netzverbindung (`tests/unit/agents/`, `tests/integration/agents/`, `tests/e2e/agents.spec.ts`; Zuordnung zu den Orakeln O-01 bis O-20 in den Testnamen).
+- [x] Kein Werkzeug greift an der Plattform-Schnittstelle vorbei auf Daten zu (durch die Architekturprüfung belegt); jedes Werkzeug ist eine Aktion aus dem Aktionskatalog. Belegt durch `tests/unit/architecture/write-paths.test.ts` (die Laufzeit schreibt nur über Aktionen), `toolGate` (`unknown_tool` für alles außerhalb des Katalogs, `tests/unit/agents/agent-runtime.test.ts`) und O-04/O-14 (Rechte und Selbständerung).
+- [ ] Ein gekennzeichneter Zusatztest lässt einen Agenten mit einem echten Modell eine einfache Aufgabe abschließen; Ergebnis und Kosten stehen unter „Notizen zu diesem Task“. **Offen, bewusst verschoben auf den ersten Lauf mit dem Nutzer** (Entscheidung unten): Der Test liegt in `tests/live/agent.live.test.ts` und ist nie gelaufen.
+- [x] Das Organigramm zeigt Status und laufende Aufgabe nach abgenommenem Entwurf (`organigramm#normal`; die Ergänzungen stehen in `docs/design.md` unter „Ergänzungen aus Task_12“ und warten auf die Abnahme durch die koordinierende Sitzung).
+- [x] `Roadmap/README.md` beschreibt, wie ein späterer Task ein neues Werkzeug für Agenten anlegt (Eintrag „Agenten-Laufzeit (Task_12)“).
 
 ## Offene Fragen / Annahmen
 
@@ -155,25 +155,29 @@ Taskspezifische Informationen während der Arbeit hier festhalten. Taskübergrei
   - Schrittgrenze und Laufgrenze geben die Aufgabe über die neue Systemaktion `task.hand_over` an den Vorgesetzten des Zuständigen (neue Zeile im Zustandsautomaten).
   - Werkzeugaufrufe einer Runde laufen nacheinander; ein Antrag beendet den Lauf (`waiting_approval`), der Status „wartet auf Freigabe“ kommt aus offenen Anträgen des Agenten.
   - Fremde Inhalte gibt es in diesem Task nur als Nachricht mit `origin = 'external'` (vom Test geschrieben); Task_14 setzt die Herkunft beim Eingang.
+- Entscheidung in Vertretung des Nutzers, 09.12.2026: Ein Agent ohne Betriebsbudget zeigt im Organigramm keine Laufzeit-Steuerung und keine Status-Plakette („Aktiv“ wie jede Stelle), solange nichts läuft; „Alle Agenten anhalten“ erscheint erst, wenn mindestens ein Agent ein Budget hat. Grund: Ohne Budget ruft der Agent kein Modell auf (Task_11); so bleiben die abgenommenen Bildvergleiche `organigramm#aufbau` unverändert, die keine bestehenden Tests ändern durften. Abweichung von `organigramm#normal` in `docs/design.md` vermerkt.
+- Entscheidung in Vertretung des Nutzers, 09.12.2026: Not-Aus wirkt ohne Rückfrage (ein Klick), Fortsetzen ebenso. Grund: Der Not-Aus muss sofort wirken; er ist jederzeit umkehrbar, und Fortsetzen ist ein eigenes Recht mit Ereignis.
+- Entscheidung in Vertretung des Nutzers, 09.12.2026: Anhalten eines ganzen Bereichs gibt es über die Schnittstelle (`POST /api/agent-stops` mit `targetType: 'org_unit'`), im Organigramm nur für einen Agenten und die ganze Firma. Grund: Das Design zeigt nur diese beiden Schaltflächen; ein Bereich hat im Organigramm keine eigene Karte.
+- Entscheidung in Vertretung des Nutzers, 09.12.2026: Der Task wird archiviert, obwohl das Akzeptanzkriterium „Zusatztest mit echtem Modell“ offen ist. Grund: Ein echter Lauf kostet Geld und ist laut Auftrag dem ersten Lauf mit dem Nutzer vorbehalten (wie in Task_09). Befehl: `npm run test:integration` (legt die Testdatenbank an), dann `LIVE_MODEL_TESTS=1 ANTHROPIC_API_KEY=… CLAUDE_API_URL=… CLAUDE_LIVE_TEST_MODEL=… CLAUDE_LIVE_TEST_PRICE_INPUT=… CLAUDE_LIVE_TEST_PRICE_OUTPUT=… npm run test:live`.
+- Ergebnis des echten Zusatztests: **noch nicht ausgeführt**, Kosten daher keine (siehe Entscheidung oben).
+- Browserprüfung (09.12.2026, Playwright gegen den e2e-Server, 1366 px und 375 px, `tests/e2e/agents.spec.ts`): Ein Agent nimmt mit dem Testmodell eine Aufgabe an, dokumentiert und schließt sie ab; ein Kauf über `test_purchase.place` wird zum Antrag, die Karte zeigt „Wartet auf Freigabe“, Petra Lang genehmigt auf `/approvals`, der Agent wird geweckt und beendet den Lauf; „Agent anhalten“ und „Alle Agenten anhalten“ zeigen „Angehalten“ mit Punkt am Avatar, „Fortsetzen“ hebt beides auf. Bildschirmfotos: `tests/e2e/__screenshots__/agents.spec.ts/`.
 
 ## Abschluss-Checkliste
 
 Reihenfolge und Details stehen in `AGENTS.md`, Abschnitt "Abschluss- und Archivierungs-Workflow".
 
-- [ ] Falls vorhanden: "Research vorab" abgeschlossen und verlinkt
-- [ ] Alle Akzeptanzkriterien erfüllt, Tests liegen permanent in `tests/` und laufen grün
-- [ ] Abschnitt "Erkenntnisse für Folge-Agenten" unten ausgefüllt
-- [ ] Folge-Tasks und `Roadmap/README.md` geprüft und bei Bedarf angepasst
-- [ ] Datei ohne `RUN_` nach `Roadmap/Archiv/` verschoben
+- [x] Falls vorhanden: "Research vorab" abgeschlossen und verlinkt
+- [x] Alle Akzeptanzkriterien erfüllt, Tests liegen permanent in `tests/` und laufen grün (Ausnahme: echter Lauf, auf den ersten Lauf mit dem Nutzer verschoben)
+- [x] Abschnitt "Erkenntnisse für Folge-Agenten" unten ausgefüllt
+- [x] Folge-Tasks und `Roadmap/README.md` geprüft und bei Bedarf angepasst
+- [x] Datei ohne `RUN_` nach `Roadmap/Archiv/` verschoben
 
 ## Erkenntnisse für Folge-Agenten
 
-<!-- ERKENNTNISSE-OFFEN: Vor der Archivierung ausfüllen und diese Zeile löschen. -->
-
 Vor der Archivierung vom Agenten auszufüllen. Schreibe so, dass ein Agent, der diesen Task nie gesehen hat, davon bei späteren Tasks profitiert:
 
-- **Umgesetzt (und Abweichungen vom Plan):**
-- **Learnings & Stolpersteine:**
-- **Wichtige Entscheidungen und ihre Gründe:**
-- **Auswirkungen auf Folge-Tasks:**
-- **Hinweise zu Tests und Befehlen:**
+- **Umgesetzt (und Abweichungen vom Plan):** Fachkern `packages/core/src/agents/` (Grenzen, verbotene und wählbare Werkzeuge, `toolGate` mit Zweierregel, Eingabeschemas, Kerngedächtnis, Statusregel, Ausgänge, Ansichten); Migration `0010_agent_runtime.sql` (Profile, Einstellungen, Halte, Nachrichten, Läufe, Weckrufe, Schritte, Teilindizes für einen Lauf je Agent und Aufgabe, Trigger „nur Menschen“ erweitert); Aktionen `agent.wake`, `agent_run.start/record_step/take_over/finish`, `agent.configure/stop/resume`, `agent_runtime.configure`, `agent_memory.write`, `message.send/read`, `task.view`, `task.hand_over`; Weck-Folgeaktionen in `assign-task`, `decide-approval` und `message.send`; Schleife `apps/server/src/agents/agent-runtime.ts` mit Takt, Lease, Wiederaufnahme aus den Schritten, Not-Aus mit Abbruch; Schnittstelle `/api/agents/:id`, `/profile`, `/api/agent-stops`, `/resume`, `/api/agent-runtime-settings`, `/api/messages`; Entwicklungsroute für das Drehbuch des Testmodells; Organigramm mit Plakette, Avatar-Punkt, Aufgabe, Definition, Läufen, „Festlegen“, „Agent anhalten“, „Alle Agenten anhalten“, „Fortsetzen“. Abweichungen: Bereich anhalten nur über die Schnittstelle; ein Agent ohne Budget zeigt keine Laufzeit-Steuerung; der echte Lauf ist nicht gelaufen; „kommentieren“ ist kein eigenes Werkzeug (Dokumentieren und Nachricht decken es ab); `test_purchase.place` ist jetzt `external: true`.
+- **Learnings & Stolpersteine:** Das Testmodell hat ein Drehbuch je Instanz und spielt es für jede Firma ab: Reste eines Tests laufen im nächsten weiter, und im Browser (ein Server für alle Tests) nimmt jeder Lauf irgendeiner Firma den nächsten Schritt, auch ein durch „Fortsetzen“ geweckter. Deshalb im e2e eine Sperre für Tests mit Drehbuch, die übrigen Firmen ohne erlaubtes Modell, und das Drehbuch schreiben, solange der Agent angehalten ist (sonst läuft er los, bevor es steht). Integrationstest-Dateien laufen parallel gegen eine Datenbank: `tick()` ohne Firma greift in fremde Tests, immer `tick(tenantId)`. Ein `task.complete` ohne vorheriges `task.document` scheitert still als Werkzeugfehler, der Lauf endet trotzdem `completed`: im Test den Zustand der Aufgabe prüfen, nicht nur den Ausgang des Laufs. Eine neue Zeile in `TASK_ACTIONS` hätte den bestehenden Zustandsautomaten-Test gebrochen; `task.hand_over` steht deshalb als eigene Regel (`canHandOver`) daneben.
+- **Wichtige Entscheidungen und ihre Gründe:** siehe „Notizen zu diesem Task“ (Grenzwerte, nur Menschen für Definition und Not-Aus, lesende Aktionen ohne Ereignis, Übergabe an den Vorgesetzten, Werkzeuge nacheinander, Budget als Schwelle für die Steuerung im Organigramm, Archivierung ohne echten Lauf).
+- **Auswirkungen auf Folge-Tasks:** Task_13 legt Wissensabruf als lesendes Werkzeug an (Rezept in `Roadmap/README.md`); Task_14 setzt `messages.origin = 'external'` beim Eingang und baut die strukturierte Übergabe an einen zweiten Lauf; Task_15 setzt Agentendefinitionen über `agent.configure` und muss Helfer beim Halt des Erzeugers mit anhalten; Task_17 legt Lease-Dauer und Takt für simulierte Zeit fest (heute Uhr der Firma) und testet Zeitpläne; Task_18 braucht eine Idempotenz-Kennung beim Gegenüber; Task_19 ergänzt den Weckgrund „Ereignis im Bereich“. Alles als Andockpunkte in den Task-Dateien vermerkt. Mehrere Server-Prozesse sind nicht getestet.
+- **Hinweise zu Tests und Befehlen:** `npx vitest run tests/unit/agents tests/unit/web/agent-status.test.ts`, `npx vitest run --project integration tests/integration/agents`, `npx playwright test tests/e2e/agents.spec.ts`. Abstürze: `createTestApp({ agentRuntime: { crashAfter: 'model_step' | 'tool_step', leaseOwner } })`. Im laufenden Programm Agenten ohne echtes Modell beobachten: `I4_DEV_TEST_MODEL_SCRIPT=1` in `.env`, Testmodell in „KI-Modelle“ erlauben, Budget geben, Drehbuch über `POST /api/dev/test-model/script`. Echter Lauf nur mit dem Nutzer (`tests/live/agent.live.test.ts`).
