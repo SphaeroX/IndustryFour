@@ -93,6 +93,7 @@ Der Task gilt erst als fertig, wenn alle Punkte erfüllt und durch Tests oder ei
 ## Notizen zu diesem Task
 
 Taskspezifische Informationen während der Arbeit hier festhalten. Taskübergreifendes gehört in `Roadmap/README.md`.
+- **Aus Task_13 (09.12.2026):** „Vorhaben aus dem Chat anlegen“ folgt dem Rezept „Neue Aktion im Chat“ in `Roadmap/README.md` (Eintrag Task_13): Werkzeug speichert nur einen Vorschlag, die Bestätigung führt die Aktion mit den Rechten des Nutzers aus.
 
 ## Abschluss-Checkliste
 

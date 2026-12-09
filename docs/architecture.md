@@ -199,6 +199,20 @@ Aufarbeitung mit Quellen, Grenzen und Testorakeln O-01 bis O-20: [`research/Task
 - **Oberfläche:** im Organigramm (`pages/organization-page.tsx`, `lib/agent-status.ts`): Plakette und Avatar-Punkt je Agent, aktuelle Aufgabe, „Alle Agenten anhalten“, im Detail Definition, letzte Läufe, „Festlegen“, „Agent anhalten“ und „Fortsetzen“. Ein Agent ohne Betriebsbudget ruft kein Modell auf und zeigt sich wie jede Stelle.
 - **Grenzen von Version 1:** ein Server-Prozess (Leases und Takt sind dafür gebaut, der Takt läuft aber in jedem Prozess); die Lease-Zeit folgt der Uhr der Firma (in der Simulation mit Task_17 zu prüfen); eine Idempotenz-Kennung beim Gegenüber für Aktionen nach außen bringt Task_18.
 
+### Zentraler Chat mit Wissensabruf (Task_13)
+
+- **Ablauf einer Frage** (`apps/server/src/chat/chat-service.ts`, `createChatService`, Route `POST /api/chat/knowledge`): `chat.ask` speichert die Frage (nur Menschen), `knowledge.search` sucht **als der Fragende**, also nur in dem, was er lesen darf, dann der Modellaufruf (Zweck `work`, Grund `chat.answer`, höchstens 3 Runden, 1024 Ausgabe-Tokens), dann speichert die Systemaktion `chat.answer` (Systemrecht `chat.record`) die Antwort. Der Rechtefilter sitzt vor dem Modell: Was die Suche nicht liefert, sieht das Modell nie.
+- **Suche hinter einer Schnittstelle** (`apps/server/src/knowledge/knowledge-search.ts`): `KnowledgeSearch.search(scope, actorId, query)`; Quellen (`KnowledgeSource`) für Aufgaben (Titel, Beschreibung, Dokumentation, über `taskVisibility`/`taskVisibilityFilter`), Ereignisse (über `auditVisibility`/`eventVisibilityFilter`), Akteure und Einheiten. Volltextsuche von PostgreSQL, deutsch und englisch, Wörter mit ODER verknüpft (`plainto_tsquery` je Sprache, Rang = größter `ts_rank`), GIN-Indizes in Migration `0011_chat.sql`. Höchstens `KNOWLEDGE_HIT_LIMIT` = 5 Treffer (Einstellung `limit` von `createPostgresKnowledgeSearch`); Ereignisse zu einer Aufgabe, die selbst gefunden wurde, fallen weg. Ausbaustufe 4 tauscht die Umsetzung, nicht den Chat.
+- **Datenklasse:** Aufgaben, Akteure und Einheiten sind `internal`, Ereignisse behalten ihre Klasse. `knowledge.search` gibt `ToolContent` mit der höchsten Klasse der Treffer zurück; jeder Treffer geht als eigener Inhaltsblock mit seiner Klasse an die Modell-Schicht, die danach das Modell wählt (Task_09). Cloud-Modelle bekommen Platzhalter, `conversationId` ist je Fragendem fest (`conversationIdOf`, aus Firma und Akteur abgeleitete UUID).
+- **Treffer sind Daten, keine Anweisungen:** Sie stehen als `<knowledge source="S1" kind="…">`-Block in der Nachricht des Nutzers, nie in den Anweisungen (`knowledgeBlock` in `packages/core/src/chat/chat.ts`, der Inhalt kann den Block nicht schließen). Das Modell hat nur zwei Werkzeuge: `knowledge.figure` und `task.create`; jedes andere wird mit `not_a_chat_tool` abgelehnt.
+- **Quellen und Zahlen:** `composeAnswer` behält nur Verweise `[Sn]` auf tatsächlich übergebene Treffer und `{{Fn}}` auf gelesene Kennzahlen, erfundene fallen weg; Zahlen im Text, die in keiner Fundstelle stehen, werden ersetzt. Kennzahlen (`FIGURE_METRICS`: eigene offene Aufgaben, sichtbare offene Aufgaben, aktive Menschen und Agenten, zu entscheidende Freigaben) liest `knowledge.figure` (`apps/server/src/knowledge/figures.ts`) mit den Rechten des Fragenden aus den Daten. Ohne Treffer, Kennzahl und Vorschlag lautet die Antwort fest `no_hit`, der Text des Modells wird verworfen.
+- **Kein Modell, keine Antwort:** Ablehnungen und Fehler der Modell-Schicht werden als Zustand gespeichert (`CHAT_ANSWER_CODES`: `no_model`, `no_budget`, `budget_exhausted`, `price_missing`, `guard`, `failed`, `bad_placeholder`), die Oberfläche sagt in Worten, warum keine Antwort kam. Die Antwort läuft auf den Menschen, zählt also nur gegen die Obergrenze der Firma (Task_11).
+- **Aktion aus dem Chat:** `task.create` des Modells legt nur einen Vorschlag an (`chat_entries.proposal`). Erst `POST /api/chat/proposals/:id/confirm` mit einem vom Nutzer gewählten Ziel führt `task.create` mit seinen Rechten aus (freigabepflichtig → 202) und schließt den Vorschlag (`chat_proposal.settle`) im selben Datenbankschritt (`apps/server/src/chat/chat-proposals.ts`); `…/dismiss` verwirft ihn.
+- **Menschen und Agenten ansprechen:** über `POST /api/messages` (Task_12); ein Agent wird geweckt und antwortet mit `message.send` (Plattformregel in `PLATFORM_RULES`). `GET /api/chat/with/:id` zeigt das Gespräch mit einem Akteur, `GET /api/chat` die Übersicht, `GET /api/chat/knowledge` den eigenen Verlauf. Verläufe sind privat je Nutzer; Ereignisse des Chats tragen keinen Text der Frage.
+- **Tabelle** `chat_entries` (Migration `0011_chat.sql`, Zeilenschutz): Frage oder Antwort, Besitzer, Zustand, Textstücke (`segments`), Quellen, Vorschlag.
+- **Oberfläche:** `/chat` und `/chat/:actorId` (`pages/chat-page.tsx`, `lib/chat.ts`): Gesprächsliste, Verlauf, Quellen unter der Antwort (zitierte Treffer und Kennzahlen; ohne Zitat alle übergebenen Treffer), Vorschlag mit Zielauswahl, „@Name“ im Firmenwissen öffnet das Gespräch mit dem Akteur, Antworten von Agenten als „Aussage des Agenten“ gekennzeichnet.
+- **Laufende Aktualisierung:** Abfragen in Abständen (alle 3 s, höchstens 40-mal), solange auf die Antwort eines Agenten gewartet wird; sonst lädt die Ansicht beim Öffnen und nach eigenen Aktionen.
+
 Regeln, die aus dem Konzept folgen:
 
 - **Der Fachkern kennt keine Außenwelt.** `packages/core` enthält keinen Zugriff auf Datenbank, Netz, Dateien, Systemzeit oder Systemzufall. Zeit und Zufall kommen über Schnittstellen herein. Nur so läuft derselbe Kern im Echtbetrieb und in der Simulation, und nur so sind Läufe wiederholbar.
@@ -234,7 +248,7 @@ Verbindlich ist [`Konzept.md`](Konzept.md), Abschnitt 13. Kurzfassung für die t
 
 | Punkt | Wird entschieden in |
 |---|---|
-| Laufende Aktualisierung der Oberfläche (Ereignisstrom, Chat); der Prüfpfad lädt bisher beim Öffnen und beim Filtern | Task_13 (spätestens Task_17 für den Leitstand) |
+| Laufende Aktualisierung für Ereignisstrom und Leitstand (der Chat fragt in Abständen ab, siehe Task_13) | spätestens Task_17 |
 | Externe Verankerung der Hash-Kette und „Löschen trotz Kette“ | nach Version 1 (Konzept, Abschnitt 5.5) |
 | Ausliefern der gebauten Oberfläche durch den Server (Betrieb ohne Vite) | spätestens mit dem Selbstbetrieb |
 | Hosting und automatische Prüfung bei jedem Commit (CI) | noch offen, nicht Teil von Version 1 |
@@ -283,6 +297,15 @@ Entschieden in Task_06 (08.12.2026, in Vertretung des Nutzers):
 | Eigene Rechte, Spitze | niemand ändert seine eigenen; der Spitze wird nichts genommen | verhindert Selbstermächtigung und eine Firma ohne Berechtigten |
 | Organigramm lesen | jeder Angemeldete | Konzept: jeder sieht, wer zuständig ist; Rechte der anderen sieht nur, wer `permission.read` hat |
 | Prüfprogramm | eigene Datenbankrolle `industryfour_audit`, nur lesend | das Prüfprogramm braucht keine Schreibrechte und keine Eigentümerrolle |
+
+Entschieden in Task_13 (09.12.2026, in Vertretung des Nutzers):
+
+| Punkt | Entscheidung | Grund |
+|---|---|---|
+| Laufende Aktualisierung im Chat | Abfragen in Abständen (3 s), nur solange eine Antwort eines Agenten aussteht | kein dauernder Kanal (SSE, WebSocket) und keine Abhängigkeit für einen einzigen Wartefall; der Leitstand (Task_17) entscheidet für Ereignisströme neu |
+| Suche | Volltextsuche von PostgreSQL, deutsch und englisch, ODER-verknüpft, 5 Treffer | Konzept 13.2: keine weitere Komponente; ODER findet auch Fragen in ganzen Sätzen |
+| Wer bezahlt die Antwort | der fragende Mensch, nur die Obergrenze der Firma | Menschen haben kein Betriebsbudget (Task_11); so bleibt der Chat ohne eigene Budgetverwaltung |
+| Verläufe | privat je Nutzer, Ereignisse ohne Fragetext | Annahme des Tasks; der Prüfpfad soll Fragen nicht für Dritte lesbar machen |
 
 ---
 Pflege: Bei Änderungen an Stack oder Architektur diese Datei sofort aktualisieren.

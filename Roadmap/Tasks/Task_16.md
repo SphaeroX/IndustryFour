@@ -92,6 +92,7 @@ Der Task gilt erst als fertig, wenn alle Punkte erfüllt und durch Tests oder ei
 ## Notizen zu diesem Task
 
 Taskspezifische Informationen während der Arbeit hier festhalten. Taskübergreifendes gehört in `Roadmap/README.md`.
+- **Aus Task_13 (09.12.2026):** Suche: eine `KnowledgeSource` für Projektdokumente und Raum-Nachrichten, die nur Teilnehmern Treffer liefert (Rezept `Roadmap/README.md`, Eintrag Task_13); Negativtest mit Blick in `test.calls`. Der zentrale Chat hat private Verläufe (`chat_entries`) und spricht Akteure über `POST /api/messages` an; ein Projektraum braucht eigene, geteilte Nachrichten. Bausteine und Polling-Muster (3 s, nur solange auf einen Agenten gewartet wird) stehen in `apps/web/src/pages/chat-page.tsx`.
 
 - **Aus Task_11 (09.12.2026):** Kostenbuchungen (`model_costs`) tragen Agent (`actor_id`), Aufrufer und Aufgabe (`task_id`), aber noch kein Projekt. Mit den Projekträumen eine Spalte `project_id` ergänzen (aus der Aufgabe oder `ModelRequest.reason`) und in `GET /api/costs` je Projekt summieren.
 

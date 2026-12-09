@@ -92,6 +92,7 @@ Der Task gilt erst als fertig, wenn alle Punkte erfüllt und durch Tests oder ei
 ## Notizen zu diesem Task
 
 Taskspezifische Informationen während der Arbeit hier festhalten. Taskübergreifendes gehört in `Roadmap/README.md`.
+- **Aus Task_13 (09.12.2026):** Mails und Anhänge werden für den Chat durchsuchbar über eine eigene `KnowledgeSource` (Rezept `Roadmap/README.md`, Eintrag Task_13), mit Datenklasse des Inhalts und nur über den Sichtfilter des Postfachs. Die Chat-Nachricht als Baustein: `.msg`, `.msg-bubble`, Quellen `.sources` (`apps/web/src/pages/chat-page.tsx`).
 
 ## Abschluss-Checkliste
 

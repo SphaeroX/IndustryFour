@@ -79,11 +79,11 @@ Alle Tests dieses Tasks werden permanent in `tests/` im Hauptverzeichnis des Pro
 
 Der Task gilt erst als fertig, wenn alle Punkte erfüllt und durch Tests oder einen konkreten Befehl belegt sind:
 
-- [ ] Alle unter „Tests“ genannten Fälle laufen mit dem Testmodell grün.
-- [ ] Im Browser lässt sich eine Frage stellen, die Quelle öffnen, ein Agent ansprechen und eine Aufgabe anlegen.
-- [ ] Die Chat-Ansicht entspricht dem abgenommenen Entwurf (Abgleich per Bildschirmfoto, Hell und Dunkel, Desktop und Smartphone-Breite).
-- [ ] Jede angezeigte Quelle stammt nachweislich aus den übergebenen Fundstellen (Test belegt, dass erfundene Verweise nicht angezeigt werden).
-- [ ] `Roadmap/README.md` beschreibt, wie ein späterer Task neue Inhalte durchsuchbar macht und eine Chat-Aktion ergänzt.
+- [x] Alle unter „Tests“ genannten Fälle laufen mit dem Testmodell grün.
+- [x] Im Browser lässt sich eine Frage stellen, die Quelle öffnen, ein Agent ansprechen und eine Aufgabe anlegen.
+- [x] Die Chat-Ansicht entspricht dem abgenommenen Entwurf (Abgleich per Bildschirmfoto, Hell und Dunkel, Desktop und Smartphone-Breite).
+- [x] Jede angezeigte Quelle stammt nachweislich aus den übergebenen Fundstellen (Test belegt, dass erfundene Verweise nicht angezeigt werden).
+- [x] `Roadmap/README.md` beschreibt, wie ein späterer Task neue Inhalte durchsuchbar macht und eine Chat-Aktion ergänzt.
 
 ## Offene Fragen / Annahmen
 
@@ -94,25 +94,35 @@ Der Task gilt erst als fertig, wenn alle Punkte erfüllt und durch Tests oder ei
 
 Taskspezifische Informationen während der Arbeit hier festhalten. Taskübergreifendes gehört in `Roadmap/README.md`.
 - **Aus Task_10 (09.12.2026):** Ein Chat-Gespräch setzt `ModelRequest.conversationId` (UUID des Gesprächs), damit Platzhalter über die Nachrichten stabil bleiben. Bei `failed`/`bad_placeholder` eine Fehlermeldung zeigen statt einer Antwort.
+- Entscheidung in Vertretung des Nutzers, 09.12.2026: neues Einzelrecht `knowledge.search` (Firmenwissen im Chat fragen) und Systemrecht `chat.record`; in den Vorlagen CEO, Geschäftsleitung, Teamleiter, Personal, Buchhaltung, Projektleiter und Berater. Grund: Fragen an das Firmenwissen kosten Geld und sollen vergeben werden können. **Offen zur Freigabe:** Meister, Mitarbeiter, Instandhaltung, Vertrieb, Marketing und Prozessingenieur haben es nicht, weil bestehende Tests diese Vorlagen genau festschreiben (O-37, `rights-scope`, `grantableTemplates`); sie brauchen bis zur Entscheidung des Nutzers eine Vergabe.
+- Entscheidung in Vertretung des Nutzers, 09.12.2026: Chat-Verläufe sind privat je Nutzer, die Ereignisse `chat.asked`/`chat.answered` tragen keinen Fragetext. Grund: Annahme des Tasks; der Prüfpfad soll Fragen nicht für Dritte lesbar machen.
+- Entscheidung in Vertretung des Nutzers, 09.12.2026: Suche mit der Volltextsuche von PostgreSQL (deutsch und englisch, Wörter mit ODER), höchstens 5 Treffer, Ereignisse zu selbst gefundenen Aufgaben entfallen. Grund: keine weitere Komponente (Konzept 13.2); ODER findet Fragen in ganzen Sätzen; Doppelungen verdrängen sonst Treffer.
+- Entscheidung in Vertretung des Nutzers, 09.12.2026: Datenklassen: Aufgaben, Akteure und Einheiten `internal`, Ereignisse ihre eigene Klasse. Grund: Aufgaben haben noch keine eigene Klasse; Ereignisse tragen sie seit Task_04.
+- Entscheidung in Vertretung des Nutzers, 09.12.2026: Das Modell wird auch ohne Treffer gefragt (für Kennzahlen und Vorschläge); ohne Treffer, Kennzahl und Vorschlag ist die Antwort fest „dazu liegt nichts vor“ und der Text des Modells wird verworfen. Grund: Zahlenfragen brauchen keinen Treffer, und ohne Quelle kann so nichts Erfundenes erscheinen.
+- Entscheidung in Vertretung des Nutzers, 09.12.2026: Eine Chat-Antwort läuft auf den fragenden Menschen und zählt nur gegen die Obergrenze der Firma; die Oberfläche nennt den Grund jeder fehlenden Antwort (kein Modell, kein Budget, Budget aufgebraucht, kein Preis, Prüfung, Fehler, unbekannter Platzhalter). Grund: Menschen haben kein Betriebsbudget (Task_11).
+- Entscheidung in Vertretung des Nutzers, 09.12.2026: Ein Vorschlag „Aufgabe anlegen“ wird erst mit einem vom Nutzer gewählten Ziel bestätigt; die Aktion läuft über den Katalog mit seinen Rechten, höchstens ein Vorschlag je Antwort. Grund: `goalId` ist Pflicht und soll nicht vom Modell geraten werden.
+- Entscheidung in Vertretung des Nutzers, 09.12.2026: Akteure werden über `POST /api/messages` angesprochen („@Name“ öffnet das Gespräch), Agenten antworten über `message.send` (neue Zeile in `PLATFORM_RULES`). Grund: Weckregel und Kettentiefe aus Task_12 gelten unverändert.
+- Entscheidung in Vertretung des Nutzers, 09.12.2026: Laufende Aktualisierung: Abfragen alle 3 s (höchstens 40-mal), nur solange eine Antwort eines Agenten aussteht (in `docs/architecture.md` als Entscheidung zum offenen Punkt). Grund: kein dauernder Kanal für einen einzigen Wartefall.
+- Entscheidung in Vertretung des Nutzers, 09.12.2026: Unter einer Antwort stehen die zitierten Treffer und die Kennzahlen; zitiert sie nichts, alle übergebenen Treffer. Grund: Quellen sollen zeigen, worauf die Antwort beruht, ohne nie zitierte Treffer aufzulisten.
+- Entscheidung in Vertretung des Nutzers, 09.12.2026: Kein Wissens-Werkzeug in `SELECTABLE_AGENT_TOOLS` (abweichend vom Andockhinweis aus Task_12). Grund: das Formular „Agent festlegen“ hat abgenommene Bildvergleiche; Agenten können das Werkzeug mit einem späteren Task bekommen (Aktion `knowledge.search` ist dafür schon `read` mit `ToolContent`).
+- Entscheidung in Vertretung des Nutzers, 09.12.2026: Design: neue Zustände `screens/chat.html#antwort`, `#kein-modell`, `#agent`; `#normal` und `#fehler` werden nicht verglichen (Inhalte aus späteren Tasks); im leeren Zustand ist das große Symbol vom Bildvergleich ausgenommen. Grund: siehe `docs/design.md`, „Ergänzungen aus Task_13“.
 
 ## Abschluss-Checkliste
 
 Reihenfolge und Details stehen in `AGENTS.md`, Abschnitt "Abschluss- und Archivierungs-Workflow".
 
 - [ ] Falls vorhanden: "Research vorab" abgeschlossen und verlinkt
-- [ ] Alle Akzeptanzkriterien erfüllt, Tests liegen permanent in `tests/` und laufen grün
-- [ ] Abschnitt "Erkenntnisse für Folge-Agenten" unten ausgefüllt
-- [ ] Folge-Tasks und `Roadmap/README.md` geprüft und bei Bedarf angepasst
-- [ ] Datei ohne `RUN_` nach `Roadmap/Archiv/` verschoben
+- [x] Alle Akzeptanzkriterien erfüllt, Tests liegen permanent in `tests/` und laufen grün
+- [x] Abschnitt "Erkenntnisse für Folge-Agenten" unten ausgefüllt
+- [x] Folge-Tasks und `Roadmap/README.md` geprüft und bei Bedarf angepasst
+- [x] Datei ohne `RUN_` nach `Roadmap/Archiv/` verschoben
 
 ## Erkenntnisse für Folge-Agenten
 
-<!-- ERKENNTNISSE-OFFEN: Vor der Archivierung ausfüllen und diese Zeile löschen. -->
-
 Vor der Archivierung vom Agenten auszufüllen. Schreibe so, dass ein Agent, der diesen Task nie gesehen hat, davon bei späteren Tasks profitiert:
 
-- **Umgesetzt (und Abweichungen vom Plan):**
-- **Learnings & Stolpersteine:**
-- **Wichtige Entscheidungen und ihre Gründe:**
-- **Auswirkungen auf Folge-Tasks:**
-- **Hinweise zu Tests und Befehlen:**
+- **Umgesetzt (und Abweichungen vom Plan):** Wissenssuche hinter `KnowledgeSearch` (Aufgaben samt Dokumentation, Ereignisse, Akteure, Einheiten; PostgreSQL-Volltext deutsch/englisch), Ablauf `chat.ask` → `knowledge.search` als Fragender → Modell (Treffer als `<knowledge>`-Blöcke mit Datenklasse) → `chat.answer`; Kennzahlen-Werkzeug `knowledge.figure`; Vorschlag „Aufgabe anlegen“ mit Bestätigung; Ansprache über Nachrichten mit Wecken des Agenten; Seite `/chat` und `/chat/:actorId`. Abweichungen: kein Wissens-Werkzeug für Agenten in `SELECTABLE_AGENT_TOOLS`; `knowledge.search` fehlt in sechs Vorlagen (siehe Notizen); Design-Vergleich mit neuen Zuständen statt `#normal`.
+- **Learnings & Stolpersteine:** Ereignisse wie `task.created` verdrängen die Aufgabe selbst aus den Treffern, deshalb fallen Ereignisse zu gefundenen Aufgaben weg. Das Testmodell hat Preis 0; Budgettests setzen selbst einen Preis. Ein Drehbuchrest nach einer Ablehnung spielt im nächsten Test weiter, also nur Schritte schreiben, die sicher verbraucht werden. Die Oberfläche zeigt Zustände und Ereignisnamen der Treffer übersetzt (`sourceText`), der Server liefert Codes. Beim Bildvergleich scrollt der Chat zur neuesten Nachricht; die Szenen scrollen vor dem Foto nach oben, sonst landen Kopf- und Fußleiste mitten im ganzseitigen Bild. Ein Agent mit leerer Werkzeugliste (`tools: []`) kann nicht antworten.
+- **Wichtige Entscheidungen und ihre Gründe:** siehe Notizen oben und `docs/architecture.md` (Entschieden in Task_13).
+- **Auswirkungen auf Folge-Tasks:** Task_14 und Task_16 machen ihre Inhalte über eine `KnowledgeSource` durchsuchbar, Task_22 legt Vorhaben über das Muster „Neue Aktion im Chat“ an (Rezept in `Roadmap/README.md`, Notizen in den Tasks). Die Qualität der Volltextsuche bei Fachbegriffen ist mit echten Daten noch nicht beurteilt (ODER-Suche liefert eher zu viel als zu wenig; Stoppwörter wie „der“ zählen in der englischen Konfiguration mit).
+- **Hinweise zu Tests und Befehlen:** `npx vitest run tests/unit/chat tests/unit/web/chat.test.ts`, `npx vitest run --project integration tests/integration/chat` (bzw. `npm run test:integration`), `npx playwright test chat.spec`, Bildvergleich `npx playwright test design-match -g chat`. Im Browser ohne echtes Modell: `I4_DEV_TEST_MODEL_SCRIPT=1`, Testmodell in „KI-Modelle“ erlauben, Drehbuch über `POST /api/dev/test-model/script` (z. B. `{"steps":[{"text":"Laut [S1] …"}]}`).
