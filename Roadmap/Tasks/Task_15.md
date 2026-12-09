@@ -92,6 +92,8 @@ Der Task gilt erst als fertig, wenn alle Punkte erfüllt und durch Tests oder ei
 
 Taskspezifische Informationen während der Arbeit hier festhalten. Taskübergreifendes gehört in `Roadmap/README.md`.
 
+- **Aus Task_11 (09.12.2026):** Ein neuer Agent hat kein Betriebsbudget und ruft deshalb kein Modell auf (`no_budget`). Beim Einstellen das Budget über `operating_budget.set` mitgeben (freigabepflichtig, Klasse `money`; kein Weg daran vorbei). Kosten eines befristeten Helfers sollen beim Erzeuger zählen: `budgetOwnerOf` in `apps/server/src/costs/cost-repository.ts` gibt heute den Agenten selbst zurück; dort den Erzeuger einsetzen, Buchungen tragen weiter den Helfer als `actor_id`.
+
 ## Abschluss-Checkliste
 
 Reihenfolge und Details stehen in `AGENTS.md`, Abschnitt "Abschluss- und Archivierungs-Workflow".

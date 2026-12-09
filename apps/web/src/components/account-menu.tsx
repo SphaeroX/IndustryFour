@@ -1,4 +1,4 @@
-import { Bot, ChevronDown, LogOut } from 'lucide-react';
+import { Bot, ChevronDown, CircleDollarSign, LogOut } from 'lucide-react';
 import { useEffect, useId, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import type { ActorView } from '@industryfour/core';
@@ -15,7 +15,8 @@ interface AccountMenuProps {
 
 /**
  * Account menu in the top bar: person, language, log out (design "geruest#konto");
- * with `model_settings.update` also the link to the AI models (Task_09).
+ * with `model_settings.update` also the link to the AI models (Task_09), with
+ * `cost.read` the link to the AI costs (Task_11).
  */
 export function AccountMenu({ actor, onLogout }: AccountMenuProps) {
   const { t, language, setLanguage } = useI18n();
@@ -24,6 +25,7 @@ export function AccountMenu({ actor, onLogout }: AccountMenuProps) {
   const button = useRef<HTMLButtonElement>(null);
   const menuId = useId();
   const [mayModels, setMayModels] = useState(false);
+  const [mayCosts, setMayCosts] = useState(false);
 
   useEffect(() => {
     if (!open) return;
@@ -33,6 +35,7 @@ export function AccountMenu({ actor, onLogout }: AccountMenuProps) {
         setMayModels(
           result.data.grants.some((grant) => grant.permission === 'model_settings.update'),
         );
+        setMayCosts(result.data.grants.some((grant) => grant.permission === 'cost.read'));
       }
     });
     return () => {
@@ -105,6 +108,17 @@ export function AccountMenu({ actor, onLogout }: AccountMenuProps) {
             >
               <Bot className="icon" aria-hidden="true" />
               {t('account.models')}
+            </Link>
+          ) : null}
+          {mayCosts ? (
+            <Link
+              className="btn btn-ghost"
+              style={{ textDecoration: 'none' }}
+              to="/costs"
+              onClick={() => setOpen(false)}
+            >
+              <CircleDollarSign className="icon" aria-hidden="true" />
+              {t('account.costs')}
             </Link>
           ) : null}
           <button type="button" className="btn btn-secondary" onClick={onLogout}>

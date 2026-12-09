@@ -120,6 +120,8 @@ Der Task gilt erst als fertig, wenn alle Punkte erfüllt und durch Tests oder ei
 
 Taskspezifische Informationen während der Arbeit hier festhalten. Taskübergreifendes gehört in `Roadmap/README.md`.
 
+- **Aus Task_11 (09.12.2026):** KI-Kosten kommen als Ereignis `model_cost.booked` (Betrag `amountMicros` in Mikro-US-Dollar, `currency: 'USD'`, Kennzeichen `measured`/`estimated`/`unknown`, Agent, Aufgabe, Anschluss, Modell, Preisherkunft). Beim Buchen ins Hauptbuch in Cent und Firmenwährung umrechnen (Kurs und Rundung festlegen); `unknown` hat keinen Betrag. Betriebsbudgets bleiben in US-Dollar.
+
 ## Abschluss-Checkliste
 
 Reihenfolge und Details stehen in `AGENTS.md`, Abschnitt "Abschluss- und Archivierungs-Workflow".

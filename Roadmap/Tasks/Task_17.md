@@ -126,6 +126,8 @@ Der Task gilt erst als fertig, wenn alle Punkte erfüllt und durch Tests oder ei
 
 Taskspezifische Informationen während der Arbeit hier festhalten. Taskübergreifendes gehört in `Roadmap/README.md`.
 
+- **Aus Task_11 (09.12.2026):** Die Firmenobergrenze (Annahme aus Task_11) ist ein Betriebsbudget ohne Agent (`operating_budgets.actor_id` leer, `operating_budget.set` ohne `actorId`) und wird bereits für alle Aufrufe der Firma durchgesetzt. Ist sie erschöpft, entsteht einmal je Monat `operating_budget.exhausted` mit dem Budget als `subject`; daran die Simulationsuhr anhalten. Zeiträume sind Kalendermonate in `tenants.time_zone` nach der Firmen-Uhr (`periodOf`); ein Uhrsprung über die Monatsgrenze beginnt einen frischen Verbrauchsstand, laufende Aufrufe zählen in den Monat ihrer Reservierung.
+
 ## Abschluss-Checkliste
 
 Reihenfolge und Details stehen in `AGENTS.md`, Abschnitt "Abschluss- und Archivierungs-Workflow".

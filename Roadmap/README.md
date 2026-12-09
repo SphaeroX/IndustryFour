@@ -16,7 +16,7 @@ Das vollständige Konzept steht in [`docs/Konzept.md`](../docs/Konzept.md). Es i
 
 ## Aktueller Status
 
-Stand: 09.12.2026 – Task_01 (Design-System) und Task_02 (Kern-Screens) abgenommen und archiviert; Task_03 (Durchstich), Task_04 (Ereignisprotokoll und Prüfpfad) Task_05 (Akteure und Organigramm), Task_06 (Rechtemodell), Task_07 (Aufgaben mit Zuweisung und Annahme) und Task_08 (Freigaben, Eskalation und Dauerfreigaben) archiviert; das Fundament (01 bis 08) ist damit fertig. Task_09 (Modell-Schicht mit Datenklassen) und Task_10 (Platzhalter-Verfahren) archiviert; die echten Anbindungen sind noch nie gegen einen echten Anbieter gelaufen (erster Lauf mit dem Nutzer). Die Design-Ergänzungen aus Task_06, Task_07 und Task_08 sind abgenommen, die aus Task_09 und Task_10 (`docs/design.md`) warten auf die Abnahme durch die koordinierende Sitzung. Nächster Task ist Task_11.
+Stand: 09.12.2026 – Task_01 (Design-System) und Task_02 (Kern-Screens) abgenommen und archiviert; Task_03 (Durchstich), Task_04 (Ereignisprotokoll und Prüfpfad) Task_05 (Akteure und Organigramm), Task_06 (Rechtemodell), Task_07 (Aufgaben mit Zuweisung und Annahme) und Task_08 (Freigaben, Eskalation und Dauerfreigaben) archiviert; das Fundament (01 bis 08) ist damit fertig. Task_09 (Modell-Schicht mit Datenklassen), Task_10 (Platzhalter-Verfahren) und Task_11 (Kostenzählung und Betriebsbudgets) archiviert; die echten Anbindungen sind noch nie gegen einen echten Anbieter gelaufen (erster Lauf mit dem Nutzer), die Startpreise der Modelle sind vom Nutzer zu prüfen. Die Design-Ergänzungen aus Task_06, Task_07 und Task_08 sind abgenommen, die aus Task_09, Task_10 und Task_11 (`docs/design.md`) warten auf die Abnahme durch die koordinierende Sitzung. Nächster Task ist Task_12.
 
 | Task | Titel | Status |
 |---|---|---|
@@ -30,7 +30,7 @@ Stand: 09.12.2026 – Task_01 (Design-System) und Task_02 (Kern-Screens) abgenom
 | 08 | Freigaben, Eskalation und Dauerfreigaben | erledigt |
 | 09 | Modell-Schicht mit Datenklassen | erledigt |
 | 10 | Platzhalter-Verfahren (Research) | erledigt |
-| 11 | Kostenzählung und Betriebsbudgets (Research) | offen |
+| 11 | Kostenzählung und Betriebsbudgets (Research) | erledigt |
 | 12 | Agenten-Laufzeit (Research) | offen |
 | 13 | Zentraler Chat mit Wissensabruf | offen |
 | 14 | Postfach und Decision-KI | offen |
@@ -224,6 +224,14 @@ Entscheidungen in Version 1 sollen diese Stufen nicht verbauen. Wo ein Task eine
   - **Vorgang angeben:** Wer mehrere Aufrufe zu einer Sache macht (Agentenlauf, Chat), setzt `conversationId` (UUID); sonst hat jeder Aufruf seine eigene Zuordnung.
   - **`failed` mit `bad_placeholder`** heißt: Die Antwort enthielt einen unbekannten oder veränderten Platzhalter; nichts davon ausführen.
   - **Neue Stammdaten** (Kunden, Lieferanten, Artikel, Standorte) als `GlossarySource` an `createPlaceholderFilter` hängen, mit Kurznamen als Alias. Die Zuordnung (`placeholder_entries`) nie in Ereignisse, Protokolle oder Antworten an die Oberfläche geben.
+
+- **Kosten und Betriebsbudgets (Task_11):** Aufbau in `docs/architecture.md`, Abschnitt „Kosten und Betriebsbudgets (Task_11)“; Formeln und Orakel in `docs/research/Task_11-kostenzaehlung-budgets.md`. Verbindlich für jeden Task:
+  - **Verfahren gegen Budgetüberziehung:** Reservieren vor dem Aufruf (Obergrenze aus Bytes der Eingabe + 2000 und `maxOutputTokens`, mal Versuche) unter Zeilensperre des Monats, Abrechnen danach mit den echten Tokens, genau einmal. Ist das Budget erschöpft, lehnt die Schicht ab, ohne den Anbieter zu fragen (`refused` mit Grund vom Wächter). Restüberziehung: 0, solange ein Token höchstens ein Byte Eingabe braucht (die Annahme der Obergrenze); Abweichungen zeigt die Buchung (`estimated` gegen `measured`).
+  - **Wer ein Modell aufruft,** setzt `maxOutputTokens` so knapp wie möglich: Er bestimmt die Reservierung. Ein Agent ohne Betriebsbudget ruft kein Modell auf (`no_budget`); Menschen und System zählen nur gegen die Firmenobergrenze.
+  - **Kosten-Beträge** in Mikro-US-Dollar (`…Micros`), nicht in Cent; nicht mit Geldbeträgen der Firma (`amountMinor`) vermischen. Budgets werden in Cent eingegeben (`amountMinor`, `currency: 'USD'`).
+  - **Budget ändern ist eine Geldentscheidung:** nur über `operating_budget.set` (freigabepflichtig, Klasse `money`); ein Agent ändert nie sein eigenes Budget. Keine Abkürzung in Tests: dort legt die Spitze das Budget fest oder genehmigt den Antrag.
+  - **Annahme Firmenobergrenze:** Die Gesamtobergrenze je Firma ist ein Budget ohne Agent (`actorId` weglassen); Task_17 hält die Simulationsuhr an, wenn sie erschöpft ist (Ereignis `operating_budget.exhausted` mit `subject` der Obergrenze).
+  - **Preise sind Daten:** Preisliste je Firma mit „gültig ab“ und „geprüft am“; Startwerte sind vom Nutzer zu prüfen. Preisänderungen bewerten nichts rückwirkend.
 
 *Hier tragen die Agenten beim Archivieren ein, was für spätere Tasks gilt, zum Beispiel: Namensmuster der Ereignisse, gehashte Felder und Anlegen einer Aktion (Task_04), Anlegen eines neuen Einzelrechts (Task_06), eines Aufgabentyps (Task_07), einer freigabepflichtigen Aktion (Task_08), Aufruf der Modell-Schicht und des Testmodells (Task_09), Verfahren gegen Budgetüberziehung (Task_11), Anlegen eines Werkzeugs (Task_12), Reihenfolge im Zeitschritt und Szenario-Format (Task_17).*
 

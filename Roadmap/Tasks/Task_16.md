@@ -93,6 +93,8 @@ Der Task gilt erst als fertig, wenn alle Punkte erfüllt und durch Tests oder ei
 
 Taskspezifische Informationen während der Arbeit hier festhalten. Taskübergreifendes gehört in `Roadmap/README.md`.
 
+- **Aus Task_11 (09.12.2026):** Kostenbuchungen (`model_costs`) tragen Agent (`actor_id`), Aufrufer und Aufgabe (`task_id`), aber noch kein Projekt. Mit den Projekträumen eine Spalte `project_id` ergänzen (aus der Aufgabe oder `ModelRequest.reason`) und in `GET /api/costs` je Projekt summieren.
+
 ## Abschluss-Checkliste
 
 Reihenfolge und Details stehen in `AGENTS.md`, Abschnitt "Abschluss- und Archivierungs-Workflow".

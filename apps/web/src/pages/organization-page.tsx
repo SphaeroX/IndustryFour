@@ -22,9 +22,11 @@ import {
 } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import {
+  formatMicros,
   isWithin,
   PASSWORD_MIN_LENGTH,
   ROLE_TITLE_SUGGESTIONS,
+  type ActorCostView,
   type ActorPermissionsView,
   type ApprovalDetailView,
   type ActorView,
@@ -38,6 +40,7 @@ import {
 import { api, type ApiResult } from '../api/client.ts';
 import { Alert } from '../components/alert.tsx';
 import { ActorAvatar } from '../components/avatar.tsx';
+import { BudgetMeter } from '../components/budget-meter.tsx';
 import { SelectField, TextField } from '../components/fields.tsx';
 import { useI18n, type I18n } from '../i18n/i18n.tsx';
 import { countPositions, replaceSubtree, summaryText } from '../lib/org-chart.ts';
@@ -55,7 +58,16 @@ import { fieldErrorText } from './field-errors.ts';
 type Load =
   | { status: 'loading' }
   | { status: 'error' }
-  | { status: 'ready'; chart: OrgChartView; actors: ActorView[]; own: OwnPermissionsView };
+  | {
+      status: 'ready';
+      chart: OrgChartView;
+      actors: ActorView[];
+      own: OwnPermissionsView;
+      /** Task_11: costs of the month per actor, only with `cost.read`. */
+      costs: ReadonlyMap<string, ActorCostView>;
+      /** The month of those costs (YYYY-MM, company time zone). */
+      period: string | null;
+    };
 
 /** Side panel next to the chart; without one it shows the selected position. */
 type Panel =
@@ -103,7 +115,19 @@ export function OrganizationPage() {
       api.getOwnPermissions(),
     ]);
     if (!chart.ok || !actors.ok || !own.ok) return setLoad({ status: 'error' });
-    setLoad({ status: 'ready', chart: chart.data, actors: actors.data, own: own.data });
+    // Budgets are extra: without the right or on a failure the chart shows without them.
+    const mayCosts = own.data.grants.some((grant) => grant.permission === 'cost.read');
+    const costs = mayCosts ? await api.getCosts() : null;
+    setLoad({
+      status: 'ready',
+      chart: chart.data,
+      actors: actors.data,
+      own: own.data,
+      costs: new Map(
+        costs?.ok ? costs.data.actors.map((line) => [line.actorId, line] as const) : [],
+      ),
+      period: costs?.ok ? costs.data.period : null,
+    });
   }, []);
 
   useEffect(() => {
@@ -147,7 +171,7 @@ export function OrganizationPage() {
     );
   }
 
-  const { chart, actors, own } = load;
+  const { chart, actors, own, costs, period } = load;
   const { permissions } = chart;
   const readOnly = !Object.values(permissions).some(Boolean);
   const root = chart.root;
@@ -245,6 +269,7 @@ export function OrganizationPage() {
           <div className="org-top">
             <PositionCard
               actor={root}
+              cost={costs.get(root.id)}
               units={chart.units}
               selected={root.id === selectedId}
               alone={empty}
@@ -295,6 +320,7 @@ export function OrganizationPage() {
       <>
         <PositionCard
           actor={node}
+          cost={costs.get(node.id)}
           units={chart.units}
           selected={node.id === selectedId}
           onSelect={selectPosition}
@@ -325,6 +351,7 @@ export function OrganizationPage() {
                 <PositionCard
                   key={child.id}
                   actor={child}
+                  cost={costs.get(child.id)}
                   units={chart.units}
                   selected={child.id === selectedId}
                   onSelect={selectPosition}
@@ -428,7 +455,14 @@ export function OrganizationPage() {
       </button>
     ) : null;
     return (
-      <ActorDetail actor={selected} actors={actors} units={chart.units} panelRef={detailRef}>
+      <ActorDetail
+        actor={selected}
+        cost={costs.get(selected.id)}
+        period={period}
+        actors={actors}
+        units={chart.units}
+        panelRef={detailRef}
+      >
         {canMove || canDeactivate ? (
           <div className="detail-actions">
             {canMove ? (
@@ -533,6 +567,8 @@ function AgentTag() {
 
 interface PositionCardProps {
   actor: ActorView;
+  /** Task_11: shown as a meter when the agent has a budget. */
+  cost?: ActorCostView | undefined;
   units: readonly OrgUnitView[];
   selected: boolean;
   /** The top without anybody below it (design "aufbau-leer"). */
@@ -541,7 +577,7 @@ interface PositionCardProps {
 }
 
 /** One position: a link that selects it. */
-function PositionCard({ actor, units, selected, alone, onSelect }: PositionCardProps) {
+function PositionCard({ actor, cost, units, selected, alone, onSelect }: PositionCardProps) {
   const { t } = useI18n();
   const unit = unitName(units, actor.orgUnitId);
   const task = unit ?? (alone ? t('org.top.alone') : undefined);
@@ -569,20 +605,23 @@ function PositionCard({ actor, units, selected, alone, onSelect }: PositionCardP
         </span>
       </span>
       {task ? <span className="position-task">{task}</span> : null}
+      {cost?.budget ? <BudgetMeter budget={cost.budget} label={t('costs.budget.label')} /> : null}
     </Link>
   );
 }
 
 interface ActorDetailProps {
   actor: ActorView;
+  cost?: ActorCostView | undefined;
+  period?: string | null;
   actors: readonly ActorView[];
   units: readonly OrgUnitView[];
   panelRef: RefObject<HTMLElement | null>;
   children: ReactNode;
 }
 
-function ActorDetail({ actor, actors, units, panelRef, children }: ActorDetailProps) {
-  const { t } = useI18n();
+function ActorDetail({ actor, cost, period, actors, units, panelRef, children }: ActorDetailProps) {
+  const { t, language } = useI18n();
   const supervisor = actors.find((candidate) => candidate.id === actor.supervisorId);
   return (
     <aside className="card detail" aria-labelledby="org-h-detail" ref={panelRef} tabIndex={-1}>
@@ -623,8 +662,38 @@ function ActorDetail({ actor, actors, units, panelRef, children }: ActorDetailPr
           )}
         </dd>
       </dl>
+      {cost?.budget ? (
+        <div className="stack" style={{ gap: 'var(--space-2)' }}>
+          <BudgetMeter
+            budget={cost.budget}
+            label={
+              period
+                ? t('org.detail.budget', { month: monthOf(period, language) })
+                : t('costs.budget.label')
+            }
+            foot={[
+              t('costs.flag.measuredAmount', {
+                amount: formatMicros(cost.measuredMicros, cost.budget.currency, language),
+              }),
+              t('costs.flag.estimatedAmount', {
+                amount: formatMicros(cost.estimatedMicros, cost.budget.currency, language),
+              }),
+            ].join(' · ')}
+          />
+          <Link to="/costs" style={{ fontSize: 13 }}>
+            {t('org.detail.costs')}
+          </Link>
+        </div>
+      ) : null}
       {children}
     </aside>
+  );
+}
+
+/** "Dezember" for the period 2026-12. */
+function monthOf(period: string, language: string): string {
+  return new Intl.DateTimeFormat(language, { month: 'long', timeZone: 'UTC' }).format(
+    new Date(`${period}-01T00:00:00Z`),
   );
 }
 

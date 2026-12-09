@@ -100,11 +100,11 @@ Alle Tests dieses Tasks werden permanent in `tests/` im Hauptverzeichnis des Pro
 
 Der Task gilt erst als fertig, wenn alle Punkte erfüllt und durch Tests oder einen konkreten Befehl belegt sind:
 
-- [ ] Die Aufarbeitung liegt in `docs/research/` und ist oben verlinkt; die Rechenbeispiele liegen als Testdaten in `tests/`.
-- [ ] Alle unter „Tests“ genannten Fälle laufen grün, ohne Netzverbindung.
-- [ ] Im Organigramm zeigt jeder Agent seinen Budgetbalken nach abgenommenem Design.
-- [ ] Jede Kostenanzeige trägt das Kennzeichen gemessen, geschätzt oder unbekannt.
-- [ ] `Roadmap/README.md` beschreibt das gewählte Verfahren gegen Überziehen und die mögliche Restüberziehung.
+- [x] Die Aufarbeitung liegt in `docs/research/` und ist oben verlinkt; die Rechenbeispiele liegen als Testdaten in `tests/`.
+- [x] Alle unter „Tests“ genannten Fälle laufen grün, ohne Netzverbindung.
+- [x] Im Organigramm zeigt jeder Agent seinen Budgetbalken nach abgenommenem Design.
+- [x] Jede Kostenanzeige trägt das Kennzeichen gemessen, geschätzt oder unbekannt.
+- [x] `Roadmap/README.md` beschreibt das gewählte Verfahren gegen Überziehen und die mögliche Restüberziehung.
 
 ## Offene Fragen / Annahmen
 
@@ -131,25 +131,25 @@ Taskspezifische Informationen während der Arbeit hier festhalten. Taskübergrei
 - Entscheidung in Vertretung des Nutzers, 09.12.2026: Ein Agent ohne Budget bekommt keine Modellaufrufe (`no_budget`). Grund: Konzept 5.6 („jeder Agent hat ein festes Monatsbudget“), vorsichtiger Standard.
 - Entscheidung in Vertretung des Nutzers, 09.12.2026: Die Firmen-Obergrenze (Annahme des Tasks) ist ein Budget ohne Akteur und wird schon jetzt durchgesetzt (alle Aufrufe der Firma). Grund: gleiche Mechanik, Task_17 braucht sie.
 - Entscheidung in Vertretung des Nutzers, 09.12.2026: Warnschwelle 80 % (Konzept), nicht 85 % (Beispielwert im Design, das selbst die Marke bei 80 % zeigt).
+- Entscheidung in Vertretung des Nutzers, 09.12.2026: Der Budgetbalken im Organigramm erscheint nur bei Agenten mit Budget und nur für Betrachter mit `cost.read`; Agenten ohne Budget nennt die Seite „KI-Kosten“ („Kein Budget“, Hinweis „Agenten ohne Budget“). Grund: Das Design zeigt keinen Zustand ohne Budget, und die abgenommenen Bildvergleiche des Organigramms (Agenten ohne Budget) bleiben so unverändert.
+- Entscheidung in Vertretung des Nutzers, 09.12.2026: Eigene Seite „KI-Kosten“ (`/costs`, Kontomenü wie „KI-Modelle“) für Kostenübersicht, Budgets und Preisliste; Zustand `geruest.html#ki-kosten` aus der Anwendung übernommen. Grund: Das Design hat keine Kostenübersicht; das Muster aus Task_09 hält die Seite bei den vorhandenen Bausteinen.
 
 ## Abschluss-Checkliste
 
 Reihenfolge und Details stehen in `AGENTS.md`, Abschnitt "Abschluss- und Archivierungs-Workflow".
 
-- [ ] Falls vorhanden: "Research vorab" abgeschlossen und verlinkt
-- [ ] Alle Akzeptanzkriterien erfüllt, Tests liegen permanent in `tests/` und laufen grün
-- [ ] Abschnitt "Erkenntnisse für Folge-Agenten" unten ausgefüllt
-- [ ] Folge-Tasks und `Roadmap/README.md` geprüft und bei Bedarf angepasst
-- [ ] Datei ohne `RUN_` nach `Roadmap/Archiv/` verschoben
+- [x] Falls vorhanden: "Research vorab" abgeschlossen und verlinkt
+- [x] Alle Akzeptanzkriterien erfüllt, Tests liegen permanent in `tests/` und laufen grün
+- [x] Abschnitt "Erkenntnisse für Folge-Agenten" unten ausgefüllt
+- [x] Folge-Tasks und `Roadmap/README.md` geprüft und bei Bedarf angepasst
+- [x] Datei ohne `RUN_` nach `Roadmap/Archiv/` verschoben
 
 ## Erkenntnisse für Folge-Agenten
 
-<!-- ERKENNTNISSE-OFFEN: Vor der Archivierung ausfüllen und diese Zeile löschen. -->
-
 Vor der Archivierung vom Agenten auszufüllen. Schreibe so, dass ein Agent, der diesen Task nie gesehen hat, davon bei späteren Tasks profitiert:
 
-- **Umgesetzt (und Abweichungen vom Plan):**
-- **Learnings & Stolpersteine:**
-- **Wichtige Entscheidungen und ihre Gründe:**
-- **Auswirkungen auf Folge-Tasks:**
-- **Hinweise zu Tests und Befehlen:**
+- **Umgesetzt (und Abweichungen vom Plan):** Fachkern `packages/core/src/costs/` (Rechnen in Mikro-US-Dollar mit `BigInt`, Monat in der Zeitzone der Firma, Startpreise als Daten), Migration `0009_costs_budgets.sql` (Preisliste, Budgets, Monatsstände, Reservierungen, Buchungen), Budget-Wächter an der Modell-Schicht (`apps/server/src/costs/budget-guard.ts`), Aktionen `model_cost.reserve`, `model_cost.book` (System), `operating_budget.set` (freigabepflichtig, Klasse `money`), `model_price.set`, Routen `/api/costs`, `/api/operating-budgets`, `/api/model-prices`, Seite „KI-Kosten“ und Budgetbalken im Organigramm. Abweichungen: Beträge in US-Dollar statt Euro (Design); Zuordnung zum Projekt fehlt noch (gibt es erst mit Task_16, Notiz dort); der Balken erscheint nur bei Agenten mit Budget; Freigabeklasse `money` statt „Rechte und Budgets ändern“ (Vorgabe der koordinierenden Sitzung); die Firmenobergrenze ist schon durchgesetzt, nicht nur vorgesehen.
+- **Learnings & Stolpersteine:** Der Wächter musste hinter die Platzhalter-Filter wandern (Platzhalter sind länger als Namen, die Schranke zählt Bytes nach dem Filter). `after` läuft jetzt über try/finally genau einmal, auch wenn ein Filter wirft. Postgres braucht bei Parametern in Rechenausdrücken Casts (`::bigint`, `::boolean`), sonst „operator is not unique“. Gleiche Zeitstempel ordnen nicht: Buchungen haben deshalb `created_seq`. Eine Folgeaktion (`followUp`) hat kein eigenes Ereignis; verwaiste Reservierungen rechnet deshalb `model_cost.book` direkt ab. Die abgenommenen Bildvergleiche des Organigramms dürfen sich nicht ändern; neue Anzeigen nur zeigen, wenn Daten da sind.
+- **Wichtige Entscheidungen und ihre Gründe:** siehe „Entscheidungen“ oben (Mikro-Einheit, US-Dollar, Preisliste als Daten, `price_missing`, Reservierung mit oberer Schranke, Schätzung bei Abbruch, Kalendermonat in `tenants.time_zone`, Budget ändern als Geldentscheidung, `no_budget`, Firmenobergrenze, 80 %, Balken nur mit Budget).
+- **Auswirkungen auf Folge-Tasks:** Task_12 (Wächter-Codes behandeln, Not-Aus und Laufbudget am Wächter, Reservierungs-Ablauf bei mehreren Prozessen), Task_15 (Budget beim Einstellen, Helfer über `budgetOwnerOf`), Task_16 (`project_id` an Buchungen), Task_17 (Firmenobergrenze hält die Uhr an), Task_18 (Ereignis `model_cost.booked` in US-Dollar umrechnen). Notizen stehen in den Task-Dateien.
+- **Hinweise zu Tests und Befehlen:** Orakel in `tests/fixtures/costs/cost-examples.ts`; `npx vitest run tests/unit/costs`; `npm run test:integration -- tests/integration/costs` (echte Testdatenbank, 25 gleichzeitige Aufrufe, Uhr über `manualClock`); Browser `npx playwright test tests/e2e/costs.spec.ts` und `-g ai-costs` in `design-match.spec.ts`. Ein Budget in Tests legt die Spitze fest (sofort) oder ein anderer beantragt es und die Spitze genehmigt mit Prüfwert; keine Abkürzung.

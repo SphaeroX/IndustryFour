@@ -342,6 +342,32 @@ SCREENS.push({
   },
 });
 
+SCREENS.push({
+  // Task_11: the AI costs of a company with one agent and its monthly budget,
+  // no calls yet; the price list shows the start values.
+  name: 'ai-costs',
+  design: 'geruest.html',
+  state: 'ki-kosten',
+  prepare: async (page) => {
+    await newLindner(page);
+    const { actor } = await post<{ actor: { id: string } }>(page, '/api/actors', {
+      kind: 'agent',
+      displayName: 'Einkauf-Agent',
+      roleTitle: 'Disposition',
+    });
+    const response = await page.request.post('/api/operating-budgets', {
+      data: { actorId: actor.id, amountMinor: 2500, currency: 'USD' },
+    });
+    expect(response.status()).toBe(200);
+    return '/costs';
+  },
+  act: async (page) => {
+    await expect(page.getByRole('meter', { name: 'Betriebsbudget' })).toContainText('25,00 $');
+  },
+  // The month in the selection depends on when the test runs.
+  hide: '#costs-period',
+});
+
 const THEMES = ['light', 'dark'] as const;
 
 /** The time of the first event depends on when the test runs. */

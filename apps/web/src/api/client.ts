@@ -7,6 +7,8 @@ import type {
   StandingApprovalView,
   ActorView,
   ApiError,
+  CostOverviewView,
+  ModelPricesView,
   CreateTenantInput,
   EventDetailView,
   EventPage,
@@ -131,6 +133,18 @@ export const api = {
   getModelSettings: () => request<ModelSettingsView>('GET', '/api/model-settings'),
   updateModelSettings: (input: Record<string, unknown>) =>
     request<ModelSettingsView>('POST', '/api/model-settings', input),
+  /** Model costs and operating budgets (Task_11). */
+  getCosts: (period?: string) =>
+    request<CostOverviewView>(
+      'GET',
+      period ? `/api/costs?period=${encodeURIComponent(period)}` : '/api/costs',
+    ),
+  /** Filled at once by the top, otherwise a request for approval (202, class money). */
+  setOperatingBudget: (input: { actorId?: string; amountMinor: number; currency: 'USD' }) =>
+    request<{ budgetId: string } | Requested>('POST', '/api/operating-budgets', input),
+  getModelPrices: () => request<ModelPricesView>('GET', '/api/model-prices'),
+  addModelPrice: (input: Record<string, unknown>) =>
+    request<ModelPricesView | Requested>('POST', '/api/model-prices', input),
   createGoal: (title: string) => request<GoalView>('POST', '/api/goals', { title }),
   revokePermission: (id: string, permission: string, scope: Scope) =>
     request<unknown>(
