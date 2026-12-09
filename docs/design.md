@@ -271,7 +271,7 @@ In Vertretung des Nutzers am 08.12.2026 aufgenommen, nur mit vorhandenen Token u
 - **Neue Klassen** in `screens.css` Teil 2: `a.position` (Stellen sind Links, ohne Unterstreichung), `.org-toggle`.
 - **Startseite:** Die Karte „Was zuletzt geschah“ (`geruest#leer`, `#konto`) hat rechts den Link „Prüfpfad“, wie „Ereignisstrom“ in `geruest#normal`.
 
-### Ergänzungen aus Task_06 (zur Abnahme durch die koordinierende Sitzung)
+### Ergänzungen aus Task_06 (abgenommen am 09.12.2026 im Auftrag des Nutzers durch die koordinierende Claude-Sitzung, nach Durchsicht in der laufenden Anwendung)
 
 In Vertretung des Nutzers am 08.12.2026 aufgenommen, nur mit vorhandenen Token und Bausteinen (Karte, Liste, Auswahl, Hinweis, Schaltfläche) und Lucide-Symbolen aus dem Symbolraster (`list-checks`, `x`, `plus`). **Noch nicht abgenommen.**
 
@@ -281,7 +281,7 @@ In Vertretung des Nutzers am 08.12.2026 aufgenommen, nur mit vorhandenen Token u
 - **Texte ohne Rechte** (`organigramm.html#aufbau-ohne-recht`, `pruefpfad.html#ohne-recht`): statt „nur der Master-User“ der Hinweis auf das fehlende Recht.
 - **Zustände, die das Seitenfeld ohne eigenes Bild zeigt:** lädt (Satz „Rechte werden geladen“), Fehler (Hinweis `alert-error`), ohne Recht (Hinweis `alert-info` „Die Rechte dieser Stelle darfst du nicht sehen.“), keine Rechte (Satz „Keine Rechte …“), abgelehnte Vergabe (Hinweis `alert-error` mit „Niemand gibt mehr, als er selbst hat.“).
 
-### Ergänzungen aus Task_07 (zur Abnahme durch die koordinierende Sitzung)
+### Ergänzungen aus Task_07 (abgenommen am 09.12.2026 im Auftrag des Nutzers durch die koordinierende Claude-Sitzung, nach Durchsicht in der laufenden Anwendung)
 
 In Vertretung des Nutzers am 08.12.2026 aufgenommen, nur mit vorhandenen Token und Bausteinen (Liste, Entscheidungskarte, Ereignisstrom, Feld, Auswahl, Hinweis, Schaltfläche) und Lucide-Symbolen aus dem Symbolraster. Die Zustände wurden aus der Anwendung übernommen, weil `#aufgabe` und `#liste` Freigaben enthalten, die erst Task_08 bringt. **Noch nicht abgenommen.**
 
@@ -292,7 +292,7 @@ In Vertretung des Nutzers am 08.12.2026 aufgenommen, nur mit vorhandenen Token u
 - **Zuständig ist ein Agent:** Hinweis `alert-info`, dass Agenten Aufgaben erst mit Task_12 selbst bearbeiten; keine gespielte Arbeit.
 - **Zähler „Aufgaben“** in der Seitenleiste (`count count-neutral`) nur bei mehr als 0 offenen eigenen Aufgaben. Der Zähler der Freigaben bleibt bis Task_08 weg.
 
-### Ergänzungen aus Task_08 (zur Abnahme durch die koordinierende Sitzung)
+### Ergänzungen aus Task_08 (abgenommen am 09.12.2026 im Auftrag des Nutzers durch die koordinierende Claude-Sitzung, nach Durchsicht in der laufenden Anwendung)
 
 In Vertretung des Nutzers am 09.12.2026 aufgenommen, nur mit vorhandenen Token und Bausteinen (Liste, Entscheidungskarte mit eingefrorenen Werten, Hinweis, Feld, Auswahl, Ereignisstrom, Schaltfläche, Zähler, Kennzahl) und Lucide-Symbolen. Die Zustände wurden aus der Anwendung übernommen: Die abgenommenen Zustände `#normal`, `#liste`, `#ohne-recht` und `#fehler` zeigen Freigaben, die ein Einkaufs-Agent mit Bestellungen auslöst; beides gibt es erst mit Task_12 und Task_18/19. Die Anwendung setzt ihren Aufbau um (eingefrorene Werte, „Warum eine Freigabe?“, Begründung, „Ablehnen“ und „Überarbeitung verlangen“ als zweitrangige Schaltflächen, „Genehmigen“ als Hauptschaltfläche, Verlauf mit Eskalation, „Im Prüfpfad ansehen“). **Noch nicht abgenommen.**
 
