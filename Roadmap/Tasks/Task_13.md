@@ -14,6 +14,7 @@ Mitarbeiter stellen dem System im Chat Fragen und bekommen Antworten mit Quellen
 - **Voraussetzung:** Task_12 ist archiviert.
 - **Relevantes Vorwissen:** `docs/Konzept.md`, Abschnitte 5.2 (Wissensdatenbank, Rechte beim Abruf, Herkunft) und 5.3 (zentraler Chat).
   - **Aus früheren Tasks:** Ereignisprotokoll (04), Rechteprüfung mit Listenfilter (06), Aufgaben mit Dokumentation (07), Modell-Schicht mit Datenklassen und Platzhaltern (09, 10), Agenten-Laufzeit mit Nachrichten-Auslöser (12).
+  - **Andockpunkte aus Task_07 (Stand 08.12.2026):** Aufgaben liegen in `tasks` (Titel, Beschreibung, Dokumentation; Ziel in `goals`); sichtbar sind sie für Ersteller und Zuständigen und mit `task.read` für ihren Bereich (`taskVisibility()`/`listVisibleTasks()` in `apps/server/src/tasks/task-repository.ts`, Filter in SQL), für die Suche wiederverwenden. Begründungen und Dokumentation stehen in den Ereignissen nur in `details`. „Aufgabe anlegen“ aus dem Chat ruft die Aktion `task.create` (Pflicht: `title`, `goalId`; optional `description`, `typeCode`, `orgUnitId`, `assigneeId`, `dueOn`) mit dem Recht des Nutzers.
   - **Design:** Ansicht „Chat und Projektraum“ laut `Roadmap/README.md` und `docs/design.md`; hier nur der zentrale Chat. Screen: `docs/design/screens/chat.html` (Zustände `#normal`, `#leer`, `#laedt`, `#fehler`).
 
 ## Umfang

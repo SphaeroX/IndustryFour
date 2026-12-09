@@ -16,7 +16,7 @@ Das vollständige Konzept steht in [`docs/Konzept.md`](../docs/Konzept.md). Es i
 
 ## Aktueller Status
 
-Stand: 08.12.2026 – Task_01 (Design-System) und Task_02 (Kern-Screens) abgenommen und archiviert; Task_03 (Durchstich), Task_04 (Ereignisprotokoll und Prüfpfad) Task_05 (Akteure und Organigramm) und Task_06 (Rechtemodell) archiviert; die Design-Ergänzungen aus Task_06 (`docs/design.md`) warten auf die Abnahme durch die koordinierende Sitzung. Nächster Task ist Task_07.
+Stand: 08.12.2026 – Task_01 (Design-System) und Task_02 (Kern-Screens) abgenommen und archiviert; Task_03 (Durchstich), Task_04 (Ereignisprotokoll und Prüfpfad) Task_05 (Akteure und Organigramm), Task_06 (Rechtemodell) und Task_07 (Aufgaben mit Zuweisung und Annahme) archiviert; die Design-Ergänzungen aus Task_06 und Task_07 (`docs/design.md`) warten auf die Abnahme durch die koordinierende Sitzung. Nächster Task ist Task_08.
 
 | Task | Titel | Status |
 |---|---|---|
@@ -26,7 +26,7 @@ Stand: 08.12.2026 – Task_01 (Design-System) und Task_02 (Kern-Screens) abgenom
 | 04 | Ereignisprotokoll und Prüfpfad | erledigt |
 | 05 | Akteure und Organigramm | erledigt |
 | 06 | Rechtemodell (Research) | erledigt |
-| 07 | Aufgaben mit Zuweisung und Annahme | offen |
+| 07 | Aufgaben mit Zuweisung und Annahme | erledigt |
 | 08 | Freigaben, Eskalation und Dauerfreigaben | offen |
 | 09 | Modell-Schicht mit Datenklassen | offen |
 | 10 | Platzhalter-Verfahren (Research) | offen |
@@ -196,6 +196,13 @@ Entscheidungen in Version 1 sollen diese Stufen nicht verbauen. Wo ein Task eine
   - **Vergabe nur mit Delegationsregel:** `permission.grant`/`permission.revoke` mit Bereich über dem Ziel, nur Rechte, die man selbst im selben oder größeren Bereich hat, nie sich selbst, der Spitze wird nichts genommen. Freigabepflicht für Rechteänderungen kommt mit Task_08.
   - **Rollenvorlagen** werden beim Anlegen kopiert (`roleTemplate`). **Entscheidung (08.12.2026, in Vertretung des Nutzers): Eine Änderung an einer Vorlage wirkt nur auf neu angelegte Akteure**, nie auf bestehende; wer bestehenden Akteuren mehr geben will, gibt es einzeln (mit Ereignis). Rechte, die jemand vergeben hat, bleiben, wenn er sein eigenes Recht später verliert.
   - **Prüfprogramm:** `npm run audit:verify` nutzt die nur lesende Rolle `industryfour_audit` (`AUDIT_DATABASE_URL`).
+- **Aufgaben (Task_07):** Aufbau in `docs/architecture.md`, Abschnitt „Aufgaben (Task_07)“. Verbindlich für jeden Task:
+  - **Ein Aufgabenobjekt für alles** (Tabelle `tasks`): Störmeldung, Kundenanfrage, Bestellvorschlag und Prüfauftrag sind Aufgabentypen, keine eigenen Tabellen. Jede Zustandsänderung ist eine Aktion (`task.create`, `task.accept`, `task.reject`, `task.start`, `task.document`, `task.complete`, `task.cancel`; System: `task.assign`, `task.expire`), erlaubte Schritte nur laut Tabelle in `packages/core/src/tasks/task-states.ts`. Eine Aufgabe gehört immer genau einem Akteur; Annahme und Ablehnung entscheidet nur der Zuständige, Ablehnen und Abbrechen nur mit Begründung, Abschließen nur mit Dokumentation (mindestens 10 Zeichen).
+  - **Neuen Aufgabentyp anlegen (ohne neuen Code):** Aktion `task_type.create` (Route `POST /api/task-types`, Recht `task_type.create`) mit `code` (klein, Muster `^[a-z][a-z0-9_]{1,39}$`, z. B. `fault_report`; `general` ist eingebaut und vergeben), `name`, optional `rule` (`human_first` Standard, `agent_first`, `by_workload`), `orgUnitId` (Kandidaten aus dieser Einheit samt Unterbau), `roleTitle` (nur Stellen mit diesem Rollentitel) und `acceptHours` (Annahmefrist, Standard 24). Ein Szenario oder Simulations-Task ruft diese Aktion beim Aufbau der Firma auf; Aufgaben dieses Typs entstehen mit `task.create` und `typeCode`. Fachliche Zusatzfelder eines Typs (z. B. Maschine einer Störmeldung) kommen als eigene Spalte oder Tabelle mit Migration dazu, nicht als Zweig im Zuweisungscode.
+  - **Kandidaten und Kette:** Kandidat ist, wer aktiv ist und `task.work` für seinen eigenen Ort hat (Vorlagen `maintenance`, `sales` usw. haben es im eigenen Bereich); der Ersteller nie. Die Reihenfolge wird beim Anlegen festgehalten (`candidate_ids`), Gefragte in `asked_ids`; nach dem letzten Kandidaten geht es die Vorgesetztenkette hinauf bis zur Spitze, niemand zweimal.
+  - **Systemaktionen und Folgeaktionen:** Was nur das System darf, nennt ein Recht aus `SYSTEM_PERMISSIONS` (`packages/core/src/permissions/permissions.ts`, bisher `task.dispatch`). Eine Aktion stößt eine andere mit `ctx.followUp(name, input)` an (gleiche Transaktion, Urheber System, `causedBy` gesetzt).
+  - **Hintergrundläufe** nach dem Muster `apps/server/src/tasks/deadline-sweep.ts`: Zeit nur aus der Uhr, wiederholbar (die Aktion prüft unter Zeilensperre erneut), je Firma unter dem Zeilenschutz; Firmen findet eine eng begrenzte `security definer`-Funktion (in `docs/architecture.md` eintragen).
+  - **Unternehmensziele** (`goals`, Aktion `goal.create`): Bezug ist Pflicht, bis Task_16 Projekte bringt. **Auslastung** (offene angenommene oder laufende Aufgaben) dient nur der Zuweisung; keine Rangliste daraus bauen.
 
 *Hier tragen die Agenten beim Archivieren ein, was für spätere Tasks gilt, zum Beispiel: Namensmuster der Ereignisse, gehashte Felder und Anlegen einer Aktion (Task_04), Anlegen eines neuen Einzelrechts (Task_06), eines Aufgabentyps (Task_07), einer freigabepflichtigen Aktion (Task_08), Aufruf der Modell-Schicht und des Testmodells (Task_09), Verfahren gegen Budgetüberziehung (Task_11), Anlegen eines Werkzeugs (Task_12), Reihenfolge im Zeitschritt und Szenario-Format (Task_17).*
 
