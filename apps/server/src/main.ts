@@ -8,6 +8,11 @@ const app = await buildApp({
   logger: true,
   deadlineSweep: true,
   settleOrphanedReservations: true,
+  // Task_12: the wake tick of the agent runtime.
+  agentRuntime: { tick: true },
+  // Development only: script the test model from the browser (docs/testing.md).
+  devTestModelScript:
+    process.env.I4_DEV_TEST_MODEL_SCRIPT === '1' && process.env.NODE_ENV !== 'production',
 });
 
 for (const signal of ['SIGINT', 'SIGTERM'] as const) {

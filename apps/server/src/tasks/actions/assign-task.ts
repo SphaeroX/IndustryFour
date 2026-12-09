@@ -1,5 +1,6 @@
 import { acceptDeadline, taskRefInputSchema } from '@industryfour/core';
 import { defineAction, InvalidInputError } from '../../actions/catalog.ts';
+import { findActorPlace } from '../../permissions/permission-repository.ts';
 import { findTaskType, recipientFor } from '../task-repository.ts';
 import { lockTask, nextState, recordStep, writeTask } from './task-transitions.ts';
 
@@ -39,6 +40,14 @@ export const assignTaskAction = defineAction({
         acceptDeadline: deadline.toISOString(),
       },
     });
+    // Task_12: an agent wakes up for its new task.
+    if ((await findActorPlace(ctx.scope, recipient.id))?.kind === 'agent') {
+      ctx.followUp('agent.wake', {
+        agentId: recipient.id,
+        reason: 'task_assigned',
+        taskId: task.id,
+      });
+    }
     return { taskId: task.id, assigneeId: recipient.id };
   },
 });

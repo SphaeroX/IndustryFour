@@ -90,6 +90,14 @@ async function settle(
     // Free text: unhashed details only.
     details: reason ? { reason } : {},
   });
+  // Task_12: only a human decision wakes an agent that waits for it.
+  if (row.requesterKind === 'agent') {
+    ctx.followUp('agent.wake', {
+      agentId: row.requesterId,
+      reason: 'approval_decided',
+      approvalId: row.id,
+    });
+  }
 }
 
 export const approveApprovalAction = defineAction({

@@ -22,7 +22,8 @@ export const placeTestPurchaseAction = defineAction({
   },
   events: ['test_purchase.placed'],
   effect: 'write',
-  external: false,
+  // Task_12: money leaves the company (rule of two).
+  external: true,
   approval: 'possible',
   approvalClass: 'money',
   spending: (input) => ({

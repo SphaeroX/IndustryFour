@@ -1,3 +1,19 @@
+import {
+  configureAgentAction,
+  configureRuntimeAction,
+  resumeAgentsAction,
+  stopAgentsAction,
+  writeMemoryAction,
+} from '../agents/actions/agent-control.ts';
+import {
+  finishRunAction,
+  recordStepAction,
+  startRunAction,
+  takeOverRunAction,
+  wakeAgentAction,
+} from '../agents/actions/agent-runs.ts';
+import { readMessagesAction, sendMessageAction } from '../messages/actions/messages.ts';
+import { handOverTaskAction, viewTaskAction } from '../tasks/actions/agent-task-steps.ts';
 import { createApprovalDesk } from '../approvals/actions/approval-desk.ts';
 import { createApprovalRuleAction } from '../approvals/actions/create-approval-rule.ts';
 import {
@@ -78,5 +94,20 @@ export function buildActionCatalog(options: CatalogOptions): ActionCatalog {
   catalog.register(bookModelCostAction);
   catalog.register(setOperatingBudgetAction);
   catalog.register(setModelPriceAction);
+  // Task_12: agent runtime, messages and the task tools of agents.
+  catalog.register(viewTaskAction);
+  catalog.register(handOverTaskAction);
+  catalog.register(sendMessageAction);
+  catalog.register(readMessagesAction);
+  catalog.register(wakeAgentAction);
+  catalog.register(startRunAction);
+  catalog.register(recordStepAction);
+  catalog.register(takeOverRunAction);
+  catalog.register(finishRunAction);
+  catalog.register(configureAgentAction);
+  catalog.register(stopAgentsAction);
+  catalog.register(resumeAgentsAction);
+  catalog.register(configureRuntimeAction);
+  catalog.register(writeMemoryAction);
   return catalog;
 }

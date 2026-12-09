@@ -41,6 +41,13 @@ import { costOverviewView, isPeriod } from './costs/cost-views.ts';
 import type { ModelConnectors } from './models/connector.ts';
 import { connectorsFromEnv } from './models/connectors/connector-config.ts';
 import { createModelLayer, type ModelLayer } from './models/model-layer.ts';
+import {
+  createAgentRuntime,
+  type AgentRuntime,
+  type AgentRuntimeOptions,
+} from './agents/agent-runtime.ts';
+import { agentDetailView, orgChartAgentsView } from './agents/agent-views.ts';
+import { registerDevTestModelRoute } from './agents/dev-test-model.ts';
 import { loadModelSettings, loadPlaceholderSettings } from './models/model-settings-repository.ts';
 import { rightsAuthorizer } from './permissions/authorizer.ts';
 import { createPlaceholderFilter } from './placeholders/placeholder-filter.ts';
@@ -72,6 +79,8 @@ declare module 'fastify' {
     routeCatalog: RouteEntry[];
     /** The one way to an AI model (Task_09); later tasks call `app.models.call`. */
     models: ModelLayer;
+    /** The agent runtime (Task_12); tests call `app.agents.tick()`. */
+    agents: AgentRuntime;
   }
 }
 
@@ -101,6 +110,16 @@ export interface AppOptions {
    * Only the server at its start: tests share one database across processes.
    */
   settleOrphanedReservations?: boolean;
+  /**
+   * Agent runtime (Task_12): `tick` runs the wake tick in the background (the
+   * server does; tests call `app.agents.tick()`); the rest is for tests only.
+   */
+  agentRuntime?: Pick<AgentRuntimeOptions, 'leaseOwner' | 'crashAfter'> & { tick?: boolean };
+  /**
+   * Development only (docs/testing.md): a route that scripts the test model.
+   * Never set in production; `main.ts` sets it from I4_DEV_TEST_MODEL_SCRIPT.
+   */
+  devTestModelScript?: boolean;
 }
 
 export async function buildApp(options: AppOptions): Promise<App> {
@@ -111,10 +130,11 @@ export async function buildApp(options: AppOptions): Promise<App> {
   const app = Fastify({ logger: options.logger, exposeHeadRoutes: false });
 
   app.decorate('routeCatalog', [] as RouteEntry[]);
+  const connectors = options.modelConnectors ?? connectorsFromEnv();
   const models = createModelLayer({
     db,
     catalog,
-    connectors: options.modelConnectors ?? connectorsFromEnv(),
+    connectors,
     log: (entry) => app.log.info({ modelCall: entry }, 'model call'),
     // Task_10: placeholders on the way out, plain text on the way back.
     filters: [createPlaceholderFilter({ db, catalog })],
@@ -123,6 +143,19 @@ export async function buildApp(options: AppOptions): Promise<App> {
   });
   if (options.settleOrphanedReservations) await settleOrphanedReservations(db, catalog);
   app.decorate('models', models);
+  const agents = createAgentRuntime({
+    db,
+    catalog,
+    models,
+    clock,
+    ...options.agentRuntime,
+    onError: (error) => app.log.error(error),
+  });
+  app.decorate('agents', agents);
+  if (options.agentRuntime?.tick) {
+    const stop = agents.start();
+    app.addHook('onClose', async () => stop());
+  }
   app.addHook('onRoute', (route) => {
     const methods = Array.isArray(route.method) ? route.method : [route.method];
     for (const method of methods) {
@@ -262,11 +295,96 @@ export async function buildApp(options: AppOptions): Promise<App> {
             deactivateActor: await allowed('actor.deactivate'),
             createOrgUnit: await allowed('org_unit.create'),
           },
+          agents: await orgChartAgentsView(scope, allowed),
         };
       });
       return view ?? sendError(reply, 404, { error: 'not_found' });
     },
   );
+
+  // Agents (Task_12): definition, runs, emergency stop, messages.
+  app.get<{ Params: { id: string } }>('/api/agents/:id', anyone, async (request, reply) => {
+    if (!isUuid(request.params.id)) return sendError(reply, 404, { error: 'not_found' });
+    const invocation = { actor: { kind: 'human' as const, id: authOf(request).actorId } };
+    const view = await inTenant(db, request, async (scope) =>
+      agentDetailView(
+        scope,
+        request.params.id.toLowerCase(),
+        async (name) => (await catalog.check(scope, invocation, name)).allowed,
+      ),
+    );
+    return view ?? sendError(reply, 404, { error: 'not_found' });
+  });
+
+  app.post<{ Params: { id: string } }>(
+    '/api/agents/:id/profile',
+    action('agent.configure'),
+    async (request, reply) => {
+      const body = (request.body ?? {}) as Record<string, unknown>;
+      const outcome = await runAction(catalog, request, reply, 'agent.configure', {
+        ...body,
+        actorId: request.params.id,
+      });
+      if (!outcome) return reply;
+      return { agentId: request.params.id };
+    },
+  );
+
+  app.post('/api/agent-stops', action('agent.stop'), async (request, reply) => {
+    const outcome = await runAction<{ stopId: string }>(
+      catalog,
+      request,
+      reply,
+      'agent.stop',
+      request.body,
+    );
+    if (!outcome) return reply;
+    // Not-Aus: a model call that hangs right now is aborted at once.
+    await agents.abortStopped(authOf(request).tenantId);
+    return reply.code(201).send({ stopId: outcome.stopId });
+  });
+
+  app.post<{ Params: { id: string } }>(
+    '/api/agent-stops/:id/resume',
+    action('agent.resume'),
+    async (request, reply) => {
+      const outcome = await runAction(catalog, request, reply, 'agent.resume', {
+        stopId: request.params.id,
+      });
+      if (!outcome) return reply;
+      return { stopId: request.params.id };
+    },
+  );
+
+  app.post(
+    '/api/agent-runtime-settings',
+    action('agent_runtime.configure'),
+    async (request, reply) => {
+      const outcome = await runAction(
+        catalog,
+        request,
+        reply,
+        'agent_runtime.configure',
+        request.body,
+      );
+      if (!outcome) return reply;
+      return outcome;
+    },
+  );
+
+  app.post('/api/messages', action('message.send'), async (request, reply) => {
+    const outcome = await runAction<{ messageId: string }>(
+      catalog,
+      request,
+      reply,
+      'message.send',
+      request.body,
+    );
+    if (!outcome) return reply;
+    return reply.code(201).send({ messageId: outcome.messageId });
+  });
+
+  if (options.devTestModelScript) registerDevTestModelRoute(app, connectors.test);
 
   app.post('/api/actors', action('actor.create'), async (request, reply) => {
     const outcome = await runAction<{ actorId: string }>(
