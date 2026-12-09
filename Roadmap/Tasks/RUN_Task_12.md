@@ -52,7 +52,7 @@ Ein KI-Agent wird geweckt, übernimmt eine Aufgabe exklusiv, bearbeitet sie in m
 
 Vom Nutzer für diesen Task gewählt. Vor dem ersten Code (aber nach der `RUN_`-Umbenennung) wird die Theorie aufgearbeitet. Erst wenn die Aufarbeitung steht, beginnen die Umsetzungsschritte.
 
-<!-- RESEARCH-OFFEN: Nach Abschluss der Aufarbeitung Link eintragen und diese Zeile löschen. -->
+**Aufarbeitung:** [`docs/research/Task_12-agenten-laufzeit.md`](../../docs/research/Task_12-agenten-laufzeit.md) (Schleife, Wecker-Eingang, Sperren mit Ablaufzeit, Wiederaufnahme, Grenzen, Zweier-Regel, Not-Aus, Testorakel O-01 bis O-20). Abweichung vom Plan: keine.
 
 - **Zu klärende Fragen:**
   - Wie ist eine robuste Agenten-Schleife aufgebaut (Modellaufruf, Werkzeugaufruf, Ergebnis zurück, Abbruchbedingungen)?
@@ -147,6 +147,14 @@ Taskspezifische Informationen während der Arbeit hier festhalten. Taskübergrei
 - **Andockstelle aus Task_09 (Stand 09.12.2026):** Werkzeuge als `ModelRequest.tools` (`name` = Aktionsname wie `task.accept`, `description`, `inputSchema` aus `catalog.describe()`; die Anschlüsse übersetzen den Punkt für den Anbieter in `-` und zurück). Antwort `completed` mit `toolCalls` und `content`; `content` unverändert als Assistenten-Nachricht in die nächste Runde geben (enthält Denkblöcke von Claude als `provider`-Teile), Ergebnisse als `tool_result` mit `toolCallId` und Datenklasse. Systemaktionen (z. B. `model_call.record`, Recht aus `SYSTEM_PERMISSIONS`) dürfen nie Werkzeuge werden. Agenten-Aufrufe tragen `caller: { kind: 'agent', id }` und `reason: { code, taskId }`. Testen mit `createTestModel()` und `script({ toolCalls: [...] })`. Der echte Zusatztest gehört ins Projekt `live` (`tests/live/`, nur mit `LIVE_MODEL_TESTS=1`).
 - **Aus Task_10 (09.12.2026):** Jeder Lauf setzt `ModelRequest.conversationId` (UUID, z. B. die Kennung des Laufs), damit Namen über alle Runden denselben Platzhalter behalten. Werkzeugaufrufe kommen mit Klartext zurück (rekursiv in `input`); was in `content` für die nächste Runde zurückgeht, ersetzt der Filter wieder. Ein Ergebnis `failed` mit `bad_placeholder` heißt: Das Modell hat einen Platzhalter erfunden oder verändert; den Schritt als gescheitert behandeln, nichts ausführen. Einzelheiten: `docs/architecture.md`, „Platzhalter-Verfahren (Task_10)“.
 - **Aus Task_11 (09.12.2026):** Jeder Modellaufruf eines Agenten läuft durch den Budget-Wächter (`createBudgetGuard` in `apps/server/src/costs/budget-guard.ts`): ohne Betriebsbudget `refused` mit `guard`/`no_budget`, erschöpft `budget_exhausted`, Cloud-Modell ohne Preis `price_missing`; den Lauf dann anhalten, nicht wiederholen. `maxOutputTokens` knapp setzen, er bestimmt die Reservierung. Not-Aus und ein Laufbudget docken am selben Wächter an (zusätzliche Prüfung in `before`); wem ein Aufruf zählt, bestimmt `budgetOwnerOf` (`apps/server/src/costs/cost-repository.ts`). Laufen später mehrere Server-Prozesse, brauchen offene Reservierungen ein Ablaufdatum (heute rechnet `settleOrphanedReservations` sie nur beim Start ab). Der Budgetbalken auf der Stellenkarte steht unter „Aktiv“; Status und laufende Aufgabe kommen darüber.
+
+- **Entscheidungen in Vertretung des Nutzers, 09.12.2026** (Gründe in der Aufarbeitung):
+  - Standardwerte: 12 Schritte je Lauf (je Agent 1 bis 50), 8 Läufe je Aufgabe, Kettentiefe 3, 2 gleichzeitige Läufe je Firma (1 bis 20), Kerngedächtnis 2.000 Zeichen, 1.024 Ausgabe-Tokens je Schritt, Sperre 10 Minuten, Weck-Takt 5 Sekunden.
+  - Agentendefinition, Not-Aus und Fortsetzen nur durch Menschen (`agent.configure`, `agent.stop`, `agent.resume` in `HUMAN_ONLY_PERMISSIONS`, Datenbank-Trigger erweitert); ein Agent hält nie einen anderen an.
+  - Lesende Aktionen (`effect: 'read'`) dürfen ohne Ereignis enden; der Werkzeugaufruf steht trotzdem im Prüfpfad (`agent_run.tool_called`).
+  - Schrittgrenze und Laufgrenze geben die Aufgabe über die neue Systemaktion `task.hand_over` an den Vorgesetzten des Zuständigen (neue Zeile im Zustandsautomaten).
+  - Werkzeugaufrufe einer Runde laufen nacheinander; ein Antrag beendet den Lauf (`waiting_approval`), der Status „wartet auf Freigabe“ kommt aus offenen Anträgen des Agenten.
+  - Fremde Inhalte gibt es in diesem Task nur als Nachricht mit `origin = 'external'` (vom Test geschrieben); Task_14 setzt die Herkunft beim Eingang.
 
 ## Abschluss-Checkliste
 
