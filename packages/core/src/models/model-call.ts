@@ -85,6 +85,21 @@ export interface TokenUsage {
   outputTokens: number | null;
 }
 
+export const NO_TOKEN_USAGE: TokenUsage = { inputTokens: null, outputTokens: null };
+
+/**
+ * Sum of two token counts (Task_10: a call reports the sum over all its
+ * attempts, the failed ones included). A count stays unknown (`null`) only while
+ * no attempt reported it.
+ */
+export function addTokenUsage(a: TokenUsage, b: TokenUsage): TokenUsage {
+  const add = (x: number | null, y: number | null) => (x === null ? y : y === null ? x : x + y);
+  return {
+    inputTokens: add(a.inputTokens, b.inputTokens),
+    outputTokens: add(a.outputTokens, b.outputTokens),
+  };
+}
+
 /**
  * Errors are a result, not an exception. Timeouts, overload, rate limits and
  * server errors are retried a few times with a growing pause; the rest is not.

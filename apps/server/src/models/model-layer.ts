@@ -1,6 +1,8 @@
 import { randomUUID } from 'node:crypto';
 import {
+  addTokenUsage,
   chooseModel,
+  NO_TOKEN_USAGE,
   MODEL_CONNECTORS,
   RETRYABLE_MODEL_ERRORS,
   requestDataClass,
@@ -213,9 +215,12 @@ export function createModelLayer(options: ModelLayerOptions): ModelLayer {
 
     let outcome: ConnectorOutcome = { ok: false, error: 'unavailable' };
     let attempts = 0;
+    // Every attempt costs tokens, the failed ones as well: the sum is reported.
+    let usage: TokenUsage = NO_TOKEN_USAGE;
     while (attempts < retry.maxAttempts) {
       attempts += 1;
       outcome = await attempt(kind, connectorCall, callOptions.signal);
+      if (outcome.usage) usage = addTokenUsage(usage, outcome.usage);
       if (outcome.ok || callOptions.signal?.aborted) break;
       if (!RETRYABLE_MODEL_ERRORS.includes(outcome.error) || attempts >= retry.maxAttempts) break;
       const backoff = Math.min(retry.baseDelayMs * 2 ** (attempts - 1), retry.maxDelayMs);
@@ -236,7 +241,6 @@ export function createModelLayer(options: ModelLayerOptions): ModelLayer {
     const durationMs = () => Math.round(performance.now() - started);
 
     if (!outcome.ok) {
-      const usage = { inputTokens: null, outputTokens: null };
       await options.guard?.after?.({ ...info, ...reservationOf(permit), outcome: 'failed', usage });
       await record(tenantId, {
         ...base,
@@ -244,6 +248,7 @@ export function createModelLayer(options: ModelLayerOptions): ModelLayer {
         connector: kind,
         model,
         errorCode: outcome.error,
+        usage,
         attempts,
         durationMs: durationMs(),
         transcript: { request: sent, response: { error: outcome.error } },
@@ -271,7 +276,7 @@ export function createModelLayer(options: ModelLayerOptions): ModelLayer {
       ...info,
       ...reservationOf(permit),
       outcome: 'completed',
-      usage: outcome.usage,
+      usage,
     });
     await record(tenantId, {
       ...base,
@@ -279,7 +284,7 @@ export function createModelLayer(options: ModelLayerOptions): ModelLayer {
       connector: kind,
       model,
       stopReason: outcome.stopReason,
-      usage: outcome.usage,
+      usage,
       attempts,
       durationMs: durationMs(),
       transcript: {
@@ -300,7 +305,7 @@ export function createModelLayer(options: ModelLayerOptions): ModelLayer {
       content,
       toolCalls,
       stopReason: outcome.stopReason,
-      usage: outcome.usage,
+      usage,
       attempts,
     };
   }

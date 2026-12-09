@@ -26,7 +26,13 @@ export interface ConnectorCall {
 
 export type ConnectorOutcome =
   | { ok: true; content: AssistantPart[]; stopReason: StopReason; usage: TokenUsage }
-  | { ok: false; error: ModelError; retryAfterMs?: number };
+  | {
+      ok: false;
+      error: ModelError;
+      retryAfterMs?: number;
+      /** Tokens the provider counted for the failed attempt, if it said so. */
+      usage?: TokenUsage;
+    };
 
 /** One connection to a kind of model (Claude, self-hosted, test). */
 export interface ModelConnector {

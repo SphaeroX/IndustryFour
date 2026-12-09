@@ -23,7 +23,12 @@ export type TestModelStep =
       /** Input and output tokens; default 10 and 5. */
       usage?: [number | null, number | null];
     }
-  | { error: ModelError; retryAfterMs?: number }
+  | {
+      error: ModelError;
+      retryAfterMs?: number;
+      /** Tokens the failed attempt cost; none by default. */
+      usage?: [number | null, number | null];
+    }
   | { hang: true };
 
 export interface TestModel extends ModelConnector {
@@ -56,9 +61,14 @@ export function createTestModel(
       return { ok: false, error: 'cancelled' };
     }
     if ('error' in step) {
-      return step.retryAfterMs === undefined
-        ? { ok: false, error: step.error }
-        : { ok: false, error: step.error, retryAfterMs: step.retryAfterMs };
+      return {
+        ok: false,
+        error: step.error,
+        ...(step.retryAfterMs === undefined ? {} : { retryAfterMs: step.retryAfterMs }),
+        ...(step.usage === undefined
+          ? {}
+          : { usage: { inputTokens: step.usage[0], outputTokens: step.usage[1] } }),
+      };
     }
     const content: AssistantPart[] = [];
     if (step.text !== undefined) content.push({ type: 'text', text: step.text });
