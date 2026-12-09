@@ -108,6 +108,7 @@ Der Task gilt erst als fertig, wenn alle Punkte erfüllt und durch Tests oder ei
 ## Notizen zu diesem Task
 
 Taskspezifische Informationen während der Arbeit hier festhalten. Taskübergreifendes gehört in `Roadmap/README.md`.
+- **Aus Task_14 (09.12.2026):** Die Schwellen der Auffälligkeiten (`toolLoopThreshold` 4, `burnFactor` 3, `burnMinimumMicros` 0,50 $, `handoffThreshold` 4) sind vorsichtige Standardwerte in `decision_settings`; sinnvolle Werte aus den Läufen ableiten. Die Kachel „Tätigkeit der Agenten“ kann die Meldungen aus `anomalies` zeigen. Die Kosten der Decision-KI zählen gegen die Obergrenze der Firma (eigene Zeile `systems`).
 
 ## Abschluss-Checkliste
 

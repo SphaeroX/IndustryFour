@@ -128,6 +128,7 @@ Der Task gilt erst als fertig, wenn alle Punkte erfüllt und durch Tests oder ei
 Taskspezifische Informationen während der Arbeit hier festhalten. Taskübergreifendes gehört in `Roadmap/README.md`.
 
 - **Aus Task_11 (09.12.2026):** Die Firmenobergrenze (Annahme aus Task_11) ist ein Betriebsbudget ohne Agent (`operating_budgets.actor_id` leer, `operating_budget.set` ohne `actorId`) und wird bereits für alle Aufrufe der Firma durchgesetzt. Ist sie erschöpft, entsteht einmal je Monat `operating_budget.exhausted` mit dem Budget als `subject`; daran die Simulationsuhr anhalten. Zeiträume sind Kalendermonate in `tenants.time_zone` nach der Firmen-Uhr (`periodOf`); ein Uhrsprung über die Monatsgrenze beginnt einen frischen Verbrauchsstand, laufende Aufrufe zählen in den Monat ihrer Reservierung.
+- **Aus Task_14 (09.12.2026):** Nachrichten von außen speist die Simulation im selben Prozess über `app.inbox.receive(tenantId, { from, to, body })` ein (kein offener Endpunkt). Der Hintergrundlauf `inboxSweep` (Einordnung liegengebliebener Nachrichten, Auffälligkeiten) läuft heute alle 60 s nach der Uhr der Firma; im Zeitschritt der Simulation stattdessen `app.inbox.classifyPending(tenantId)` und `app.inbox.sweepAnomalies(tenantId)` in fester Reihenfolge aufrufen. Die Auffälligkeit „Budget schnell verbraucht“ vergleicht volle Stunden der Firmenuhr; bei Zeitraffer prüfen, ob die Schwellen passen. Die Kosten der Decision-KI stehen in `GET /api/costs` unter `systems` (Kachel Agentenkosten).
 
 ## Abschluss-Checkliste
 

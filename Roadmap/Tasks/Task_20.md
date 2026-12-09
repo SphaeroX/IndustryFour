@@ -119,6 +119,7 @@ Der Task gilt erst als fertig, wenn alle Punkte erfüllt und durch Tests oder ei
 
 Taskspezifische Informationen während der Arbeit hier festhalten. Taskübergreifendes gehört in `Roadmap/README.md`.
 - **Aus Task_10 (09.12.2026):** Kunden als Stammdaten-Quelle des Platzhalter-Verfahrens anhängen (`GlossarySource`, `kind: 'KUNDE'`, Kurznamen als `aliases`), wie in Task_19 beschrieben.
+- **Aus Task_14 (09.12.2026):** Kundenanfragen kommen als Nachricht von außen an eine Sammeladresse (z. B. `vertrieb@…`, `mail_group.create`) über `app.inbox.receive(...)`. Kategorien (z. B. Anfrage, Reklamation) legt das Szenario über `message_category.create` mit Aufgabentyp an (Rezept in `Roadmap/README.md`, Eintrag Task_14). Die Decision-KI liefert nur die Felder Kunde, Produkt, Menge, Frist; mehr gibt es nur über eine Erweiterung der Prüfung in `packages/core/src/inbox/decision.ts`.
 
 ## Abschluss-Checkliste
 

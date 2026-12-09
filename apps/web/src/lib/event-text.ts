@@ -50,6 +50,13 @@ export const EVENT_NAMES = [
   'chat.answered',
   'chat_proposal.confirmed',
   'chat_proposal.dismissed',
+  'message.sent',
+  'message.received',
+  'message.routed',
+  'mail_group.created',
+  'message_category.created',
+  'decision_settings.updated',
+  'anomaly.reported',
 ] as const;
 
 /** Object types this version can name (filter "Objekt"). */
@@ -70,6 +77,11 @@ export const SUBJECT_TYPES = [
   'operating_budget',
   'model_price',
   'chat_entry',
+  'message',
+  'mail_group',
+  'message_category',
+  'decision_settings',
+  'anomaly',
 ] as const;
 
 function isKey(key: string): key is MessageKey {

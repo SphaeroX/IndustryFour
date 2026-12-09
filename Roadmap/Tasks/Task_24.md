@@ -109,6 +109,7 @@ Der Task gilt erst als fertig, wenn alle Punkte erfüllt und durch Tests oder ei
 ## Notizen zu diesem Task
 
 Taskspezifische Informationen während der Arbeit hier festhalten. Taskübergreifendes gehört in `Roadmap/README.md`.
+- **Aus Task_14 (09.12.2026):** Aus einer eingeordneten Anfrage entsteht eine Aufgabe mit geprüften Feldern; der Originaltext hängt als Anlage (`task.view` → `attachedMessages`, `message.read` mit `taskId`). Wer die Anlage liest, ist danach `tainted` (Zweier-Regel), also das Angebot in einem zweiten Lauf aus den Feldern erstellen. Versand an Externe kann über `decision_settings.risk_actions` zusätzlich von der Decision-KI eingestuft werden (nur verschärfend).
 
 ## Abschluss-Checkliste
 
