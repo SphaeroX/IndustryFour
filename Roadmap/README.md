@@ -16,7 +16,7 @@ Das vollständige Konzept steht in [`docs/Konzept.md`](../docs/Konzept.md). Es i
 
 ## Aktueller Status
 
-Stand: 09.12.2026 – Task_01 (Design-System) und Task_02 (Kern-Screens) abgenommen und archiviert; Task_03 (Durchstich), Task_04 (Ereignisprotokoll und Prüfpfad) Task_05 (Akteure und Organigramm), Task_06 (Rechtemodell), Task_07 (Aufgaben mit Zuweisung und Annahme) und Task_08 (Freigaben, Eskalation und Dauerfreigaben) archiviert; das Fundament (01 bis 08) ist damit fertig. Task_09 (Modell-Schicht mit Datenklassen) archiviert, der Agentenkern hat begonnen; die echten Anbindungen sind noch nie gegen einen echten Anbieter gelaufen (erster Lauf mit dem Nutzer). Die Design-Ergänzungen aus Task_06, Task_07 und Task_08 sind abgenommen, die aus Task_09 (`docs/design.md`) warten auf die Abnahme durch die koordinierende Sitzung. Nächster Task ist Task_10.
+Stand: 09.12.2026 – Task_01 (Design-System) und Task_02 (Kern-Screens) abgenommen und archiviert; Task_03 (Durchstich), Task_04 (Ereignisprotokoll und Prüfpfad) Task_05 (Akteure und Organigramm), Task_06 (Rechtemodell), Task_07 (Aufgaben mit Zuweisung und Annahme) und Task_08 (Freigaben, Eskalation und Dauerfreigaben) archiviert; das Fundament (01 bis 08) ist damit fertig. Task_09 (Modell-Schicht mit Datenklassen) und Task_10 (Platzhalter-Verfahren) archiviert; die echten Anbindungen sind noch nie gegen einen echten Anbieter gelaufen (erster Lauf mit dem Nutzer). Die Design-Ergänzungen aus Task_06, Task_07 und Task_08 sind abgenommen, die aus Task_09 und Task_10 (`docs/design.md`) warten auf die Abnahme durch die koordinierende Sitzung. Nächster Task ist Task_11.
 
 | Task | Titel | Status |
 |---|---|---|
@@ -28,8 +28,8 @@ Stand: 09.12.2026 – Task_01 (Design-System) und Task_02 (Kern-Screens) abgenom
 | 06 | Rechtemodell (Research) | erledigt |
 | 07 | Aufgaben mit Zuweisung und Annahme | erledigt |
 | 08 | Freigaben, Eskalation und Dauerfreigaben | erledigt |
-| 09 | Modell-Schicht mit Datenklassen | offen |
-| 10 | Platzhalter-Verfahren (Research) | offen |
+| 09 | Modell-Schicht mit Datenklassen | erledigt |
+| 10 | Platzhalter-Verfahren (Research) | erledigt |
 | 11 | Kostenzählung und Betriebsbudgets (Research) | offen |
 | 12 | Agenten-Laufzeit (Research) | offen |
 | 13 | Zentraler Chat mit Wissensabruf | offen |
@@ -218,6 +218,12 @@ Entscheidungen in Version 1 sollen diese Stufen nicht verbauen. Wo ein Task eine
   - **Schlüssel und Adressen** nur in `.env` (`ANTHROPIC_API_KEY`, `CLAUDE_API_URL`, `LOCAL_MODEL_URL`, `LOCAL_MODEL_API_KEY`), Modellnamen nur in der Firmeneinstellung (Seite „KI-Modelle“, Aktion `model_settings.update`). Ohne Schlüssel läuft alles weiter (Testmodell oder ohne KI). Die Architekturprüfung `tests/unit/architecture/model-boundary.test.ts` schlägt bei jedem Anbieter-Kontakt außerhalb von `apps/server/src/models/connectors/` an.
   - **Echte Läufe** nur im Projekt `live` (`tests/live/`, `LIVE_MODEL_TESTS=1 npm run test:live`) und nur mit dem Nutzer: Sie kosten Geld.
   - **Andockstellen:** Task_10 hängt seinen Platzhalter-Filter in `filters`, Task_11 seinen Budget-Wächter in `guard` ein, Task_12 nutzt `tools` und die Werkzeugteile (Einzelheiten in den Notizen der drei Tasks).
+  - **Tokens:** `usage` ist seit Task_10 die Summe über alle Versuche, fehlgeschlagene eingeschlossen.
+- **Platzhalter-Verfahren (Task_10):** Aufbau in `docs/architecture.md`, Abschnitt „Platzhalter-Verfahren (Task_10)“; Messwerte in `docs/research/Task_10-platzhalter-verfahren.md`. Verbindlich für jeden Task:
+  - **Ein Schutz mit Lücken, kein Versprechen.** Etwa jede achte Angabe rutscht durch (in unbekannten Texten mehr). Was nicht in die Cloud darf, schützt die Datenklasse, nicht der Platzhalter.
+  - **Vorgang angeben:** Wer mehrere Aufrufe zu einer Sache macht (Agentenlauf, Chat), setzt `conversationId` (UUID); sonst hat jeder Aufruf seine eigene Zuordnung.
+  - **`failed` mit `bad_placeholder`** heißt: Die Antwort enthielt einen unbekannten oder veränderten Platzhalter; nichts davon ausführen.
+  - **Neue Stammdaten** (Kunden, Lieferanten, Artikel, Standorte) als `GlossarySource` an `createPlaceholderFilter` hängen, mit Kurznamen als Alias. Die Zuordnung (`placeholder_entries`) nie in Ereignisse, Protokolle oder Antworten an die Oberfläche geben.
 
 *Hier tragen die Agenten beim Archivieren ein, was für spätere Tasks gilt, zum Beispiel: Namensmuster der Ereignisse, gehashte Felder und Anlegen einer Aktion (Task_04), Anlegen eines neuen Einzelrechts (Task_06), eines Aufgabentyps (Task_07), einer freigabepflichtigen Aktion (Task_08), Aufruf der Modell-Schicht und des Testmodells (Task_09), Verfahren gegen Budgetüberziehung (Task_11), Anlegen eines Werkzeugs (Task_12), Reihenfolge im Zeitschritt und Szenario-Format (Task_17).*
 

@@ -118,6 +118,7 @@ Der Task gilt erst als fertig, wenn alle Punkte erfüllt und durch Tests oder ei
 ## Notizen zu diesem Task
 
 Taskspezifische Informationen während der Arbeit hier festhalten. Taskübergreifendes gehört in `Roadmap/README.md`.
+- **Aus Task_10 (09.12.2026):** Kunden als Stammdaten-Quelle des Platzhalter-Verfahrens anhängen (`GlossarySource`, `kind: 'KUNDE'`, Kurznamen als `aliases`), wie in Task_19 beschrieben.
 
 ## Abschluss-Checkliste
 

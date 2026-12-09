@@ -310,6 +310,12 @@ In Vertretung des Nutzers am 09.12.2026 aufgenommen, nur mit vorhandenen Token u
 - **KI-Modelle ohne Schlüssel** (`screens/geruest.html#ki-modelle`, Bildvergleich `model-settings`): Seite `/settings/models`, erreichbar über den Eintrag „KI-Modelle“ im Kontomenü (nur mit `model_settings.update`; zweitrangige leise Schaltfläche über „Abmelden“). Oben Hinweis `alert-info` „Kein Cloud-Modell eingerichtet“, solange kein Schlüssel in der Umgebung steht. Links die Karte „Verbindungen“ (Claude, lokales Modell, Testmodell mit Plakette „Eingerichtet“, „Kein Schlüssel“ oder „Keine Adresse“) und die Karte „Wohin welche Daten gehen“ (je Datenklasse Modell und Name oder Grund der Ablehnung, Plakette „Erlaubt“/„Abgelehnt“); rechts die Karte „Zuordnung ändern“ (je Anschluss „… darf sehen“ als Auswahl von „Nichts“ bis „Alles, auch streng vertraulich“, Modellnamen für Entscheidungs-KI und Arbeit, „Speichern“). Auf dem Smartphone stehen die Karten untereinander.
 - **Zustände ohne eigenes Bild:** gespeichert → Hinweis „Gespeichert“ mit „Ab dem nächsten Aufruf gilt die neue Zuordnung.“; ungültiger Modellname → Feldfehler; Lädt und Fehler wie bei den Dauerfreigaben (Skelett, Fehlerhinweis mit „Erneut versuchen“).
 
+### Ergänzungen aus Task_10 (zur Abnahme durch die koordinierende Sitzung)
+
+In Vertretung des Nutzers am 09.12.2026 aufgenommen, nur mit vorhandenen Token und Bausteinen (Karte, Hinweis `alert-info`, Schalter `.switch`, Feld-Beschriftung). Der Zustand wurde aus der Anwendung übernommen (wie in Task_09). **Noch nicht abgenommen.**
+
+- **KI-Modelle mit Platzhaltern** (`screens/geruest.html#ki-modelle`, Bildvergleich `model-settings`, neu aufgenommen): links unter „Wohin welche Daten gehen“ die Karte „Platzhalter statt Namen und Zahlen“ mit einem Satz, was ersetzt wird, und dem Hinweis `alert-info` „Ein Schutz mit Lücken, kein Versprechen“ (gemessene Lücke, was nicht erkannt wird, Rat zur Datenklasse). Ein Warnhinweis wäre passender, aber das Design hat kein Warn-Symbol; deshalb der Info-Hinweis. Rechts in „Zuordnung ändern“ nach „Testmodell darf sehen“ die Beschriftung „Platzhalter verwenden“ und je Anschluss ein Schalter („Platzhalter für Claude“ usw., Zustand „An“/„Aus“ darunter); ohne Recht sind die Schalter gesperrt (`aria-disabled`). Gespeichert wird mit „Speichern“ zusammen mit der Zuordnung.
+
 ## Kontraste (gemessen, WCAG 2.1)
 
 Text mindestens 4,5:1, Bedienelemente, Fokusrahmen und Symbole mindestens 3:1. Alle Paare erfüllen AA in beiden Schemata.

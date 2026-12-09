@@ -92,6 +92,7 @@ Der Task gilt erst als fertig, wenn alle Punkte erfüllt und durch Tests oder ei
 ## Notizen zu diesem Task
 
 Taskspezifische Informationen während der Arbeit hier festhalten. Taskübergreifendes gehört in `Roadmap/README.md`.
+- **Aus Task_10 (09.12.2026):** Ein Chat-Gespräch setzt `ModelRequest.conversationId` (UUID des Gesprächs), damit Platzhalter über die Nachrichten stabil bleiben. Bei `failed`/`bad_placeholder` eine Fehlermeldung zeigen statt einer Antwort.
 
 ## Abschluss-Checkliste
 

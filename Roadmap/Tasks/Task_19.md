@@ -106,6 +106,7 @@ Der Task gilt erst als fertig, wenn alle Punkte erfüllt und durch Tests oder ei
 ## Notizen zu diesem Task
 
 Taskspezifische Informationen während der Arbeit hier festhalten. Taskübergreifendes gehört in `Roadmap/README.md`.
+- **Aus Task_10 (09.12.2026):** Lieferanten, Artikel und Lagerorte als Stammdaten-Quelle des Platzhalter-Verfahrens anhängen: `GlossarySource` aus `apps/server/src/placeholders/placeholder-filter.ts` (Einträge `{ id, kind: 'LIEFERANT' | 'ARTIKEL' | 'ORT', name, aliases }`, Kurznamen und Matchcodes als `aliases`), in `buildApp` über die Option `glossary` von `createPlaceholderFilter` zusammen mit `defaultGlossarySources`. Ohne Alias rutschen Kurzformen („Vogt“ für Härterei Vogt) durch (gemessen, Aufarbeitung Abschnitt 10).
 
 ## Abschluss-Checkliste
 

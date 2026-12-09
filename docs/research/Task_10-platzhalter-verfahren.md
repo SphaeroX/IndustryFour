@@ -74,7 +74,7 @@ Diese Regeln finden nur Angaben mit sichtbarem Hinweis. Ein Vorname ohne Anrede 
 
 - **Überlappungen:** Treffer werden nach Länge (länger gewinnt), dann Quelle (Glossar vor Muster vor Regel) aufgelöst. „Müller Maschinenbau GmbH“ schlägt „Müller“.
 - **Typisierte Platzhalter** `[PERSON_1]`, `[FIRMA_1]`, `[KUNDE_1]`, `[LIEFERANT_1]`, `[BETRAG_1]`, `[ARTIKEL_1]`, `[NUMMER_1]`, `[ORT_1]`, `[ADRESSE_1]`, `[EMAIL_1]`, `[TELEFON_1]`, `[IBAN_1]`, `[BIC_1]`. Deutsche Typnamen, weil Inhalte in Version 1 deutsch sind (Konzept, Sprachentscheidung) und der Task sie so vorgibt; das Modell versteht sie auch in englischem Text. Eckige Klammern grenzen eindeutig ab, kommen in Geschäftstext selten vor und werden von Sprachmodellen erfahrungsgemäß unverändert übernommen.
-- **Stabilität:** Ein Eintrag hat einen **Schlüssel**: beim Glossar dessen Kennung; bei Mustern der normalisierte Wert (E-Mail klein, IBAN ohne Leerzeichen groß, Telefon nur Ziffern mit `+49` statt führender `0`, Betrag als ganze Cent mit Währung, Namen gefaltet). Derselbe Schlüssel bekommt im selben Vorgang immer denselben Platzhalter, auch über Aufrufe hinweg. Die Zuordnung je Vorgang liegt in der Datenbank; ein neuer Eintrag wird unter Sperre des Vorgangs angelegt, sodass zwei gleichzeitige Aufrufe nie zwei Platzhalter für dasselbe oder denselben Platzhalter für zweierlei vergeben.
+- **Stabilität:** Ein Eintrag hat einen **Schlüssel**: beim Glossar dessen Kennung; bei Mustern der normalisierte Wert (E-Mail klein, IBAN ohne Leerzeichen groß, Telefon nur Ziffern mit `+49` statt führender `0`, Betrag als normalisierte Dezimalzahl mit Währung, z. B. `BETRAG:EUR:1250.00`; ohne Währung, nur mit Preiswort, `BETRAG:?:…`, Namen gefaltet). Derselbe Schlüssel bekommt im selben Vorgang immer denselben Platzhalter, auch über Aufrufe hinweg. Die Zuordnung je Vorgang liegt in der Datenbank; ein neuer Eintrag wird unter Sperre des Vorgangs angelegt, sodass zwei gleichzeitige Aufrufe nie zwei Platzhalter für dasselbe oder denselben Platzhalter für zweierlei vergeben.
 - **Mandantentrennung:** Schlüssel der Zuordnung ist (Firma, Vorgang). Zwei Firmen teilen nie eine Zuordnung, auch nicht bei gleicher Vorgangskennung.
 - **Was ersetzt wird:** Anweisung, Texte, Werkzeugergebnisse, frühere Antworten des Modells (Text und Argumente von Werkzeugaufrufen). Nicht ersetzt: Werkzeugbeschreibungen (aus dem Code), Anbieter-Blöcke (`provider`, z. B. Denkblöcke von Claude): Sie müssen unverändert zurück und enthalten ohnehin nur, was das Modell schon als Platzhalter sah.
 - **Fremde Platzhalter entschärfen:** Steht im Eingang schon etwas, das wie ein Platzhalter aussieht (eine Mail mit `[KUNDE_1]`), würde die Rückübersetzung daraus einen echten Kunden machen: ein Weg, mit dem ein Fremder das System auf einen Kunden seiner Wahl lenken könnte. Solche Stellen werden vor dem Ersetzen entschärft (`[KUNDE_1]` → `(KUNDE_1)`).
@@ -110,7 +110,7 @@ Diese Regeln finden nur Angaben mit sichtbarem Hinweis. Ein Vorname ohne Anrede 
 - Eigenbau in TypeScript: Fachkern `packages/core/src/placeholders/` (reine Funktionen: Faltung, Glossar-Varianten, Erkenner, Ersetzen, Rückübersetzen), Server `apps/server/src/placeholders/` (Filter in der Modell-Schicht, Stammdaten-Quellen, Speicherung). Keine neue Abhängigkeit; die Erkennung arbeitet ohne Netz.
 - Je Anschluss einstellbar (Firmeneinstellung „KI-Modelle“), Standard: Claude an, lokales Modell aus, Testmodell aus.
 - Gültig für deutsch und englisch geschriebenen Geschäftstext; andere Sprachen nur über Glossar und Muster.
-- Stammdaten-Quellen in Version 1: Mitarbeiter und Agenten (Name, Adresse), Firmenname und Mail-Domain. Kunden, Lieferanten, Artikel und Standorte kommen mit Task_19 und Task_20 als weitere Quellen dazu (Schnittstelle `GlossarySource`); bis dahin decken Muster und Regeln sie ab.
+- Stammdaten-Quellen in Version 1: die Namen der Menschen im Organigramm (Agenten tragen keine Personennamen) und der Firmenname. Kunden, Lieferanten, Artikel und Standorte kommen mit Task_19 und Task_20 als weitere Quellen dazu (Schnittstelle `GlossarySource`); bis dahin decken Muster und Regeln sie ab.
 
 ## 9. Testorakel und Schwelle
 
@@ -133,7 +133,38 @@ Diese Regeln finden nur Angaben mit sichtbarem Hinweis. Ein Vorname ohne Anrede 
 
 ## 10. Gemessene Werte
 
-Nachgetragen nach der Umsetzung (siehe Abschnitt „Messung“ unten); der Test `tests/unit/placeholders/corpus.test.ts` gibt die Werte bei jedem Lauf aus.
+Der Test `tests/unit/placeholders/corpus.test.ts` gibt die Werte bei jedem Lauf aus (Stand 09.12.2026). Eine Angabe gilt als durchgerutscht, wenn ihr markierter Text nach dem Ersetzen noch im Text steht.
+
+**Eigenes Korpus** (`tests/fixtures/placeholders/corpus.ts`, 48 Fälle, 94 markierte Angaben, 28 Gegenbeispiele; vom selben Autor wie die Erkennung, daher geschönt):
+
+| Kennzahl | Gemessen | Schwelle |
+|---|---:|---:|
+| Leckquote Glossar und Muster | 0/76 = 0,0 % | ≤ 2 % |
+| Leckquote Regeln | 0/12 | – |
+| Bekannte Lücken (`expectedLeak`) | 5/6 durchgerutscht | – |
+| Leckquote aller Angaben | 5/94 = 5,3 % | ≤ 15 % |
+| Fehlalarme | 0/28 = 0,0 % | ≤ 5 % |
+
+**Zurückgehaltenes Korpus** (`tests/fixtures/placeholders/holdout-corpus.ts`, 40 Fälle, 165 markierte Angaben, 26 Gegenbeispiele). Geschrieben von einem getrennten Agenten, der den Code der Erkennung nicht kannte, nur das Format und die Liste der Arten; realistischer Stil (Chat ohne Satzzeichen, weitergeleitete Mails, Signaturen, Rechnungstabellen, englische Rechnungen). Es hat **keine Schwelle im Test**, nur die Ausgabe der Zahlen:
+
+| Kennzahl | Erster, blinder Lauf | Nach Nachbesserung |
+|---|---:|---:|
+| Glossar | 12/61 = 19,7 % | 6/61 = 9,8 % |
+| Muster | 23/70 = 32,9 % | 4/70 = 5,7 % |
+| Regeln | 16/34 = 47,1 % | 12/34 = 35,3 % |
+| Alle Angaben | 51/165 = 30,9 % | 22/165 = 13,3 % |
+| Fehlalarme | 1/26 | 0/26 |
+
+**Ehrliche Lesart:** Die Zahl des ersten Laufs (31 % durchgerutscht) ist die einzige wirklich blinde. Danach wurden allgemeine Lücken geschlossen, die der Lauf zeigte (Telefonnummern mit Leerzeichen um `/` und `-`, `k€`, `Euro`/`euros`/`Cent`, Belegnummern nach Wörtern wie Rechnung, Auftrag, PO, Invoice, lange Ziffernfolgen, zweiteilige und englische Straßen, Schweizer und österreichische Postleitzahlen, Chat-Stil in Kleinschreibung beim Glossar, ein einmal gefundener Name wird im ganzen Text ersetzt, Grußformel mit Leerzeile davor). Damit ist auch das zweite Korpus nicht mehr unabhängig; die 13 % sind eine untere Schätzung für unbekannte Texte. Für die Einstellungsansicht heißt das: „etwa jede achte Angabe, in unbekannten Texten eher mehr“.
+
+**Was weiter durchrutscht** (Lauf nach Nachbesserung):
+
+- Vornamen allein ohne Anrede (`Tobias ist krank`, `durch Andrzej`), Personen in Klammern oder Aufzählungen (`Nordwind (Anja Petersen, Jens Holm)`), fremde Firmen ohne Rechtsform und ohne `Fa.` (`Hartwig Maschinenservice`, `Rexford Hydraulics`).
+- Orte ohne Postleitzahl (`Duisburg`, `Wolfsburg`, `Sheffield`, `Poznań`, `Třinec`).
+- Glossar-Einträge in Kurzform, wenn der Satz nicht klein geschrieben ist und das Kurzwort kein Alias ist (`Weber` für Weber Fahrzeugtechnik AG, `Vogt` für Härterei Vogt, `HN-Süd` für Lager Heilbronn-Süd). Das ist eine Lücke der Stammdaten (fehlender Alias), nicht des Verfahrens: Mit Task_19 und Task_20 kommen Kurznamen und Matchcodes als Alias mit.
+- Beträge ohne Währung und ohne Preiswort in Tabellen (`0,031`, `310,00`), ein Preis `0,10` im Chat; kurze Nummern nach seltenen Wörtern (`RFQ 7731`).
+
+**Was das Verfahren grundsätzlich nicht erkennt** (unabhängig von den Zahlen): Beschreibungen statt Namen („der einzige Schraubenhersteller in Talheim“, „die Kollegin aus dem Einkauf, die krank ist“), Mengen, Termine und Zusammenhänge, Gesundheits- und andere besondere Daten im Wortlaut, Inhalte, deren Geheimnis im Inhalt selbst liegt (Zeichnungen, Programme). Dafür bleibt die Datenklasse zuständig.
 
 ## Quellen
 

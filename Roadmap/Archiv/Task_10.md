@@ -37,7 +37,7 @@ Bevor ein Text an ein Cloud-Modell geht, werden sensible Angaben wie Namen, Kund
 
 Vom Nutzer für diesen Task gewählt. Vor dem ersten Code (aber nach der `RUN_`-Umbenennung) wird die Theorie aufgearbeitet. Erst wenn die Aufarbeitung steht, beginnen die Umsetzungsschritte.
 
-<!-- RESEARCH-OFFEN: Nach Abschluss der Aufarbeitung Link eintragen und diese Zeile löschen. -->
+**Aufarbeitung:** `docs/research/Task_10-platzhalter-verfahren.md`
 
 - **Zu klärende Fragen:**
   - Welche Erkennungsverfahren kommen ohne fremden Dienst aus (Abgleich mit Stammdaten der Firma, Muster für Nummern, Beträge und Kontaktdaten, lokal laufende Erkennung von Eigennamen) und welche Trefferquote ist jeweils zu erwarten?
@@ -56,7 +56,7 @@ Vorgehen:
 2. Die Theorie in `docs/research/Task_10-platzhalter-verfahren.md` aufarbeiten: Modell und Formeln mit Einheiten, betrachtete Varianten mit Vor- und Nachteilen, gewählter Ansatz mit Begründung, Gültigkeitsgrenzen und Annahmen, numerische Fallstricke.
 3. **Testorakel ableiten:** Referenzwerte, analytische Lösungen, Grenzfälle oder Erhaltungsgrößen festhalten, gegen die die Tests in `tests/` prüfen. Die Tests prüfen gegen diese Werte, nicht gegen die eigene Implementierung.
 4. Weicht das Ergebnis vom Plan dieses Tasks ab, Umsetzungsschritte und Akzeptanzkriterien anpassen und den Nutzer informieren, bevor Code entsteht. Ist oben eine Freigabe verlangt, die Aufarbeitung dem Nutzer vorlegen und erst nach seiner ausdrücklichen Zustimmung mit der Umsetzung beginnen.
-5. Link auf die Aufarbeitung hier eintragen: **Aufarbeitung:** `docs/research/…`
+5. Link auf die Aufarbeitung hier eintragen: **Aufarbeitung:** `docs/research/Task_10-platzhalter-verfahren.md`
 
 ## Hinweise und Tipps
 
@@ -97,11 +97,11 @@ Alle Tests dieses Tasks werden permanent in `tests/` im Hauptverzeichnis des Pro
 
 Der Task gilt erst als fertig, wenn alle Punkte erfüllt und durch Tests oder einen konkreten Befehl belegt sind:
 
-- [ ] Die Aufarbeitung liegt in `docs/research/` und ist oben verlinkt; sie nennt Verfahren, verwendete Bausteine mit Lizenz, Schwelle und bekannte Grenzen.
-- [ ] Alle unter „Tests“ genannten Fälle laufen grün; der Testkorpus liegt in `tests/`.
-- [ ] Die Messung der Trefferquote ist Teil des Standard-Testlaufs und gibt die Quote aus.
-- [ ] Die Erkennung arbeitet ohne Netzverbindung (Test ohne Netz belegt das).
-- [ ] Die Einstellungsansicht enthält den Hinweis auf die Grenzen des Verfahrens.
+- [x] Die Aufarbeitung liegt in `docs/research/` und ist oben verlinkt; sie nennt Verfahren, verwendete Bausteine mit Lizenz, Schwelle und bekannte Grenzen.
+- [x] Alle unter „Tests“ genannten Fälle laufen grün; der Testkorpus liegt in `tests/`.
+- [x] Die Messung der Trefferquote ist Teil des Standard-Testlaufs und gibt die Quote aus.
+- [x] Die Erkennung arbeitet ohne Netzverbindung (Test ohne Netz belegt das).
+- [x] Die Einstellungsansicht enthält den Hinweis auf die Grenzen des Verfahrens.
 
 ## Offene Fragen / Annahmen
 
@@ -114,24 +114,34 @@ Taskspezifische Informationen während der Arbeit hier festhalten. Taskübergrei
 
 - **Andockstelle aus Task_09 (Stand 09.12.2026):** `ModelLayerOptions.filters` in `apps/server/src/models/model-layer.ts`. Ein Filter hat `outbound(call, info)` (nach der Wahl des Modells; `info.connector` sagt, ob es in die Cloud geht) und `inbound(content, info)` (Antwort zurück, in umgekehrter Reihenfolge). Die Datenklasse wird vorher aus den Original-Eingaben berechnet; ein Filter darf sie nicht senken. Der Wortlaut in `model_transcripts` ist das, was tatsächlich hinausging (nach dem Filter). Test-Muster: `tests/integration/models/model-layer.test.ts`, „lets a filter change what the model sees“. Der Filter wird in `buildApp` (`apps/server/src/app.ts`, `createModelLayer`) eingehängt.
 
+- Entscheidung in Vertretung des Nutzers, 08.12.2026: Keine Eigennamenerkennung (NER) in Version 1; Glossar, Muster und Regeln. Grund: Lokale NER-Modelle für Deutsch brauchen Python oder große Modelldateien mit unklarer Lizenz; die Stammdaten der Firma treffen ihre wichtigsten Namen sicherer. Die Lücke ist gemessen und benannt.
+- Entscheidung in Vertretung des Nutzers, 08.12.2026: Platzhalter-Arten auf Deutsch (`[KUNDE_1]`, `[LIEFERANT_1]`, `[BETRAG_1]` …). Grund: Das Diktat nennt sie so; Modelle verstehen sie in beiden Sprachen.
+- Entscheidung in Vertretung des Nutzers, 08.12.2026: Ein unbekannter oder veränderter Platzhalter lässt den ganzen Aufruf mit `bad_placeholder` scheitern (nicht wiederholt), auch `KUNDE_1` ohne Klammern. Grund: Ein geratener Name kann eine Bestellung beim falschen Lieferanten auslösen.
+- Entscheidung in Vertretung des Nutzers, 08.12.2026: Eine IBAN wird auch mit falscher Prüfziffer ersetzt. Grund: Ein Tippfehler macht sie nicht weniger schützenswert.
+- Entscheidung in Vertretung des Nutzers, 08.12.2026: Stammdaten-Quellen sind austauschbar (`GlossarySource`); Task_10 liefert Firmenname und Namen der Menschen, Kunden, Lieferanten, Artikel und Standorte kommen mit Task_19 und Task_20. Grund: Diese Stammdaten gibt es noch nicht.
+- Entscheidung in Vertretung des Nutzers, 08.12.2026: Schalter je Anschluss in neuen Spalten von `model_settings` und als eigener Teil `placeholders` der Ansicht, nicht in `ModelSettings`. Grund: Die Wahl des Modells bleibt unverändert, ihre Tests auch.
+- Entscheidung in Vertretung des Nutzers, 08.12.2026: Die Zuordnung (`placeholder_entries`) bekommt die Datenklasse fest `strictly_confidential` und wird nicht gelöscht; das Löschen personenbezogener Daten kommt mit einem späteren Task. Grund: Append only wie das Protokoll, damit ein Platzhalter seine Bedeutung im Vorgang nie ändert.
+- Entscheidung in Vertretung des Nutzers, 08.12.2026: Unscharfer Abgleich (Abstand 1) nur bei Firmennamen ab 8 Zeichen. Grund: Bei Personen- und kurzen Namen erzeugte er im Korpus Fehlalarme.
+- Entscheidung in Vertretung des Nutzers, 08.12.2026: Ein zweites, zurückgehaltenes Korpus von einem Agenten ohne Kenntnis des Codes; die Zahl des ersten Laufs wird als die ehrliche berichtet, danach wurden nur allgemeine Lücken geschlossen, und das Korpus hat keine Schwelle im Test. Grund: Das eigene Korpus stammt vom selben Autor wie die Erkennung und schönt die Zahl.
+- Entscheidung in Vertretung des Nutzers, 08.12.2026: Der Hinweis in der Einstellungsansicht ist ein Info-Hinweis, kein Warnhinweis. Grund: Das Design hat kein Warn-Symbol; neue Bausteine bräuchten eine Abnahme.
+- Entscheidung in Vertretung des Nutzers, 08.12.2026: Tokens werden über alle Versuche summiert; eine Zahl bleibt `null`, solange kein Versuch sie gemeldet hat. Grund: Fehlgeschlagene Versuche kosten Geld (Schwäche aus Task_09).
+
 ## Abschluss-Checkliste
 
 Reihenfolge und Details stehen in `AGENTS.md`, Abschnitt "Abschluss- und Archivierungs-Workflow".
 
-- [ ] Falls vorhanden: "Research vorab" abgeschlossen und verlinkt
-- [ ] Alle Akzeptanzkriterien erfüllt, Tests liegen permanent in `tests/` und laufen grün
-- [ ] Abschnitt "Erkenntnisse für Folge-Agenten" unten ausgefüllt
-- [ ] Folge-Tasks und `Roadmap/README.md` geprüft und bei Bedarf angepasst
-- [ ] Datei ohne `RUN_` nach `Roadmap/Archiv/` verschoben
+- [x] Falls vorhanden: "Research vorab" abgeschlossen und verlinkt
+- [x] Alle Akzeptanzkriterien erfüllt, Tests liegen permanent in `tests/` und laufen grün
+- [x] Abschnitt "Erkenntnisse für Folge-Agenten" unten ausgefüllt
+- [x] Folge-Tasks und `Roadmap/README.md` geprüft und bei Bedarf angepasst
+- [x] Datei ohne `RUN_` nach `Roadmap/Archiv/` verschoben
 
 ## Erkenntnisse für Folge-Agenten
 
-<!-- ERKENNTNISSE-OFFEN: Vor der Archivierung ausfüllen und diese Zeile löschen. -->
-
 Vor der Archivierung vom Agenten auszufüllen. Schreibe so, dass ein Agent, der diesen Task nie gesehen hat, davon bei späteren Tasks profitiert:
 
-- **Umgesetzt (und Abweichungen vom Plan):**
-- **Learnings & Stolpersteine:**
-- **Wichtige Entscheidungen und ihre Gründe:**
-- **Auswirkungen auf Folge-Tasks:**
-- **Hinweise zu Tests und Befehlen:**
+- **Umgesetzt (und Abweichungen vom Plan):** Fachkern `packages/core/src/placeholders/` (Glossar mit Varianten, Muster, Regeln, Ersetzen, Rückübersetzen, Entschärfen), Filter `apps/server/src/placeholders/placeholder-filter.ts` an `filters` der Modell-Schicht, Tabelle `placeholder_entries` (Migration 0008), Systemaktion `placeholder_map.extend` mit Ereignis `placeholder_map.extended` (nur Anzahlen), Schalter je Anschluss und Hinweiskarte auf `/settings/models`. Neuer Fehler `bad_placeholder`, neues Feld `ModelRequest.conversationId`, `s.boolean()` im Eingabeschema. Dazu zwei Schwächen aus Task_09: Tokens als Summe über alle Versuche (`addTokenUsage`), Ausnahme `performance.now()` in der Uhr-Regel begründet. Abweichung: keine NER; Stammdaten-Quellen nur Firma und Menschen.
+- **Learnings & Stolpersteine:** Das eigene Korpus lag bei 5 % Leckquote, das blind geschriebene zuerst bei 31 %, nach allgemeinen Nachbesserungen bei 13 % (Zahlen in der Aufarbeitung, Abschnitt 10). Wer die Erkennung ändert, misst an beiden Korpora und bessert nicht am zurückgehaltenen nach. Größte Lücken: Vornamen allein, fremde Firmen ohne Rechtsform, Orte ohne PLZ, Kurznamen ohne Alias, Beträge ohne Währung. Regex mit Unicode-Klassen braucht das Flag `u`; ein geschütztes Leerzeichen gehört als `\p{Zs}` in den Code (ESLint verbietet es wörtlich). React setzt `selected` als Eigenschaft: Wer einen Zustand aus der Anwendung ins Design übernimmt, setzt `selected=""` in den Auswahlen von Hand.
+- **Wichtige Entscheidungen und ihre Gründe:** siehe „Notizen zu diesem Task“ (Entscheidungen in Vertretung des Nutzers).
+- **Auswirkungen auf Folge-Tasks:** Task_11 bekommt im Wächter `after` die Summe der Tokens aller Versuche, auch bei `failed`. Task_12 und Task_13 setzen `conversationId` (UUID) je Lauf bzw. Gespräch, damit Platzhalter über Runden stabil bleiben, und behandeln `failed`/`bad_placeholder` als Fehler des Schritts (nicht wiederholen mit derselben Antwort). Werkzeugaufrufe kommen mit Klartext zurück; Werkzeugergebnisse und frühere Werkzeugaufrufe werden beim nächsten Aufruf wieder ersetzt. Task_19 und Task_20 hängen Lieferanten, Kunden, Artikel und Standorte als `GlossarySource` an (mit Kurznamen und Matchcodes als `aliases`), in `buildApp` über die Option `glossary` von `createPlaceholderFilter`.
+- **Hinweise zu Tests und Befehlen:** `npx vitest run tests/unit/placeholders --reporter=verbose` zeigt die Quoten beider Korpora; `npx vitest run --project integration tests/integration/placeholders` prüft den Filter. Eigene Stammdaten im Test: `createPlaceholderFilter({ db, catalog, glossary: [...defaultGlossarySources, async () => GLOSSARY] })`. Fehlschläge mit Tokens im Testmodell: `{ error: 'timeout', usage: [100, 40] }`.
