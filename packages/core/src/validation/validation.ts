@@ -15,7 +15,9 @@ export type FieldErrorCode =
   // Tasks (Task_07): a transition the state machine does not allow from the
   // current state; a rejection when nobody is left to take the task.
   | 'not_allowed'
-  | 'no_candidate';
+  | 'no_candidate'
+  // Approvals (Task_08): the values changed since the decider saw them.
+  | 'stale';
 
 export type FieldErrors<Field extends string> = Partial<Record<Field, FieldErrorCode>>;
 

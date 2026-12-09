@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import {
   checkDelegation,
   hasGrant,
+  HUMAN_ONLY_PERMISSIONS,
   permissionChangeInputSchema,
   scopeKey,
   scopeOfInput,
@@ -27,7 +28,9 @@ export const grantPermissionAction = defineAction({
   events: ['permission.granted'],
   effect: 'write',
   external: false,
-  approval: 'none',
+  // Task_08: changing permissions is reserved; agents ask a human first.
+  approval: 'for_agents',
+  approvalClass: 'permissions',
   locate: locateTarget,
   async handler(ctx, input) {
     const { target, before } = await prepareChange(ctx.scope, input);
@@ -38,6 +41,15 @@ export const grantPermissionAction = defineAction({
     const decision = checkDelegation({ mode: 'grant', actor: giver, target, grant, units });
     if (!decision.allowed) throw new ActionDeniedError(decision.reason);
     if (hasGrant(before, grant)) throw new InvalidInputError({ permission: 'taken' });
+    // Task_08: deciding stays with humans, and is never itself "with approval".
+    const humanOnly = (HUMAN_ONLY_PERMISSIONS as readonly string[]).includes(grant.permission);
+    if (humanOnly && target.kind !== 'human') {
+      throw new InvalidInputError({ permission: 'not_selectable' });
+    }
+    const level = input.level ?? 'full';
+    if (level === 'with_approval' && (humanOnly || grant.permission.startsWith('approval'))) {
+      throw new InvalidInputError({ level: 'not_selectable' });
+    }
 
     await ctx.scope.tx.insert(actorPermissions).values({
       id: randomUUID(),
@@ -48,6 +60,7 @@ export const grantPermissionAction = defineAction({
       scopeId: grant.scope.type === 'tenant' ? null : grant.scope.id,
       grantedBy: giver.id,
       grantedAt: ctx.clock.now(),
+      level,
     });
     const after = await listGrants(ctx.scope, target.id);
     await ctx.record({

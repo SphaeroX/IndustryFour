@@ -62,7 +62,7 @@ export interface ActionDefinition<Input = unknown, Result = unknown> {
    * permission must cover every one of them. Without it the action lies on the
    * company level, so only a company-wide permission allows it (stricter is safer).
    */
-  locate?(scope: TenantScope, input: Input): Promise<Scope[]>;
+  locate?(scope: TenantScope, input: Input, actor: EventActor): Promise<Scope[]>;
   /** Events the action may record; the first is its main event. */
   events: readonly [string, ...string[]];
   effect: ActionEffect;
@@ -389,7 +389,8 @@ export function createActionCatalog(options: CatalogOptions): ActionCatalog {
     };
     const decision = await options.authorize(request, {
       scope,
-      locations: async () => (action.locate ? action.locate(scope, value) : [{ type: 'tenant' }]),
+      locations: async () =>
+        action.locate ? action.locate(scope, value, invocation.actor) : [{ type: 'tenant' }],
     });
     if (!decision.allowed) return { status: 'denied', reason: decision.reason };
     const need = await needOf(scope, action, invocation, decision);

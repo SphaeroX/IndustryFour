@@ -67,8 +67,9 @@ create table approvals (
   check (decider_id <> requester_id),
   check (decided_by is null or decided_by <> requester_id),
   check ((decided_by is null) = (decided_by_kind is null)),
-  -- Approved means executed (both in the same transaction), exactly once.
-  check ((state = 'approved') = (executed_at is not null)),
+  -- Only an approved request runs, and only once (approving and running share
+  -- one transaction, so an approved request without a run never stays).
+  check (executed_at is null or state = 'approved'),
   check (state not in ('approved', 'rejected') or decided_by is not null),
   check (deadline is null or state = 'pending')
 );

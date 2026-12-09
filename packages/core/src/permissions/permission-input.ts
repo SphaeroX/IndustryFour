@@ -1,4 +1,5 @@
 import { s, type Infer } from '../validation/schema.ts';
+import { PERMISSION_LEVELS } from './check.ts';
 import { PERMISSIONS } from './permissions.ts';
 import { SCOPE_TYPES, type Scope } from './scope.ts';
 
@@ -17,6 +18,10 @@ export const permissionChangeInputSchema = s.object(
       description: 'tenant: whole company; org_unit: the unit and everything below it',
     }),
     scopeId: s.optional(s.uuid({ description: 'The org unit; only with scopeType org_unit' })),
+    // Task_08: "with_approval": the holder may start the action, a human approves each run.
+    level: s.optional(
+      s.string({ oneOf: PERMISSION_LEVELS, description: 'full (default) or with_approval' }),
+    ),
   },
   {
     rules(value) {

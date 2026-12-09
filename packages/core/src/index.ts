@@ -25,3 +25,4 @@ export * from './approvals/approval-states.ts';
 export * from './approvals/escalation.ts';
 export * from './approvals/standing-approvals.ts';
 export * from './approvals/approval-input.ts';
+export * from './approvals/approval-views.ts';

@@ -37,5 +37,6 @@ export async function prepareChange(
 
 /** `actor.create:org_unit:<id>`: how grants appear in events (codes and ids only). */
 export function grantKey(grant: Grant): string {
-  return `${grant.permission}:${scopeKey(grant.scope)}`;
+  const level = grant.level === 'with_approval' ? ':with_approval' : '';
+  return `${grant.permission}:${scopeKey(grant.scope)}${level}`;
 }

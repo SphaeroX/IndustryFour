@@ -103,6 +103,34 @@ async function company() {
   return { firm, werk, halle1, linieA, halle2, meister1, meister2, sued, leser };
 }
 
+/**
+ * Task_08 (consent of the coordinating session): filling a position needs a
+ * human decision unless the top fills it. A position filled by a foreman is a
+ * request (202) that runs once its decider, the top above the foreman, approves
+ * it; the result is the created actor as before. Stricter than the direct 201:
+ * the request must be filed, decided and run.
+ */
+async function hiredThroughApproval(
+  topCookie: string,
+  reply: Reply<unknown>,
+): Promise<Reply<{ actor: ActorView }>> {
+  expect(reply.status, JSON.stringify(reply.body)).toBe(202);
+  const { approval } = reply.body as {
+    approval: { id: string; checksum: string; input: { displayName: string } };
+  };
+  const decided = await post<{ state: string; executedAt: string | null }>(
+    topCookie,
+    `/api/approvals/${approval.id}/approve`,
+    { checksum: approval.checksum },
+  );
+  expect(decided.status, JSON.stringify(decided.body)).toBe(200);
+  expect(decided.body.executedAt).not.toBeNull();
+  const actors = await get<ActorView[]>(topCookie, '/api/actors');
+  const actor = actors.body.find((item) => item.displayName === approval.input.displayName);
+  expect(actor).toBeDefined();
+  return { status: 201, body: { actor: actor! } };
+}
+
 function newActor(supervisor: ActorView, orgUnit: OrgUnitView, extra: object = {}) {
   return {
     kind: 'agent',
@@ -125,13 +153,19 @@ describe('single permissions instead of roles', () => {
 
     const refused = await post(meister1.cookie, '/api/actors', newActor(meister1.actor, halle1));
     expect(refused).toEqual({ status: 403, body: { error: 'forbidden' } });
-    const allowed = await post(meister2.cookie, '/api/actors', newActor(meister2.actor, halle1));
+    const allowed = await hiredThroughApproval(
+      firm.cookie,
+      await post(meister2.cookie, '/api/actors', newActor(meister2.actor, halle1)),
+    );
     expect(allowed.status).toBe(201);
   });
 
   it('a permission for an org unit works in its sub-units, not in neighbouring units', async () => {
-    const { linieA, halle2, meister2, sued } = await company();
-    const below = await post(meister2.cookie, '/api/actors', newActor(meister2.actor, linieA));
+    const { firm, linieA, halle2, meister2, sued } = await company();
+    const below = await hiredThroughApproval(
+      firm.cookie,
+      await post(meister2.cookie, '/api/actors', newActor(meister2.actor, linieA)),
+    );
     expect(below.status).toBe(201);
     const neighbour = await post(meister2.cookie, '/api/actors', newActor(meister2.actor, halle2));
     expect(neighbour.status).toBe(403);
@@ -226,10 +260,13 @@ describe('delegation: nobody gives more than he holds', () => {
 
   it('gives a role template only with permissions the creator holds himself', async () => {
     const { firm, halle1, linieA, meister1 } = await company();
-    const foreman = await post<{ actor: ActorView }>(
-      meister1.cookie,
-      '/api/actors',
-      newActor(meister1.actor, linieA, { roleTemplate: 'foreman' }),
+    const foreman = await hiredThroughApproval(
+      firm.cookie,
+      await post(
+        meister1.cookie,
+        '/api/actors',
+        newActor(meister1.actor, linieA, { roleTemplate: 'foreman' }),
+      ),
     );
     expect(foreman.status).toBe(201);
     const view = await get<ActorPermissionsView>(
@@ -277,7 +314,10 @@ describe('delegation: nobody gives more than he holds', () => {
       permission: 'actor.create',
       ...inUnit(halle1),
     });
-    const reply = await post(leser.cookie, '/api/actors', newActor(leser.actor, linieA));
+    const reply = await hiredThroughApproval(
+      firm.cookie,
+      await post(leser.cookie, '/api/actors', newActor(leser.actor, linieA)),
+    );
     expect(reply.status).toBe(201);
   });
 });
@@ -383,14 +423,16 @@ describe('lists only contain what the scope allows', () => {
       ...inUnit(halle1),
     });
     const inside = (
-      await post<{ actor: ActorView }>(
-        meister1.cookie,
-        '/api/actors',
-        newActor(meister1.actor, linieA),
+      await hiredThroughApproval(
+        firm.cookie,
+        await post(meister1.cookie, '/api/actors', newActor(meister1.actor, linieA)),
       )
     ).body.actor;
     const outside = (
-      await post<{ actor: ActorView }>(sued.cookie, '/api/actors', newActor(sued.actor, halle2))
+      await hiredThroughApproval(
+        firm.cookie,
+        await post(sued.cookie, '/api/actors', newActor(sued.actor, halle2)),
+      )
     ).body.actor;
 
     const page = await get<EventPage>(meister1.cookie, '/api/events?limit=200');
@@ -459,8 +501,9 @@ describe('agents are no special case', () => {
     const statuses = await Promise.all(
       cases.map(([name, input]) => asActor('agent', agent.id, name, input(agent))),
     );
+    // Task_08 (consent of the coordinating session): allowed hiring is a request now.
     expect(statuses.map((outcome) => outcome.status)).toEqual([
-      'done',
+      'pending_approval',
       'denied',
       'denied',
       'denied',

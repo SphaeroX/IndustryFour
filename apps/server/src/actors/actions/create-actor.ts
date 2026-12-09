@@ -40,6 +40,8 @@ export interface NewActor {
   orgUnitId: string | null;
   /** Humans only: they log in with address and password. */
   password?: string;
+  /** Instead of the password: its hash, sealed in an approval request (Task_08). */
+  passwordHash?: string;
   /** Role template the permissions were copied from (information only). */
   roleTemplate: string | null;
   /** Permissions copied from the role template (Task_06). */
@@ -77,9 +79,10 @@ export async function insertActor(ctx: ActionContext, actor: NewActor): Promise<
       grantedAt: createdAt,
     });
   }
-  const canLogIn = actor.kind === 'human' && actor.password !== undefined;
+  const canLogIn =
+    actor.kind === 'human' && (actor.password !== undefined || actor.passwordHash !== undefined);
   if (canLogIn) {
-    const passwordHash = await hashPassword(actor.password!);
+    const passwordHash = actor.passwordHash ?? (await hashPassword(actor.password!));
     await ctx.scope.tx
       .insert(credentials)
       .values({ actorId: actor.id, tenantId: ctx.scope.tenantId, passwordHash, createdAt });
@@ -118,7 +121,15 @@ export const createActorAction = defineAction({
   events: ['actor.created'],
   effect: 'write',
   external: false,
-  approval: 'none',
+  // Task_08: filling a position is a personnel decision of a human. The password
+  // is frozen only as its hash.
+  approval: 'possible',
+  approvalClass: 'personnel',
+  async seal(input) {
+    if (input.password === undefined) return { input, sealed: {} as Record<string, string> };
+    const { password, ...rest } = input;
+    return { input: rest, sealed: { passwordHash: await hashPassword(password) } };
+  },
   // The new actor's place and its supervisor (default: the top, company level).
   async locate(scope, input) {
     return [
@@ -186,7 +197,11 @@ export const createActorAction = defineAction({
       roleTitle: input.roleTitle,
       supervisorId,
       orgUnitId: input.orgUnitId ?? null,
-      ...(kind === 'human' ? { password: input.password } : {}),
+      ...(kind === 'human'
+        ? ctx.sealed.passwordHash !== undefined
+          ? { passwordHash: ctx.sealed.passwordHash }
+          : { password: input.password }
+        : {}),
       roleTemplate: input.roleTemplate ?? null,
       grants: template.ok ? template.grants : [],
     });

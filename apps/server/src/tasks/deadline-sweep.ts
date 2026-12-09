@@ -2,6 +2,7 @@ import { and, eq, lte } from 'drizzle-orm';
 import { sql } from 'drizzle-orm';
 import type { Clock } from '@industryfour/core';
 import type { ActionCatalog } from '../actions/catalog.ts';
+import { sweepApprovalDeadlines } from '../approvals/approval-sweep.ts';
 import { withTenant, type Database } from '../db/database.ts';
 import { tasks } from '../db/schema.ts';
 
@@ -65,7 +66,9 @@ export function startDeadlineSweep(
   const timer = setInterval(() => {
     if (running) return;
     running = true;
+    // Task_08: the same run passes overdue approval requests up the line.
     sweepTaskDeadlines(db, catalog, clock)
+      .then(() => sweepApprovalDeadlines(db, catalog, clock))
       .catch(onError)
       .finally(() => {
         running = false;

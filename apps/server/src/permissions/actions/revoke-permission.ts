@@ -27,7 +27,9 @@ export const revokePermissionAction = defineAction({
   events: ['permission.revoked'],
   effect: 'write',
   external: false,
-  approval: 'none',
+  // Task_08: changing permissions is reserved; agents ask a human first.
+  approval: 'for_agents',
+  approvalClass: 'permissions',
   locate: locateTarget,
   async handler(ctx, input) {
     const { target, before } = await prepareChange(ctx.scope, input);

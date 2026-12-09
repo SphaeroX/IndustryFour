@@ -26,6 +26,13 @@ import {
 import { connectDatabase, withTenant, type Database, type TenantScope } from './db/database.ts';
 import { systemClock } from './clock/system-clock.ts';
 import { findEvent, listEvents } from './events/event-repository.ts';
+import { findApproval } from './approvals/approval-repository.ts';
+import {
+  approvalDetailView,
+  approvalListView,
+  approvalSummaryView,
+  standingApprovalListView,
+} from './approvals/approval-views.ts';
 import { rightsAuthorizer } from './permissions/authorizer.ts';
 import {
   auditVisibility,
@@ -393,6 +400,14 @@ export async function buildApp(options: AppOptions): Promise<App> {
       input,
     );
     if (outcome.status === 'done') return outcome.result as Result;
+    if (outcome.status === 'pending_approval') {
+      // Task_08: filed as a request; it runs once a human approved it.
+      const approval = await inTenant(db, request, (scope) =>
+        approvalDetailView(scope, auth.actorId, outcome.approvalId),
+      );
+      await reply.code(202).send({ approval });
+      return null;
+    }
     if (outcome.status === 'invalid') await sendValidationError(reply, outcome.errors);
     else await sendError(reply, 403, { error: 'forbidden' });
     return null;
@@ -442,6 +457,142 @@ export async function buildApp(options: AppOptions): Promise<App> {
       );
     },
   );
+
+  // Approvals (Task_08): the inbox, the three outcomes, resubmitting, standing approvals.
+  app.get('/api/approvals', anyone, async (request) =>
+    inTenant(db, request, (scope) => approvalListView(scope, authOf(request).actorId)),
+  );
+
+  app.get('/api/approvals/summary', anyone, async (request) =>
+    inTenant(db, request, (scope) => approvalSummaryView(scope, authOf(request).actorId)),
+  );
+
+  const approvalDetail = (request: FastifyRequest, id: string) =>
+    inTenant(db, request, (scope) => approvalDetailView(scope, authOf(request).actorId, id));
+
+  app.get<{ Params: { id: string } }>('/api/approvals/:id', anyone, async (request, reply) => {
+    const view = await approvalDetail(request, request.params.id);
+    return view ?? sendError(reply, 404, { error: 'not_found' });
+  });
+
+  for (const [path, name] of [
+    ['approve', 'approval.approve'],
+    ['reject', 'approval.reject'],
+    ['request-revision', 'approval.request_revision'],
+  ] as const) {
+    app.post<{ Params: { id: string } }>(
+      `/api/approvals/:id/${path}`,
+      action(name),
+      async (request, reply) => {
+        // Only these fields: the decider comes from the session, never from the body.
+        const body = bodyObject(request.body);
+        const input = {
+          approvalId: request.params.id,
+          checksum: body.checksum,
+          reason: body.reason,
+        };
+        const outcome = await runAction<{ approvalId: string }>(
+          catalog,
+          request,
+          reply,
+          name,
+          input,
+        );
+        if (!outcome) return reply;
+        return approvalDetail(request, outcome.approvalId);
+      },
+    );
+  }
+
+  app.post<{ Params: { id: string } }>(
+    '/api/approvals/:id/resubmit',
+    anyone,
+    async (request, reply) => {
+      const auth = authOf(request);
+      const row = await inTenant(db, request, (scope) => findApproval(scope, request.params.id));
+      if (!row || row.requesterId !== auth.actorId) {
+        return sendError(reply, 403, { error: 'forbidden' });
+      }
+      const outcome = await catalog.run(
+        db,
+        auth.tenantId,
+        { actor: { kind: 'human', id: auth.actorId }, revises: row.id },
+        row.actionName,
+        request.body,
+      );
+      if (outcome.status === 'pending_approval') {
+        return reply
+          .code(202)
+          .send({ approval: await approvalDetail(request, outcome.approvalId) });
+      }
+      if (outcome.status === 'invalid') return sendValidationError(reply, outcome.errors);
+      return sendError(reply, 403, { error: 'forbidden' });
+    },
+  );
+
+  app.post('/api/approval-rules', action('approval_rule.create'), async (request, reply) => {
+    const outcome = await runAction(catalog, request, reply, 'approval_rule.create', request.body);
+    if (!outcome) return reply;
+    return reply.code(201).send(outcome);
+  });
+
+  app.get('/api/standing-approvals', anyone, async (request) =>
+    inTenant(db, request, (scope) =>
+      standingApprovalListView(scope, authOf(request).actorId, clock.now()),
+    ),
+  );
+
+  const standingView = async (request: FastifyRequest, id: string) => {
+    const list = await inTenant(db, request, (scope) =>
+      standingApprovalListView(scope, authOf(request).actorId, clock.now()),
+    );
+    return [...list.granted, ...list.received].find((item) => item.id === id);
+  };
+
+  app.post(
+    '/api/standing-approvals',
+    action('standing_approval.create'),
+    async (request, reply) => {
+      const outcome = await runAction<{ standingApprovalId: string }>(
+        catalog,
+        request,
+        reply,
+        'standing_approval.create',
+        request.body,
+      );
+      if (!outcome) return reply;
+      return reply.code(201).send(await standingView(request, outcome.standingApprovalId));
+    },
+  );
+
+  app.post<{ Params: { id: string } }>(
+    '/api/standing-approvals/:id/revoke',
+    action('standing_approval.revoke'),
+    async (request, reply) => {
+      const input = { standingApprovalId: request.params.id };
+      const outcome = await runAction<{ standingApprovalId: string }>(
+        catalog,
+        request,
+        reply,
+        'standing_approval.revoke',
+        input,
+      );
+      if (!outcome) return reply;
+      return standingView(request, outcome.standingApprovalId);
+    },
+  );
+
+  app.post('/api/test-purchases', action('test_purchase.place'), async (request, reply) => {
+    const outcome = await runAction<{ purchaseId: string }>(
+      catalog,
+      request,
+      reply,
+      'test_purchase.place',
+      request.body,
+    );
+    if (!outcome) return reply;
+    return reply.code(201).send({ purchase: { id: outcome.purchaseId } });
+  });
 
   // Audit trail (Task_04): with `audit.read`, filtered to the scopes of that permission.
   const auditRead = { config: { access: { permission: 'audit.read' } } };

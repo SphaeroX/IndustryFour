@@ -1,3 +1,16 @@
+import { createApprovalDesk } from '../approvals/actions/approval-desk.ts';
+import { createApprovalRuleAction } from '../approvals/actions/create-approval-rule.ts';
+import {
+  approveApprovalAction,
+  rejectApprovalAction,
+  requestRevisionAction,
+} from '../approvals/actions/decide-approval.ts';
+import { escalateApprovalAction } from '../approvals/actions/escalate-approval.ts';
+import { placeTestPurchaseAction } from '../approvals/actions/place-test-purchase.ts';
+import {
+  createStandingApprovalAction,
+  revokeStandingApprovalAction,
+} from '../approvals/actions/standing-approval.ts';
 import { createActorAction } from '../actors/actions/create-actor.ts';
 import { deactivateActorAction } from '../actors/actions/deactivate-actor.ts';
 import { moveActorAction } from '../actors/actions/move-actor.ts';
@@ -22,7 +35,9 @@ import { createActionCatalog, type ActionCatalog, type CatalogOptions } from './
 
 /** All actions of the application. A new action is registered here (Roadmap/README.md). */
 export function buildActionCatalog(options: CatalogOptions): ActionCatalog {
-  const catalog = createActionCatalog(options);
+  // Task_08: the approval desk is always there; it is the only way to run an
+  // action that needs a human decision.
+  const catalog = createActionCatalog({ approvals: createApprovalDesk(), ...options });
   catalog.register(createTenantAction);
   catalog.register(createActorAction);
   catalog.register(moveActorAction);
@@ -41,5 +56,13 @@ export function buildActionCatalog(options: CatalogOptions): ActionCatalog {
   catalog.register(documentTaskAction);
   catalog.register(completeTaskAction);
   catalog.register(cancelTaskAction);
+  catalog.register(approveApprovalAction);
+  catalog.register(rejectApprovalAction);
+  catalog.register(requestRevisionAction);
+  catalog.register(escalateApprovalAction);
+  catalog.register(createApprovalRuleAction);
+  catalog.register(createStandingApprovalAction);
+  catalog.register(revokeStandingApprovalAction);
+  catalog.register(placeTestPurchaseAction);
   return catalog;
 }

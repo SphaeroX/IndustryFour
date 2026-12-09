@@ -24,10 +24,32 @@ export const EVENT_NAMES = [
   'task.documented',
   'task.completed',
   'task.cancelled',
+  'approval.requested',
+  'approval.resubmitted',
+  'approval.escalated',
+  'approval.approved',
+  'approval.rejected',
+  'approval.revision_requested',
+  'approval_rule.created',
+  'standing_approval.granted',
+  'standing_approval.revoked',
+  'standing_approval.used',
+  'test_purchase.placed',
 ] as const;
 
 /** Object types this version can name (filter "Objekt"). */
-export const SUBJECT_TYPES = ['tenant', 'actor', 'org_unit', 'task', 'goal', 'task_type'] as const;
+export const SUBJECT_TYPES = [
+  'tenant',
+  'actor',
+  'org_unit',
+  'task',
+  'goal',
+  'task_type',
+  'approval',
+  'standing_approval',
+  'test_purchase',
+  'approval_rule',
+] as const;
 
 function isKey(key: string): key is MessageKey {
   return key in de;

@@ -21,7 +21,9 @@ export const deactivateActorAction = defineAction({
   events: ['actor.deactivated', 'actor.moved'],
   effect: 'write',
   external: false,
-  approval: 'none',
+  // Task_08: dismissing is a personnel decision; agents ask a human first.
+  approval: 'for_agents',
+  approvalClass: 'personnel',
   async locate(scope, input) {
     return [await actorLocation(scope, input.actorId)];
   },
