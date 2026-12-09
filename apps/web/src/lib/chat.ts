@@ -1,0 +1,109 @@
+import type { ChatAnswerCode, ChatPartnerView, ChatSourceView } from '@industryfour/core';
+import type { MessageKey } from '../i18n/messages.de.ts';
+
+/** Rules of the chat view (Task_13) that need no React. */
+
+/** "@Name rest": the addressed actor (longest matching name) and the rest of the text. */
+export function mentionOf(
+  text: string,
+  partners: readonly ChatPartnerView[],
+): { partner: ChatPartnerView; rest: string } | null {
+  if (!text.startsWith('@')) return null;
+  const after = text.slice(1);
+  const lower = after.toLowerCase();
+  const candidates = [...partners].sort((a, b) => b.displayName.length - a.displayName.length);
+  for (const partner of candidates) {
+    const name = partner.displayName.toLowerCase();
+    if (!lower.startsWith(name)) continue;
+    const next = after.charAt(name.length);
+    if (next !== '' && !/[\s,:;.!?]/.test(next)) continue;
+    return {
+      partner,
+      rest: after
+        .slice(name.length)
+        .replace(/^[\s,:;]+/, '')
+        .trim(),
+    };
+  }
+  return null;
+}
+
+/** Splits "@Name …" at the start of a message for the marked mention. */
+export function splitMention(body: string, name: string): { mention: string | null; rest: string } {
+  const mention = `@${name}`;
+  return body.toLowerCase().startsWith(mention.toLowerCase())
+    ? { mention: body.slice(0, mention.length), rest: body.slice(mention.length) }
+    : { mention: null, rest: body };
+}
+
+/** Where a source leads: the entry it comes from; a figure of the system has no page. */
+export function sourceHref(source: Pick<ChatSourceView, 'kind' | 'id'>): string | null {
+  const id = encodeURIComponent(source.id);
+  switch (source.kind) {
+    case 'task':
+      return `/tasks/${id}`;
+    case 'event':
+      return `/audit-trail/${id}`;
+    case 'actor':
+      return `/organization/${id}`;
+    case 'org_unit':
+      return '/organization';
+    case 'figure':
+      return null;
+  }
+}
+
+export interface AnswerNotice {
+  kind: 'warning' | 'error';
+  title: MessageKey;
+  body: MessageKey;
+}
+
+/** Why an answer has no text: shown in plain words instead of an empty bubble. */
+export function answerNotice(code: Exclude<ChatAnswerCode, 'no_hit'>): AnswerNotice {
+  const kind = code === 'failed' || code === 'bad_placeholder' ? 'error' : 'warning';
+  return {
+    kind,
+    title: `chat.notice.${code}.title` as MessageKey,
+    body: `chat.notice.${code}.body` as MessageKey,
+  };
+}
+
+type Translate = (key: string) => string;
+
+/**
+ * Title and line of a source in the reader's language: the state of a task and
+ * the kind of an event come from the server as codes. What has no text stays.
+ */
+export function sourceText(
+  source: Pick<ChatSourceView, 'kind' | 'id' | 'title' | 'meta'>,
+  t: Translate,
+): { title: string; meta: string } {
+  const known = (key: string) => {
+    const text = t(key);
+    return text === key ? null : text;
+  };
+  if (source.kind === 'event') {
+    return { title: known(`event.kind.${source.title}`) ?? source.title, meta: source.meta };
+  }
+  if (source.kind === 'task') {
+    const [state, ...rest] = source.meta.split(' · ');
+    const label = state ? known(`tasks.state.${state}`) : null;
+    return { title: source.title, meta: label ? [label, ...rest].join(' · ') : source.meta };
+  }
+  return { title: source.title, meta: source.meta };
+}
+
+/**
+ * The sources shown under an answer: the hits it cites and the figures it read.
+ * An answer that cites none still shows every hit it rests on, never nothing.
+ */
+export function shownSources(
+  sources: ChatSourceView[],
+  cited: readonly number[],
+): ChatSourceView[] {
+  const hits = sources.filter((source) => source.kind !== 'figure');
+  const figures = sources.filter((source) => source.kind === 'figure');
+  const citedHits = hits.filter((hit) => cited.includes(hit.n));
+  return [...(citedHits.length > 0 ? citedHits : hits), ...figures];
+}

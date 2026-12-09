@@ -8,6 +8,9 @@ import type {
   StandingApprovalView,
   ActorView,
   ApiError,
+  ChatOverviewView,
+  DirectConversationView,
+  KnowledgeConversationView,
   CostOverviewView,
   ModelPricesView,
   CreateTenantInput,
@@ -159,6 +162,27 @@ export const api = {
   getModelPrices: () => request<ModelPricesView>('GET', '/api/model-prices'),
   addModelPrice: (input: Record<string, unknown>) =>
     request<ModelPricesView | Requested>('POST', '/api/model-prices', input),
+  /** Central chat (Task_13): conversations, the company knowledge, messages, proposals. */
+  getChat: () => request<ChatOverviewView>('GET', '/api/chat'),
+  getKnowledge: () => request<KnowledgeConversationView>('GET', '/api/chat/knowledge'),
+  askKnowledge: (question: string) =>
+    request<KnowledgeConversationView>('POST', '/api/chat/knowledge', { question }),
+  getConversation: (actorId: string) =>
+    request<DirectConversationView>('GET', `/api/chat/with/${encodeURIComponent(actorId)}`),
+  sendMessage: (recipientId: string, body: string) =>
+    request<{ messageId: string }>('POST', '/api/messages', { recipientId, body }),
+  confirmProposal: (entryId: string, goalId: string) =>
+    request<KnowledgeConversationView>(
+      'POST',
+      `/api/chat/proposals/${encodeURIComponent(entryId)}/confirm`,
+      { goalId },
+    ),
+  dismissProposal: (entryId: string) =>
+    request<KnowledgeConversationView>(
+      'POST',
+      `/api/chat/proposals/${encodeURIComponent(entryId)}/dismiss`,
+      {},
+    ),
   createGoal: (title: string) => request<GoalView>('POST', '/api/goals', { title }),
   revokePermission: (id: string, permission: string, scope: Scope) =>
     request<unknown>(

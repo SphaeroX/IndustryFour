@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { DESIGN_URL } from '../../playwright.config.ts';
 import { decideAPosition, noApprovals, standingApprovals } from './support/approval-scenes.ts';
+import { agentAnswers, askAboutWire, chatFirm, post as postJson } from './support/chat-scenes.ts';
 import { createTenantViaApi, loginAsLindner, uniqueLabel } from './support/tenants.ts';
 
 // Screenshot comparison with the approved design (docs/design.md, "Bildvergleich").
@@ -367,6 +368,79 @@ SCREENS.push({
   // The month in the selection depends on when the test runs.
   hide: '#costs-period',
 });
+
+SCREENS.push(
+  {
+    // Task_13: the chat of a new company, nothing asked yet.
+    name: 'chat-empty',
+    design: 'chat.html',
+    state: 'leer',
+    prepare: async (page) => {
+      await newLindner(page);
+      return '/chat';
+    },
+    // The large empty-state icon is an older trace of "message-square" in the
+    // design (lucide-react draws it with a new path); alone it takes a third of
+    // the tolerance. Its box stays, so the layout is still compared.
+    hide: '.empty > .icon',
+  },
+  {
+    // Task_13: an answer with its source, a figure from the data and a proposed task.
+    name: 'chat-answer',
+    design: 'chat.html',
+    state: 'antwort',
+    prepare: async (page) => {
+      // The scripted test model may be held by another test for a while.
+      test.setTimeout(120_000);
+      await chatFirm(page);
+      await askAboutWire(page);
+      return '/chat';
+    },
+    act: async (page) => {
+      await expect(page.getByText('Aufgabe anlegen?')).toBeVisible();
+      // The chat brings the newest message into view; compare from the top.
+      await page.evaluate(() => window.scrollTo(0, 0));
+    },
+    hide: '.msg-head time',
+  },
+  {
+    // Task_13: no model is allowed, so no model was asked; the chat says why.
+    name: 'chat-no-model',
+    design: 'chat.html',
+    state: 'kein-modell',
+    prepare: async (page) => {
+      await chatFirm(page, { models: false });
+      await postJson(page, '/api/chat/knowledge', { question: 'Wer arbeitet hier?' });
+      return '/chat';
+    },
+    act: async (page) => {
+      await expect(page.getByText('Kein KI-Modell zugelassen')).toBeVisible();
+      // The chat brings the newest message into view; compare from the top.
+      await page.evaluate(() => window.scrollTo(0, 0));
+    },
+    hide: '.msg-head time',
+  },
+  {
+    // Task_13: Petra addressed the purchasing agent; its reply is its statement.
+    name: 'chat-agent',
+    design: 'chat.html',
+    state: 'agent',
+    prepare: async (page) => {
+      test.setTimeout(120_000);
+      const firm = await chatFirm(page);
+      await agentAnswers(page, firm, '@Einkauf-Agent bitte kümmere dich um Draht 2 mm.');
+      return `/chat/${firm.agentId}`;
+    },
+    act: async (page) => {
+      await expect(
+        page.getByText('Aussage des Agenten, kein bestätigtes Firmenwissen'),
+      ).toBeVisible();
+      // The chat brings the newest message into view; compare from the top.
+      await page.evaluate(() => window.scrollTo(0, 0));
+    },
+    hide: '.msg-head time',
+  },
+);
 
 const THEMES = ['light', 'dark'] as const;
 

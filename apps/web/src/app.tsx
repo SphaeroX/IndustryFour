@@ -4,6 +4,7 @@ import { AppShell } from './components/app-shell.tsx';
 import { useI18n } from './i18n/i18n.tsx';
 import { ApprovalsPage } from './pages/approvals-page.tsx';
 import { AuditTrailPage } from './pages/audit-trail-page.tsx';
+import { ChatPage } from './pages/chat-page.tsx';
 import { ComingSoonPage } from './pages/coming-soon-page.tsx';
 import { HomePage } from './pages/home-page.tsx';
 import { LoginPage } from './pages/login-page.tsx';
@@ -46,6 +47,8 @@ function AppRoutes() {
     <AppShell session={session} onLogout={() => void logout()}>
       <Routes>
         <Route path="/" element={<HomePage session={session} />} />
+        <Route path="/chat" element={<ChatPage session={session} />} />
+        <Route path="/chat/:actorId" element={<ChatPage session={session} />} />
         <Route path="/audit-trail" element={<AuditTrailPage />} />
         <Route path="/audit-trail/:eventId" element={<AuditTrailPage />} />
         <Route path="/organization" element={<OrganizationPage />} />
