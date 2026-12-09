@@ -11,7 +11,11 @@ export type FieldErrorCode =
   | 'not_found'
   | 'inactive'
   | 'creates_cycle'
-  | 'top_fixed';
+  | 'top_fixed'
+  // Tasks (Task_07): a transition the state machine does not allow from the
+  // current state; a rejection when nobody is left to take the task.
+  | 'not_allowed'
+  | 'no_candidate';
 
 export type FieldErrors<Field extends string> = Partial<Record<Field, FieldErrorCode>>;
 

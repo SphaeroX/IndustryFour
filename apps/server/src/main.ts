@@ -6,6 +6,7 @@ const app = await buildApp({
   appDatabaseUrl: config.appDatabaseUrl,
   secureCookies: config.secureCookies,
   logger: true,
+  deadlineSweep: true,
 });
 
 for (const signal of ['SIGINT', 'SIGTERM'] as const) {

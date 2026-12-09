@@ -59,6 +59,8 @@ export const en: Record<MessageKey, string> = {
   'field.error.inactive': 'Is deactivated.',
   'field.error.creates_cycle': 'Not below itself or its own subordinates.',
   'field.error.top_fixed': 'The head of the company stays in place.',
+  'field.error.not_allowed': 'Not possible in the current state of the task.',
+  'field.error.no_candidate': 'Nobody is left who can take the task.',
   'signup.mailDomainLabel.error.invalid_format':
     'Only lower case letters, digits and hyphens, no spaces.',
   'signup.mailDomainLabel.error.taken': 'This mail domain is already taken.',
@@ -339,6 +341,12 @@ export const en: Record<MessageKey, string> = {
   'roleTitle.projectManager': 'Project manager',
   'roleTitle.consultant': 'Business consultant',
 
+  'permission.task.create': "Create tasks",
+  'permission.task.read': "See tasks of others",
+  'permission.task.work': "Work on own tasks",
+  'permission.task.cancel': "Cancel tasks",
+  'permission.task_type.create': "Create task types",
+  'permission.goal.create': "Create company goals",
   'comingSoon.title': 'Not available yet',
   'comingSoon.body': 'This area is built in a later step of the roadmap.',
 };

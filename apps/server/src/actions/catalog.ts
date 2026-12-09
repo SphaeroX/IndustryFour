@@ -77,6 +77,13 @@ export interface ActionContext {
   readonly clock: Clock;
   /** Records an event of this action in the same transaction. */
   record(event: RecordInput): Promise<StoredEvent>;
+  /**
+   * Asks for a follow-up action that the system runs after the handler, in the
+   * same transaction, caused by the first event of this action (Task_07: a
+   * rejected task goes to the next candidate, whoever rejected it). If the
+   * follow-up does not succeed, the whole action is undone.
+   */
+  followUp(name: string, input: unknown): void;
 }
 
 export interface AuthorizationRequest {
@@ -201,6 +208,13 @@ export class ActionDeniedError extends Error {
   }
 }
 
+export class FollowUpFailedError extends Error {
+  constructor(action: string, name: string, status: string) {
+    super(`Action ${action}: follow-up ${name} ended with ${status}`);
+    this.name = 'FollowUpFailedError';
+  }
+}
+
 export class ActionWithoutEventError extends Error {
   constructor(name: string) {
     super(`Action ${name} changed data without recording its event`);
@@ -259,6 +273,7 @@ export function createActionCatalog(options: CatalogOptions): ActionCatalog {
 
     const secrets = sensitiveValues(action, parsed.value);
     const recorded: StoredEvent[] = [];
+    const followUps: { name: string; input: unknown }[] = [];
     let result: unknown;
     try {
       // A savepoint: a rejected input leaves no half change in a shared transaction.
@@ -294,10 +309,26 @@ export function createActionCatalog(options: CatalogOptions): ActionCatalog {
             recorded.push(stored);
             return stored;
           },
+          followUp(followUpName, followUpInput) {
+            followUps.push({ name: followUpName, input: followUpInput });
+          },
         };
         const value = await action.handler(ctx, parsed.value);
         // Throwing rolls back the change (and the transaction of the caller).
         if (recorded.length === 0) throw new ActionWithoutEventError(action.name);
+        const cause = recorded[0]!.id;
+        for (const next of followUps) {
+          const outcome = await execute(
+            inner,
+            { actor: { kind: 'system' }, causedBy: cause },
+            next.name,
+            next.input,
+          );
+          if (outcome.status !== 'done') {
+            throw new FollowUpFailedError(action.name, next.name, outcome.status);
+          }
+          recorded.push(...outcome.events);
+        }
         return value;
       });
     } catch (error) {

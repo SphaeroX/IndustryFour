@@ -1,10 +1,12 @@
-import { bigint, jsonb, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core';
+import { bigint, date, integer, jsonb, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core';
 import type {
   ActorStatus,
+  AssignmentRule,
   DataClass,
   EventActorKind,
   JsonObject,
   ScopeType,
+  TaskState,
 } from '@industryfour/core';
 
 // TypeScript view of the tables created by the SQL files in ./migrations.
@@ -93,4 +95,49 @@ export const events = pgTable('events', {
   simulatedAt: timestamp('simulated_at', { withTimezone: true }),
   prevHash: text('prev_hash').notNull(),
   hash: text('hash').notNull(),
+});
+
+/** Company goals that tasks refer to (0005_tasks.sql). */
+export const goals = pgTable('goals', {
+  id: uuid('id').primaryKey(),
+  tenantId: uuid('tenant_id').notNull(),
+  title: text('title').notNull(),
+  createdBy: uuid('created_by'),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull(),
+  createdSeq: bigint('created_seq', { mode: 'number' }).generatedAlwaysAsIdentity(),
+});
+
+/** Task types with their assignment rule (0005_tasks.sql); `general` is built in. */
+export const taskTypes = pgTable('task_types', {
+  tenantId: uuid('tenant_id').notNull(),
+  code: text('code').notNull(),
+  name: text('name').notNull(),
+  rule: text('rule').$type<AssignmentRule>().notNull(),
+  orgUnitId: uuid('org_unit_id'),
+  roleTitle: text('role_title'),
+  acceptHours: integer('accept_hours'),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull(),
+});
+
+/** Tasks (0005_tasks.sql). Changed only by the task actions. */
+export const tasks = pgTable('tasks', {
+  id: uuid('id').primaryKey(),
+  tenantId: uuid('tenant_id').notNull(),
+  typeCode: text('type_code').notNull(),
+  title: text('title').notNull(),
+  description: text('description'),
+  goalId: uuid('goal_id').notNull(),
+  orgUnitId: uuid('org_unit_id'),
+  creatorId: uuid('creator_id'),
+  assigneeId: uuid('assignee_id'),
+  state: text('state').$type<TaskState>().notNull(),
+  rule: text('rule').$type<AssignmentRule>().notNull(),
+  candidateIds: uuid('candidate_ids').array().notNull(),
+  askedIds: uuid('asked_ids').array().notNull(),
+  acceptDeadline: timestamp('accept_deadline', { withTimezone: true }),
+  dueOn: date('due_on', { mode: 'string' }),
+  documentation: text('documentation'),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull(),
+  createdSeq: bigint('created_seq', { mode: 'number' }).generatedAlwaysAsIdentity(),
 });

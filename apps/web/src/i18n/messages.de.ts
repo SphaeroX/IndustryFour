@@ -57,6 +57,8 @@ export const de = {
   'field.error.inactive': 'Ist deaktiviert.',
   'field.error.creates_cycle': 'Nicht unter sich selbst oder eigene Untergebene.',
   'field.error.top_fixed': 'Die Spitze der Firma bleibt an ihrem Platz.',
+  'field.error.not_allowed': 'Das geht in diesem Zustand der Aufgabe nicht.',
+  'field.error.no_candidate': 'Niemand ist mehr übrig, der die Aufgabe übernehmen kann.',
   'signup.mailDomainLabel.error.invalid_format':
     'Nur Kleinbuchstaben, Ziffern und Bindestrich, keine Leerzeichen.',
   'signup.mailDomainLabel.error.taken': 'Diese Mail-Domain ist schon vergeben.',
@@ -343,6 +345,12 @@ export const de = {
   'roleTitle.projectManager': 'Projektleiter',
   'roleTitle.consultant': 'Unternehmensberater',
 
+  'permission.task.create': "Aufgaben anlegen",
+  'permission.task.read': "Aufgaben anderer ansehen",
+  'permission.task.work': "Eigene Aufgaben bearbeiten",
+  'permission.task.cancel': "Aufgaben abbrechen",
+  'permission.task_type.create': "Aufgabentypen anlegen",
+  'permission.goal.create': "Unternehmensziele anlegen",
   'comingSoon.title': 'Noch nicht verfügbar',
   'comingSoon.body': 'Dieser Bereich entsteht in einem späteren Schritt der Roadmap.',
 } as const;

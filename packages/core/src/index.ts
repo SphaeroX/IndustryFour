@@ -16,3 +16,7 @@ export * from './permissions/scope.ts';
 export * from './permissions/check.ts';
 export * from './permissions/role-templates.ts';
 export * from './permissions/permission-input.ts';
+export * from './tasks/task-states.ts';
+export * from './tasks/assignment.ts';
+export * from './tasks/task-input.ts';
+export * from './tasks/task-views.ts';

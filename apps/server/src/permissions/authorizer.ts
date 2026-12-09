@@ -1,5 +1,5 @@
 import { eq } from 'drizzle-orm';
-import { BOOTSTRAP_PERMISSIONS, checkPermission } from '@industryfour/core';
+import { BOOTSTRAP_PERMISSIONS, checkPermission, SYSTEM_PERMISSIONS } from '@industryfour/core';
 import type { Authorizer } from '../actions/catalog.ts';
 import { tenants } from '../db/schema.ts';
 import { listUnitNodes, loadHolder } from './permission-repository.ts';
@@ -13,6 +13,10 @@ import { listUnitNodes, loadHolder } from './permission-repository.ts';
  * The only exception is founding a company (`tenant.create`): nobody exists who
  * could hold a permission yet, so it is allowed exactly while the tenant does not
  * exist.
+ *
+ * The system itself (assignment rule, deadline run; Task_07) holds exactly the
+ * permissions in `SYSTEM_PERMISSIONS`, which nobody else can hold, and none of
+ * the permissions of humans and agents.
  */
 export const rightsAuthorizer: Authorizer = async (request, { scope, locations }) => {
   if ((BOOTSTRAP_PERMISSIONS as readonly string[]).includes(request.permission)) {
@@ -21,6 +25,11 @@ export const rightsAuthorizer: Authorizer = async (request, { scope, locations }
       .from(tenants)
       .where(eq(tenants.id, scope.tenantId));
     return existing ? { allowed: false, reason: 'tenant_exists' } : { allowed: true };
+  }
+  if ((SYSTEM_PERMISSIONS as readonly string[]).includes(request.permission)) {
+    return request.actor.kind === 'system'
+      ? { allowed: true }
+      : { allowed: false, reason: 'system_only' };
   }
   const holder = await loadHolder(scope, request.actor);
   if (!holder) return { allowed: false, reason: 'unknown_actor' };

@@ -19,6 +19,18 @@ export const PERMISSIONS = [
   'audit.read',
   /** Change company settings; the action follows with the settings. */
   'tenant.update',
+  /** Create tasks (Task_07); scope: the org unit the task belongs to. */
+  'task.create',
+  /** See tasks of others at their place; one's own tasks need no permission to be seen. */
+  'task.read',
+  /** Work on tasks assigned to oneself: accept, reject, start, document, complete. */
+  'task.work',
+  /** Cancel tasks at their place. */
+  'task.cancel',
+  /** Add task types with their assignment rule (data, not code). */
+  'task_type.create',
+  /** Add company goals that tasks refer to. */
+  'goal.create',
 ] as const;
 
 export type PermissionName = (typeof PERMISSIONS)[number];
@@ -34,3 +46,11 @@ export function isPermissionName(value: string): value is PermissionName {
  * exactly while the company does not exist yet (see the authorizer of the server).
  */
 export const BOOTSTRAP_PERMISSIONS = ['tenant.create'] as const;
+
+/**
+ * Permissions of the system itself (Task_07): assigning tasks by their rule and
+ * moving them on after an expired deadline. Only the system (`kind: 'system'`)
+ * runs them; no human or agent can hold them, so nobody can steer the
+ * assignment past its rule.
+ */
+export const SYSTEM_PERMISSIONS = ['task.dispatch'] as const;

@@ -2,7 +2,7 @@ import { and, desc, eq, gte, inArray, isNull, lt, or, sql, type SQL } from 'driz
 import { alias } from 'drizzle-orm/pg-core';
 import type { EventDetailView, EventPage, EventQuery, EventView } from '@industryfour/core';
 import type { TenantScope } from '../db/database.ts';
-import { actors, events, orgUnits, tenants } from '../db/schema.ts';
+import { actors, events, orgUnits, tasks, tenants } from '../db/schema.ts';
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -17,7 +17,7 @@ function selectEvents(scope: TenantScope, where: SQL | undefined) {
       originatorName: originator.displayName,
       subjectLabel: sql<
         string | null
-      >`coalesce(${subjectActor.displayName}, ${orgUnits.name}, case when ${events.subjectType} = 'tenant' then ${tenants.name} end)`,
+      >`coalesce(${subjectActor.displayName}, ${orgUnits.name}, ${tasks.title}, case when ${events.subjectType} = 'tenant' then ${tenants.name} end)`,
     })
     .from(events)
     .leftJoin(
@@ -38,6 +38,14 @@ function selectEvents(scope: TenantScope, where: SQL | undefined) {
         eq(events.subjectType, 'org_unit'),
         eq(orgUnits.tenantId, events.tenantId),
         eq(sql`${orgUnits.id}::text`, events.subjectId),
+      ),
+    )
+    .leftJoin(
+      tasks,
+      and(
+        eq(events.subjectType, 'task'),
+        eq(tasks.tenantId, events.tenantId),
+        eq(sql`${tasks.id}::text`, events.subjectId),
       ),
     )
     .leftJoin(
@@ -72,6 +80,17 @@ function visibilityFilter(scope: TenantScope, visibility: EventVisibility): SQL 
       ),
     ),
     and(eq(events.subjectType, 'org_unit'), inArray(events.subjectId, ids)),
+    // Tasks (Task_07) belong to the org unit they were created at.
+    and(
+      eq(events.subjectType, 'task'),
+      inArray(
+        events.subjectId,
+        scope.tx
+          .select({ id: sql<string>`${tasks.id}::text` })
+          .from(tasks)
+          .where(and(eq(tasks.tenantId, scope.tenantId), inArray(tasks.orgUnitId, ids))),
+      ),
+    ),
   );
 }
 

@@ -34,6 +34,9 @@ import {
 } from './permissions/permission-views.ts';
 import { loadHolder } from './permissions/permission-repository.ts';
 import type { RouteAccess } from './permissions/route-access.ts';
+import { startDeadlineSweep } from './tasks/deadline-sweep.ts';
+import { countOpenAssigned } from './tasks/task-repository.ts';
+import { taskDetailView, taskListView, taskSetupView } from './tasks/task-views.ts';
 import { signUp } from './tenants/sign-up.ts';
 import { findTenantView } from './tenants/tenant-repository.ts';
 
@@ -70,6 +73,8 @@ export interface AppOptions {
   clock?: Clock;
   /** Permission check of the action catalog (default: the rights model, `rightsAuthorizer`). */
   authorize?: Authorizer;
+  /** Runs the deadline run of tasks in the background (the server does; tests call it directly). */
+  deadlineSweep?: boolean;
 }
 
 export async function buildApp(options: AppOptions): Promise<App> {
@@ -91,6 +96,10 @@ export async function buildApp(options: AppOptions): Promise<App> {
       });
     }
   });
+  if (options.deadlineSweep) {
+    const stop = startDeadlineSweep(db, catalog, clock, (error) => app.log.error(error));
+    app.addHook('onClose', async () => stop());
+  }
   app.addHook('onClose', () => database.close());
 
   await app.register(cookie);
@@ -279,6 +288,89 @@ export async function buildApp(options: AppOptions): Promise<App> {
     if (!outcome) return reply;
     const units = await inTenant(db, request, listOrgUnits);
     return reply.code(201).send(units.find((unit) => unit.id === outcome.orgUnitId));
+  });
+
+  // Tasks (Task_07): one's own and those one may see; every change is an action.
+  app.get('/api/tasks', anyone, async (request) =>
+    inTenant(db, request, (scope) => taskListView(scope, authOf(request).actorId)),
+  );
+
+  app.get('/api/tasks/summary', anyone, async (request) => ({
+    open: await inTenant(db, request, (scope) => countOpenAssigned(scope, authOf(request).actorId)),
+  }));
+
+  app.get('/api/tasks/setup', anyone, async (request) =>
+    inTenant(db, request, (scope) => taskSetupView(scope, authOf(request).actorId)),
+  );
+
+  app.get<{ Params: { id: string } }>('/api/tasks/:id', anyone, async (request, reply) => {
+    const view = await inTenant(db, request, (scope) =>
+      taskDetailView(scope, authOf(request).actorId, request.params.id),
+    );
+    return view ?? sendError(reply, 404, { error: 'not_found' });
+  });
+
+  app.post('/api/tasks', action('task.create'), async (request, reply) => {
+    const outcome = await runAction<{ taskId: string }>(
+      catalog,
+      request,
+      reply,
+      'task.create',
+      request.body,
+    );
+    if (!outcome) return reply;
+    const view = await inTenant(db, request, (scope) =>
+      taskDetailView(scope, authOf(request).actorId, outcome.taskId),
+    );
+    return reply.code(201).send(view ?? { id: outcome.taskId });
+  });
+
+  for (const step of ['accept', 'reject', 'start', 'document', 'complete', 'cancel'] as const) {
+    const name = `task.${step}`;
+    app.post<{ Params: { id: string } }>(
+      `/api/tasks/:id/${step}`,
+      action(name),
+      async (request, reply) => {
+        const input = { ...bodyObject(request.body), taskId: request.params.id };
+        const outcome = await runAction<{ taskId: string }>(catalog, request, reply, name, input);
+        if (!outcome) return reply;
+        const view = await inTenant(db, request, (scope) =>
+          taskDetailView(scope, authOf(request).actorId, outcome.taskId),
+        );
+        // After a rejection the task may no longer be visible to the one who rejected it.
+        return view ?? { id: outcome.taskId };
+      },
+    );
+  }
+
+  app.post('/api/goals', action('goal.create'), async (request, reply) => {
+    const outcome = await runAction<{ goalId: string }>(
+      catalog,
+      request,
+      reply,
+      'goal.create',
+      request.body,
+    );
+    if (!outcome) return reply;
+    const setup = await inTenant(db, request, (scope) =>
+      taskSetupView(scope, authOf(request).actorId),
+    );
+    return reply.code(201).send(setup.goals.find((goal) => goal.id === outcome.goalId));
+  });
+
+  app.post('/api/task-types', action('task_type.create'), async (request, reply) => {
+    const outcome = await runAction<{ code: string }>(
+      catalog,
+      request,
+      reply,
+      'task_type.create',
+      request.body,
+    );
+    if (!outcome) return reply;
+    const setup = await inTenant(db, request, (scope) =>
+      taskSetupView(scope, authOf(request).actorId),
+    );
+    return reply.code(201).send(setup.types.find((type) => type.code === outcome.code));
   });
 
   /**
