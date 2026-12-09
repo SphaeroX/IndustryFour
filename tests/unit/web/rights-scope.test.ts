@@ -1,0 +1,87 @@
+import { describe, expect, it } from 'vitest';
+import type { ActorView, OwnPermissionsView } from '@industryfour/core';
+import { grantableTemplates, mayActOn } from '../../../apps/web/src/lib/rights.ts';
+
+// Two weaknesses of Task_06, fixed in Task_07: the org chart offers "Verschieben",
+// "Deaktivieren" only where the viewer holds the permission for that position,
+// and the template select only lists templates the viewer may give completely.
+
+const HALLE1 = '10000000-0000-4000-8000-000000000001';
+const LINIE_A = '10000000-0000-4000-8000-000000000002';
+const HALLE2 = '10000000-0000-4000-8000-000000000003';
+const units = [
+  { id: HALLE1, name: 'Halle 1', parentId: null },
+  { id: LINIE_A, name: 'Linie A', parentId: HALLE1 },
+  { id: HALLE2, name: 'Halle 2', parentId: null },
+];
+
+const actor = (id: string, orgUnitId: string | null) =>
+  ({
+    id,
+    kind: 'human',
+    displayName: id,
+    roleTitle: 'Meister',
+    email: `${id}@firma.sim`,
+    supervisorId: 'top',
+    orgUnitId,
+    status: 'active',
+  }) as ActorView;
+
+const inUnit = (id: string) => ({ type: 'org_unit' as const, id });
+const foreman: OwnPermissionsView = {
+  grants: [
+    { permission: 'actor.create', scope: inUnit(HALLE1) },
+    { permission: 'actor.move', scope: inUnit(HALLE1) },
+    { permission: 'permission.read', scope: inUnit(HALLE1) },
+  ],
+};
+const ceo: OwnPermissionsView = {
+  grants: ['actor.move', 'actor.deactivate', 'actor.create', 'permission.read', 'task.work'].map(
+    (permission) => ({ permission, scope: { type: 'tenant' as const } }),
+  ),
+};
+
+describe('mayActOn', () => {
+  it('needs the permission for the place of the position, not anywhere', () => {
+    expect(mayActOn(foreman, 'me', 'actor.move', actor('a', LINIE_A), units)).toBe(true);
+    expect(mayActOn(foreman, 'me', 'actor.move', actor('b', HALLE2), units)).toBe(false);
+    expect(mayActOn(foreman, 'me', 'actor.move', actor('c', null), units)).toBe(false);
+    expect(mayActOn(foreman, 'me', 'actor.deactivate', actor('a', LINIE_A), units)).toBe(false);
+    expect(mayActOn(ceo, 'me', 'actor.deactivate', actor('b', HALLE2), units)).toBe(true);
+  });
+});
+
+describe('grantableTemplates', () => {
+  it('lists only templates the viewer may give completely in the chosen unit', () => {
+    // The foreman holds exactly the foreman template in Halle 1 (and below).
+    expect(grantableTemplates(foreman, 'me', LINIE_A, units)).toEqual(['foreman', 'employee']);
+    expect(grantableTemplates(foreman, 'me', HALLE2, units)).toEqual(['employee']);
+    expect(grantableTemplates(foreman, 'me', null, units)).toEqual(['employee']);
+  });
+
+  it('lists everything for the top of the company', () => {
+    const all = {
+      grants: [
+        'actor.create',
+        'actor.move',
+        'actor.deactivate',
+        'org_unit.create',
+        'permission.grant',
+        'permission.revoke',
+        'permission.read',
+        'audit.read',
+        'tenant.update',
+        'task.create',
+        'task.read',
+        'task.work',
+        'task.cancel',
+        'task_type.create',
+        'goal.create',
+      ].map((permission) => ({ permission, scope: { type: 'tenant' as const } })),
+    };
+    expect(grantableTemplates(all, 'me', HALLE1, units)).toContain('ceo');
+    expect(grantableTemplates(all, 'me', HALLE1, units)).toContain('consultant');
+    // Templates for a unit need one.
+    expect(grantableTemplates(all, 'me', null, units)).not.toContain('manager');
+  });
+});

@@ -1,6 +1,10 @@
 import {
   checkPermission,
+  checkTemplate,
+  resolveRoleTemplate,
+  ROLE_TEMPLATE_CODES,
   unitLocation,
+  type RoleTemplateCode,
   type ActorView,
   type OrgUnitView,
   type OwnPermissionsView,
@@ -44,4 +48,38 @@ export function scopeOfValue(value: string): Scope {
   if (value === 'tenant') return { type: 'tenant' };
   const [type, id] = value.split(':') as ['org_unit', string];
   return { type, id };
+}
+
+/**
+ * Whether the viewer may run an action on this position (move, deactivate): his
+ * permission must cover the place of the position, not just exist somewhere
+ * (Task_07, weakness of Task_06). Only for the display; the server checks again.
+ */
+export function mayActOn(
+  own: OwnPermissionsView,
+  viewerId: string,
+  permission: string,
+  target: ActorView,
+  units: readonly OrgUnitView[],
+): boolean {
+  const holder = { id: viewerId, active: true, grants: own.grants };
+  return checkPermission(holder, permission, [unitLocation(target.orgUnitId)], units).allowed;
+}
+
+/**
+ * Role templates the viewer may give a new actor in this org unit: all their
+ * permissions with at least the template's scope (delegation rule). Templates
+ * for a unit need one; without a unit only company-level templates qualify.
+ */
+export function grantableTemplates(
+  own: OwnPermissionsView,
+  viewerId: string,
+  orgUnitId: string | null,
+  units: readonly OrgUnitView[],
+): RoleTemplateCode[] {
+  const holder = { id: viewerId, active: true, grants: own.grants };
+  return ROLE_TEMPLATE_CODES.filter((code) => {
+    const resolved = resolveRoleTemplate(code, orgUnitId);
+    return resolved.ok && checkTemplate(holder, resolved.grants, units).allowed;
+  });
 }

@@ -23,7 +23,6 @@ import { Link, useNavigate, useParams } from 'react-router';
 import {
   isWithin,
   PASSWORD_MIN_LENGTH,
-  ROLE_TEMPLATE_CODES,
   ROLE_TITLE_SUGGESTIONS,
   type ActorPermissionsView,
   type ActorView,
@@ -32,6 +31,7 @@ import {
   type OrgChartView,
   type OrgUnitView,
   type OwnPermissionsView,
+  type RoleTemplateCode,
 } from '@industryfour/core';
 import { api, type ApiResult } from '../api/client.ts';
 import { Alert } from '../components/alert.tsx';
@@ -39,7 +39,14 @@ import { ActorAvatar } from '../components/avatar.tsx';
 import { SelectField, TextField } from '../components/fields.tsx';
 import { useI18n, type I18n } from '../i18n/i18n.tsx';
 import { countPositions, replaceSubtree, summaryText } from '../lib/org-chart.ts';
-import { mayOpenRights, scopeOfValue, scopeText, scopeValue } from '../lib/rights.ts';
+import {
+  grantableTemplates,
+  mayActOn,
+  mayOpenRights,
+  scopeOfValue,
+  scopeText,
+  scopeValue,
+} from '../lib/rights.ts';
 import { useSession } from '../session/session.tsx';
 import { fieldErrorText } from './field-errors.ts';
 
@@ -319,6 +326,7 @@ export function OrganizationPage() {
           actors={actors}
           units={chart.units}
           topId={root?.id}
+          templatesFor={(orgUnitId) => grantableTemplates(own, viewerId, orgUnitId, chart.units)}
           onCancel={close}
           onSaved={(id) => void saved(id)}
         />
@@ -374,8 +382,17 @@ export function OrganizationPage() {
       );
     }
     const isTop = selected.supervisorId === null;
-    const canMove = permissions.moveActor && selected.status === 'active';
-    const canDeactivate = permissions.deactivateActor && selected.status === 'active' && !isTop;
+    // Only where the viewer's permission covers this position (Task_07).
+    const canMove =
+      permissions.moveActor &&
+      selected.status === 'active' &&
+      mayActOn(own, viewerId, 'actor.move', selected, chart.units);
+    const canDeactivate =
+      permissions.deactivateActor &&
+      selected.status === 'active' &&
+      !isTop &&
+      mayActOn(own, viewerId, 'actor.deactivate', selected, chart.units);
+    const positionReadOnly = readOnly || (!canMove && !canDeactivate);
     const canSeeRights = mayOpenRights(own, viewerId, selected, chart.units);
     const rightsButton = canSeeRights ? (
       <button
@@ -389,7 +406,7 @@ export function OrganizationPage() {
     ) : null;
     return (
       <ActorDetail actor={selected} actors={actors} units={chart.units} panelRef={detailRef}>
-        {canMove || canDeactivate || (canSeeRights && !readOnly) ? (
+        {canMove || canDeactivate ? (
           <div className="detail-actions">
             {canMove ? (
               <button
@@ -413,7 +430,7 @@ export function OrganizationPage() {
             ) : null}
             {rightsButton}
           </div>
-        ) : readOnly ? (
+        ) : positionReadOnly ? (
           <div className="detail-actions">
             <Alert
               kind="info"
@@ -674,6 +691,8 @@ interface CreateActorPanelProps {
   actors: readonly ActorView[];
   units: readonly OrgUnitView[];
   topId: string | undefined;
+  /** Role templates the viewer may give completely in this unit (Task_07). */
+  templatesFor: (orgUnitId: string | null) => RoleTemplateCode[];
   onCancel: () => void;
   onSaved: (actorId: string) => void;
 }
@@ -693,6 +712,7 @@ function CreateActorPanel(props: CreateActorPanelProps) {
     roleTemplate: '',
   });
   const human = form.kind === 'human';
+  const templates = props.templatesFor(form.orgUnitId || null);
 
   function bind(field: keyof typeof form) {
     return {
@@ -700,7 +720,12 @@ function CreateActorPanel(props: CreateActorPanelProps) {
       disabled: busy,
       error: fieldErrorText(i18n, 'org.create', field, errors[field]),
       onChange: (event: { target: { value: string } }) =>
-        setForm((current) => ({ ...current, [field]: event.target.value })),
+        setForm((current) => {
+          const next = { ...current, [field]: event.target.value };
+          // A template the viewer may not give in the new unit is dropped.
+          const allowed: readonly string[] = props.templatesFor(next.orgUnitId || null);
+          return allowed.includes(next.roleTemplate) ? next : { ...next, roleTemplate: '' };
+        }),
     };
   }
 
@@ -773,7 +798,7 @@ function CreateActorPanel(props: CreateActorPanelProps) {
         {...bind('roleTemplate')}
       >
         <option value="">{t('org.create.roleTemplate.none')}</option>
-        {ROLE_TEMPLATE_CODES.map((code) => (
+        {templates.map((code) => (
           <option key={code} value={code}>
             {t(`roleTitle.${code}`)}
           </option>
