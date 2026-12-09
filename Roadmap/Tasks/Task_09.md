@@ -14,6 +14,7 @@ Alle Aufrufe von KI-Modellen laufen durch eine einzige Stelle. Dort sind drei An
 - **Voraussetzung:** Task_06 ist archiviert. Für die Arbeit an den echten Anbindungen stellt der Nutzer einen API-Schlüssel für Claude bereit und hat ein lokales Modell installiert; alle Pflicht-Tests laufen ohne beides.
 - **Relevantes Vorwissen:** `docs/Konzept.md`, Abschnitte 3 (Leitprinzip 8), 5.7 (Modell-Schicht, Datenklassen, getrennte Einstellung für Decision-KI und Arbeitsmodelle) und 13 (Lizenzen).
   - **Aus früheren Tasks:** Ereignis-Schreibfunktion mit Feld „Datenklasse“ (04), Rechteprüfung (06).
+  - **Andockpunkte aus Task_06 (Stand 08.12.2026):** Rechte sind eine eigene Schicht (Einzelrecht mit Bereich, `rightsAuthorizer`); Datenklassen kommen unabhängig davon hinzu. Wer welche Ereignisse lesen darf, regelt `audit.read` mit Bereich (`EventVisibility` in `apps/server/src/events/event-repository.ts`).
   - **Entscheidung aus dem Interview:** erste Anbindungen sind Claude und ein lokales Modell; automatische Tests nutzen ein nachgestelltes Modell ohne Kosten.
 
 ## Umfang

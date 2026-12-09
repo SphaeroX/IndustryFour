@@ -200,7 +200,7 @@ Pflege und Nutzung:
 - **Zustand aufrufen:** `docs/design/screens/<screen>.html?theme=light|dark#<zustand>`, z. B. `eingang.html?theme=dark#liste`. Ohne Anker erscheint `normal`. Die Zustände je Screen stehen in der Übersicht `screens.html` und als `data-state` an den Blöcken.
 - **`screens/screens.css`:** Teil 1 ist eine unveränderte Kopie der CSS aus `design-system.html` (Tokens und Bausteine). Ändert sich das Design-System, diesen Teil neu übernehmen, nie hier abweichen. Teil 2 ist das Seitenlayout, ausschließlich mit Tokens.
 - **Umsetzung in der Anwendung (seit Task_03):** `npm run design:sync` teilt `screens/screens.css` in `apps/web/src/styles/tokens.css`, `components.css` (Teil 1 ohne Token) und `layout.css` (Teil 2). Die Anwendung nutzt genau diese Klassen; ein Test schlägt fehl, wenn die erzeugten Dateien veraltet sind oder ein Token aus diesem Dokument fehlt.
-- **Bildvergleich:** `tests/e2e/design-match.spec.ts` stellt `docs/design` über `scripts/serve-design.ts` bereit, fotografiert `screens/<screen>.html?theme=…#<zustand>` bei 1366px und 375px Breite und vergleicht die Anwendung mit demselben Bild (Einzelheiten in [`testing.md`](testing.md)). Bisher verglichen: Anmeldung (`anmeldung#normal`), Firma anlegen (`anmeldung#firma`), Startseite (`geruest#leer`), Prüfpfad (`pruefpfad#neu`, `pruefpfad#detail`), Organigramm (`organigramm#aufbau`, `#aufbau-ohne-recht`, `#aufbau-leer`, `#anlegen`, `#fehler`), je hell und dunkel. Neue Screens kommen mit ihrem Task in diese Datei.
+- **Bildvergleich:** `tests/e2e/design-match.spec.ts` stellt `docs/design` über `scripts/serve-design.ts` bereit, fotografiert `screens/<screen>.html?theme=…#<zustand>` bei 1366px und 375px Breite und vergleicht die Anwendung mit demselben Bild (Einzelheiten in [`testing.md`](testing.md)). Bisher verglichen: Anmeldung (`anmeldung#normal`), Firma anlegen (`anmeldung#firma`), Startseite (`geruest#leer`), Prüfpfad (`pruefpfad#neu`, `pruefpfad#detail`), Organigramm (`organigramm#aufbau`, `#aufbau-ohne-recht`, `#aufbau-leer`, `#anlegen`, `#fehler`, seit Task_06 `#rechte`), je hell und dunkel. Neue Screens kommen mit ihrem Task in diese Datei.
 
 ### Aufbau (Grundgerüst)
 
@@ -270,6 +270,16 @@ In Vertretung des Nutzers am 08.12.2026 aufgenommen, nur mit vorhandenen Token u
 - **Formulare im Seitenfeld:** „Stelle besetzen“ (Art, Name, Rolle mit Vorschlagsliste, Berichtet an, Bereich, Anmeldename, Passwort nur für Menschen), „Bereich anlegen“ (Name, Gehört zu) und „Verschieben“ (Berichtet an, Bereich) als Karte mit Titel, Feldern und den Aktionen unten. Deaktivieren bestätigt man im Seitenfeld mit einer Gefahr-Schaltfläche („… deaktivieren?“), weil es nicht umkehrbar ist.
 - **Neue Klassen** in `screens.css` Teil 2: `a.position` (Stellen sind Links, ohne Unterstreichung), `.org-toggle`.
 - **Startseite:** Die Karte „Was zuletzt geschah“ (`geruest#leer`, `#konto`) hat rechts den Link „Prüfpfad“, wie „Ereignisstrom“ in `geruest#normal`.
+
+### Ergänzungen aus Task_06 (zur Abnahme durch die koordinierende Sitzung)
+
+In Vertretung des Nutzers am 08.12.2026 aufgenommen, nur mit vorhandenen Token und Bausteinen (Karte, Liste, Auswahl, Hinweis, Schaltfläche) und Lucide-Symbolen aus dem Symbolraster (`list-checks`, `x`, `plus`). **Noch nicht abgenommen.**
+
+- **Rechte einer Stelle** (`screens/organigramm.html#rechte`, Bildvergleich `org-chart-rights`): Seitenfeld statt der Einzelheiten, Titel „Rechte von …“ (eigene: „Deine Rechte“). Die Rechte als `List`: Titel ist das Recht, darunter der Bereich („Ganze Firma“ oder „Bereich …“) und die Herkunft („Gegeben von …“ bzw. „Mit der Vorlage“); rechts „Nehmen“ als leise kleine Schaltfläche mit Symbol `x`, nur wo die Delegationsregel es erlaubt. Darunter „Recht geben“ (Abschnittstitel `section-title`) mit den Auswahlen „Recht“ und „Gültig für“, nur mit dem, was der Betrachter geben darf, und „Geben“ (Haupt-Schaltfläche, Symbol `plus`); unten „Schließen“ (Neben-Schaltfläche). Ohne gebbares Recht steht ein Hinweistext; bei den eigenen Rechten der Satz „Eigene Rechte ändert immer jemand anderes.“ statt des Formulars. Grund: Task_06 verlangt die Rechteverwaltung, der Entwurf hatte sie nicht.
+- **Schaltfläche „Rechte“** (Symbol `list-checks`, Neben-Schaltfläche) in den Aktionen des Seitenfelds (`organigramm.html#aufbau`); ohne Bearbeitungsrecht unter dem Hinweis „Nur ansehen“, aber nur für die eigene Stelle oder mit dem Recht „Rechte ansehen“.
+- **„Stelle besetzen“** (`organigramm.html#anlegen`) hat die Auswahl „Rechte nach Vorlage“ (Keine Rechte oder eine Rollenvorlage) mit Hilfetext.
+- **Texte ohne Rechte** (`organigramm.html#aufbau-ohne-recht`, `pruefpfad.html#ohne-recht`): statt „nur der Master-User“ der Hinweis auf das fehlende Recht.
+- **Zustände, die das Seitenfeld ohne eigenes Bild zeigt:** lädt (Satz „Rechte werden geladen“), Fehler (Hinweis `alert-error`), ohne Recht (Hinweis `alert-info` „Die Rechte dieser Stelle darfst du nicht sehen.“), keine Rechte (Satz „Keine Rechte …“), abgelehnte Vergabe (Hinweis `alert-error` mit „Niemand gibt mehr, als er selbst hat.“).
 
 ## Kontraste (gemessen, WCAG 2.1)
 

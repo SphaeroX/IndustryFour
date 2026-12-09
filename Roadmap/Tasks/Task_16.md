@@ -14,6 +14,7 @@ Ein Projekt hat ein Ziel, Teilnehmer aus Menschen und Agenten, einen eigenen Cha
 - **Voraussetzung:** Task_13 ist archiviert.
 - **Relevantes Vorwissen:** `docs/Konzept.md`, Abschnitte 5.3 (Projekträume), 5.4 (Rückführbarkeit, strukturierte Übergaben) und 8.1 (Übergabedokumente der Produktentstehung).
   - **Aus früheren Tasks:** Rechtemodell mit vorgesehenem Geltungsbereich „Projekt“ (06), Aufgaben mit Bezug (07), Freigaben (08), Chat (13), Agenten-Wecken bei Ansprache (12).
+  - **Andockpunkte aus Task_06 (Stand 08.12.2026):** Geltungsbereich `project` ist im Modell vorhanden (`Scope` in `packages/core/src/permissions/scope.ts`, deckt nur sich selbst), aber in `permissionChangeInputSchema` (`selectable` von `scopeType`) noch nicht wählbar und ohne Tabelle; zum Aktivieren `selectable` dort erweitern, `covers()` prüfen und die Oberfläche (`scopeText` in `apps/web/src/lib/rights.ts`) ergänzen.
   - **Design:** Ansicht „Chat und Projektraum“ laut `Roadmap/README.md` und `docs/design.md`. Screen: `docs/design/screens/projektraum.html` (Zustände `#normal`, `#ohne-recht`, `#leer`, `#laedt`, `#fehler`).
 
 ## Umfang

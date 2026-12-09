@@ -9,6 +9,7 @@
 - Tabellen und Spalten der Datenbank: `snake_case`. Jede Tabelle mit Firmendaten hat die Spalte `tenant_id`.
 - Ereignisnamen (verbindlich seit Task_04): `<objekt>.<vorgang>` im Partizip, klein, Wörter mit Unterstrich (`tenant.created`, `actor.login_failed`, `order.shipped`); Muster `EVENT_NAME_PATTERN` in `packages/core`, Einzelheiten in `Roadmap/README.md`.
 - Aktionsnamen: `<objekt>.<verb>` im Präsens (`tenant.create`, `actor.create`); die Aktion schreibt die passenden Ereignisse (`tenant.created`).
+- Einzelrechte (seit Task_06): `<objekt>.<verb>` wie Aktionen (`actor.create`, `audit.read`, `permission.grant`); eine Aktion nennt genau eines. Neue Rechte stehen in `PERMISSIONS` (`packages/core/src/permissions/permissions.ts`) und bekommen einen Text `permission.<name>` in beiden Sprachdateien. Im Code wird nie nach Rollen oder Rollenbezeichnungen gefragt, nur nach Einzelrechten.
 - Einzelrechte: Objekt und Handlung (`order.place`). Task_06 legt das Muster verbindlich fest.
 - Textschlüssel der Oberfläche: Bereich und Bedeutung, mit Punkt (`tasks.accept.button`), nicht der deutsche Wortlaut. Fehlertexte zu Feldern: `<seite>.<feldname>.error.<code>` mit dem Feldnamen der Schnittstelle und dem Code aus `packages/core` (`signup.mailDomainLabel.error.taken`).
 - API-Pfade: `/api/<objekt im Plural>` bzw. `/api/<objekt>/:id`; Felder in JSON `camelCase`, Fehlercodes `snake_case`.

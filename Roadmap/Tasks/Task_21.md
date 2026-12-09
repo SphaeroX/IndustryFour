@@ -14,6 +14,7 @@ Die Maschinen des Szenarios fertigen Aufträge, verbrauchen Material, liefern Ma
 - **Voraussetzung:** Task_19 ist archiviert (ebenso Task_20, das in der Reihenfolge davor liegt).
 - **Relevantes Vorwissen:** `docs/Konzept.md`, Abschnitte 6 (Baustein Produktion), 7.1 (Maschinendaten), 7.2 (Qualität und Gesamtanlageneffektivität) und 7.3 (Instandhaltung, Logbuch).
   - **Aus früheren Tasks:** Aufgaben mit Annahme und Pflicht-Dokumentation (07), Geltungsbereich „Maschine“ im Rechtemodell vorgesehen (06), Schnittstelle „Maschinen“, Zeitschritt und Zufallsquelle (17), Lager (19), Vorlage Instandhalter (15), Suche (13).
+  - **Andockpunkte aus Task_06 (Stand 08.12.2026):** Geltungsbereich `machine` ist im Modell vorhanden (`Scope` in `packages/core/src/permissions/scope.ts`, deckt nur sich selbst), aber in `permissionChangeInputSchema` (`selectable` von `scopeType`) noch nicht wählbar; zum Aktivieren `selectable` dort erweitern und die Aktionen mit `locate()` auf `{ type: 'machine', id }` zeigen lassen.
   - **Design:** Leitstand-Kacheln „Maschinen“ und „Gesamtanlageneffektivität“ laut `docs/design.md`. Screen: `docs/design/screens/leitstand.html`, Kacheln `data-tile="maschinen"` und `data-tile="oee"`.
 
 ## Umfang

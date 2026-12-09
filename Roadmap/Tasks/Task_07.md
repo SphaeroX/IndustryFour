@@ -14,6 +14,7 @@ Arbeit wird als Aufgabe erfasst, nach einer Regel einem Akteur zugewiesen, von i
 - **Voraussetzung:** Task_06 ist archiviert.
 - **Relevantes Vorwissen:** `docs/Konzept.md`, Abschnitt 5.4 (ein Aufgabenobjekt für alles, Annahme als eigener Schritt, Zuweisungsregeln, exklusive Übernahme, Rückführbarkeit).
   - **Aus früheren Tasks:** Akteure und Hierarchie (05), Rechteprüfung (06), Ereignisse und Uhr-Schnittstelle (04).
+  - **Andockpunkte aus Task_06 (Stand 08.12.2026):** Neue Aktionen nennen ein Einzelrecht aus `PERMISSIONS` (`packages/core/src/permissions/permissions.ts`; neue wie `task.create`, `task.read` dort ergänzen) und geben mit `locate(scope, input)` die berührten Orte an; Leserouten deklarieren `config.access` und filtern Listen in SQL nach den Bereichen (Muster `EventVisibility`). Anleitung „Neues Einzelrecht anlegen“ in `Roadmap/README.md`, Eintrag Task_06; der Lücken-Test `tests/integration/permissions/access-gaps.test.ts` schlägt sonst fehl.
   - **Design:** Ansicht „Aufgaben und Freigaben“ laut `Roadmap/README.md` und `docs/design.md`. Screen: `docs/design/screens/eingang.html` (Zustände `#aufgabe`, `#liste`, `#ohne-recht`, `#leer`, `#laedt`, `#fehler`); hier der Aufgaben-Teil.
 
 ## Umfang

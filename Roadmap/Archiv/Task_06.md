@@ -108,13 +108,13 @@ Alle Tests dieses Tasks werden permanent in `tests/` im Hauptverzeichnis des Pro
 
 Der Task gilt erst als fertig, wenn alle Punkte erfüllt und durch Tests oder einen konkreten Befehl belegt sind:
 
-- [ ] Die Aufarbeitung liegt in `docs/research/` und ist oben verlinkt; die Entscheidungstabelle ist als Testdaten in `tests/` abgelegt.
-- [ ] Alle unter „Tests“ genannten Fälle laufen grün.
-- [ ] Jede bestehende Schnittstelle und jede Aktion deklariert ihre Rechteprüfung; der Lücken-Test läuft grün.
-- [ ] Alle Tabellen mit Firmenkennung stehen unter Zeilenschutz (Row Level Security); ein Test zählt sie auf und schlägt bei einer ungeschützten Tabelle fehl.
-- [ ] Im Code gibt es keine Abfrage auf Rollenbezeichnungen zur Zugriffsentscheidung (per Suche belegt).
-- [ ] Die Rechteverwaltung verwendet nur Bausteine und Token des abgenommenen Design-Systems.
-- [ ] `Roadmap/README.md` beschreibt, wie ein späterer Task ein neues Einzelrecht anlegt und prüft.
+- [x] Die Aufarbeitung liegt in `docs/research/` und ist oben verlinkt; die Entscheidungstabelle ist als Testdaten in `tests/` abgelegt.
+- [x] Alle unter „Tests“ genannten Fälle laufen grün.
+- [x] Jede bestehende Schnittstelle und jede Aktion deklariert ihre Rechteprüfung; der Lücken-Test läuft grün.
+- [x] Alle Tabellen mit Firmenkennung stehen unter Zeilenschutz (Row Level Security); ein Test zählt sie auf und schlägt bei einer ungeschützten Tabelle fehl.
+- [x] Im Code gibt es keine Abfrage auf Rollenbezeichnungen zur Zugriffsentscheidung (per Suche belegt).
+- [x] Die Rechteverwaltung verwendet nur Bausteine und Token des abgenommenen Design-Systems.
+- [x] `Roadmap/README.md` beschreibt, wie ein späterer Task ein neues Einzelrecht anlegt und prüft.
 
 ## Offene Fragen / Annahmen
 
@@ -125,24 +125,34 @@ Der Task gilt erst als fertig, wenn alle Punkte erfüllt und durch Tests oder ei
 
 Taskspezifische Informationen während der Arbeit hier festhalten. Taskübergreifendes gehört in `Roadmap/README.md`.
 
+- Entscheidung in Vertretung des Nutzers, 08.12.2026: Grundmodell rollenbasiert mit kopierten Vorlagen und Einzelrechten mit Bereich, ohne Verbotseinträge, selbst gebaut, Grund: überschaubar, als reine Funktion prüfbar; Verbote machen die Delegationsregel mehrdeutig (Research, Abschnitt Varianten).
+- Entscheidung in Vertretung des Nutzers, 08.12.2026: Änderungen an einer Rollenvorlage wirken nur auf neu angelegte Akteure, Grund: keine stille Rechteausweitung bei bestehenden Akteuren (festgehalten in `Roadmap/README.md`).
+- Entscheidung in Vertretung des Nutzers, 08.12.2026: Vergebene Rechte bleiben, wenn der Vergebende sein eigenes Recht später verliert, Grund: ein Entzug soll nicht unbemerkt Rechte Dritter ändern; Aufräumen geschieht ausdrücklich mit Ereignis.
+- Entscheidung in Vertretung des Nutzers, 08.12.2026: Niemand ändert seine eigenen Rechte, der Spitze wird nichts genommen, Grund: keine Selbstermächtigung, immer ein Berechtigter an der Spitze.
+- Entscheidung in Vertretung des Nutzers, 08.12.2026: Die Annahme „ein entzogenes Einzelrecht hat Vorrang vor der Rollenvorlage“ ist gegenstandslos: Vorlagen werden kopiert, Entziehen löscht die Kopie; es gibt keinen Widerspruch zwischen Vorlage und Einzelrecht, Grund: einfacheres, eindeutiges Modell.
+- Entscheidung in Vertretung des Nutzers, 08.12.2026: Organigramm lesen (Baum, Akteursliste) darf jeder Angemeldete; fremde Rechte nur mit `permission.read`, der Prüfpfad nur mit `audit.read` für den eigenen Bereich, Grund: Konzept 5.1, jeder soll sehen, wer zuständig ist.
+- Entscheidung in Vertretung des Nutzers, 08.12.2026: `tenant.update` ist als Einzelrecht angelegt, hat aber noch keine Aktion; `tenant.create` ist ein Gründungsrecht, erlaubt nur, solange die Firma nicht existiert, Grund: Firmeneinstellungen gibt es noch nicht; die Gründung hat noch keinen Akteur.
+- Entscheidung in Vertretung des Nutzers, 08.12.2026: Ein Akteur ohne Bereich steht auf Firmenebene; ihn betreffen nur firmenweite Rechte, Grund: sonst könnte ein Bereichsleiter Akteure „außerhalb jedes Bereichs“ verändern.
+- Entscheidung in Vertretung des Nutzers, 08.12.2026: `npm run audit:verify` läuft als eigene nur lesende Rolle `industryfour_audit` (`AUDIT_DATABASE_URL`), ohne Rückgriff auf `DATABASE_URL`, Grund: Prüfprogramm braucht weder Schreib- noch Eigentümerrechte.
+- Entscheidung in Vertretung des Nutzers, 08.12.2026: Die beiden Fehler aus Task_05 sind mitbehoben: alle Feldfehler von „Stelle besetzen“ beim ersten Absenden (Regeln im Eingabeschema `s.object(..., { rules })`), Seitenfeld nach Antippen einer Stelle im Blick und mit Fokus, Grund: Auftrag der koordinierenden Sitzung.
+- Schaltflächen im Organigramm bleiben „Recht irgendwo“ (`catalog.check` ohne Orte); erst der Server entscheidet am Ort. Wer `actor.move` nur für Halle 1 hat, sieht „Verschieben“ auch bei einer Stelle außerhalb und bekommt beim Speichern „Dafür fehlt dir das Recht.“ Die Vorlagenauswahl beim Anlegen zeigt alle Vorlagen; nicht gebbare lehnt der Server ab.
+
 ## Abschluss-Checkliste
 
 Reihenfolge und Details stehen in `AGENTS.md`, Abschnitt "Abschluss- und Archivierungs-Workflow".
 
-- [ ] Falls vorhanden: "Research vorab" abgeschlossen und verlinkt
-- [ ] Alle Akzeptanzkriterien erfüllt, Tests liegen permanent in `tests/` und laufen grün
-- [ ] Abschnitt "Erkenntnisse für Folge-Agenten" unten ausgefüllt
-- [ ] Folge-Tasks und `Roadmap/README.md` geprüft und bei Bedarf angepasst
-- [ ] Datei ohne `RUN_` nach `Roadmap/Archiv/` verschoben
+- [x] Falls vorhanden: "Research vorab" abgeschlossen und verlinkt
+- [x] Alle Akzeptanzkriterien erfüllt, Tests liegen permanent in `tests/` und laufen grün
+- [x] Abschnitt "Erkenntnisse für Folge-Agenten" unten ausgefüllt
+- [x] Folge-Tasks und `Roadmap/README.md` geprüft und bei Bedarf angepasst
+- [x] Datei ohne `RUN_` nach `Roadmap/Archiv/` verschoben
 
 ## Erkenntnisse für Folge-Agenten
 
-<!-- ERKENNTNISSE-OFFEN: Vor der Archivierung ausfüllen und diese Zeile löschen. -->
-
 Vor der Archivierung vom Agenten auszufüllen. Schreibe so, dass ein Agent, der diesen Task nie gesehen hat, davon bei späteren Tasks profitiert:
 
-- **Umgesetzt (und Abweichungen vom Plan):**
-- **Learnings & Stolpersteine:**
-- **Wichtige Entscheidungen und ihre Gründe:**
-- **Auswirkungen auf Folge-Tasks:**
-- **Hinweise zu Tests und Befehlen:**
+- **Umgesetzt (und Abweichungen vom Plan):** Research mit Entscheidungstabelle O-01 bis O-38 (`docs/research/Task_06-rechtemodell.md`, Testdaten `tests/fixtures/permissions/decision-table.ts`); Einzelrechte, Bereiche, Rollenvorlagen und Prüfung als reine Funktionen in `packages/core/src/permissions/`; Tabelle `actor_permissions` (Migration `0004_permissions.sql`); `rightsAuthorizer` ersetzt `masterUserOnly`; Aktionen nennen ihre Orte (`locate`); Routen deklarieren `config.access`; Aktionen `permission.grant`/`permission.revoke` mit Ereignissen samt Vorher/Nachher; Prüfpfad nach `audit.read`-Bereich in SQL gefiltert; Lücken-Test, Zeilenschutz-Test, nur lesende Rolle für `audit:verify`; Oberfläche: Schaltfläche „Rechte“, Seitenfeld „Rechte von …“, Vorlagenauswahl in „Stelle besetzen“. Abweichung: keine Verbotseinträge (siehe Notizen); Vorlagenrechte stehen im Ereignis `actor.created` statt als eigene Ereignisse, damit Nummern und Ereigniszahl bestehender Abläufe gleich bleiben.
+- **Learnings & Stolpersteine:** Strings in Ereignis-Nutzdaten dürfen kein `@` enthalten (Prüfung auf Freitext), darum heißen Rechte im Ereignis `perm:scopeKey` (z. B. `actor.create:org_unit:<id>`). Ein Akteur ohne Einheit liegt auf Firmenebene: wer Akteure mit Bereichsrecht anlegt, muss Einheit und Vorgesetzten im eigenen Bereich wählen. Bildvergleich nach einem Klick: Seite zurückscrollen und Zeiger wegbewegen (`design-match.spec.ts`, `org-chart-rights`), sonst stehen feste Leisten und Hover anders.
+- **Wichtige Entscheidungen und ihre Gründe:** siehe Notizen oben und `docs/architecture.md`, „Entschieden in Task_06“.
+- **Auswirkungen auf Folge-Tasks:** Jede neue Aktion und Route braucht ein Einzelrecht bzw. `config.access` (Anleitung in `Roadmap/README.md`, Eintrag Task_06); Andockpunkte in Task_07, 08, 09, 12, 16 und 21 eingetragen. Task_08 ergänzt die Stufe „nur mit Freigabe“; Task_16/21 schalten die Bereiche `project`/`machine` frei.
+- **Hinweise zu Tests und Befehlen:** `npx vitest run tests/unit/permissions`, `npx vitest run --project integration tests/integration/permissions tests/integration/db`, `npx playwright test tests/e2e/rights.spec.ts`. `.env` braucht `AUDIT_DATABASE_URL` (siehe `.env.example`); `npm run db:migrate` legt die Rolle an. Testfirmen: Gründer hat die Vorlage `ceo`, andere Akteure ohne `roleTemplate` haben keine Rechte.

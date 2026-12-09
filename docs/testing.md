@@ -53,17 +53,20 @@ npm run design:sync
 # Hash-Kette des Ereignisprotokolls nachrechnen (ohne die Anwendung zu starten)
 npm run audit:verify                                   # alle Firmen der Entwicklungsdatenbank
 npm run audit:verify -- --tenant <firmen-id>           # eine Firma
-npm run audit:verify -- --database-url <url>           # andere Datenbank, z. B. industryfour_test
+npm run audit:verify -- --database-url <url>           # andere Datenbank, Adresse der Rolle industryfour_audit
 ```
 
-Das Prüfprogramm meldet je Firma `OK` mit der Zahl der Ereignisse oder `BROKEN` mit der ersten Bruchstelle (Nummer, Ereignis, erwarteter und gefundener Hash); Rückgabewert 0, 1 (Bruch) oder 2 (Prüfung nicht möglich). Es braucht die Eigentümerrolle (`DATABASE_URL`). Nach einem Testlauf ist auch `industryfour_test` ohne Befund: Tests, die die Kette absichtlich brechen, stellen sie danach wieder her (`whileTampered()`).
+Das Prüfprogramm meldet je Firma `OK` mit der Zahl der Ereignisse oder `BROKEN` mit der ersten Bruchstelle (Nummer, Ereignis, erwarteter und gefundener Hash); Rückgabewert 0, 1 (Bruch) oder 2 (Prüfung nicht möglich). Es verbindet sich seit Task_06 als nur lesende Rolle `industryfour_audit` (`AUDIT_DATABASE_URL` in `.env`, angelegt von `npm run db:migrate`); ohne diese Angabe endet es mit 2, auf `DATABASE_URL` fällt es nicht zurück. Nach einem Testlauf ist auch `industryfour_test` ohne Befund: Tests, die die Kette absichtlich brechen, stellen sie danach wieder her (`whileTampered()`).
 
 ### Testumgebung
 
 - **Datenbanken:** Die Integrationstests legen vor jedem Lauf die Datenbank `industryfour_test` neu an und wenden alle Migrationen an (`tests/integration/global-setup.ts`). Die Browser-Tests machen dasselbe mit `industryfour_e2e`. Die Entwicklungsdatenbank `industryfour` bleibt unberührt. Voraussetzung: `npm run db:up`.
 - **Hilfen:** `tests/support/database.ts` (Verbindung als Eigentümer und als Anwendungsrolle), `tests/support/app.ts` (`createTestApp({ clock, authorize })`, `signUp()` mit eindeutiger Mail-Domain je Test), `tests/support/events.ts` (`eventsOf()` liest die Kette einer Firma als Eigentümer; `tamperWithEvents()` und `whileTampered()` ändern das Protokoll an der Schutzschicht vorbei, nur in dieser Transaktion, und stellen es wieder her). Jeder Test arbeitet in einer eigenen Firma; die Dateien laufen parallel.
 - **Zeit in Tests:** nie die Systemzeit. `createTestApp({ clock: manualClock('2026-12-08T08:00:00.000Z') })` und `clock.set()`/`clock.advance()` aus `packages/core`; Ereignisse tragen dann genau diese Zeit.
-- **Aktionen in Tests:** `buildActionCatalog({ clock, authorize })` mit `allowAll` oder einer verweigernden Prüfung; `catalog.run(db, tenantId, { actor }, name, input)`.
+- **Aktionen in Tests:** `buildActionCatalog({ clock, authorize })` mit `rightsAuthorizer` (wie die Anwendung), `allowAll` (nur Tests) oder einer verweigernden Prüfung; `catalog.run(db, tenantId, { actor }, name, input)`.
+- **Rechte in Tests (seit Task_06):** Der Gründer einer Testfirma hat die Vorlage `ceo`; weitere Akteure ohne `roleTemplate` haben keine Rechte. Rechte gibt man über `POST /api/actors/:id/permissions` oder beim Anlegen mit `roleTemplate`. Das Testorakel ist die Entscheidungstabelle `tests/fixtures/permissions/decision-table.ts` (Fälle O-01 bis O-38 aus `docs/research/Task_06-rechtemodell.md`), geprüft in `tests/unit/permissions/decision-table.test.ts`.
+- **Prüfprogramm in Tests:** `tests/support/database.ts` setzt `AUDIT_DATABASE_URL` auf die Testdatenbank (`testAuditUrl()`); die Migration in `global-setup.ts` legt die Rolle mit Passwort an.
+- **Lücken und Zeilenschutz:** `tests/integration/permissions/access-gaps.test.ts` (jede Route und Aktion nennt ihre Rechteprüfung) und `tests/integration/db/row-level-security.test.ts` (jede Tabelle mit `tenant_id` hat Zeilenschutz und Richtlinie; Anwendungsrolle ohne Firma sieht nichts; Rolle des Prüfprogramms nur lesend). Beide mit Gegenprobe.
 - **Playwright startet seine Server selbst** (`playwright.config.ts`): API auf Port 3101 (`scripts/e2e-server.ts`), Oberfläche auf 5174 (Vite, leitet `/api` an 3101), abgenommene Design-Dateien auf 5175 (`scripts/serve-design.ts`). Die Ports von `npm run dev` (3000, 5173) stören nicht, wohl aber die Sperre von Vite (siehe unten).
 - **Formate:** Projekt `desktop` (1366 × 900) und `mobile` (375 × 812, Pixel 5 mit Pixeldichte 1); Sprache `de-DE`, Zeitzone `Europe/Berlin`.
 - **Bildvergleich (`tests/e2e/design-match.spec.ts`):** Ein Test fotografiert den Zustand aus `docs/design/screens/` und speichert ihn als Referenz; ein zweiter fotografiert denselben Zustand der Anwendung und vergleicht ihn mit genau diesem Bild (gemeinsame Datei über `snapshotPathTemplate`, Ordner `tests/e2e/__screenshots__/`). Bewegliche Inhalte werden abgedeckt (`.event-time`) oder je Screen über `hide` unsichtbar gemacht (Datum, Kennungen, Hashes im Prüfpfad); die Kästen behalten ihre Größe, die Anordnung bleibt vergleichbar. Firmen für den Vergleich haben deshalb gleich lange Mail-Domains wie das Design. Erlaubt sind 400 abweichende Bildpunkte (Kantenglättung der Symbole); Anmelden und Firma anlegen liegen bei 0, die Startseite bei etwa 150 bis 250. Ein Screen kann mit `act` nach dem Laden noch Schritte ausführen (z. B. ein Formular öffnen). Das Organigramm (Task_05) baut die Beispielfirma des Designs über die Schnittstelle auf (`lindnerOrgChart()`), jede Vergleichsfirma eigenständig; die gemeinsame Lindner-Firma der Startseite bleibt unverändert, sonst ändert sich deren Bild.
@@ -101,6 +104,7 @@ Eine Aufgabe ist fertig, wenn mechanisch prüfbar gilt:
 - **Jede automatische Prüfung braucht eine Gegenprobe:** einen Test, der zeigt, dass sie bei einem Verstoß wirklich anschlägt.
 - Bildvergleiche werden nur neu aufgenommen (Befehl oben), wenn das Design geändert und vom Nutzer abgenommen wurde.
 - **Jede neue Route braucht einen Test, dass sie ohne Anmeldung `401` liefert,** oder sie steht bewusst in der Liste der öffentlichen Routen in `tests/integration/auth/protected-routes.test.ts`.
+- **Jede neue Route deklariert `config.access`, jede neue Aktion ihr Einzelrecht** (seit Task_06); der Lücken-Test prüft das. Neue Einzelrechte bekommen Fälle in der Entscheidungstabelle oder einen Integrationstest mit erlaubtem und verweigertem Fall.
 
 ## Teststruktur
 
