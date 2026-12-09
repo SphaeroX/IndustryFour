@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ActorView, OwnPermissionsView } from '@industryfour/core';
+import { PERMISSIONS } from '@industryfour/core';
 import { grantableTemplates, mayActOn } from '../../../apps/web/src/lib/rights.ts';
 
 // Two weaknesses of Task_06, fixed in Task_07: the org chart offers "Verschieben",
@@ -33,6 +34,8 @@ const foreman: OwnPermissionsView = {
     { permission: 'actor.create', scope: inUnit(HALLE1) },
     { permission: 'actor.move', scope: inUnit(HALLE1) },
     { permission: 'permission.read', scope: inUnit(HALLE1) },
+    // Task_08 (approved by the coordinating session): foreman template got task.work.
+    { permission: 'task.work', scope: inUnit(HALLE1) },
   ],
 };
 const ceo: OwnPermissionsView = {
@@ -54,30 +57,30 @@ describe('mayActOn', () => {
 describe('grantableTemplates', () => {
   it('lists only templates the viewer may give completely in the chosen unit', () => {
     // The foreman holds exactly the foreman template in Halle 1 (and below).
-    expect(grantableTemplates(foreman, 'me', LINIE_A, units)).toEqual(['foreman', 'employee']);
-    expect(grantableTemplates(foreman, 'me', HALLE2, units)).toEqual(['employee']);
-    expect(grantableTemplates(foreman, 'me', null, units)).toEqual(['employee']);
+    // Task_08: with task.work the foreman may also give the templates that hold
+    // only task.work in the own unit (consequence of the approved template change).
+    expect(grantableTemplates(foreman, 'me', LINIE_A, units)).toEqual([
+      'foreman',
+      'maintenance',
+      'employee',
+      'sales',
+      'marketing',
+      'processEngineer',
+    ]);
+    // Task_08: the employee template now carries task.work, which the foreman
+    // holds in Halle 1 only (consequence of the approved template change).
+    expect(grantableTemplates(foreman, 'me', HALLE2, units)).toEqual([]);
+    expect(grantableTemplates(foreman, 'me', null, units)).toEqual([]);
   });
 
   it('lists everything for the top of the company', () => {
+    // Task_08 (consent of the coordinating session, 09.12.2026): derived from
+    // PERMISSIONS instead of a copied list, which blocked every new permission.
     const all = {
-      grants: [
-        'actor.create',
-        'actor.move',
-        'actor.deactivate',
-        'org_unit.create',
-        'permission.grant',
-        'permission.revoke',
-        'permission.read',
-        'audit.read',
-        'tenant.update',
-        'task.create',
-        'task.read',
-        'task.work',
-        'task.cancel',
-        'task_type.create',
-        'goal.create',
-      ].map((permission) => ({ permission, scope: { type: 'tenant' as const } })),
+      grants: [...PERMISSIONS].map((permission) => ({
+        permission,
+        scope: { type: 'tenant' as const },
+      })),
     };
     expect(grantableTemplates(all, 'me', HALLE1, units)).toContain('ceo');
     expect(grantableTemplates(all, 'me', HALLE1, units)).toContain('consultant');

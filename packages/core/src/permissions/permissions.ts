@@ -31,6 +31,19 @@ export const PERMISSIONS = [
   'task_type.create',
   /** Add company goals that tasks refer to. */
   'goal.create',
+  /**
+   * Decide approval requests (Task_08) of actors at its place: approve, reject,
+   * ask for a revision. Humans only (enforced by the database).
+   */
+  'approval.decide',
+  /** Mark further actions of the company as needing an approval (own classes). */
+  'approval_rule.create',
+  /** Approve a frame once (standing approval) for an actor at its place. Humans only. */
+  'standing_approval.create',
+  /** Revoke a standing approval at the place of its holder; works at once. */
+  'standing_approval.revoke',
+  /** Stand-in for spending money until Task_18/19 (class "money"). */
+  'test_purchase.place',
 ] as const;
 
 export type PermissionName = (typeof PERMISSIONS)[number];
@@ -49,8 +62,15 @@ export const BOOTSTRAP_PERMISSIONS = ['tenant.create'] as const;
 
 /**
  * Permissions of the system itself (Task_07): assigning tasks by their rule and
- * moving them on after an expired deadline. Only the system (`kind: 'system'`)
+ * moving them on after an expired deadline; passing an approval request one
+ * level up after its deadline (Task_08). Only the system (`kind: 'system'`)
  * runs them; no human or agent can hold them, so nobody can steer the
  * assignment past its rule.
  */
-export const SYSTEM_PERMISSIONS = ['task.dispatch'] as const;
+export const SYSTEM_PERMISSIONS = ['task.dispatch', 'approval.dispatch'] as const;
+
+/**
+ * Permissions only a human may hold (Task_08): deciding for others and approving
+ * a frame. The database refuses them for agents (trigger on actor_permissions).
+ */
+export const HUMAN_ONLY_PERMISSIONS = ['approval.decide', 'standing_approval.create'] as const;

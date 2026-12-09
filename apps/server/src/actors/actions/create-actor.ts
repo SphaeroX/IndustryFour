@@ -4,6 +4,7 @@ import {
   addressLocalPartOf,
   checkSupervisor,
   checkTemplate,
+  HUMAN_ONLY_PERMISSIONS,
   createActorInputSchema,
   resolveRoleTemplate,
   scopeKey,
@@ -146,9 +147,20 @@ export const createActorAction = defineAction({
     if (input.loginName !== undefined && inUse.has(`${input.loginName}${domain}`)) {
       errors.loginName = 'taken';
     }
-    const template = input.roleTemplate
+    const resolved = input.roleTemplate
       ? resolveRoleTemplate(input.roleTemplate, input.orgUnitId ?? null)
       : ({ ok: true, grants: [] } as const);
+    // Task_08: an agent never gets permissions reserved for humans (deciding approvals).
+    const template = resolved.ok
+      ? {
+          ok: true as const,
+          grants: resolved.grants.filter(
+            (grant) =>
+              kind === 'human' ||
+              !(HUMAN_ONLY_PERMISSIONS as readonly string[]).includes(grant.permission),
+          ),
+        }
+      : resolved;
     if (!template.ok) errors.orgUnitId ??= template.code;
     if (Object.keys(errors).length > 0) throw new InvalidInputError(errors);
     if (template.ok && template.grants.length > 0) {

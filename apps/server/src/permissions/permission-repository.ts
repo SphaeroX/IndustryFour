@@ -31,6 +31,7 @@ export async function listGrants(scope: TenantScope, actorId: string): Promise<S
       scopeId: actorPermissions.scopeId,
       grantedBy: actorPermissions.grantedBy,
       grantedAt: actorPermissions.grantedAt,
+      level: actorPermissions.level,
     })
     .from(actorPermissions)
     .where(
@@ -42,6 +43,8 @@ export async function listGrants(scope: TenantScope, actorId: string): Promise<S
     scope: scopeOfRow(row),
     grantedBy: row.grantedBy,
     grantedAt: row.grantedAt,
+    // Task_08: only marked when restricted, a full permission carries no level.
+    ...(row.level === 'with_approval' ? { level: row.level } : {}),
   }));
 }
 

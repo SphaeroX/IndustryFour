@@ -1,5 +1,9 @@
 import { eq } from 'drizzle-orm';
-import { BOOTSTRAP_PERMISSIONS, checkPermission, SYSTEM_PERMISSIONS } from '@industryfour/core';
+import {
+  BOOTSTRAP_PERMISSIONS,
+  checkPermissionLevel,
+  SYSTEM_PERMISSIONS,
+} from '@industryfour/core';
 import type { Authorizer } from '../actions/catalog.ts';
 import { tenants } from '../db/schema.ts';
 import { listUnitNodes, loadHolder } from './permission-repository.ts';
@@ -33,5 +37,13 @@ export const rightsAuthorizer: Authorizer = async (request, { scope, locations }
   }
   const holder = await loadHolder(scope, request.actor);
   if (!holder) return { allowed: false, reason: 'unknown_actor' };
-  return checkPermission(holder, request.permission, await locations(), await listUnitNodes(scope));
+  const decision = checkPermissionLevel(
+    holder,
+    request.permission,
+    await locations(),
+    await listUnitNodes(scope),
+  );
+  if (!decision.allowed) return decision;
+  // Task_08: a permission held "only with approval" sends the action to a human.
+  return decision.withApproval ? { allowed: true, withApproval: true } : { allowed: true };
 };

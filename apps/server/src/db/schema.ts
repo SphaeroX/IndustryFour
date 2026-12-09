@@ -5,7 +5,11 @@ import type {
   DataClass,
   EventActorKind,
   JsonObject,
+  ApprovalReason,
+  ApprovalState,
+  PermissionLevel,
   ScopeType,
+  StandingPeriod,
   TaskState,
 } from '@industryfour/core';
 
@@ -50,6 +54,8 @@ export const actorPermissions = pgTable('actor_permissions', {
   scopeId: uuid('scope_id'),
   grantedBy: uuid('granted_by'),
   grantedAt: timestamp('granted_at', { withTimezone: true }).notNull(),
+  // Task_08 (0006_approvals.sql): "full" or "with_approval".
+  level: text('level').$type<PermissionLevel>().notNull().default('full'),
 });
 
 /** Org units (departments, areas) as their own tree (0003_org_chart.sql). */
@@ -140,4 +146,89 @@ export const tasks = pgTable('tasks', {
   createdAt: timestamp('created_at', { withTimezone: true }).notNull(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull(),
   createdSeq: bigint('created_seq', { mode: 'number' }).generatedAlwaysAsIdentity(),
+});
+
+const ts = (name: string) => timestamp(name, { withTimezone: true });
+
+/** Approval requests with their frozen action (0006_approvals.sql, Task_08). */
+export const approvals = pgTable('approvals', {
+  id: uuid('id').primaryKey(),
+  tenantId: uuid('tenant_id').notNull(),
+  actionName: text('action_name').notNull(),
+  approvalClass: text('approval_class').notNull(),
+  reason: text('reason').$type<ApprovalReason>().notNull(),
+  standingMiss: text('standing_miss'),
+  input: jsonb('input').$type<JsonObject>().notNull(),
+  sealed: jsonb('sealed').$type<Record<string, string>>().notNull(),
+  checksum: text('checksum').notNull(),
+  requesterId: uuid('requester_id').notNull(),
+  requesterKind: text('requester_kind', { enum: ['human', 'agent'] }).notNull(),
+  deciderId: uuid('decider_id').notNull(),
+  deciderKind: text('decider_kind').notNull().default('human'),
+  state: text('state').$type<ApprovalState>().notNull(),
+  decisionHours: integer('decision_hours').notNull(),
+  deadline: ts('deadline'),
+  decidedBy: uuid('decided_by'),
+  decidedByKind: text('decided_by_kind'),
+  decidedAt: ts('decided_at'),
+  executedAt: ts('executed_at'),
+  revision: integer('revision').notNull().default(1),
+  createdAt: ts('created_at').notNull(),
+  updatedAt: ts('updated_at').notNull(),
+  createdSeq: bigint('created_seq', { mode: 'number' }).generatedAlwaysAsIdentity(),
+});
+
+/** Actions a company marked as needing an approval (0006_approvals.sql). */
+export const approvalRules = pgTable('approval_rules', {
+  tenantId: uuid('tenant_id').notNull(),
+  actionName: text('action_name').notNull(),
+  approvalClass: text('approval_class').notNull(),
+  decisionHours: integer('decision_hours'),
+  createdBy: uuid('created_by').notNull(),
+  createdAt: ts('created_at').notNull(),
+});
+
+/** Standing approvals (0006_approvals.sql); amounts in cent. */
+export const standingApprovals = pgTable('standing_approvals', {
+  id: uuid('id').primaryKey(),
+  tenantId: uuid('tenant_id').notNull(),
+  approvalClass: text('approval_class').notNull(),
+  purpose: text('purpose').notNull(),
+  counterparty: text('counterparty').notNull(),
+  granteeId: uuid('grantee_id').notNull(),
+  currency: text('currency').notNull(),
+  maxPerUseMinor: bigint('max_per_use_minor', { mode: 'number' }).notNull(),
+  maxPerPeriodMinor: bigint('max_per_period_minor', { mode: 'number' }).notNull(),
+  period: text('period').$type<StandingPeriod>().notNull(),
+  validUntil: ts('valid_until').notNull(),
+  grantedBy: uuid('granted_by').notNull(),
+  grantedByKind: text('granted_by_kind').notNull().default('human'),
+  grantedAt: ts('granted_at').notNull(),
+  revokedAt: ts('revoked_at'),
+  revokedBy: uuid('revoked_by'),
+  createdSeq: bigint('created_seq', { mode: 'number' }).generatedAlwaysAsIdentity(),
+});
+
+export const standingApprovalUses = pgTable('standing_approval_uses', {
+  id: uuid('id').primaryKey(),
+  tenantId: uuid('tenant_id').notNull(),
+  standingApprovalId: uuid('standing_approval_id').notNull(),
+  actorId: uuid('actor_id').notNull(),
+  actionName: text('action_name').notNull(),
+  amountMinor: bigint('amount_minor', { mode: 'number' }).notNull(),
+  currency: text('currency').notNull(),
+  usedAt: ts('used_at').notNull(),
+  eventId: uuid('event_id').notNull(),
+});
+
+/** Stand-in for spending money until Task_18/19 (0006_approvals.sql). */
+export const testPurchases = pgTable('test_purchases', {
+  id: uuid('id').primaryKey(),
+  tenantId: uuid('tenant_id').notNull(),
+  amountMinor: bigint('amount_minor', { mode: 'number' }).notNull(),
+  currency: text('currency').notNull(),
+  counterparty: text('counterparty').notNull(),
+  purpose: text('purpose').notNull(),
+  placedBy: uuid('placed_by').notNull(),
+  placedAt: ts('placed_at').notNull(),
 });

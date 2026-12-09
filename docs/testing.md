@@ -105,6 +105,7 @@ Eine Aufgabe ist fertig, wenn mechanisch prüfbar gilt:
 - **Jede automatische Prüfung braucht eine Gegenprobe:** einen Test, der zeigt, dass sie bei einem Verstoß wirklich anschlägt.
 - Bildvergleiche werden nur neu aufgenommen (Befehl oben), wenn das Design geändert und vom Nutzer abgenommen wurde.
 - **Jede neue Route braucht einen Test, dass sie ohne Anmeldung `401` liefert,** oder sie steht bewusst in der Liste der öffentlichen Routen in `tests/integration/auth/protected-routes.test.ts`.
+- **Rechte-Listen in Tests werden aus `PERMISSIONS` (und `ROLE_TEMPLATES`) aus `packages/core` abgeleitet, nicht abgeschrieben** (seit Task_08): Eine abgeschriebene Liste macht jedes neue Einzelrecht eines späteren Tasks zum roten Test.
 - **Jede neue Route deklariert `config.access`, jede neue Aktion ihr Einzelrecht** (seit Task_06); der Lücken-Test prüft das. Neue Einzelrechte bekommen Fälle in der Entscheidungstabelle oder einen Integrationstest mit erlaubtem und verweigertem Fall.
 
 ## Teststruktur

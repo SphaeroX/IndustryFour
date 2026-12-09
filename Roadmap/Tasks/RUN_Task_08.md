@@ -102,6 +102,18 @@ Der Task gilt erst als fertig, wenn alle Punkte erfüllt und durch Tests oder ei
 
 Taskspezifische Informationen während der Arbeit hier festhalten. Taskübergreifendes gehört in `Roadmap/README.md`.
 
+### Entscheidungen
+
+- Entscheidung in Vertretung des Nutzers, 08.12.2026: Freigabepflicht hat drei Formen im Aktionskatalog: `approval: 'possible'` (jede Ausführung braucht eine Freigabe, z. B. `actor.create`, `test_purchase.place`), `'for_agents'` (nur Agenten fragen; `actor.deactivate`, `permission.grant`, `permission.revoke`) und `'none'`. Zusätzlich macht ein Recht der Stufe `with_approval` oder eine Firmenregel (`approval_rules`) jede Aktion freigabepflichtig. Grund: Konzept 5.5 (Klassen plus firmeneigene Erweiterung, Stufe „nur mit Freigabe“), ohne die Rechteänderungen von Menschen aus Task_06 umzustoßen.
+- Entscheidung in Vertretung des Nutzers, 08.12.2026: Beantragt die Spitze der Firma selbst, gilt das als entschieden (über ihr gibt es niemanden); das erste Ereignis der Aktion trägt `approval: 'top'`. Grund: Die Spitze darf nie blockiert sein, und der Prüfpfad zeigt trotzdem, dass keine zweite Person entschieden hat.
+- Entscheidung in Vertretung des Nutzers, 08.12.2026: Vorlage `employee` bekommt `task.work` am eigenen Platz (Bereich oder, ohne Bereich, Firmenebene; neuer Geltungstyp `own_place`), damit Mitarbeiter ohne Bereich weiter angelegt werden können. Grund: Zustimmung der koordinierenden Sitzung zu `task.work`; ohne `own_place` hätte die Vorlage einen Bereich verlangt.
+- Entscheidung in Vertretung des Nutzers, 08.12.2026: Agenten bekommen aus einer Rollenvorlage nie die Menschen vorbehaltenen Rechte (`approval.decide`, `standing_approval.create`); die Datenbank verweigert sie zusätzlich per Trigger. Grund: Agenten entscheiden keine Freigaben (Konzept 5.5).
+
+### Geänderte bestehende Tests (mit Zustimmung)
+
+- `tests/unit/permissions/model.test.ts`, `tests/integration/permissions/rights-model.test.ts`, `tests/fixtures/permissions/decision-table.ts`, `tests/unit/web/rights-scope.test.ts`: Vorlagen `foreman` und `employee` um genau `task.work` erweitert (Zustimmung der koordinierenden Sitzung). Folge in `rights-scope.test.ts`: Der Meister kann nun auch Vorlagen vergeben, die nur `task.work` im eigenen Bereich enthalten, und außerhalb seines Bereichs keine (auch `employee` nicht mehr, weil sie jetzt `task.work` trägt).
+- Zustimmung der koordinierenden Sitzung in Vertretung des Nutzers, 09.12.2026: fest eingetragene Liste verhinderte jedes neue Einzelrecht. In `tests/unit/web/rights-scope.test.ts` („lists everything for the top of the company“) wird die Liste der 15 Rechte aus `PERMISSIONS` abgeleitet; die Aussage bleibt gleich. Regel dazu in `docs/testing.md`.
+
 ## Abschluss-Checkliste
 
 Reihenfolge und Details stehen in `AGENTS.md`, Abschnitt "Abschluss- und Archivierungs-Workflow".

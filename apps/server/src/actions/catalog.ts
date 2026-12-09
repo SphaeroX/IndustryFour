@@ -1,5 +1,6 @@
 import {
   isEventName,
+  type ApprovalReason,
   type Clock,
   type DataClass,
   type EventActor,
@@ -23,8 +24,24 @@ import { appendEvent, type StoredEvent } from '../events/event-store.ts';
 
 /** Whether an action only reads, changes data, or does something that cannot be undone. */
 export type ActionEffect = 'read' | 'write' | 'irreversible';
-/** `possible`: the action may need a human approval (Task_08 decides when). */
-export type ApprovalMode = 'none' | 'possible';
+/**
+ * Approval of an action (Task_08):
+ * - `none`: runs directly (unless the actor holds the permission only "with
+ *   approval" or the company marked the action with a rule);
+ * - `possible`: belongs to an approval class; a human other than the requester
+ *   decides each run, unless the requester is the top of the company (decided by
+ *   itself, only recorded) or a standing approval covers it;
+ * - `for_agents`: humans with the full permission act directly, agents ask.
+ */
+export type ApprovalMode = 'none' | 'possible' | 'for_agents';
+
+/** What an action spends, for the check against standing approvals (class `money`). */
+export interface Spending {
+  amountMinor: number;
+  currency: string;
+  counterparty: string;
+  purpose: string;
+}
 
 export interface InputSchema<Input> {
   parse(raw: unknown): ValidationResult<Input, string>;
@@ -52,6 +69,17 @@ export interface ActionDefinition<Input = unknown, Result = unknown> {
   /** Effect outside the company: money, messages to outsiders, sensitive master data. */
   external: boolean;
   approval: ApprovalMode;
+  /** Approval class (Task_08), e.g. `personnel`, `money`; required with approval other than `none`. */
+  approvalClass?: string;
+  /**
+   * Turns the input into the form frozen in an approval request: secrets
+   * (sensitive fields) are replaced by sealed values (e.g. a password hash) the
+   * handler then finds in `ctx.sealed`. Required for approval actions with
+   * sensitive fields: plain secrets are never stored.
+   */
+  seal?(input: Input): Promise<{ input: Input; sealed: Record<string, string> }>;
+  /** What the action spends (class `money`), checked against standing approvals. */
+  spending?(input: Input): Spending;
   handler(ctx: ActionContext, input: Input): Promise<Result>;
 }
 
@@ -60,6 +88,20 @@ export interface Invocation {
   actor: EventActor;
   /** Triggering event (later: of a task, an agent run, an approval). */
   causedBy?: string | null;
+  /**
+   * Run the frozen action of this approved request (Task_08). The input comes
+   * from the request, checked against its check value; set only by the action
+   * `approval.approve`, and only once per request.
+   */
+  approvalId?: string;
+  /** Submit a new version of this request after a revision was asked for. */
+  revises?: string;
+}
+
+export interface FollowUpOptions {
+  /** The requester of an approved request runs its frozen action. */
+  actor: EventActor;
+  approvalId: string;
 }
 
 export interface RecordInput {
@@ -75,6 +117,8 @@ export interface ActionContext {
   readonly scope: TenantScope;
   readonly actor: EventActor;
   readonly clock: Clock;
+  /** Sealed values of an approved run (see `seal`); empty otherwise. */
+  readonly sealed: Readonly<Record<string, string>>;
   /** Records an event of this action in the same transaction. */
   record(event: RecordInput): Promise<StoredEvent>;
   /**
@@ -83,7 +127,7 @@ export interface ActionContext {
    * rejected task goes to the next candidate, whoever rejected it). If the
    * follow-up does not succeed, the whole action is undone.
    */
-  followUp(name: string, input: unknown): void;
+  followUp(name: string, input: unknown, options?: FollowUpOptions): void;
 }
 
 export interface AuthorizationRequest {
@@ -94,7 +138,8 @@ export interface AuthorizationRequest {
   input: unknown;
 }
 
-export type AuthorizationDecision = { allowed: true } | { allowed: false; reason: string };
+export type AuthorizationDecision =
+  { allowed: true; withApproval?: boolean } | { allowed: false; reason: string };
 
 /** Where the check runs: the open transaction of the tenant, for checks that read data. */
 export interface AuthorizationContext {
@@ -118,23 +163,65 @@ export type Authorizer = (
  */
 export const allowAll: Authorizer = async () => ({ allowed: true });
 
-/**
- * Hook for approvals. Until Task_08 every action that may need an approval is
- * stopped: nothing that needs a human decision runs without one.
- */
-export type ApprovalGate = (
-  action: ActionDefinition,
-  request: AuthorizationRequest,
-) => Promise<'proceed' | 'approval_required'>;
+/** Why and how a run needs a human decision. */
+export interface ApprovalNeed {
+  approvalClass: string;
+  reason: ApprovalReason;
+  /** Hours to decide before the request goes one level up (default of the desk). */
+  decisionHours?: number;
+}
 
-export const stopWhenApprovalPossible: ApprovalGate = async (action) =>
-  action.approval === 'none' ? 'proceed' : 'approval_required';
+/** A run that needs an approval, as the approval desk sees it. */
+export interface GateRun {
+  scope: TenantScope;
+  clock: Clock;
+  invocation: Invocation;
+  action: ActionDefinition;
+  /** Checked input (for `file`: in its frozen form, secrets sealed). */
+  input: unknown;
+  sealed: Record<string, string>;
+  need: ApprovalNeed;
+}
+
+/** Why a run needs no single approval after all. */
+export type ApprovalBasis =
+  { kind: 'top' } | { kind: 'standing'; standingApprovalId: string; event: StoredEvent };
+
+/**
+ * The approval desk (Task_08, apps/server/src/approvals): files requests with
+ * the frozen action, lifts the need for the top and inside standing approvals,
+ * and hands out the frozen values of an approved request exactly once. Without
+ * a desk every action that needs an approval stops (`approval_required`):
+ * nothing that needs a human decision runs without one.
+ */
+export interface ApprovalDesk {
+  /** A rule of the company that marks the action as needing an approval. */
+  rule(scope: TenantScope, actionName: string): Promise<ApprovalNeed | null>;
+  lift(run: GateRun): Promise<{ basis: ApprovalBasis } | { miss: string | null }>;
+  file(run: GateRun & { standingMiss: string | null }): Promise<FiledRequest>;
+  claim(
+    scope: TenantScope,
+    approvalId: string,
+    actionName: string,
+    actor: EventActor,
+  ): Promise<
+    { ok: true; input: unknown; sealed: Record<string, string> } | { ok: false; reason: string }
+  >;
+}
+
+export interface FiledRequest {
+  approvalId: string;
+  events: StoredEvent[];
+}
 
 export type ActionOutcome<Result = unknown> =
   | { status: 'done'; result: Result; events: StoredEvent[] }
   | { status: 'invalid'; errors: Record<string, FieldErrorCode> }
   | { status: 'denied'; reason: string }
-  | { status: 'approval_required' };
+  /** No approval desk: the action needs a human decision and does not run. */
+  | { status: 'approval_required' }
+  /** Filed as an approval request; runs once a human approved it. */
+  | { status: 'pending_approval'; approvalId: string; events: StoredEvent[] };
 
 export interface ActionDescription {
   name: string;
@@ -144,6 +231,7 @@ export interface ActionDescription {
   effect: ActionEffect;
   external: boolean;
   approval: ApprovalMode;
+  approvalClass?: string;
   inputSchema: JsonSchema;
 }
 
@@ -234,12 +322,38 @@ const ACTION_NAME_PATTERN = /^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+$/;
 export interface CatalogOptions {
   clock: Clock;
   authorize: Authorizer;
-  approvalGate?: ApprovalGate;
+  /** Approval desk (the application passes it; without it approvals stop the action). */
+  approvals?: ApprovalDesk;
 }
+
+/** Thrown inside the savepoint of a dry run to undo it. */
+class DryRunDone extends Error {}
 
 export function createActionCatalog(options: CatalogOptions): ActionCatalog {
   const actions = new Map<string, ActionDefinition>();
-  const approvalGate = options.approvalGate ?? stopWhenApprovalPossible;
+  const desk = options.approvals;
+
+  /** Whether (and why) this run needs a human decision; null: it runs directly. */
+  async function needOf(
+    scope: TenantScope,
+    action: ActionDefinition,
+    invocation: Invocation,
+    decision: AuthorizationDecision,
+  ): Promise<ApprovalNeed | null> {
+    if (invocation.approvalId || invocation.actor.kind === 'system') return null;
+    const approvalClass = action.approvalClass ?? 'restricted_permission';
+    if (decision.allowed && decision.withApproval) {
+      return { approvalClass: 'restricted_permission', reason: 'permission_level' };
+    }
+    if (action.approval === 'possible') return { approvalClass, reason: 'action_class' };
+    if (action.approval === 'for_agents' && invocation.actor.kind === 'agent') {
+      return { approvalClass, reason: 'agent' };
+    }
+    const rule = desk ? await desk.rule(scope, action.name) : null;
+    if (rule) return rule;
+    // A resubmitted request stays a request, whatever changed meanwhile.
+    return invocation.revises ? { approvalClass, reason: 'action_class' } : null;
+  }
 
   async function execute(
     scope: TenantScope,
@@ -250,93 +364,170 @@ export function createActionCatalog(options: CatalogOptions): ActionCatalog {
     const action = actions.get(name);
     if (!action) throw new UnknownActionError(name);
 
-    const parsed = action.input.parse(rawInput);
-    if (!parsed.ok)
-      return { status: 'invalid', errors: parsed.errors as Record<string, FieldErrorCode> };
+    let value: unknown;
+    let sealed: Record<string, string> = {};
+    if (invocation.approvalId) {
+      // The frozen values of an approved request, never the input of the caller.
+      if (!desk) return { status: 'approval_required' };
+      const claim = await desk.claim(scope, invocation.approvalId, action.name, invocation.actor);
+      if (!claim.ok) return { status: 'denied', reason: claim.reason };
+      value = claim.input;
+      sealed = claim.sealed;
+    } else {
+      const parsed = action.input.parse(rawInput);
+      if (!parsed.ok)
+        return { status: 'invalid', errors: parsed.errors as Record<string, FieldErrorCode> };
+      value = parsed.value;
+    }
 
     const request: AuthorizationRequest = {
       tenantId: scope.tenantId,
       actor: invocation.actor,
       action: action.name,
       permission: action.permission,
-      input: parsed.value,
+      input: value,
     };
     const decision = await options.authorize(request, {
       scope,
-      locations: async () =>
-        action.locate ? action.locate(scope, parsed.value) : [{ type: 'tenant' }],
+      locations: async () => (action.locate ? action.locate(scope, value) : [{ type: 'tenant' }]),
     });
     if (!decision.allowed) return { status: 'denied', reason: decision.reason };
-    if ((await approvalGate(action, request)) === 'approval_required') {
-      return { status: 'approval_required' };
+    const need = await needOf(scope, action, invocation, decision);
+    if (need && !desk) return { status: 'approval_required' };
+
+    const secrets = sensitiveValues(action, value);
+    const recorded: StoredEvent[] = [];
+    const gateEvents: StoredEvent[] = [];
+    const followUps: { name: string; input: unknown; options?: FollowUpOptions }[] = [];
+
+    function contextFor(inner: TenantScope, basis: JsonObject, log: StoredEvent[]): ActionContext {
+      return {
+        scope: inner,
+        actor: invocation.actor,
+        clock: options.clock,
+        sealed,
+        async record(event) {
+          const eventName = event.name ?? action!.events[0];
+          if (!action!.events.includes(eventName)) {
+            throw new Error(`Action ${action!.name} may not record ${eventName}`);
+          }
+          // The first event names why it ran without (or after) a single approval.
+          const payload = { action: action!.name, ...event.payload, ...(log.length ? {} : basis) };
+          const details = event.details ?? {};
+          const text = JSON.stringify([payload, details]);
+          if (secrets.some((secret) => text.includes(secret))) {
+            throw new Error(
+              `Action ${action!.name} tried to record the value of a sensitive field`,
+            );
+          }
+          const stored = await appendEvent(inner, options.clock, {
+            name: eventName,
+            actor: invocation.actor,
+            subject: event.subject,
+            // Follow-up events of the same action hang on its first event.
+            causedBy: log[0]?.id ?? invocation.causedBy ?? null,
+            dataClass: event.dataClass,
+            payload,
+            details,
+          });
+          log.push(stored);
+          return stored;
+        },
+        followUp(followUpName, followUpInput, followUpOptions) {
+          followUps.push({ name: followUpName, input: followUpInput, options: followUpOptions });
+        },
+      };
     }
 
-    const secrets = sensitiveValues(action, parsed.value);
-    const recorded: StoredEvent[] = [];
-    const followUps: { name: string; input: unknown }[] = [];
     let result: unknown;
+    let filed: FiledRequest | null = null;
     try {
       // A savepoint: a rejected input leaves no half change in a shared transaction.
       result = await scope.tx.transaction(async (tx) => {
         const inner: TenantScope = { tenantId: scope.tenantId, tx };
-        const ctx: ActionContext = {
-          scope: inner,
-          actor: invocation.actor,
-          clock: options.clock,
-          async record(event) {
-            const eventName = event.name ?? action.events[0];
-            if (!action.events.includes(eventName)) {
-              throw new Error(`Action ${action.name} may not record ${eventName}`);
+        let basis: JsonObject = invocation.approvalId
+          ? { approval: 'single', approvalId: invocation.approvalId }
+          : {};
+        if (need) {
+          const run: GateRun = {
+            scope: inner,
+            clock: options.clock,
+            invocation,
+            action: action!,
+            input: value,
+            sealed: {},
+            need,
+          };
+          const lifted = invocation.revises ? { miss: null } : await desk!.lift(run);
+          if ('basis' in lifted) {
+            if (lifted.basis.kind === 'top') basis = { approval: 'top' };
+            else {
+              basis = { approval: 'standing', standingApprovalId: lifted.basis.standingApprovalId };
+              gateEvents.push(lifted.basis.event);
             }
-            const payload = { action: action.name, ...event.payload };
-            const details = event.details ?? {};
-            const text = JSON.stringify([payload, details]);
-            if (secrets.some((secret) => text.includes(secret))) {
-              throw new Error(
-                `Action ${action.name} tried to record the value of a sensitive field`,
-              );
+          } else {
+            // Check the request like a run (data rules, delegation), then undo the trial.
+            await tx
+              .transaction(async (trial) => {
+                const trialScope: TenantScope = { tenantId: scope.tenantId, tx: trial };
+                await action!.handler(contextFor(trialScope, {}, []), value);
+                throw new DryRunDone();
+              })
+              .catch((error: unknown) => {
+                if (!(error instanceof DryRunDone)) throw error;
+              });
+            followUps.length = 0;
+            // Plain secrets are never frozen into an approval request.
+            if (secrets.length > 0 && !action!.seal) {
+              throw new Error(`Action ${action!.name} needs seal() for its sensitive fields`);
             }
-            const stored = await appendEvent(inner, options.clock, {
-              name: eventName,
-              actor: invocation.actor,
-              subject: event.subject,
-              // Follow-up events of the same action hang on its first event.
-              causedBy: recorded[0]?.id ?? invocation.causedBy ?? null,
-              dataClass: event.dataClass,
-              payload,
-              details,
+            const frozen = action!.seal
+              ? await action!.seal(value)
+              : { input: value, sealed: {} as Record<string, string> };
+            filed = await desk!.file({
+              ...run,
+              input: frozen.input,
+              sealed: frozen.sealed,
+              standingMiss: lifted.miss,
             });
-            recorded.push(stored);
-            return stored;
-          },
-          followUp(followUpName, followUpInput) {
-            followUps.push({ name: followUpName, input: followUpInput });
-          },
-        };
-        const value = await action.handler(ctx, parsed.value);
+            return undefined;
+          }
+        }
+        const value2 = await action!.handler(contextFor(inner, basis, recorded), value);
         // Throwing rolls back the change (and the transaction of the caller).
-        if (recorded.length === 0) throw new ActionWithoutEventError(action.name);
+        if (recorded.length === 0) throw new ActionWithoutEventError(action!.name);
         const cause = recorded[0]!.id;
         for (const next of followUps) {
           const outcome = await execute(
             inner,
-            { actor: { kind: 'system' }, causedBy: cause },
+            next.options
+              ? { actor: next.options.actor, approvalId: next.options.approvalId, causedBy: cause }
+              : { actor: { kind: 'system' }, causedBy: cause },
             next.name,
             next.input,
           );
           if (outcome.status !== 'done') {
-            throw new FollowUpFailedError(action.name, next.name, outcome.status);
+            // The run of an approved request tells the decider why it failed.
+            if (next.options && outcome.status === 'invalid')
+              throw new InvalidInputError(outcome.errors);
+            if (next.options && outcome.status === 'denied')
+              throw new ActionDeniedError(outcome.reason);
+            throw new FollowUpFailedError(action!.name, next.name, outcome.status);
           }
           recorded.push(...outcome.events);
         }
-        return value;
+        return value2;
       });
     } catch (error) {
       if (error instanceof InvalidInputError) return { status: 'invalid', errors: error.errors };
       if (error instanceof ActionDeniedError) return { status: 'denied', reason: error.reason };
       throw error;
     }
-    return { status: 'done', result, events: recorded };
+    if (filed) {
+      const request = filed as FiledRequest;
+      return { status: 'pending_approval', approvalId: request.approvalId, events: request.events };
+    }
+    return { status: 'done', result, events: [...gateEvents, ...recorded] };
   }
 
   return {
@@ -352,6 +543,7 @@ export function createActionCatalog(options: CatalogOptions): ActionCatalog {
       for (const event of action.events) {
         if (!isEventName(event)) throw new Error(`Invalid event name ${event} in ${action.name}`);
       }
+
       actions.set(action.name, action as ActionDefinition);
     },
     get: (name) => actions.get(name),
@@ -364,6 +556,7 @@ export function createActionCatalog(options: CatalogOptions): ActionCatalog {
         effect: action.effect,
         external: action.external,
         approval: action.approval,
+        approvalClass: action.approvalClass,
         inputSchema: action.input.toJsonSchema(),
       })),
     execute,

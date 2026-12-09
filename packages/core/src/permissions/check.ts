@@ -9,7 +9,18 @@ import { covers, encloses, sameScope, type Scope, type UnitNode } from './scope.
 export interface Grant {
   permission: string;
   scope: Scope;
+  /**
+   * Task_08: `with_approval` means the actor may start the action, but it runs
+   * only after a human approved it. Missing means the full permission.
+   */
+  level?: PermissionLevel;
 }
+
+/** Level of a held permission (Task_08). */
+export const PERMISSION_LEVELS = ['full', 'with_approval'] as const;
+export type PermissionLevel = (typeof PERMISSION_LEVELS)[number];
+
+const isFull = (grant: Grant) => (grant.level ?? 'full') === 'full';
 
 /** An actor as the check sees it: its id, whether it is active, its grants. */
 export interface Holder {
@@ -53,10 +64,36 @@ export function checkPermission(
   return coveredEverywhere ? ALLOWED : deny('out_of_scope');
 }
 
-/** Whether the actor holds the permission with a scope at least as large as `scope`. */
+/**
+ * Like `checkPermission`, and tells whether the action needs an approval because
+ * the covering permissions are held only "with approval" (Task_08). A full
+ * permission covering every place wins.
+ */
+export function checkPermissionLevel(
+  actor: Holder,
+  permission: string,
+  locations: readonly Scope[],
+  units: readonly UnitNode[],
+): { allowed: true; withApproval: boolean } | { allowed: false; reason: DenialReason } {
+  const any = checkPermission(actor, permission, locations, units);
+  if (!any.allowed) return any;
+  const full = checkPermission(
+    { ...actor, grants: actor.grants.filter(isFull) },
+    permission,
+    locations,
+    units,
+  );
+  return { allowed: true, withApproval: !full.allowed };
+}
+
+/**
+ * Whether the actor holds the permission fully with a scope at least as large as
+ * `scope`. A permission "only with approval" is never passed on.
+ */
 export function holdsAtLeast(actor: Holder, grant: Grant, units: readonly UnitNode[]): boolean {
   return actor.grants.some(
-    (own) => own.permission === grant.permission && encloses(units, own.scope, grant.scope),
+    (own) =>
+      isFull(own) && own.permission === grant.permission && encloses(units, own.scope, grant.scope),
   );
 }
 

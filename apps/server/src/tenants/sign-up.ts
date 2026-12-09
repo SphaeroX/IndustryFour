@@ -7,7 +7,7 @@ import { withTenant, type Database } from '../db/database.ts';
 export type SignUpOutcome =
   | { status: 'done'; tenantId: string; actorId: string; token: string }
   | { status: 'invalid'; errors: Record<string, FieldErrorCode> }
-  | { status: 'denied' | 'approval_required' };
+  | { status: 'denied' | 'approval_required' | 'pending_approval' };
 
 /**
  * Self-service signup: runs the action `tenant.create` for the person signing

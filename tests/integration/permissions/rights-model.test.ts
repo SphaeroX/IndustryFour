@@ -163,6 +163,8 @@ describe('single permissions instead of roles', () => {
       'permission.grant',
       'permission.read',
       'permission.revoke',
+      // Task_08 (approved by the coordinating session): foreman template got task.work.
+      'task.work',
     ]);
     expect((await get<OwnPermissionsView>(leser.cookie, '/api/session/permissions')).body).toEqual({
       grants: [],
@@ -239,6 +241,8 @@ describe('delegation: nobody gives more than he holds', () => {
       ['actor.create', { type: 'org_unit', id: linieA.id }],
       ['actor.move', { type: 'org_unit', id: linieA.id }],
       ['permission.read', { type: 'org_unit', id: linieA.id }],
+      // Task_08 (approved by the coordinating session): own tasks at the own place.
+      ['task.work', { type: 'org_unit', id: linieA.id }],
     ]);
 
     const manager = await post(

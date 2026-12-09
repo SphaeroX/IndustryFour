@@ -38,9 +38,15 @@ const ALL = [
 ];
 
 const foreman = (at: string): OracleGrant[] =>
-  ['actor.create', 'actor.move', 'permission.grant', 'permission.revoke', 'permission.read'].map(
-    (permission) => ({ permission, at }),
-  );
+  // Task_08 (approved by the coordinating session): the foreman template got task.work.
+  [
+    'actor.create',
+    'actor.move',
+    'permission.grant',
+    'permission.revoke',
+    'permission.read',
+    'task.work',
+  ].map((permission) => ({ permission, at }));
 
 export const ACTORS: Record<string, OracleActor> = {
   ceo: {

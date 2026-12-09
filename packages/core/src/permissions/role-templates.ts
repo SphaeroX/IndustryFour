@@ -13,7 +13,11 @@ import type { PermissionName } from './permissions.ts';
  */
 export interface TemplateEntry {
   permission: PermissionName;
-  scope: 'tenant' | 'own_unit';
+  /**
+   * `own_place` (Task_08): the org unit of the new actor if it has one, else the
+   * company level where it sits; such entries need no unit.
+   */
+  scope: 'tenant' | 'own_unit' | 'own_place';
 }
 
 const atTenant = (...permissions: PermissionName[]): TemplateEntry[] =>
@@ -38,6 +42,11 @@ export const ROLE_TEMPLATES = {
     'task.cancel',
     'task_type.create',
     'goal.create',
+    'approval.decide',
+    'approval_rule.create',
+    'standing_approval.create',
+    'standing_approval.revoke',
+    'test_purchase.place',
   ),
   manager: inOwnUnit(
     'actor.create',
@@ -52,6 +61,9 @@ export const ROLE_TEMPLATES = {
     'task.read',
     'task.work',
     'task.cancel',
+    'approval.decide',
+    'standing_approval.create',
+    'standing_approval.revoke',
   ),
   teamLead: inOwnUnit(
     'actor.create',
@@ -61,15 +73,15 @@ export const ROLE_TEMPLATES = {
     'task.read',
     'task.work',
   ),
-  // Foreman and employee keep their Task_06 contents (pinned by its tests);
-  // they get task permissions one by one (open point in Task_07).
-  foreman: inOwnUnit('actor.create', 'actor.move', 'permission.read'),
+  // Task_08: foreman and employee work on their own tasks (gap from Task_07).
+  foreman: inOwnUnit('actor.create', 'actor.move', 'permission.read', 'task.work'),
   maintenance: inOwnUnit('task.work'),
-  employee: [],
+  // Own tasks at the own place; an employee may sit on the company level.
+  employee: [{ permission: 'task.work', scope: 'own_place' }],
   hr: atTenant('actor.create', 'actor.move', 'actor.deactivate', 'permission.read', 'task.work'),
   sales: inOwnUnit('task.work'),
   marketing: inOwnUnit('task.work'),
-  accounting: inOwnUnit('task.work'),
+  accounting: inOwnUnit('task.work', 'test_purchase.place'),
   processEngineer: inOwnUnit('task.work'),
   projectManager: inOwnUnit('task.create', 'task.read', 'task.work'),
   /** Reads, never acts (concept 5.1). */
@@ -92,7 +104,10 @@ export function resolveRoleTemplate(code: string, orgUnitId: string | null): Res
     ok: true,
     grants: entries.map((entry) => ({
       permission: entry.permission,
-      scope: entry.scope === 'tenant' ? { type: 'tenant' } : { type: 'org_unit', id: orgUnitId! },
+      scope:
+        entry.scope === 'tenant' || (entry.scope === 'own_place' && !orgUnitId)
+          ? { type: 'tenant' }
+          : { type: 'org_unit', id: orgUnitId! },
     })),
   };
 }

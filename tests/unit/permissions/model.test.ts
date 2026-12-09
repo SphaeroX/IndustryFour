@@ -154,10 +154,15 @@ describe('role templates', () => {
         { permission: 'actor.create', scope: { type: 'org_unit', id: 'halle' } },
         { permission: 'actor.move', scope: { type: 'org_unit', id: 'halle' } },
         { permission: 'permission.read', scope: { type: 'org_unit', id: 'halle' } },
+        // Task_08 (approved by the coordinating session): own tasks at the own place.
+        { permission: 'task.work', scope: { type: 'org_unit', id: 'halle' } },
       ],
     });
     expect(resolveRoleTemplate('foreman', null)).toEqual({ ok: false, code: 'required' });
-    expect(resolveRoleTemplate('employee', null)).toEqual({ ok: true, grants: [] });
+    expect(resolveRoleTemplate('employee', null)).toEqual({
+      ok: true,
+      grants: [{ permission: 'task.work', scope: { type: 'tenant' } }],
+    });
     expect(resolveRoleTemplate('nobody', null)).toEqual({ ok: false, code: 'invalid_format' });
   });
 });
