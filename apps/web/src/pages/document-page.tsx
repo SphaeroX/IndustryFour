@@ -580,7 +580,10 @@ export function DocumentPage() {
         <Alert
           kind="info"
           title={t('documents.state.approved')}
-          body={t('documents.approvedVersion', { version: document.approvedVersion })}
+          body={
+            t('documents.approvedVersion', { version: document.approvedVersion }) +
+            (document.approvedByTopHerself ? ` ${t('documents.approvedByTop')}` : '')
+          }
         />
       ) : null}
       {editing && type && current ? (

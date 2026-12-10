@@ -1,4 +1,4 @@
-import { and, eq, inArray } from 'drizzle-orm';
+import { and, desc, eq, inArray } from 'drizzle-orm';
 import {
   BOARD_COLUMNS,
   boardColumnOf,
@@ -14,7 +14,7 @@ import {
   type ProjectSummaryView,
 } from '@industryfour/core';
 import type { TenantScope } from '../db/database.ts';
-import { actors, agentRuns, approvals, goals, tasks } from '../db/schema.ts';
+import { actors, agentRuns, approvals, events, goals, tasks } from '../db/schema.ts';
 import { findActorPlace } from '../permissions/permission-repository.ts';
 import {
   findDocument,
@@ -258,7 +258,27 @@ export async function documentDetailView(
     type: types.find((type) => type.code === document.typeCode) ?? null,
     versions: await listVersions(scope, document.id),
     may: { write },
+    approvedByTopHerself:
+      document.approvedVersion !== null && (await approvedByTopHerself(scope, document.id)),
   };
+}
+
+/** Whether the last approval of the document was the top's own (event payload). */
+async function approvedByTopHerself(scope: TenantScope, documentId: string): Promise<boolean> {
+  const [last] = await scope.tx
+    .select({ payload: events.payload })
+    .from(events)
+    .where(
+      and(
+        eq(events.tenantId, scope.tenantId),
+        eq(events.name, 'document.approved'),
+        eq(events.subjectType, 'document'),
+        eq(events.subjectId, documentId),
+      ),
+    )
+    .orderBy(desc(events.seq))
+    .limit(1);
+  return last?.payload.selfApprovedByTop === true;
 }
 
 export async function documentVersionView(

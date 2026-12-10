@@ -291,18 +291,80 @@ describe('approval of a version', () => {
     expect(again.body.fields).toEqual({ version: 'already_submitted' });
   });
 
-  it('never by the author: the top cannot get his own version approved by himself', async () => {
+  // Decision of the coordinating session for the user, 10.12.2026 (Nacharbeiten
+  // zum Agentenkern, C8): as for every request of the top since Task_08, nobody
+  // stands above the top, so her own submitted version counts as approved by
+  // herself, and the event says so. Replaces the Task_16 test that expected
+  // own_document here (a dead end in a company with one human).
+  it('the top submitting her own version approves it herself, and the event says so', async () => {
     const firm = await signUp(app);
     const { projectId } = await projectCompany(app, api, firm);
     const created = await createSpec(firm.cookie, projectId);
     expect(created.status, JSON.stringify(created.body)).toBe(201);
-    const own = await api.post<{ reason: string }>(
+    const own = await api.post<{ approvalId?: string }>(
       firm.cookie,
       `/api/documents/${created.body.id}/submit`,
       { version: 1 },
     );
-    expect(own.status).toBe(403);
-    expect(own.body.reason).toBe('own_document');
+    expect(own.status).toBe(200);
+    expect(own.body.approvalId).toBeUndefined();
+    const view = await detail(firm.cookie, created.body.id);
+    expect(view.body.approvedVersion).toBe(1);
+    expect(view.body.pendingApprovalId).toBeNull();
+    expect(view.body.approvedByTopHerself).toBe(true);
+    const approved = (await eventsOf(firm.session.tenant.id)).filter(
+      (event) => event.name === 'document.approved',
+    );
+    expect(approved).toHaveLength(1);
+    expect(approved[0]!.payload).toMatchObject({
+      version: 1,
+      decidedBy: firm.session.actor.id,
+      selfApprovedByTop: true,
+    });
+  });
+
+  it('an author below the top never approves his own version: it waits for a human', async () => {
+    const firm = await signUp(app);
+    const { projectId, tom } = await projectCompany(app, api, firm);
+    const created = await createSpec(tom.cookie, projectId);
+    const submitted = await api.post<{ approvalId: string }>(
+      tom.cookie,
+      `/api/documents/${created.body.id}/submit`,
+      { version: 1 },
+    );
+    expect(submitted.status).toBe(202);
+    const view = await detail(tom.cookie, created.body.id);
+    expect(view.body.approvedVersion).toBeNull();
+    // Tom is not the decider of his own request.
+    const approval = await api.get<ApprovalDetailView>(
+      tom.cookie,
+      `/api/approvals/${submitted.body.approvalId}`,
+    );
+    const decided = await api.post(
+      tom.cookie,
+      `/api/approvals/${submitted.body.approvalId}/approve`,
+      {
+        checksum: approval.body.checksum,
+      },
+    );
+    expect(decided.status).toBeGreaterThanOrEqual(400);
+    expect((await detail(tom.cookie, created.body.id)).body.approvedVersion).toBeNull();
+    // When the top approves, the event names her as decider, not as self-approval.
+    const top = await api.post(firm.cookie, `/api/approvals/${submitted.body.approvalId}/approve`, {
+      checksum: (
+        await api.get<ApprovalDetailView>(
+          firm.cookie,
+          `/api/approvals/${submitted.body.approvalId}`,
+        )
+      ).body.checksum,
+    });
+    expect(top.status).toBe(200);
+    const approved = (await eventsOf(firm.session.tenant.id)).find(
+      (event) => event.name === 'document.approved',
+    );
+    expect(approved!.payload).toMatchObject({ decidedBy: firm.session.actor.id });
+    expect(approved!.payload.selfApprovedByTop).toBeUndefined();
+    expect((await detail(tom.cookie, created.body.id)).body.approvedByTopHerself).toBe(false);
   });
 
   it('the decider must not be the author of the version either', async () => {

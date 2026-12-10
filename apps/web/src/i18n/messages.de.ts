@@ -1241,6 +1241,8 @@ export const de = {
   'event.text.document.version_written': '{actor} hat eine neue Version von {subject} geschrieben',
   'event.text.document.submitted': '{actor} hat {subject} zur Freigabe vorgelegt',
   'event.text.document.approved': '{actor} hat {subject} freigegeben',
+  'event.text.document.approved.byTop':
+    '{actor} hat {subject} als Spitze der Firma selbst freigegeben (niemand steht über ihr)',
   'event.text.document.read': '{actor} hat {subject} gelesen',
   'event.kind.project.created': 'Projekt angelegt',
   'event.kind.project.updated': 'Projekt geändert',
@@ -1342,6 +1344,8 @@ export const de = {
   'documents.versions': 'Versionen',
   'documents.version': 'Version {version}',
   'documents.versionMeta': '{name} · {date}',
+  'documents.approvedByTop':
+    'Die Spitze der Firma hat diese Version selbst freigegeben, weil niemand über ihr steht.',
   'documents.approvedVersion':
     'Freigegeben ist Version {version}. Eine neue Version ist wieder ein Entwurf; die freigegebene bleibt.',
   'documents.compare': 'Versionen vergleichen',

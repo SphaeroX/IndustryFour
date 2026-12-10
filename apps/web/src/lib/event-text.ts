@@ -118,6 +118,14 @@ export function eventSentence(event: EventView): Sentence {
   if (event.name === 'actor.created' && event.subject.id === event.actor.id) {
     return { key: 'event.text.actor.created.self', names };
   }
+  // C8: the top approved her own version by submitting it (only the detail has the payload).
+  if (
+    event.name === 'document.approved' &&
+    'payload' in event &&
+    (event as { payload?: Record<string, unknown> }).payload?.selfApprovedByTop === true
+  ) {
+    return { key: 'event.text.document.approved.byTop', names };
+  }
   const key = `event.text.${event.name}`;
   if (isKey(key)) return { key, names };
   return { key: 'event.text.unknown', names: { ...names, code: event.name } };

@@ -284,6 +284,7 @@ export function documentActions(typesDir?: string) {
       // the trial run before filing (this action has no standing approvals: no
       // spending), whose changes are undone; it decides nothing.
       let deciderId: string | null = null;
+      let byTopHerself = false;
       if (ctx.approvalId) {
         const [row] = await ctx.scope.tx
           .select({ decidedBy: approvals.decidedBy })
@@ -293,8 +294,15 @@ export function documentActions(typesDir?: string) {
         if (!deciderId) throw new ActionDeniedError('no_decider');
       } else if (ctx.actor.kind === 'human' && ctx.actor.id === (await topOf(ctx.scope))) {
         deciderId = ctx.actor.id;
+        byTopHerself = true;
       }
-      if (deciderId === version.authorId) throw new ActionDeniedError('own_document');
+      // Never the author, except the top filing her own version: nobody stands above
+      // her, so her request counts as decided, as every request of the top since
+      // Task_08 (decision of 10.12.2026, Nacharbeiten zum Agentenkern). The event says
+      // so. Anyone else, and every agent, gets own_document.
+      const selfApprovedByTop = byTopHerself && deciderId === version.authorId;
+      if (deciderId === version.authorId && !selfApprovedByTop)
+        throw new ActionDeniedError('own_document');
       await ctx.scope.tx
         .update(documents)
         .set({ approvedVersion: input.version, updatedAt: ctx.clock.now() })
@@ -308,6 +316,7 @@ export function documentActions(typesDir?: string) {
           version: input.version,
           contentHash: input.contentHash,
           decidedBy: deciderId,
+          ...(selfApprovedByTop ? { selfApprovedByTop: true } : {}),
         },
       });
       return { documentId: document.id, version: input.version };

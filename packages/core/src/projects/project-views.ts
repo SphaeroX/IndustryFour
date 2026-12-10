@@ -99,6 +99,11 @@ export interface DocumentDetailView extends DocumentSummaryView {
   type: DocumentType | null;
   versions: DocumentVersionSummary[];
   may: { write: boolean };
+  /**
+   * The approved version was approved by the top of the company herself when she
+   * submitted it (nobody stands above her; decision of 10.12.2026).
+   */
+  approvedByTopHerself: boolean;
 }
 
 export interface DocumentVersionView extends DocumentVersionSummary {

@@ -1212,6 +1212,8 @@ export const en: Record<MessageKey, string> = {
   'event.text.document.version_written': '{actor} wrote a new version of {subject}',
   'event.text.document.submitted': '{actor} submitted {subject} for approval',
   'event.text.document.approved': '{actor} approved {subject}',
+  'event.text.document.approved.byTop':
+    '{actor} approved {subject} herself as the top of the company (nobody stands above)',
   'event.text.document.read': '{actor} read {subject}',
   'event.kind.project.created': 'Project created',
   'event.kind.project.updated': 'Project changed',
@@ -1312,6 +1314,8 @@ export const en: Record<MessageKey, string> = {
   'documents.versions': 'Versions',
   'documents.version': 'Version {version}',
   'documents.versionMeta': '{name} · {date}',
+  'documents.approvedByTop':
+    'The top of the company approved this version herself, as nobody stands above her.',
   'documents.approvedVersion':
     'Version {version} is approved. A new version is a draft again; the approved one stays.',
   'documents.compare': 'Compare versions',
