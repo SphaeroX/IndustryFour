@@ -447,6 +447,9 @@ SCREENS.push(
       await page.evaluate(() => window.scrollTo(0, 0));
     },
     hide: '.msg-head time',
+    // B6 (Nacharbeiten): the founder may fix the refusal, so "KI-Modelle öffnen"
+    // stands under it; the design state has no such link yet (docs/design.md).
+    remove: '.msg-action .alert-actions',
   },
   {
     // Task_13: Petra addressed the purchasing agent; its reply is its statement.
