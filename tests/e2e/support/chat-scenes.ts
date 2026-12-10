@@ -1,33 +1,11 @@
-import { mkdirSync, rmdirSync } from 'node:fs';
 import { expect, type Page } from '@playwright/test';
+import { withScriptLock } from './script-lock.ts';
 import { createTenantViaApi, uniqueLabel } from './tenants.ts';
 
 // Task_13: companies for the chat in the browser (tests/e2e/chat.spec.ts and the
 // design comparison). No real model: the scripted test model answers.
 
-/**
- * The test model has one script for the whole server (see agents.spec.ts): a
- * test that scripts it holds this lock, the same one agents.spec.ts takes,
- * until every step it wrote is used.
- */
-const LOCK = 'test-results/.agent-script-lock';
-
-export async function withScriptLock(run: () => Promise<void>): Promise<void> {
-  mkdirSync('test-results', { recursive: true });
-  for (;;) {
-    try {
-      mkdirSync(LOCK, { recursive: false });
-      break;
-    } catch {
-      await new Promise((resolve) => setTimeout(resolve, 250));
-    }
-  }
-  try {
-    await run();
-  } finally {
-    rmdirSync(LOCK);
-  }
-}
+export { withScriptLock } from './script-lock.ts';
 
 export async function post<T>(page: Page, url: string, data: object): Promise<T> {
   const response = await page.request.post(url, { data });
@@ -135,7 +113,7 @@ export const WIRE_SCRIPT = [
 
 /** Asks the wire question through the API, with the scripted answer. */
 export async function askAboutWire(page: Page): Promise<void> {
-  await withScriptLock(async () => {
+  await withScriptLock(page, async () => {
     await post(page, '/api/dev/test-model/script', { steps: WIRE_SCRIPT });
     await post(page, '/api/chat/knowledge', { question: WIRE_QUESTION });
   });
@@ -145,7 +123,7 @@ export const AGENT_REPLY = 'Der Draht reicht noch eine Woche. Ich hole zwei Ange
 
 /** Petra writes to the agent; the agent answers her through its run. */
 export async function agentAnswers(page: Page, firm: ChatFirm, body: string): Promise<void> {
-  await withScriptLock(async () => {
+  await withScriptLock(page, async () => {
     await post(page, '/api/dev/test-model/script', {
       steps: [
         {

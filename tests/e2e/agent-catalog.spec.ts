@@ -1,31 +1,11 @@
-import { mkdirSync, rmdirSync } from 'node:fs';
 import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
+import { withScriptLock } from './support/script-lock.ts';
 import { createTenantViaApi, PASSWORD } from './support/tenants.ts';
 
 // Task_15: hiring standard agents from the catalog in the org chart, and
 // time-limited helpers. The test model plays every model answer (no real model).
 
 test.describe.configure({ timeout: 180_000 });
-
-/** Same lock as tests/e2e/agents.spec.ts: the test model has one script for the server. */
-const LOCK = 'test-results/.agent-script-lock';
-
-async function withScriptLock(run: () => Promise<void>): Promise<void> {
-  mkdirSync('test-results', { recursive: true });
-  for (;;) {
-    try {
-      mkdirSync(LOCK, { recursive: false });
-      break;
-    } catch {
-      await new Promise((resolve) => setTimeout(resolve, 250));
-    }
-  }
-  try {
-    await run();
-  } finally {
-    rmdirSync(LOCK);
-  }
-}
 
 async function post<T>(request: APIRequestContext, url: string, data: object): Promise<T> {
   const response = await request.post(url, { data });
@@ -106,7 +86,7 @@ test('the CEO hires from the catalog, the agent works and creates a helper that 
   // It works: accepts a task and hands a part to a helper. The helper answers
   // with the default reply of the test model, then ends.
   const goal = await post<{ id: string }>(page.request, '/api/goals', { title: 'Neues Produkt' });
-  await withScriptLock(async () => {
+  await withScriptLock(page, async () => {
     const { stopId } = await post<{ stopId: string }>(page.request, '/api/agent-stops', {
       targetType: 'agent',
       targetId: agentId,

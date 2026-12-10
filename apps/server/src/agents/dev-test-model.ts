@@ -39,4 +39,8 @@ export function registerDevTestModelRoute(app: FastifyInstance, test: ModelConne
       return { scripted: steps.length };
     },
   );
+  // The browser tests hold their script lock until every step they wrote is used.
+  app.get('/api/dev/test-model/script', { config: { access: 'authenticated' } }, async () => ({
+    remaining: model.remaining(),
+  }));
 }

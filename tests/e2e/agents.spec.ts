@@ -1,5 +1,5 @@
-import { mkdirSync, rmdirSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
+import { withScriptLock } from './support/script-lock.ts';
 import { createTenantViaApi, PASSWORD } from './support/tenants.ts';
 
 // Task_12: an agent works in the org chart on the scripted test model (no real
@@ -7,31 +7,6 @@ import { createTenantViaApi, PASSWORD } from './support/tenants.ts';
 // resumes on the emergency stop. The e2e server runs the wake tick every 5 s.
 
 test.describe.configure({ timeout: 120_000 });
-
-/**
- * The test model has one script for the whole server, and every model call of
- * any company takes the next step: the tests that script it take turns, across
- * desktop and phone. The companies of the other tests allow no model, so the
- * model layer refuses their calls before the test model (a run woken by
- * "Fortsetzen" ends with "kein Modell erlaubt").
- */
-const LOCK = 'test-results/.agent-script-lock';
-
-async function withScriptLock(run: () => Promise<void>): Promise<void> {
-  for (;;) {
-    try {
-      mkdirSync(LOCK, { recursive: false });
-      break;
-    } catch {
-      await new Promise((resolve) => setTimeout(resolve, 250));
-    }
-  }
-  try {
-    await run();
-  } finally {
-    rmdirSync(LOCK);
-  }
-}
 
 async function post<T>(page: Page, url: string, data: object): Promise<T> {
   const response = await page.request.post(url, { data });
@@ -46,7 +21,6 @@ interface Firm {
 /** A company on the test model with one agent below the master user. */
 async function firmWithAgent(page: Page, tools: string[], models = true): Promise<Firm> {
   await page.request.get('/api/health');
-  mkdirSync('test-results', { recursive: true });
   const email = await createTenantViaApi(page.request);
   await post(page, '/api/session', { email, password: PASSWORD });
   const session = await (await page.request.get('/api/session')).json();
@@ -98,7 +72,7 @@ test('an agent completes a task and waits for a human approval', async ({ page }
   ]);
   const goal = await post<{ id: string }>(page, '/api/goals', { title: 'Lieferfähigkeit halten' });
 
-  await withScriptLock(async () => {
+  await withScriptLock(page, async () => {
     // 1. A task: the agent accepts, starts, documents and completes it. It is
     //    held while the task is filed and the script written.
     const { stopId } = await post<{ stopId: string }>(page, '/api/agent-stops', {

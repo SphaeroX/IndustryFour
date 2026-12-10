@@ -492,7 +492,7 @@ SCREENS.push(
         to: session.actor.email,
         body: 'Wann kommt unsere Lieferung vom 2. Dezember?',
       });
-      await withScriptLock(async () => {
+      await withScriptLock(page, async () => {
         await postJson(page, '/api/dev/test-model/script', { steps: [{ text: INQUIRY }] });
         await postJson(page, '/api/dev/inbound-messages', {
           from: 'anfrage@maier-gmbh.example',
@@ -516,7 +516,7 @@ SCREENS.push(
     prepare: async (page) => {
       test.setTimeout(120_000);
       const firm = await chatFirm(page);
-      await withScriptLock(async () => {
+      await withScriptLock(page, async () => {
         await postJson(page, '/api/dev/test-model/script', { steps: LOOP_SCRIPT });
         await postJson(page, '/api/messages', {
           recipientId: firm.agentId,

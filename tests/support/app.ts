@@ -18,6 +18,7 @@ export async function createTestApp(
     | 'agentRuntime'
     | 'agentTemplatesDir'
     | 'documentTypesDir'
+    | 'devTestModelScript'
   > = {},
 ): Promise<App> {
   return buildApp({

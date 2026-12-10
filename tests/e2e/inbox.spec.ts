@@ -19,7 +19,7 @@ test('a message to a collective address is classified and becomes a task', async
   await openFromAccountMenu(page, 'Postfach');
   await expect(page.getByRole('heading', { name: 'Postfach', level: 1 })).toBeVisible();
 
-  await withScriptLock(async () => {
+  await withScriptLock(page, async () => {
     await post(page, '/api/dev/test-model/script', { steps: [{ text: INQUIRY }] });
     await page.getByLabel('An', { exact: true }).fill(address);
     await page
@@ -61,7 +61,7 @@ test('a message from outside arrives through the inbound interface', async ({ pa
 
 test('an agent that turns in circles shows up for its supervisor', async ({ page }) => {
   const firm = await chatFirm(page);
-  await withScriptLock(async () => {
+  await withScriptLock(page, async () => {
     await post(page, '/api/dev/test-model/script', { steps: LOOP_SCRIPT });
     await post(page, '/api/messages', { recipientId: firm.agentId, body: 'Lies deine Post.' });
     await waitForRunEnd(page, firm.agentId);

@@ -1,5 +1,5 @@
-import { mkdirSync, rmdirSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
+import { withScriptLock } from './support/script-lock.ts';
 import { createTenantViaApi, PASSWORD } from './support/tenants.ts';
 
 // Task_16: a project room in the browser. The CEO creates a project, takes in a
@@ -9,26 +9,6 @@ import { createTenantViaApi, PASSWORD } from './support/tenants.ts';
 // The test model plays the answer of the agent (no real model).
 
 test.describe.configure({ timeout: 180_000 });
-
-/** Same lock as the other agent tests: the test model has one script for the server. */
-const LOCK = 'test-results/.agent-script-lock';
-
-async function withScriptLock(run: () => Promise<void>): Promise<void> {
-  mkdirSync('test-results', { recursive: true });
-  for (;;) {
-    try {
-      mkdirSync(LOCK, { recursive: false });
-      break;
-    } catch {
-      await new Promise((resolve) => setTimeout(resolve, 250));
-    }
-  }
-  try {
-    await run();
-  } finally {
-    rmdirSync(LOCK);
-  }
-}
 
 async function post<T>(page: Page, url: string, data: object): Promise<T> {
   const response = await page.request.post(url, { data });
@@ -94,18 +74,25 @@ test('a project room from start to an approved requirements specification', asyn
   const projectUrl = page.url();
 
   // A person and an agent take part.
-  for (const id of [lena.actor.id, agent.actor.id]) {
+  // "Teilnehmer" opens and closes the form: wait until a person is in before
+  // opening it again, or the second click closes the form while the first is saved.
+  const participants = page.locator('.participants');
+  for (const [id, name] of [
+    [lena.actor.id, 'Lena Konstrukteurin'],
+    [agent.actor.id, 'Projektleiter-Agent'],
+  ] as const) {
     await page.getByRole('button', { name: 'Teilnehmer', exact: true }).click();
     await page.getByLabel('Mensch oder Agent').selectOption(id);
     await page.getByRole('button', { name: 'Aufnehmen' }).click();
+    await expect(participants).toContainText(name);
+    await expect(page.getByLabel('Mensch oder Agent')).toHaveCount(0);
   }
-  const participants = page.locator('.participants');
   await expect(participants).toContainText('Lena Konstrukteurin');
   await expect(participants).toContainText('Projektleiter-Agent');
 
   // Named in the room, the agent answers there (scripted test model).
   const project = projectUrl.split('/').pop()!;
-  await withScriptLock(async () => {
+  await withScriptLock(page, async () => {
     await post(page, '/api/dev/test-model/script', {
       steps: [
         {

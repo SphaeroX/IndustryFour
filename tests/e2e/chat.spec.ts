@@ -20,7 +20,7 @@ test('asks the company knowledge, opens the source and creates the proposed task
   await page.goto('/chat');
   await expect(page.getByText('Frag das Firmenwissen')).toBeVisible();
 
-  await withScriptLock(async () => {
+  await withScriptLock(page, async () => {
     await post(page, '/api/dev/test-model/script', { steps: WIRE_SCRIPT });
     await page.getByLabel('Nachricht').fill(WIRE_QUESTION);
     await page.getByRole('button', { name: 'Senden' }).click();
@@ -74,7 +74,7 @@ test('addresses an agent with @; its reply shows as its statement', async ({ pag
   await page.getByRole('button', { name: 'Senden' }).click();
   await expect(page.getByText('Niemand mit diesem Namen.')).toBeVisible();
 
-  await withScriptLock(async () => {
+  await withScriptLock(page, async () => {
     await post(page, '/api/dev/test-model/script', {
       steps: [
         {
