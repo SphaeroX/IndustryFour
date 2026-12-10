@@ -77,6 +77,7 @@ import {
   scopeText,
   scopeValue,
 } from '../lib/rights.ts';
+import { useDateFormats } from '../lib/use-dates.ts';
 import { useSession } from '../session/session.tsx';
 import { fieldErrorText } from './field-errors.ts';
 
@@ -801,7 +802,8 @@ interface PositionCardProps {
 /** One position: a link that selects it. */
 function PositionCard(props: PositionCardProps) {
   const { actor, cost, agent, units, selected, alone, helper, onSelect } = props;
-  const { t, language } = useI18n();
+  const { t } = useI18n();
+  const dates = useDateFormats();
   const unit = unitName(units, actor.orgUnitId);
   const task = agent?.taskTitle ?? unit ?? (alone ? t('org.top.alone') : undefined);
   const badge = agentBadge(agent);
@@ -842,7 +844,7 @@ function PositionCard(props: PositionCardProps) {
         {helper && !helper.endedAt ? (
           <span className="badge">
             <Hourglass className="icon" aria-hidden="true" />
-            {t('org.helper.until', { time: clockTime(helper.expiresAt, language) })}
+            {t('org.helper.until', { time: dates.time(helper.expiresAt) })}
           </span>
         ) : null}
       </span>
@@ -1571,7 +1573,7 @@ interface AgentSectionProps {
 
 /** Task_12: work state, definition, latest runs and the emergency stop of one agent. */
 function AgentSection(props: AgentSectionProps) {
-  const { t, language } = useI18n();
+  const { t } = useI18n();
   const [detail, setDetail] = useState<AgentDetailView | null>(null);
   const { agentId } = props;
   useEffect(() => {
@@ -1584,7 +1586,7 @@ function AgentSection(props: AgentSectionProps) {
     };
   }, [agentId, props.state?.status]);
   const status = props.state?.status ?? 'resting';
-  const time = new Intl.DateTimeFormat(language, { dateStyle: 'short', timeStyle: 'short' });
+  const dates = useDateFormats();
   return (
     <div className="stack" style={{ gap: 'var(--space-3)' }}>
       <dl className="facts">
@@ -1607,7 +1609,7 @@ function AgentSection(props: AgentSectionProps) {
           <ul className="stack" style={{ gap: 2, fontSize: 13, margin: 0, paddingLeft: 18 }}>
             {detail.runs.slice(0, 5).map((run) => (
               <li key={run.runId}>
-                {time.format(new Date(run.startedAt))} ·{' '}
+                {dates.dateTime(run.startedAt)} ·{' '}
                 {t(run.endReason ? `org.agent.run.${run.endReason}` : 'org.agent.run.running')} ·{' '}
                 {t('org.agent.run.steps', { count: run.steps })}
               </li>
@@ -1761,32 +1763,22 @@ function AgentPanel({ actor, onCancel, onSaved }: AgentPanelProps) {
   );
 }
 
-/** "14:30" in the viewer's language (expiry of a helper on the same day). */
-function clockTime(iso: string, language: string): string {
-  return new Intl.DateTimeFormat(language, { timeStyle: 'short' }).format(new Date(iso));
-}
-
-function moment(iso: string, language: string): string {
-  return new Intl.DateTimeFormat(language, { dateStyle: 'short', timeStyle: 'short' }).format(
-    new Date(iso),
-  );
-}
-
 /** Task_15: a time-limited helper: whose it is, until when, and how it ended. */
 function HelperFacts({ helper, actors }: { helper: HelperView; actors: readonly ActorView[] }) {
-  const { t, language } = useI18n();
+  const { t } = useI18n();
+  const dates = useDateFormats();
   const creator = actors.find((actor) => actor.id === helper.creatorId);
   return (
     <dl className="facts">
       <dt>{t('org.helper.kind')}</dt>
       <dd>{t('org.helper.of', { name: creator?.displayName ?? '' })}</dd>
       <dt>{t('org.helper.expires')}</dt>
-      <dd>{moment(helper.expiresAt, language)}</dd>
+      <dd>{dates.dateTime(helper.expiresAt)}</dd>
       {helper.endedAt ? (
         <>
           <dt>{t('org.helper.ended')}</dt>
           <dd>
-            {moment(helper.endedAt, language)}
+            {dates.dateTime(helper.endedAt)}
             {helper.endReason ? ` · ${t(`org.helper.end.${helper.endReason}`)}` : ''}
           </dd>
         </>
@@ -1803,7 +1795,8 @@ interface HelperListProps {
 
 /** Task_15: the helpers an agent created, active ones first; ended ones stay listed. */
 function HelperList({ creatorId, helpers, actors }: HelperListProps) {
-  const { t, language } = useI18n();
+  const { t } = useI18n();
+  const dates = useDateFormats();
   const own = Object.entries(helpers)
     .filter(([, helper]) => helper.creatorId === creatorId)
     .sort(([, a], [, b]) => Number(a.endedAt !== null) - Number(b.endedAt !== null));
@@ -1830,7 +1823,7 @@ function HelperList({ creatorId, helpers, actors }: HelperListProps) {
               ) : (
                 <span className="badge">
                   <Hourglass className="icon" aria-hidden="true" />
-                  {t('org.helper.until', { time: clockTime(helper.expiresAt, language) })}
+                  {t('org.helper.until', { time: dates.time(helper.expiresAt) })}
                 </span>
               )}
             </li>

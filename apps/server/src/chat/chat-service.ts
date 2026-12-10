@@ -221,6 +221,7 @@ export function createChatService(options: {
           id: hit.id,
           title: hit.title,
           meta: hit.meta,
+          ...(hit.at ? { at: hit.at } : {}),
         })),
         ...figures.map((figure) => ({
           n: figure.n,

@@ -23,6 +23,7 @@ export async function findTenantView(scope: TenantScope): Promise<TenantView | n
     name: tenant.name,
     mailDomain: tenant.mailDomain,
     operatingMode: tenant.operatingMode,
+    timeZone: tenant.timeZone,
     createdAt: (created?.occurredAt ?? tenant.createdAt).toISOString(),
     founder:
       created?.actorId && created.displayName

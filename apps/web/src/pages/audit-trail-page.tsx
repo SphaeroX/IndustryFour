@@ -24,6 +24,7 @@ import {
   SUBJECT_TYPES,
   type EventFilters,
 } from '../lib/event-text.ts';
+import { useDateFormats } from '../lib/use-dates.ts';
 
 /**
  * Audit trail (design "pruefpfad"): filters, the events of the company by day,
@@ -69,29 +70,16 @@ function sortedJson(value: JsonValue): string {
   return JSON.stringify(sort(value), null, 2);
 }
 
+/** Dates in the user's language and the company's time zone (B5, `lib/dates.ts`). */
 function useDates() {
-  const { language } = useI18n();
-  return useMemo(() => {
-    const day = new Intl.DateTimeFormat(language, {
-      weekday: 'long',
-      day: 'numeric',
-      month: 'long',
-      year: 'numeric',
-    });
-    const time = new Intl.DateTimeFormat(language, { hour: '2-digit', minute: '2-digit' });
-    const seconds = new Intl.DateTimeFormat(language, {
-      hour: '2-digit',
-      minute: '2-digit',
-      second: '2-digit',
-    });
-    return {
-      day: (iso: string) => day.format(new Date(iso)),
-      time: (iso: string) => time.format(new Date(iso)),
-      full: (iso: string) => `${day.format(new Date(iso))}, ${seconds.format(new Date(iso))}`,
-      /** Local calendar day, for grouping. */
-      key: (iso: string) => new Date(iso).toDateString(),
-    };
-  }, [language]);
+  const dates = useDateFormats();
+  return {
+    day: dates.dayLong,
+    time: dates.time,
+    full: dates.full,
+    /** Calendar day in the company, for grouping. */
+    key: dates.dayKey,
+  };
 }
 
 /** The sentence of an event with the names in bold ("Petra Lang hat die Firma angelegt"). */

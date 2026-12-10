@@ -83,6 +83,20 @@ type Translate = (key: string) => string;
  * the kind of an event come from the server as codes. What has no text stays.
  */
 export function sourceText(
+  source: Pick<ChatSourceView, 'kind' | 'id' | 'title' | 'meta' | 'at'>,
+  t: Translate,
+  /** B5: formats the instant of the source (language of the user, time zone of the company). */
+  formatAt?: (iso: string) => string,
+): { title: string; meta: string } {
+  const plain = sourceTextWithoutDate(source, t);
+  if (!source.at || !formatAt) return plain;
+  return {
+    title: plain.title,
+    meta: [formatAt(source.at), plain.meta].filter(Boolean).join(' · '),
+  };
+}
+
+function sourceTextWithoutDate(
   source: Pick<ChatSourceView, 'kind' | 'id' | 'title' | 'meta'>,
   t: Translate,
 ): { title: string; meta: string } {

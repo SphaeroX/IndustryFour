@@ -81,8 +81,14 @@ export interface KnowledgeHit {
   kind: KnowledgeKind;
   id: string;
   title: string;
-  /** Short line under the title of the source (state, date, role). */
+  /** Short line under the title of the source (state, author, role); no date. */
   meta: string;
+  /**
+   * When it happened (ISO 8601 instant), if the source has a time. The page
+   * shows it in the user's language and the company's time zone (Nacharbeiten
+   * zum Agentenkern, B5); older stored sources have the day in `meta` instead.
+   */
+  at?: string;
   /** What the model reads. */
   text: string;
   dataClass: DataClass;
@@ -103,6 +109,8 @@ export interface ChatSourceView {
   id: string;
   title: string;
   meta: string;
+  /** When it happened (ISO 8601 instant); see `KnowledgeHit.at`. */
+  at?: string;
 }
 
 export type ChatSegment =

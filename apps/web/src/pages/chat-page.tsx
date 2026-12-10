@@ -35,6 +35,7 @@ import { api } from '../api/client.ts';
 import { Alert } from '../components/alert.tsx';
 import { ActorAvatar, HumanAvatar } from '../components/avatar.tsx';
 import { useI18n } from '../i18n/i18n.tsx';
+import { useDateFormats } from '../lib/use-dates.ts';
 import type { MessageKey } from '../i18n/messages.de.ts';
 import {
   answerNotice,
@@ -59,10 +60,6 @@ const POLL_MS = 3000;
 const POLL_LIMIT = 40;
 
 type Load<T> = { status: 'loading' } | { status: 'error' } | { status: 'ready'; data: T };
-
-function time(at: string): string {
-  return new Date(at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-}
 
 function AgentTag() {
   const { t } = useI18n();
@@ -242,13 +239,14 @@ function Mine({
   failed?: { onRetry: () => void };
 }) {
   const { t } = useI18n();
+  const dates = useDateFormats();
   return (
     <div className={`msg msg-human${failed ? ' is-error' : ''}`}>
       <HumanAvatar name={name} />
       <div className="msg-body">
         <span className="msg-head">
           <span className="actor-name">{name}</span>
-          <time className="muted">{at ? time(at) : t('chat.now')}</time>
+          <time className="muted">{at ? dates.time(at) : t('chat.now')}</time>
         </span>
         <div className="msg-bubble">{children}</div>
         {failed ? (
@@ -308,6 +306,7 @@ const SOURCE_ICONS: Record<ChatSourceView['kind'], LucideIcon> = {
 
 function Sources({ sources }: { sources: ChatSourceView[] }) {
   const { t } = useI18n();
+  const dates = useDateFormats();
   if (sources.length === 0) return null;
   return (
     <div className="sources">
@@ -315,7 +314,7 @@ function Sources({ sources }: { sources: ChatSourceView[] }) {
       {sources.map((source) => {
         const Icon = SOURCE_ICONS[source.kind];
         const href = sourceHref(source);
-        const text = sourceText(source, (key) => t(key as MessageKey));
+        const text = sourceText(source, (key) => t(key as MessageKey), dates.moment);
         const title =
           source.kind === 'figure'
             ? t('chat.figure', { label: t(`chat.figure.${source.id}` as MessageKey) })
@@ -472,6 +471,7 @@ function Answer({
   onChanged: (view: KnowledgeConversationView) => void;
 }) {
   const { t } = useI18n();
+  const dates = useDateFormats();
   const status = entry.status ?? 'failed';
   let content: ReactNode;
   if (status === 'answered') {
@@ -539,7 +539,7 @@ function Answer({
         <span className="msg-head">
           <span className="actor-name">{t('chat.knowledge')}</span>
           <AgentTag />
-          <time className="muted">{time(entry.at)}</time>
+          <time className="muted">{dates.time(entry.at)}</time>
         </span>
         {content}
       </div>
@@ -557,6 +557,7 @@ function DirectMessage({
   me: string;
 }) {
   const { t } = useI18n();
+  const dates = useDateFormats();
   if (message.fromMe) {
     const { mention, rest } = splitMention(message.body, partner.displayName);
     return (
@@ -573,7 +574,7 @@ function DirectMessage({
         <span className="msg-head">
           <span className="actor-name">{partner.displayName}</span>
           {partner.kind === 'agent' ? <AgentTag /> : null}
-          <time className="muted">{time(message.at)}</time>
+          <time className="muted">{dates.time(message.at)}</time>
         </span>
         <div className="msg-bubble">{message.body}</div>
         {message.senderKind === 'agent' ? (

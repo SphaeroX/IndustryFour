@@ -16,7 +16,6 @@ import {
 import {
   useCallback,
   useEffect,
-  useMemo,
   useState,
   type FormEvent,
   type KeyboardEvent,
@@ -48,6 +47,7 @@ import {
 import { useI18n } from '../i18n/i18n.tsx';
 import type { MessageKey } from '../i18n/messages.de.ts';
 import { announceTasksChanged } from '../lib/task-count.ts';
+import { useDateFormats } from '../lib/use-dates.ts';
 import { fieldErrorText } from './field-errors.ts';
 
 /**
@@ -95,28 +95,9 @@ export function useSave() {
   return { busy, errors, failure, run, reset };
 }
 
+/** Dates in the user's language and the company's time zone (B5, `lib/dates.ts`). */
 export function useDates() {
-  const { language } = useI18n();
-  return useMemo(() => {
-    const moment = new Intl.DateTimeFormat(language, {
-      day: '2-digit',
-      month: '2-digit',
-      hour: '2-digit',
-      minute: '2-digit',
-    });
-    const time = new Intl.DateTimeFormat(language, { hour: '2-digit', minute: '2-digit' });
-    const day = new Intl.DateTimeFormat(language, {
-      day: '2-digit',
-      month: '2-digit',
-      year: 'numeric',
-    });
-    return {
-      moment: (iso: string) => moment.format(new Date(iso)),
-      time: (iso: string) => time.format(new Date(iso)),
-      /** A calendar day (YYYY-MM-DD) as the local day it names. */
-      day: (date: string) => day.format(new Date(`${date}T00:00:00`)),
-    };
-  }, [language]);
+  return useDateFormats();
 }
 
 const BADGE: Record<TaskState, string> = {

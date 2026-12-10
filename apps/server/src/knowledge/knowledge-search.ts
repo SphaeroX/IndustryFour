@@ -6,6 +6,7 @@ import {
   type DataClass,
   type KnowledgeHit,
 } from '@industryfour/core';
+import { tenantTimeZone } from '../costs/cost-repository.ts';
 import type { TenantScope } from '../db/database.ts';
 import {
   actors,
@@ -65,7 +66,30 @@ function textMatch(terms: string[]): TextMatch {
   };
 }
 
-const day = (date: Date) => date.toISOString().slice(0, 10);
+/**
+ * The calendar day (YYYY-MM-DD) in the time zone of the company, as the people
+ * there say it (B5: a UTC day put events after midnight on the day before).
+ */
+async function companyDay(scope: TenantScope): Promise<(date: Date) => string> {
+  const format = new Intl.DateTimeFormat('en-CA', {
+    timeZone: await tenantTimeZone(scope),
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  });
+  return (date) => format.format(date);
+}
+
+/** The time of day (HH:MM) in the time zone of the company. */
+async function companyTime(scope: TenantScope): Promise<(date: Date) => string> {
+  const format = new Intl.DateTimeFormat('en-GB', {
+    timeZone: await tenantTimeZone(scope),
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+  });
+  return (date) => format.format(date);
+}
 
 /** Tasks the asker may see, in every state (as the task view shows them). */
 export const taskKnowledge: KnowledgeSource = async (scope, actorId, match, limit) => {
@@ -86,6 +110,7 @@ export const taskKnowledge: KnowledgeSource = async (scope, actorId, match, limi
     .limit(limit);
   if (rows.length === 0) return [];
   const names = await actorRefs(scope);
+  const day = await companyDay(scope);
   return rows.map(({ task, rank }) => {
     const assignee = task.assigneeId ? (names.get(task.assigneeId)?.displayName ?? null) : null;
     const lines = [
@@ -125,15 +150,18 @@ export const eventKnowledge: KnowledgeSource = async (scope, actorId, match, lim
     .limit(limit);
   if (rows.length === 0) return [];
   const names = await actorRefs(scope);
+  const day = await companyDay(scope);
+  const time = await companyTime(scope);
   return rows.map(({ event, rank }) => {
     const by = event.actorId ? (names.get(event.actorId)?.displayName ?? event.actorId) : 'system';
     return {
       kind: 'event' as const,
       id: event.id,
       title: event.name,
-      meta: `${day(event.occurredAt)} · ${by}`,
+      meta: by,
+      at: event.occurredAt.toISOString(),
       text:
-        `Event ${event.name} on ${event.occurredAt.toISOString()} by ${by}; ` +
+        `Event ${event.name} on ${day(event.occurredAt)} at ${time(event.occurredAt)} (company time) by ${by}; ` +
         `about ${event.subjectType} ${event.subjectId}. Details: ${JSON.stringify(event.details)}`,
       dataClass: event.dataClass,
       rank: Number(rank),
@@ -218,6 +246,7 @@ export const messageKnowledge: KnowledgeSource = async (scope, actorId, match, l
     .limit(limit);
   if (rows.length === 0) return [];
   const names = await actorRefs(scope);
+  const day = await companyDay(scope);
   return rows.map(({ message, rank }) => {
     const from = message.senderId
       ? (names.get(message.senderId)?.displayName ?? message.senderId)
@@ -227,7 +256,8 @@ export const messageKnowledge: KnowledgeSource = async (scope, actorId, match, l
       kind: 'message' as const,
       id: message.id,
       title: from,
-      meta: day(message.sentAt),
+      meta: '',
+      at: message.sentAt.toISOString(),
       text: external
         ? `Message from outside (${from}) on ${day(message.sentAt)}:
 ` + externalContentBlock(`message:${message.id}`, message.body)
@@ -269,13 +299,15 @@ export const projectMessageKnowledge: KnowledgeSource = async (scope, actorId, m
     .limit(limit);
   if (rows.length === 0) return [];
   const names = await actorRefs(scope);
+  const day = await companyDay(scope);
   return rows.map(({ message, project, rank }) => {
     const from = names.get(message.authorId)?.displayName ?? message.authorId;
     return {
       kind: 'project_message' as const,
       id: message.id,
       title: project,
-      meta: `${day(message.createdAt)} · ${from}`,
+      meta: from,
+      at: message.createdAt.toISOString(),
       text: `Room of project ${project} (projectId ${message.projectId}), ${from} on ${day(message.createdAt)}: ${message.body}`,
       dataClass: 'internal' as DataClass,
       rank: Number(rank),

@@ -59,6 +59,8 @@ export interface TenantView {
   name: string;
   mailDomain: string;
   operatingMode: OperatingMode;
+  /** IANA time zone of the company: dates and times are shown in it (B5). */
+  timeZone: string;
   /** ISO 8601 timestamp of the event `tenant.created`. */
   createdAt: string;
   /** Originator of the event `tenant.created` (the master user). */

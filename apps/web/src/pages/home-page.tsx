@@ -5,6 +5,7 @@ import { Alert } from '../components/alert.tsx';
 import { useOpenApprovals } from '../components/app-shell.tsx';
 import { HumanAvatar } from '../components/avatar.tsx';
 import { useI18n } from '../i18n/i18n.tsx';
+import { useDateFormats } from '../lib/use-dates.ts';
 
 /**
  * Start page of a new tenant (design "geruest#leer"). Everything comes from the
@@ -12,11 +13,11 @@ import { useI18n } from '../i18n/i18n.tsx';
  * tenant.created (Task_04), the link leads to the audit trail.
  */
 export function HomePage({ session }: { session: SessionView }) {
-  const { t, language } = useI18n();
+  const { t } = useI18n();
+  const dates = useDateFormats();
   const navigate = useNavigate();
   const { tenant } = session;
   const founder = tenant.founder;
-  const createdAt = new Date(tenant.createdAt);
   // Task_08: pending requests I decide, from real data.
   const openApprovals = useOpenApprovals();
   const [before, after] = t('home.recent.tenantCreated', { name: '\u0000' }).split('\u0000');
@@ -129,9 +130,7 @@ export function HomePage({ session }: { session: SessionView }) {
           <ol className="stream">
             <li className="event is-new" tabIndex={0}>
               <time className="event-time" dateTime={tenant.createdAt}>
-                {new Intl.DateTimeFormat(language, { hour: '2-digit', minute: '2-digit' }).format(
-                  createdAt,
-                )}
+                {dates.time(tenant.createdAt)}
               </time>
               <HumanAvatar name={founder.displayName} />
               <span className="event-main">
