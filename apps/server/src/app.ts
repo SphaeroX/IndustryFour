@@ -4,13 +4,16 @@ import {
   buildOrgTree,
   checkPermission,
   EXPLAINED_DENIALS,
+  GENERAL_TASK_TYPE,
   ORG_CHART_DEFAULT_DEPTH,
   ORG_CHART_MAX_DEPTH,
   parseEventQuery,
+  SYSTEM_PERMISSIONS,
   validateLoginInput,
   type ApiError,
   type Clock,
   type FieldErrorCode,
+  type InboxSettingsPageView,
   type ModelPricesView,
   type ModelSettingsView,
   type OrgChartView,
@@ -72,7 +75,7 @@ import {
 import { loadHolder } from './permissions/permission-repository.ts';
 import type { RouteAccess } from './permissions/route-access.ts';
 import { startDeadlineSweep } from './tasks/deadline-sweep.ts';
-import { countOpenAssigned } from './tasks/task-repository.ts';
+import { countOpenAssigned, listGoals, listTaskTypes } from './tasks/task-repository.ts';
 import { taskDetailView, taskListView, taskSetupView } from './tasks/task-views.ts';
 import { signUp } from './tenants/sign-up.ts';
 import { findTenantView } from './tenants/tenant-repository.ts';
@@ -569,6 +572,58 @@ export async function buildApp(options: AppOptions): Promise<App> {
         decision: await loadDecisionSettings(scope),
       })),
   );
+
+  // B7: the settings page reads both parts at once, each only with its right.
+  app.get('/api/settings/inbox', anyone, async (request, reply) => {
+    const view = await inTenant(db, request, async (scope) => {
+      const inbox = await may(request, scope, 'mail_group.create');
+      const decision = await may(request, scope, 'decision_settings.update');
+      if (!inbox && !decision) return null;
+      return {
+        permissions: { inbox, decision },
+        inbox: inbox
+          ? {
+              groups: (await listMailGroups(scope)).map((group) => ({
+                id: group.id,
+                name: group.name,
+                email: group.email,
+                orgUnitId: group.orgUnitId,
+                goalId: group.goalId,
+              })),
+              categories: (await listCategories(scope)).map((category) => ({
+                id: category.id,
+                groupId: category.groupId,
+                code: category.code,
+                name: category.name,
+                description: category.description,
+                typeCode: category.taskTypeCode ?? GENERAL_TASK_TYPE,
+                goalId: category.goalId,
+              })),
+              units: await listOrgUnits(scope),
+              goals: await listGoals(scope),
+              types: (await listTaskTypes(scope)).map((type) => ({
+                code: type.code,
+                name: type.name,
+              })),
+            }
+          : null,
+        decision: decision
+          ? {
+              settings: await loadDecisionSettings(scope),
+              actions: catalog
+                .describe()
+                .filter(
+                  (entry) => !(SYSTEM_PERMISSIONS as readonly string[]).includes(entry.permission),
+                )
+                .map((entry) => entry.name)
+                .sort(),
+            }
+          : null,
+      } satisfies InboxSettingsPageView;
+    });
+    if (!view) return sendError(reply, 403, { error: 'forbidden' });
+    return view;
+  });
 
   app.post('/api/mail-groups', action('mail_group.create'), async (request, reply) => {
     const outcome = await runAction<{ groupId: string; email: string }>(

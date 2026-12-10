@@ -4,6 +4,8 @@ import type {
   HiringView,
   AnomalyListView,
   MailboxView,
+  InboxSettingsPageView,
+  DecisionSettings,
   ActorPermissionsView,
   ApprovalDetailView,
   ApprovalListView,
@@ -206,6 +208,14 @@ export const api = {
   sendMail: (input: { to: string; body: string }) =>
     request<{ messageId: string }>('POST', '/api/mail', input),
   getAnomalies: () => request<AnomalyListView>('GET', '/api/anomalies'),
+  /** B7: settings page of the mailbox and the decision AI. */
+  getInboxSettings: () => request<InboxSettingsPageView>('GET', '/api/settings/inbox'),
+  createMailGroup: (input: Record<string, unknown>) =>
+    request<{ groupId: string; email: string }>('POST', '/api/mail-groups', input),
+  createMessageCategory: (input: Record<string, unknown>) =>
+    request<{ categoryId: string }>('POST', '/api/message-categories', input),
+  updateDecisionSettings: (input: Record<string, unknown>) =>
+    request<{ settings: DecisionSettings }>('POST', '/api/decision-settings', input),
   // Task_16: project rooms and handoff documents.
   listProjects: () => request<ProjectSummaryView[]>('GET', '/api/projects'),
   createProject: (input: Record<string, unknown>) =>

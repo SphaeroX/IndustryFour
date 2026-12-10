@@ -1,6 +1,6 @@
 import { LOGIN_NAME_MAX_LENGTH, LOGIN_NAME_PATTERN } from '../tenants/mail-domain.ts';
 import { s, type Infer } from '../validation/schema.ts';
-import type { AnomalyKind } from './anomalies.ts';
+import type { AnomalyKind, DecisionSettings } from './anomalies.ts';
 import type { ClassificationFields } from './decision.ts';
 
 /**
@@ -112,6 +112,36 @@ export interface MailboxView {
   items: MailItemView[];
   groups: MailGroupView[];
   permissions: { send: boolean; configure: boolean };
+}
+
+/** A collective address on the settings page (B7): where it belongs and which goal it serves. */
+export interface MailGroupSettingView {
+  id: string;
+  name: string;
+  email: string;
+  orgUnitId: string;
+  goalId: string;
+}
+
+/**
+ * Settings page of the mailbox and the decision AI (Nacharbeiten zum Agentenkern,
+ * B7). Each part only with its right (`inbox.configure`, `decision_settings.update`);
+ * the other part is null.
+ */
+export interface InboxSettingsPageView {
+  permissions: { inbox: boolean; decision: boolean };
+  inbox: {
+    groups: MailGroupSettingView[];
+    categories: MessageCategoryView[];
+    units: { id: string; name: string; parentId: string | null }[];
+    goals: { id: string; title: string }[];
+    types: { code: string; name: string | null }[];
+  } | null;
+  decision: {
+    settings: DecisionSettings;
+    /** Actions the decision AI can rate before an agent runs them. */
+    actions: string[];
+  } | null;
 }
 
 export interface AnomalyView {

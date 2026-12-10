@@ -1,4 +1,12 @@
-import { Bot, ChevronDown, CircleDollarSign, LogOut, Mail, TriangleAlert } from 'lucide-react';
+import {
+  Bot,
+  ChevronDown,
+  CircleDollarSign,
+  LogOut,
+  Mail,
+  MailCheck,
+  TriangleAlert,
+} from 'lucide-react';
 import { useEffect, useId, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import type { ActorView } from '@industryfour/core';
@@ -17,7 +25,8 @@ interface AccountMenuProps {
  * Account menu in the top bar: person, language, log out (design "geruest#konto");
  * with `model_settings.update` also the link to the AI models (Task_09), with
  * `cost.read` the link to the AI costs (Task_11); for everyone the mailbox and
- * the anomalies (Task_14).
+ * the anomalies (Task_14); with `inbox.configure` or `decision_settings.update`
+ * the settings of the mailbox and the decision AI (B7).
  */
 export function AccountMenu({ actor, onLogout }: AccountMenuProps) {
   const { t, language, setLanguage } = useI18n();
@@ -27,6 +36,7 @@ export function AccountMenu({ actor, onLogout }: AccountMenuProps) {
   const menuId = useId();
   const [mayModels, setMayModels] = useState(false);
   const [mayCosts, setMayCosts] = useState(false);
+  const [mayInbox, setMayInbox] = useState(false);
 
   useEffect(() => {
     if (!open) return;
@@ -37,6 +47,13 @@ export function AccountMenu({ actor, onLogout }: AccountMenuProps) {
           result.data.grants.some((grant) => grant.permission === 'model_settings.update'),
         );
         setMayCosts(result.data.grants.some((grant) => grant.permission === 'cost.read'));
+        setMayInbox(
+          result.data.grants.some(
+            (grant) =>
+              grant.permission === 'inbox.configure' ||
+              grant.permission === 'decision_settings.update',
+          ),
+        );
       }
     });
     return () => {
@@ -127,6 +144,17 @@ export function AccountMenu({ actor, onLogout }: AccountMenuProps) {
             >
               <Bot className="icon" aria-hidden="true" />
               {t('account.models')}
+            </Link>
+          ) : null}
+          {mayInbox ? (
+            <Link
+              className="btn btn-ghost"
+              style={{ textDecoration: 'none' }}
+              to="/settings/inbox"
+              onClick={() => setOpen(false)}
+            >
+              <MailCheck className="icon" aria-hidden="true" />
+              {t('account.inboxSettings')}
             </Link>
           ) : null}
           {mayCosts ? (

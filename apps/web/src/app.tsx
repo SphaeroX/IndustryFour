@@ -13,6 +13,7 @@ import { CostsPage } from './pages/costs-page.tsx';
 import { DocumentPage, NewDocumentPage } from './pages/document-page.tsx';
 import { ProjectListPage, ProjectRoomPage } from './pages/project-rooms-page.tsx';
 import { MailPage } from './pages/mail-page.tsx';
+import { InboxSettingsPage } from './pages/inbox-settings-page.tsx';
 import { ModelSettingsPage } from './pages/model-settings-page.tsx';
 import { OrganizationPage } from './pages/organization-page.tsx';
 import { SignupPage } from './pages/signup-page.tsx';
@@ -66,6 +67,7 @@ function AppRoutes() {
           element={<ApprovalsPage viewerId={session.actor.id} />}
         />
         <Route path="/settings/models" element={<ModelSettingsPage />} />
+        <Route path="/settings/inbox" element={<InboxSettingsPage />} />
         <Route path="/costs" element={<CostsPage />} />
         <Route path="/mail" element={<MailPage />} />
         <Route path="/anomalies" element={<AnomaliesPage />} />
