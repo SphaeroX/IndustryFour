@@ -399,6 +399,14 @@ export const en: Record<MessageKey, string> = {
   'org.unit.parentId': 'Belongs to',
   'org.unit.noParent': 'Directly below the company',
   'org.unit.submit': 'Create',
+  'org.unit.created.title': 'Org unit “{name}” created',
+  'org.unit.created.body':
+    'It shows in the org chart once a position in it is filled. Choose it under “Org unit” when you fill a position.',
+  'org.hire.needsUnit.title': 'This template needs an org unit',
+  'org.hire.needsUnit.body':
+    'Its rights apply in its own org unit, and the company has none yet. Create an org unit first; your entries are kept.',
+  'org.hire.unit.hint': 'The rights of the template apply in this org unit.',
+  'org.hire.unit.choose': 'Choose an org unit',
   'org.unit.name.error.taken': 'An org unit with this name already exists.',
   'org.error.title': 'Org chart not loaded',
   'org.error.body': 'The connection to the server is interrupted. Running agents keep working.',

@@ -1,9 +1,12 @@
 import { ChevronDown, OctagonX } from 'lucide-react';
-import type {
-  InputHTMLAttributes,
-  ReactNode,
-  SelectHTMLAttributes,
-  TextareaHTMLAttributes,
+import {
+  useEffect,
+  useRef,
+  type InputHTMLAttributes,
+  type ReactNode,
+  type RefObject,
+  type SelectHTMLAttributes,
+  type TextareaHTMLAttributes,
 } from 'react';
 
 interface FieldFrameProps {
@@ -128,4 +131,29 @@ export function TextAreaField({ id, label, hint, error, disabled, ...area }: Tex
       </span>
     </FieldFrame>
   );
+}
+
+/**
+ * After a submit with errors, brings the first faulty field of the form into view
+ * and puts the focus there (Nacharbeiten zum Agentenkern, B4: in a long side
+ * panel the message stood far above the button, out of sight). Pass the errors of
+ * the last submit; a new object means a new attempt. Fields mark themselves with
+ * `aria-invalid`; other errors (a group of checkboxes) with `.field-error`.
+ */
+export function useFirstErrorFocus<T extends HTMLElement = HTMLFormElement>(
+  errors: object | null | undefined | false,
+): RefObject<T | null> {
+  const ref = useRef<T | null>(null);
+  useEffect(() => {
+    if (!errors || Object.keys(errors).length === 0) return;
+    const root = ref.current;
+    const first = root?.querySelector<HTMLElement>('[aria-invalid="true"], .field-error');
+    if (!first) return;
+    first.scrollIntoView({ block: 'center' });
+    const control = first.matches('input, select, textarea')
+      ? first
+      : first.closest('fieldset, .field')?.querySelector<HTMLElement>('input, select, textarea');
+    control?.focus({ preventScroll: true });
+  }, [errors]);
+  return ref;
 }

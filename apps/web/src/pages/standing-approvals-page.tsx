@@ -1,5 +1,5 @@
 import { ArrowRight, ArrowLeft, Ban, Plus, Repeat, ShoppingCart } from 'lucide-react';
-import { useCallback, useEffect, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router';
 import {
   formatMinorUnits,
@@ -11,7 +11,7 @@ import {
 import { api } from '../api/client.ts';
 import { Alert } from '../components/alert.tsx';
 import { ActorAvatar } from '../components/avatar.tsx';
-import { SelectField, TextField } from '../components/fields.tsx';
+import { SelectField, TextField, useFirstErrorFocus } from '../components/fields.tsx';
 import { useI18n } from '../i18n/i18n.tsx';
 import { announceApprovalsChanged } from '../lib/task-count.ts';
 import { fieldErrorText } from './field-errors.ts';
@@ -137,6 +137,9 @@ function GrantForm({ view, onSaved }: { view: StandingApprovalListView; onSaved:
   const { busy, errors, failure, run } = useSave();
   const [form, setForm] = useState(EMPTY_FRAME);
   const [amountErrors, setAmountErrors] = useState<Record<string, boolean>>({});
+  // B4: the first faulty field comes into view (server errors or amounts typed wrong).
+  const frameErrors = useMemo(() => ({ ...errors, ...amountErrors }), [errors, amountErrors]);
+  const frameRef = useFirstErrorFocus(frameErrors);
 
   const bind = (field: keyof typeof EMPTY_FRAME) => ({
     value: form[field],
@@ -179,6 +182,7 @@ function GrantForm({ view, onSaved }: { view: StandingApprovalListView; onSaved:
         {t('standing.form.title')}
       </h2>
       <form
+        ref={frameRef}
         className="stack"
         noValidate
         onSubmit={(event) => {
@@ -265,6 +269,7 @@ function PurchaseForm({ onDone }: { onDone: () => void }) {
   const { t } = i18n;
   const navigate = useNavigate();
   const { busy, errors, failure, run } = useSave();
+  const purchaseRef = useFirstErrorFocus(errors);
   const [form, setForm] = useState({ amount: '', counterparty: '', purpose: '' });
   const [amountError, setAmountError] = useState(false);
   const [result, setResult] = useState<{ kind: 'done' } | { kind: 'requested'; id: string } | null>(
@@ -305,6 +310,7 @@ function PurchaseForm({ onDone }: { onDone: () => void }) {
         {t('purchase.body')}
       </p>
       <form
+        ref={purchaseRef}
         className="stack"
         noValidate
         onSubmit={(event) => {

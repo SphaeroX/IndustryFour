@@ -160,6 +160,19 @@ export type ResolvedTemplate =
   { ok: true; grants: Grant[] } | { ok: false; code: 'required' | 'invalid_format' };
 
 /**
+ * Whether the template gives rights in the actor's own unit, so the actor must
+ * have one (B4: the hiring form says so before the server refuses). Widening
+ * such rights to the whole company for an actor without a unit would give more
+ * than the template means, so there is no fallback.
+ */
+export function roleTemplateNeedsUnit(code: string, kind: 'human' | 'agent' = 'human'): boolean {
+  if (!Object.hasOwn(ROLE_TEMPLATES, code)) return false;
+  return ROLE_TEMPLATES[code as RoleTemplateCode].some(
+    (entry: TemplateEntry) => entry.scope === 'own_unit' && (kind === 'human' || !entry.humansOnly),
+  );
+}
+
+/**
  * The grants a template gives an actor in this org unit (null: no unit). An
  * agent does not get the entries for humans only.
  */

@@ -39,7 +39,12 @@ import {
 import { api, type ApiResult, type TaskStep } from '../api/client.ts';
 import { Alert } from '../components/alert.tsx';
 import { ActorAvatar } from '../components/avatar.tsx';
-import { SelectField, TextAreaField, TextField } from '../components/fields.tsx';
+import {
+  SelectField,
+  TextAreaField,
+  TextField,
+  useFirstErrorFocus,
+} from '../components/fields.tsx';
 import { useI18n } from '../i18n/i18n.tsx';
 import type { MessageKey } from '../i18n/messages.de.ts';
 import { announceTasksChanged } from '../lib/task-count.ts';
@@ -612,6 +617,7 @@ function CreateTaskPanel({ setup, onSetupChanged, onCancel, onCreated }: CreateP
   const { t } = i18n;
   const { busy, errors, failure, run } = useSave();
   const goalSave = useSave();
+  const formRef = useFirstErrorFocus(errors);
   const [units, setUnits] = useState<OrgUnitView[]>([]);
   const [actors, setActors] = useState<ActorView[]>([]);
   const [goalTitle, setGoalTitle] = useState('');
@@ -672,7 +678,7 @@ function CreateTaskPanel({ setup, onSetupChanged, onCancel, onCreated }: CreateP
       <h2 className="card-title" id="tasks-h-form">
         {t('tasks.create.title')}
       </h2>
-      <form className="stack" noValidate onSubmit={(event) => void submit(event)}>
+      <form className="stack" noValidate onSubmit={(event) => void submit(event)} ref={formRef}>
         {failure ? (
           <Alert
             kind="error"

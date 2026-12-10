@@ -5,7 +5,7 @@ import type { MailboxView, MailItemView } from '@industryfour/core';
 import { api } from '../api/client.ts';
 import { Alert } from '../components/alert.tsx';
 import { ActorAvatar } from '../components/avatar.tsx';
-import { TextAreaField, TextField } from '../components/fields.tsx';
+import { TextAreaField, TextField, useFirstErrorFocus } from '../components/fields.tsx';
 import { useI18n } from '../i18n/i18n.tsx';
 import type { MessageKey } from '../i18n/messages.de.ts';
 import { mailStatus } from '../lib/mail.ts';
@@ -77,6 +77,7 @@ function Compose({ view, onSent }: { view: MailboxView; onSent: () => void }) {
   const i18n = useI18n();
   const { t } = i18n;
   const { busy, errors, failure, run, reset } = useSave();
+  const formRef = useFirstErrorFocus(errors);
   const [to, setTo] = useState('');
   const [body, setBody] = useState('');
   const [sent, setSent] = useState(false);
@@ -98,7 +99,7 @@ function Compose({ view, onSent }: { view: MailboxView; onSent: () => void }) {
       <h2 className="card-title" id="mail-h-compose">
         {t('mail.compose.title')}
       </h2>
-      <form className="stack" onSubmit={(event) => void submit(event)} noValidate>
+      <form className="stack" onSubmit={(event) => void submit(event)} noValidate ref={formRef}>
         <TextField
           id="mail-to"
           label={t('mail.compose.to')}

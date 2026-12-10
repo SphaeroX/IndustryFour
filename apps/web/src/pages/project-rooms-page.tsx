@@ -27,7 +27,12 @@ import {
 import { api } from '../api/client.ts';
 import { Alert } from '../components/alert.tsx';
 import { ActorAvatar } from '../components/avatar.tsx';
-import { SelectField, TextAreaField, TextField } from '../components/fields.tsx';
+import {
+  SelectField,
+  TextAreaField,
+  TextField,
+  useFirstErrorFocus,
+} from '../components/fields.tsx';
 import { useI18n } from '../i18n/i18n.tsx';
 import { documentStateBadge } from '../lib/documents.ts';
 import { mentionParts } from '../lib/projects.ts';
@@ -88,6 +93,7 @@ export function ProjectListPage() {
   const [mayCreate, setMayCreate] = useState(false);
   const [form, setForm] = useState({ name: '', objective: '', goalId: '', leadId: '' });
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const createRef = useFirstErrorFocus(errors);
 
   const reload = useCallback(async () => {
     const result = await api.listProjects();
@@ -141,7 +147,7 @@ export function ProjectListPage() {
 
   const set = (key: keyof typeof form) => (value: string) => setForm({ ...form, [key]: value });
   const createForm = creating ? (
-    <form className="card form" onSubmit={(event) => void submit(event)} noValidate>
+    <form className="card form" onSubmit={(event) => void submit(event)} noValidate ref={createRef}>
       <TextField
         id="project-name"
         label={t('projects.form.name')}
@@ -352,6 +358,8 @@ export function ProjectRoomPage() {
   const [taskTitle, setTaskTitle] = useState<string | null>(null);
   const [taskAssignee, setTaskAssignee] = useState('');
   const [taskError, setTaskError] = useState<string | null>(null);
+  const taskErrors = useMemo(() => (taskError ? { title: taskError } : null), [taskError]);
+  const taskRef = useFirstErrorFocus(taskErrors);
 
   const loadRoom = useCallback(async () => {
     const result = await api.getProject(projectId);
@@ -544,7 +552,7 @@ export function ProjectRoomPage() {
       ) : null}
 
       {taskTitle !== null ? (
-        <form className="card form" onSubmit={(event) => void createTask(event)}>
+        <form className="card form" onSubmit={(event) => void createTask(event)} ref={taskRef}>
           <TextField
             id="room-task-title"
             label={t('documents.title')}

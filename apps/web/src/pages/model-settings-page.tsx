@@ -12,7 +12,7 @@ import {
 } from '@industryfour/core';
 import { api } from '../api/client.ts';
 import { Alert } from '../components/alert.tsx';
-import { SelectField, TextField } from '../components/fields.tsx';
+import { SelectField, TextField, useFirstErrorFocus } from '../components/fields.tsx';
 import { useI18n } from '../i18n/i18n.tsx';
 import { fieldErrorText } from './field-errors.ts';
 import { useSave } from './tasks-page.tsx';
@@ -180,6 +180,7 @@ function SettingsForm({
   const i18n = useI18n();
   const { t } = i18n;
   const { busy, errors, failure, run } = useSave();
+  const formRef = useFirstErrorFocus(errors);
   const [form, setForm] = useState<Form>(() => formOf(view.settings));
   const [switches, setSwitches] = useState<PlaceholderSettings>(() => view.placeholders);
   const [saved, setSaved] = useState(false);
@@ -238,6 +239,7 @@ function SettingsForm({
         {t('models.form.title')}
       </h2>
       <form
+        ref={formRef}
         className="stack"
         noValidate
         onSubmit={(event) => {

@@ -11,7 +11,12 @@ import {
 } from '@industryfour/core';
 import { api } from '../api/client.ts';
 import { Alert } from '../components/alert.tsx';
-import { SelectField, TextAreaField, TextField } from '../components/fields.tsx';
+import {
+  SelectField,
+  TextAreaField,
+  TextField,
+  useFirstErrorFocus,
+} from '../components/fields.tsx';
 import { useI18n } from '../i18n/i18n.tsx';
 import {
   documentStateBadge,
@@ -228,8 +233,10 @@ function DocumentForm({
 }) {
   const { t } = useI18n();
   const [values, setValues] = useState(initial);
+  const formRef = useFirstErrorFocus(errors);
   return (
     <form
+      ref={formRef}
       className="card form"
       noValidate
       onSubmit={(event: FormEvent) => {

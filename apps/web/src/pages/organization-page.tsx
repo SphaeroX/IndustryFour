@@ -22,6 +22,7 @@ import {
 import {
   useCallback,
   useEffect,
+  useMemo,
   useRef,
   useState,
   type FormEvent,
@@ -36,6 +37,7 @@ import {
   parseMoneyInput,
   PASSWORD_MIN_LENGTH,
   ROLE_TITLE_SUGGESTIONS,
+  roleTemplateNeedsUnit,
   type ActorCostView,
   type AgentCatalogView,
   type AgentDetailView,
@@ -58,7 +60,12 @@ import { api, type ApiResult } from '../api/client.ts';
 import { Alert } from '../components/alert.tsx';
 import { ActorAvatar } from '../components/avatar.tsx';
 import { BudgetMeter } from '../components/budget-meter.tsx';
-import { SelectField, TextAreaField, TextField } from '../components/fields.tsx';
+import {
+  SelectField,
+  TextAreaField,
+  TextField,
+  useFirstErrorFocus,
+} from '../components/fields.tsx';
 import { agentBadge, agentInOperation, ownStop, tenantStop } from '../lib/agent-status.ts';
 import { useI18n, type I18n } from '../i18n/i18n.tsx';
 import { countPositions, replaceSubtree, summaryText } from '../lib/org-chart.ts';
@@ -90,13 +97,25 @@ type Load =
 /** Side panel next to the chart; without one it shows the selected position. */
 type Panel =
   | { kind: 'create' }
-  | { kind: 'unit' }
+  /** B4: opened from a hiring, the unit panel goes back to it with its entries. */
+  | { kind: 'unit'; returnTo?: { template: AgentTemplate; draft: HireDraft } }
   | { kind: 'move'; actorId: string }
   | { kind: 'deactivate'; actorId: string }
   | { kind: 'rights'; actorId: string }
   | { kind: 'agent'; actorId: string }
   | { kind: 'catalog' }
-  | { kind: 'hire'; template: AgentTemplate };
+  | { kind: 'hire'; template: AgentTemplate; draft?: HireDraft };
+
+/** Entries of the hiring form, kept while the viewer creates a unit (B4). */
+interface HireDraft {
+  displayName: string;
+  roleTitle: string;
+  supervisorId: string;
+  orgUnitId: string;
+  mission: string;
+  budget: string;
+  tools: string[];
+}
 
 type SaveError = 'forbidden' | 'unexpected' | null;
 
@@ -126,6 +145,8 @@ export function OrganizationPage() {
   const [requested, setRequested] = useState<ApprovalDetailView | null>(null);
   /** Task_15: the hiring from the catalog filed last (waits for approvals). */
   const [filed, setFiled] = useState<HiringView | null>(null);
+  /** B4: a unit just created (it shows in the chart only once a position is in it). */
+  const [unitCreated, setUnitCreated] = useState<string | null>(null);
   const { state: session } = useSession();
   const viewerId = session.status === 'authenticated' ? session.session.actor.id : '';
   const detailRef = useRef<HTMLElement>(null);
@@ -252,6 +273,7 @@ export function OrganizationPage() {
   /** After a change: fresh data, the panel closes, the changed position is selected. */
   async function saved(actorId?: string) {
     setPanel(null);
+    setUnitCreated(null);
     setCollapsed(new Set());
     await reload();
     if (actorId) navigate(`/organization/${actorId}`);
@@ -344,6 +366,13 @@ export function OrganizationPage() {
                 },
               }
             : {})}
+        />
+      ) : null}
+      {unitCreated ? (
+        <Alert
+          kind="info"
+          title={t('org.unit.created.title', { name: unitCreated })}
+          body={t('org.unit.created.body')}
         />
       ) : null}
       {side ? (
@@ -503,7 +532,12 @@ export function OrganizationPage() {
       const viewer = actors.find((actor) => actor.id === viewerId);
       return (
         <HirePanel
+          key={panel.template.code}
           template={panel.template}
+          draft={panel.draft}
+          onCreateUnit={(draft) =>
+            setPanel({ kind: 'unit', returnTo: { template: panel.template, draft } })
+          }
           actors={actors}
           units={chart.units}
           viewer={viewer}
@@ -520,7 +554,25 @@ export function OrganizationPage() {
       );
     }
     if (panel?.kind === 'unit') {
-      return <CreateUnitPanel units={chart.units} onCancel={close} onSaved={() => void saved()} />;
+      const back = panel.returnTo;
+      return (
+        <CreateUnitPanel
+          units={chart.units}
+          onCancel={back ? () => setPanel({ kind: 'hire', ...back }) : close}
+          onSaved={(unit) => {
+            if (!back) return void saved().then(() => setUnitCreated(unit.name));
+            setUnitCreated(unit.name);
+            // Back to the hiring, everything kept, the new unit chosen.
+            void reload().then(() =>
+              setPanel({
+                kind: 'hire',
+                template: back.template,
+                draft: { ...back.draft, orgUnitId: unit.id },
+              }),
+            );
+          }}
+        />
+      );
     }
     if (selectedId && !selected) {
       return (
@@ -901,6 +953,8 @@ function SaveFailure({ failure }: { failure: SaveError }) {
 
 interface FormPanelProps {
   title: string;
+  /** Errors of the last submit: the form jumps to the first faulty field (B4). */
+  errors?: object | false;
   submitLabel: string;
   submitIcon?: ReactNode;
   danger?: boolean;
@@ -914,6 +968,7 @@ interface FormPanelProps {
 /** Side panel with a form (design "organigramm#anlegen"). */
 function FormPanel(props: FormPanelProps) {
   const { t } = useI18n();
+  const formRef = useFirstErrorFocus(props.errors);
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!props.busy) props.onSubmit();
@@ -923,7 +978,7 @@ function FormPanel(props: FormPanelProps) {
       <h2 className="card-title" id="org-h-form">
         {props.title}
       </h2>
-      <form className="stack" noValidate onSubmit={submit}>
+      <form className="stack" noValidate onSubmit={submit} ref={formRef}>
         <SaveFailure failure={props.failure} />
         {props.children}
         <div className="detail-actions">
@@ -1033,6 +1088,7 @@ function CreateActorPanel(props: CreateActorPanelProps) {
       submitLabel={t('org.create.submit')}
       submitIcon={<UserPlus className="icon" aria-hidden="true" />}
       busy={busy}
+      errors={errors}
       failure={failure}
       onSubmit={() => void submit()}
       onCancel={props.onCancel}
@@ -1140,7 +1196,7 @@ function CreateActorPanel(props: CreateActorPanelProps) {
 interface CreateUnitPanelProps {
   units: readonly OrgUnitView[];
   onCancel: () => void;
-  onSaved: () => void;
+  onSaved: (unit: OrgUnitView) => void;
 }
 
 function CreateUnitPanel(props: CreateUnitPanelProps) {
@@ -1152,7 +1208,7 @@ function CreateUnitPanel(props: CreateUnitPanelProps) {
 
   async function submit() {
     const data = await run(() => api.createOrgUnit({ name, ...(parentId ? { parentId } : {}) }));
-    if (data) props.onSaved();
+    if (data) props.onSaved(data);
   }
 
   return (
@@ -1161,6 +1217,7 @@ function CreateUnitPanel(props: CreateUnitPanelProps) {
       submitLabel={t('org.unit.submit')}
       submitIcon={<Users className="icon" aria-hidden="true" />}
       busy={busy}
+      errors={errors}
       failure={failure}
       onSubmit={() => void submit()}
       onCancel={props.onCancel}
@@ -1226,6 +1283,7 @@ function MovePanel({ actor, actors, units, onCancel, onSaved }: MovePanelProps) 
       submitLabel={t('org.move.submit')}
       submitIcon={<Network className="icon" aria-hidden="true" />}
       busy={busy}
+      errors={errors}
       failure={failure}
       onSubmit={() => void submit()}
       onCancel={onCancel}
@@ -1334,6 +1392,7 @@ function RightsPanel({ actor, self, units, panelRef, onClose }: RightsPanelProps
   const [permission, setPermission] = useState('');
   const [scope, setScope] = useState('');
   const { busy, errors, failure, run } = useSave();
+  const giveRef = useFirstErrorFocus(errors);
 
   const refresh = useCallback(async () => {
     const result = await api.getActorPermissions(actor.id);
@@ -1437,7 +1496,7 @@ function RightsPanel({ actor, self, units, panelRef, onClose }: RightsPanelProps
           {self ? (
             <p className="field-hint">{t('rights.ownHint')}</p>
           ) : chosen && chosenScope ? (
-            <form className="stack" noValidate onSubmit={(event) => void give(event)}>
+            <form className="stack" noValidate onSubmit={(event) => void give(event)} ref={giveRef}>
               <h3 className="section-title">{t('rights.add.title')}</h3>
               <SelectField
                 id="rights-permission"
@@ -1634,6 +1693,7 @@ function AgentPanel({ actor, onCancel, onSaved }: AgentPanelProps) {
       title={t('org.agent.panel.title', { name: actor.displayName })}
       submitLabel={t('org.agent.panel.save')}
       busy={busy}
+      errors={errors}
       failure={failure}
       onSubmit={() => void submit()}
       onCancel={onCancel}
@@ -1935,6 +1995,9 @@ interface HirePanelProps {
   onCancel: () => void;
   onSaved: (actorId: string) => void;
   onFiled: (hiring: HiringView) => void;
+  /** Entries kept from before a detour to "Bereich anlegen" (B4). */
+  draft?: HireDraft;
+  onCreateUnit: (draft: HireDraft) => void;
 }
 
 /**
@@ -1950,24 +2013,40 @@ function HirePanel({
   onCancel,
   onSaved,
   onFiled,
+  draft,
+  onCreateUnit,
 }: HirePanelProps) {
   const i18n = useI18n();
   const { t, language } = i18n;
   const lang = language.startsWith('de') ? 'de' : 'en';
   const { busy, errors, failure, run } = useSave();
-  const [form, setForm] = useState({
-    displayName: '',
-    roleTitle: template.roleTitle[lang],
-    supervisorId: viewer?.id ?? '',
-    orgUnitId: viewer?.orgUnitId ?? '',
-    mission: template.mission[lang],
-    budget: new Intl.NumberFormat(language, {
-      minimumFractionDigits: 2,
-      useGrouping: false,
-    }).format(template.budget.amountMinor / 100),
+  // B4: a template with rights in its own unit needs one; "Kein Bereich" would be
+  // refused (widening those rights to the company would give more than it means).
+  const needsUnit = roleTemplateNeedsUnit(template.roleTemplate, 'agent');
+  const [form, setForm] = useState(() => {
+    if (draft) {
+      const { displayName, roleTitle, supervisorId, orgUnitId, mission, budget } = draft;
+      return { displayName, roleTitle, supervisorId, orgUnitId, mission, budget };
+    }
+    return {
+      displayName: '',
+      roleTitle: template.roleTitle[lang],
+      supervisorId: viewer?.id ?? '',
+      orgUnitId: viewer?.orgUnitId ?? (needsUnit && units.length === 1 ? units[0]!.id : ''),
+      mission: template.mission[lang],
+      budget: new Intl.NumberFormat(language, {
+        minimumFractionDigits: 2,
+        useGrouping: false,
+      }).format(template.budget.amountMinor / 100),
+    };
   });
-  const [tools, setTools] = useState<string[]>(template.tools);
+  const [tools, setTools] = useState<string[]>(draft?.tools ?? template.tools);
   const [budgetError, setBudgetError] = useState(false);
+  // One object per attempt, so the form jumps to the first faulty field once (B4).
+  const formErrors = useMemo(
+    () => (budgetError ? { ...errors, budgetMinor: 'invalid_format' } : errors),
+    [budgetError, errors],
+  );
   const anchor = useRef<HTMLParagraphElement>(null);
   useIntoView(anchor);
 
@@ -2008,6 +2087,7 @@ function HirePanel({
       submitLabel={t('org.hire.submit')}
       submitIcon={<UserPlus className="icon" aria-hidden="true" />}
       busy={busy}
+      errors={formErrors}
       failure={failure}
       onSubmit={() => void submit()}
       onCancel={onCancel}
@@ -2015,6 +2095,18 @@ function HirePanel({
       <p className="field-hint" ref={anchor}>
         {t('org.hire.hint')}
       </p>
+      {needsUnit && units.length === 0 ? (
+        <Alert
+          kind="info"
+          title={t('org.hire.needsUnit.title')}
+          body={t('org.hire.needsUnit.body')}
+          action={{
+            label: t('org.unit.title'),
+            icon: Users,
+            onClick: () => onCreateUnit({ ...form, tools }),
+          }}
+        />
+      ) : null}
       <TextField
         id="hire-name"
         type="text"
@@ -2042,10 +2134,29 @@ function HirePanel({
             </option>
           ))}
       </SelectField>
-      <SelectField id="hire-unit" label={t('org.create.orgUnitId')} {...bind('orgUnitId')}>
-        <option value="">{t('org.detail.noUnit')}</option>
+      <SelectField
+        id="hire-unit"
+        label={t('org.create.orgUnitId')}
+        hint={needsUnit ? t('org.hire.unit.hint') : undefined}
+        {...bind('orgUnitId')}
+      >
+        <option value="" disabled={needsUnit}>
+          {needsUnit ? t('org.hire.unit.choose') : t('org.detail.noUnit')}
+        </option>
         <UnitOptions units={units} />
       </SelectField>
+      {needsUnit && units.length > 0 ? (
+        <p className="field-hint">
+          <button
+            type="button"
+            className="btn btn-ghost btn-sm"
+            onClick={() => onCreateUnit({ ...form, tools })}
+          >
+            <Users className="icon" aria-hidden="true" />
+            {t('org.unit.title')}
+          </button>
+        </p>
+      ) : null}
       <TextAreaField
         id="hire-mission"
         label={t('org.agent.mission')}

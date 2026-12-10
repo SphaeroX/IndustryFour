@@ -19,7 +19,7 @@ import {
 import { api, type Requested } from '../api/client.ts';
 import { Alert } from '../components/alert.tsx';
 import { BudgetMeter } from '../components/budget-meter.tsx';
-import { SelectField, TextField } from '../components/fields.tsx';
+import { SelectField, TextField, useFirstErrorFocus } from '../components/fields.tsx';
 import { useI18n } from '../i18n/i18n.tsx';
 import { fieldErrorText } from './field-errors.ts';
 import { useDates, useSave } from './tasks-page.tsx';
@@ -94,6 +94,7 @@ function BudgetForm({ actorId, label, current, onDone, onCancel }: BudgetFormPro
   const i18n = useI18n();
   const { t } = i18n;
   const { busy, errors, failure, run } = useSave();
+  const formRef = useFirstErrorFocus(errors);
   const [amount, setAmount] = useState(() =>
     current ? centsText(Math.trunc(current.limitMicros / MICROS_PER_CENT), i18n.language) : '',
   );
@@ -119,6 +120,7 @@ function BudgetForm({ actorId, label, current, onDone, onCancel }: BudgetFormPro
     : fieldErrorText(i18n, 'costs.budget', 'amountMinor', errors.amountMinor);
   return (
     <form
+      ref={formRef}
       className="stack"
       noValidate
       aria-label={t('costs.budget.formLabel', { name: label })}
@@ -403,6 +405,7 @@ function PriceCard({
   const dates = useDates();
   const [open, setOpen] = useState(false);
   const { busy, errors, failure, run } = useSave();
+  const formRef = useFirstErrorFocus(errors);
   const [form, setForm] = useState({
     connector: 'claude',
     model: '',
@@ -466,6 +469,7 @@ function PriceCard({
       ) : null}
       {open ? (
         <form
+          ref={formRef}
           className="stack"
           noValidate
           aria-label={t('costs.price.add')}

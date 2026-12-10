@@ -379,6 +379,15 @@ In Vertretung des Nutzers am 10.12.2026 aufgenommen, nur mit vorhandenen Token u
 - **Freigabe eines Dokuments:** Titel „Dokumentversion freigeben?“, Fakten Dokument, Version, Prüfwert; lange Prüfwerte brechen um (`dd.hash`).
 - **Organigramm `#aufbau-leer`:** zweite Schaltfläche „Agenten-Katalog ansehen“ (sekundär, ohne Symbol) wie in `organigramm#leer`; die Design-Datei hat sie in diesem Zustand jetzt auch, die Referenzbilder sind neu aufgenommen.
 
+### Ergänzungen aus den Nacharbeiten zum Agentenkern (zur Abnahme durch die koordinierende Sitzung)
+
+Aufgenommen am 10.12.2026, nur mit vorhandenen Bausteinen (Hinweis `Alert`, Feld, Select, leise Schaltfläche) und Lucide-Symbolen. Kein Bildvergleich (die Zustände kommen in den abgenommenen Szenen nicht vor); im Browser geprüft in `tests/e2e/side-forms.spec.ts`. **Noch nicht abgenommen.**
+
+- **Formulare in der Seitenspalte und Formularkarten, nach einem Fehler** (`organigramm#anlegen` und alle übrigen: Stelle, Bereich, Verschieben, Agent, Katalog-Einstellung, Rechte, Aufgabe, Dauerfreigabe, Testkauf, Postfach, Budget, Preis, Entscheidung, KI-Modelle, Projekt, Raum-Aufgabe, Dokument): Das erste Feld mit Fehler rückt in die Mitte des Bildschirms und bekommt den Fokus (`useFirstErrorFocus` in `apps/web/src/components/fields.tsx`). Keine neue Gestaltung.
+- **Katalog-Einstellung (`organigramm#katalog`, Formular „<Vorlage> einstellen“), Vorlage braucht einen Bereich:** Hat die Firma noch keinen, steht unter dem Hinweis oben ein Info-Hinweis „Diese Vorlage braucht einen Bereich“ mit der Schaltfläche „Bereich anlegen“ (`Users`). Das Select „Bereich“ bietet dann kein „Kein Bereich“, sondern den gesperrten Platzhalter „Bereich wählen“ mit dem Hinweis „Die Rechte der Vorlage gelten in diesem Bereich.“; gibt es schon Bereiche, steht darunter eine leise Schaltfläche „Bereich anlegen“. Der Umweg über „Bereich anlegen“ führt mit „Anlegen“ oder „Abbrechen“ zurück in das Einstellen-Formular, alle Eingaben bleiben, der neue Bereich ist gewählt.
+- **Organigramm, Bereich angelegt:** Über dem Organigramm ein Info-Hinweis „Bereich „<Name>“ angelegt“ mit „Im Organigramm erscheint er, sobald eine Stelle darin besetzt ist. …“. Ein Bereich ohne Stelle hat im Entwurf keine eigene Darstellung (Bereiche erscheinen nur als Angabe an den Stellen); deshalb die Bestätigung statt eines leeren Kastens.
+- **Dokument, von der Spitze selbst freigegeben:** Der Hinweis „Freigegeben“ sagt zusätzlich „Die Spitze der Firma hat diese Version selbst freigegeben, weil niemand über ihr steht.“; im Prüfpfad-Detail heißt der Satz „<Name> hat <Dokument> als Spitze der Firma selbst freigegeben (niemand steht über ihr)“.
+
 ## Kontraste (gemessen, WCAG 2.1)
 
 Text mindestens 4,5:1, Bedienelemente, Fokusrahmen und Symbole mindestens 3:1. Alle Paare erfüllen AA in beiden Schemata.

@@ -26,7 +26,7 @@ import {
 import { api, type ApprovalDecision } from '../api/client.ts';
 import { Alert } from '../components/alert.tsx';
 import { ActorAvatar } from '../components/avatar.tsx';
-import { TextAreaField, TextField } from '../components/fields.tsx';
+import { TextAreaField, TextField, useFirstErrorFocus } from '../components/fields.tsx';
 import { useI18n } from '../i18n/i18n.tsx';
 import {
   approvalFacts,
@@ -235,6 +235,7 @@ function RevisionForm({
   const i18n = useI18n();
   const { t, language } = i18n;
   const { busy, errors, failure, run } = useSave();
+  const formRef = useFirstErrorFocus(errors);
   const fields = revisableFields(approval.input);
   const [form, setForm] = useState<Record<string, string>>(() =>
     Object.fromEntries(
@@ -266,6 +267,7 @@ function RevisionForm({
 
   return (
     <form
+      ref={formRef}
       className="stack"
       noValidate
       onSubmit={(event) => {

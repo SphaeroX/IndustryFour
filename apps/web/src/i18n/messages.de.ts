@@ -405,6 +405,14 @@ export const de = {
   'org.unit.noParent': 'Direkt unter der Firma',
   'org.unit.submit': 'Anlegen',
   'org.unit.name.error.taken': 'Einen Bereich mit diesem Namen gibt es schon.',
+  'org.unit.created.title': 'Bereich „{name}“ angelegt',
+  'org.unit.created.body':
+    'Im Organigramm erscheint er, sobald eine Stelle darin besetzt ist. Wähle ihn beim Besetzen einer Stelle unter „Bereich“.',
+  'org.hire.needsUnit.title': 'Diese Vorlage braucht einen Bereich',
+  'org.hire.needsUnit.body':
+    'Ihre Rechte gelten im eigenen Bereich, und die Firma hat noch keinen. Lege zuerst einen Bereich an; deine Eingaben bleiben erhalten.',
+  'org.hire.unit.hint': 'Die Rechte der Vorlage gelten in diesem Bereich.',
+  'org.hire.unit.choose': 'Bereich wählen',
   'org.error.title': 'Organigramm nicht geladen',
   'org.error.body':
     'Die Verbindung zum Server ist unterbrochen. Laufende Agenten arbeiten unverändert weiter.',
