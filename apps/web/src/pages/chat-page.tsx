@@ -1,4 +1,5 @@
 import {
+  ArrowRight,
   AtSign,
   ChevronDown,
   CircleMinus,
@@ -21,6 +22,7 @@ import {
 import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import type {
+  ChatAnswerCode,
   ChatEntryView,
   ChatMessageView,
   ChatOverviewView,
@@ -40,6 +42,7 @@ import type { MessageKey } from '../i18n/messages.de.ts';
 import {
   answerNotice,
   mentionOf,
+  noticeFix,
   shownSources,
   sourceHref,
   sourceText,
@@ -60,6 +63,31 @@ const POLL_MS = 3000;
 const POLL_LIMIT = 40;
 
 type Load<T> = { status: 'loading' } | { status: 'error' } | { status: 'ready'; data: T };
+
+/** B6: the way to the page that fixes a refusal, only for someone who may fix it there. */
+function NoticeFixLink({ code }: { code: ChatAnswerCode }) {
+  const { t } = useI18n();
+  const [permissions, setPermissions] = useState<string[] | null>(null);
+  useEffect(() => {
+    let current = true;
+    void api.getOwnPermissions().then((result) => {
+      if (current && result.ok) setPermissions(result.data.grants.map((grant) => grant.permission));
+    });
+    return () => {
+      current = false;
+    };
+  }, []);
+  const fix = permissions ? noticeFix(code, permissions) : null;
+  if (!fix) return null;
+  return (
+    <span className="alert-actions">
+      <Link className="btn btn-secondary btn-sm" to={fix.href}>
+        <ArrowRight className="icon" aria-hidden="true" />
+        {t(fix.label)}
+      </Link>
+    </span>
+  );
+}
 
 function AgentTag() {
   const { t } = useI18n();
@@ -528,6 +556,7 @@ function Answer({
           <Icon className="icon" aria-hidden="true" />
           <span className="alert-title">{t(notice.title)}</span>
           <span className="alert-body">{t(notice.body)}</span>
+          <NoticeFixLink code={status} />
         </div>
       </div>
     );

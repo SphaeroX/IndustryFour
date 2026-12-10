@@ -76,6 +76,36 @@ export function answerNotice(code: Exclude<ChatAnswerCode, 'no_hit'>): AnswerNot
   };
 }
 
+/** Where a refusal is fixed (B6), for someone who may change it there. */
+export interface NoticeFix {
+  href: string;
+  label: MessageKey;
+}
+
+const FIXES: Partial<
+  Record<ChatAnswerCode, { href: string; label: MessageKey; permission: string }>
+> = {
+  no_model: {
+    href: '/settings/models',
+    label: 'chat.notice.fix.models',
+    permission: 'model_settings.update',
+  },
+  no_budget: { href: '/costs', label: 'chat.notice.fix.costs', permission: 'operating_budget.set' },
+  budget_exhausted: {
+    href: '/costs',
+    label: 'chat.notice.fix.costs',
+    permission: 'operating_budget.set',
+  },
+  price_missing: { href: '/costs', label: 'chat.notice.fix.costs', permission: 'model_price.set' },
+};
+
+/** The page that fixes a refusal, if the viewer holds the right to fix it there; else null. */
+export function noticeFix(code: ChatAnswerCode, permissions: readonly string[]): NoticeFix | null {
+  const fix = FIXES[code];
+  if (!fix || !permissions.includes(fix.permission)) return null;
+  return { href: fix.href, label: fix.label };
+}
+
 type Translate = (key: string) => string;
 
 /**

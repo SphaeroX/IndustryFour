@@ -1415,4 +1415,6 @@ export const en: Record<MessageKey, string> = {
   'action.agent_runtime.configure': 'Configure an agent’s runtime',
   'action.message.read': 'Read own messages',
   'action.message.send': 'Send message',
+  'chat.notice.fix.models': 'Open AI models',
+  'chat.notice.fix.costs': 'Open AI costs',
 };

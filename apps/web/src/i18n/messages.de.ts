@@ -1446,6 +1446,8 @@ export const de = {
   'action.agent_runtime.configure': 'Laufzeit eines Agenten einstellen',
   'action.message.read': 'Eigene Nachrichten lesen',
   'action.message.send': 'Nachricht senden',
+  'chat.notice.fix.models': 'KI-Modelle öffnen',
+  'chat.notice.fix.costs': 'KI-Kosten öffnen',
 } as const;
 
 export type MessageKey = keyof typeof de;
