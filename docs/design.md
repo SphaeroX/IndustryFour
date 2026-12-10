@@ -303,20 +303,20 @@ In Vertretung des Nutzers am 09.12.2026 aufgenommen, nur mit vorhandenen Token u
 - **Zähler „Freigaben“** in Seitenleiste und Smartphone-Leiste in der Akzentfarbe (`count`) bei mehr als 0 offenen Anträgen, die man entscheidet; die Kachel „Offene Freigaben“ der Übersicht zeigt die Zahl und führt zu den Freigaben, bei 0 bleibt sie leer („Keine“).
 - **Stelle besetzen unterhalb der Spitze:** Nach „Anlegen“ entsteht keine Stelle, sondern ein Antrag; Hinweis „Antrag gestellt“ über dem Organigramm mit „Zur Freigabe“.
 
-### Ergänzungen aus Task_09 (zur Abnahme durch die koordinierende Sitzung)
+### Ergänzungen aus Task_09 (abgenommen am 10.12.2026 im Auftrag des Nutzers durch die koordinierende Claude-Sitzung, nach Durchsicht in der laufenden Anwendung)
 
 In Vertretung des Nutzers am 09.12.2026 aufgenommen, nur mit vorhandenen Token und Bausteinen (Seitenkopf, Hinweis, Karte, Liste, Plakette, Auswahl, Feld, Schaltfläche) und Lucide-Symbolen (`Bot`, `Save`). Das Design hat keine Seite für Einstellungen der KI-Modelle; der Zustand wurde aus der Anwendung übernommen (wie in Task_07 und Task_08). **Noch nicht abgenommen.**
 
 - **KI-Modelle ohne Schlüssel** (`screens/geruest.html#ki-modelle`, Bildvergleich `model-settings`): Seite `/settings/models`, erreichbar über den Eintrag „KI-Modelle“ im Kontomenü (nur mit `model_settings.update`; zweitrangige leise Schaltfläche über „Abmelden“). Oben Hinweis `alert-info` „Kein Cloud-Modell eingerichtet“, solange kein Schlüssel in der Umgebung steht. Links die Karte „Verbindungen“ (Claude, lokales Modell, Testmodell mit Plakette „Eingerichtet“, „Kein Schlüssel“ oder „Keine Adresse“) und die Karte „Wohin welche Daten gehen“ (je Datenklasse Modell und Name oder Grund der Ablehnung, Plakette „Erlaubt“/„Abgelehnt“); rechts die Karte „Zuordnung ändern“ (je Anschluss „… darf sehen“ als Auswahl von „Nichts“ bis „Alles, auch streng vertraulich“, Modellnamen für Entscheidungs-KI und Arbeit, „Speichern“). Auf dem Smartphone stehen die Karten untereinander.
 - **Zustände ohne eigenes Bild:** gespeichert → Hinweis „Gespeichert“ mit „Ab dem nächsten Aufruf gilt die neue Zuordnung.“; ungültiger Modellname → Feldfehler; Lädt und Fehler wie bei den Dauerfreigaben (Skelett, Fehlerhinweis mit „Erneut versuchen“).
 
-### Ergänzungen aus Task_10 (zur Abnahme durch die koordinierende Sitzung)
+### Ergänzungen aus Task_10 (abgenommen am 10.12.2026 im Auftrag des Nutzers durch die koordinierende Claude-Sitzung, nach Durchsicht in der laufenden Anwendung)
 
 In Vertretung des Nutzers am 09.12.2026 aufgenommen, nur mit vorhandenen Token und Bausteinen (Karte, Hinweis `alert-info`, Schalter `.switch`, Feld-Beschriftung). Der Zustand wurde aus der Anwendung übernommen (wie in Task_09). **Noch nicht abgenommen.**
 
 - **KI-Modelle mit Platzhaltern** (`screens/geruest.html#ki-modelle`, Bildvergleich `model-settings`, neu aufgenommen): links unter „Wohin welche Daten gehen“ die Karte „Platzhalter statt Namen und Zahlen“ mit einem Satz, was ersetzt wird, und dem Hinweis `alert-info` „Ein Schutz mit Lücken, kein Versprechen“ (gemessene Lücke, was nicht erkannt wird, Rat zur Datenklasse). Ein Warnhinweis wäre passender, aber das Design hat kein Warn-Symbol; deshalb der Info-Hinweis. Rechts in „Zuordnung ändern“ nach „Testmodell darf sehen“ die Beschriftung „Platzhalter verwenden“ und je Anschluss ein Schalter („Platzhalter für Claude“ usw., Zustand „An“/„Aus“ darunter); ohne Recht sind die Schalter gesperrt (`aria-disabled`). Gespeichert wird mit „Speichern“ zusammen mit der Zuordnung.
 
-### Ergänzungen aus Task_11 (zur Abnahme durch die koordinierende Sitzung)
+### Ergänzungen aus Task_11 (abgenommen am 10.12.2026 im Auftrag des Nutzers durch die koordinierende Claude-Sitzung, nach Durchsicht in der laufenden Anwendung)
 
 In Vertretung des Nutzers am 09.12.2026 aufgenommen, nur mit vorhandenen Token und Bausteinen (Seitenkopf, Auswahl, Hinweis, Karte, Liste, Budgetbalken `.meter`, Tabelle `.ds-table`, Plakette, Feld, Schaltfläche) und Lucide-Symbolen (`CircleDollarSign`, `Pencil`, `Plus`, `Save`, `X`, `TriangleAlert`, `CircleAlert`). Der Zustand wurde aus der Anwendung übernommen (wie in Task_09). **Noch nicht abgenommen.** Abweichung vom Design: Beträge in US-Dollar („0,00 $ von 25,00 $“), nicht in Euro wie im Organigramm-Entwurf, weil der Anbieter in Dollar abrechnet.
 
@@ -324,7 +324,7 @@ In Vertretung des Nutzers am 09.12.2026 aufgenommen, nur mit vorhandenen Token u
 - **Budgetbalken im Organigramm** (ohne eigenes Bild, Markup wie `organigramm.html#normal`): auf der Karte eines Agenten mit Budget „Betriebsbudget“ und „x von y“; im Detail „Betriebsbudget (Monat)“ mit Fußzeile „gemessen · geschätzt“ und dem Link „Zu den KI-Kosten“. Ab 80 % `is-warning` mit Marke bei 80 % und „n % verbraucht“, aufgebraucht `is-error` mit „Budget aufgebraucht, Aufrufe werden abgelehnt“. Ohne Budget oder ohne `cost.read` kein Balken (die Szenen ohne Budgets bleiben unverändert).
 - **Zustände ohne eigenes Bild:** Agent ohne Budget → Hinweis `alert-info` „Agenten ohne Budget“; Budget unterhalb der Spitze geändert → Hinweis „Freigabe beantragt“ mit „Zur Freigabe“; ungültiger Betrag → Feldfehler; Lädt und Fehler wie bei den KI-Modellen.
 
-### Ergänzungen aus Task_12 (zur Abnahme durch die koordinierende Sitzung)
+### Ergänzungen aus Task_12 (abgenommen am 10.12.2026 im Auftrag des Nutzers durch die koordinierende Claude-Sitzung, nach Durchsicht in der laufenden Anwendung)
 
 In Vertretung des Nutzers am 09.12.2026 aufgenommen, nur mit vorhandenen Token und Bausteinen (Plakette, Avatar-Punkt `.avatar-dot` mit `dot-busy`/`dot-paused`, Hinweis `alert-info`, Fakten `.facts`, Feld, Mehrzeiliges Feld, Schaltfläche `btn-danger`, Hinweiszeile `.hint-line`) und Lucide-Symbolen (`Info`, `TriangleAlert`, `CircleMinus`, `Power`, `Play`, `Pencil`). Vorlage ist `screens/organigramm.html#normal`. **Noch nicht abgenommen.**
 
@@ -334,7 +334,7 @@ In Vertretung des Nutzers am 09.12.2026 aufgenommen, nur mit vorhandenen Token u
 - **Detail eines Agenten:** nach dem Budgetbalken Fakten „Arbeitsstand“, „Aufgabe“, „Auftrag“, „Werkzeuge“ (Namen der Aktionen in Monospace), „Schritte je Lauf“; darunter „Letzte Läufe“ (bis zu fünf: Zeit · Ausgang wie „erledigt“, „wartet auf Freigabe“, „angehalten“, „Schrittgrenze erreicht“, „Budget reicht nicht“ · Schritte). Dann eine eigene Aktionszeile: „Festlegen“ `btn-secondary` mit `Pencil` (nur mit `agent.configure`) und „Agent anhalten“ `btn-danger` mit `Power` (nur mit `agent.stop`), nach dem Anhalten „Fortsetzen“ `btn-secondary` mit `Play`; darunter die Hinweiszeile des Designs „Anhalten wirkt sofort. …“. Die Aktionen der Stelle (Verschieben, Deaktivieren, Rechte) folgen wie bisher darunter. Auf dem Smartphone untereinander wie das übrige Detail.
 - **Agent festlegen** (ohne eigenes Bild, Muster `organigramm#anlegen`): Seitenformular „<Name> festlegen“ mit „Auftrag“ (mehrzeilig), „Werkzeuge“ (Kästchen je wählbarem Werkzeug, Namen in Monospace; Werkzeuge, die ein Agent nie haben darf, stehen gar nicht zur Wahl), „Schritte je Lauf“ mit Hilfe „1 bis 50; danach geht die Aufgabe an den Vorgesetzten.“, „Speichern“/„Abbrechen“.
 
-### Ergänzungen aus Task_13 (zur Abnahme durch die koordinierende Sitzung)
+### Ergänzungen aus Task_13 (abgenommen am 10.12.2026 im Auftrag des Nutzers durch die koordinierende Claude-Sitzung, nach Durchsicht in der laufenden Anwendung)
 
 In Vertretung des Nutzers am 09.12.2026 aufgenommen, nur mit vorhandenen Token und Bausteinen (Nachricht `.msg`, Quellen `.sources`/`.source`/`.cite`, Plakette, Hinweis `alert-warning`/`alert-error`, Select, Hinweiszeile `.hint-line`, Erwähnung `.mention`, Tippen `.typing`) und Lucide-Symbolen (`Bot`, `AtSign`, `Info`, `ListChecks`, `ScrollText`, `UserRound`, `Network`, `Package`, `TriangleAlert`, `OctagonX`, `CircleMinus`, `Search`, `Send`, `ChevronDown`). Vorlage ist `screens/chat.html#normal`. **Noch nicht abgenommen.** Neue Zustände in `screens/chat.html`, mit Bildvergleich (Hell, Dunkel, Desktop, Smartphone):
 
@@ -344,7 +344,7 @@ In Vertretung des Nutzers am 09.12.2026 aufgenommen, nur mit vorhandenen Token u
 - **Ohne eigenes Bild:** Warten auf die Antwort wie `#laedt` (Tippen `.typing`, beim Firmenwissen mit Hinweiszeile `Search` „Sucht nur in Wissen, das du sehen darfst …“); „Nicht gesendet.“ mit „Erneut senden“ unter der eigenen Nachricht (`.msg.is-error`, Muster `#fehler`); Laden der Ansicht fehlgeschlagen als `alert-error` mit „Erneut versuchen“; ohne Recht gesperrtes Eingabefeld mit dem Grund in der Hinweiszeile; unbekannter Name nach „@“ als Feldfehler unter dem Eingabefeld.
 - **Abweichung von `chat.html#normal` und `#fehler`, bewusst:** Deren Inhalte (Dokumente, Projekträume, Freigaben im Chat) gibt es in Version 1 noch nicht; verglichen werden `#leer` und die neuen Zustände. Das große Symbol im leeren Zustand ist vom Vergleich ausgenommen (ältere Nachzeichnung von „message-square“ im Design).
 
-### Ergänzungen aus Task_14 (zur Abnahme durch die koordinierende Sitzung)
+### Ergänzungen aus Task_14 (abgenommen am 10.12.2026 im Auftrag des Nutzers durch die koordinierende Claude-Sitzung, nach Durchsicht in der laufenden Anwendung)
 
 In Vertretung des Nutzers am 09.12.2026 aufgenommen, nur mit vorhandenen Token und Bausteinen (Seitenkopf, Karte, Liste `.list`/`.list-item`, Plakette `badge`/`badge-ok`/`badge-warning`, Avatar Mensch und System, Feld, Mehrzeiliges Feld, Schaltfläche, leise Schaltfläche, Hinweiszeile, Leerzustand `.empty`, Hinweis `alert-error`) und Lucide-Symbolen (`Mail`, `TriangleAlert`, `Globe`, `Users`, `Send`, `ArrowRight`, `Inbox`, `CircleCheck`). Das Design hat kein Postfach und keine Auffälligkeiten; die Zustände wurden aus der Anwendung übernommen (wie in Task_09 bis Task_13). **Noch nicht abgenommen.** Neue Zustände in `screens/eingang.html`, mit Bildvergleich (Hell, Dunkel, Desktop, Smartphone):
 
@@ -353,7 +353,7 @@ In Vertretung des Nutzers am 09.12.2026 aufgenommen, nur mit vorhandenen Token u
 - **Ohne eigenes Bild:** leeres Postfach und keine Auffälligkeiten als Leerzustand (`Inbox` bzw. `CircleCheck`); ohne Recht `message.send` gesperrtes Formular mit Hinweiszeile „Dir fehlt das Recht, Nachrichten zu senden.“; „Gesendet.“ als Hinweiszeile; Lädt und Fehler wie bei den KI-Modellen. In „KI-Kosten“ steht unter den Agenten die Zeile „Decision-KI (System)“ mit gemessen/geschätzt, sobald sie Aufrufe hatte (die Szene `ai-costs` bleibt unverändert). Der Grund `decision_ai` einer Freigabe erscheint wie die anderen Gründe als Satz („Die Decision-KI hat die Aktion als riskant eingestuft“).
 - **Abweichung, bewusst:** Postfach und Auffälligkeiten stehen im Kontomenü, nicht in der Navigation, damit die abgenommene Navigation mit fünf Zielen und alle Bildvergleiche unverändert bleiben. Ein eigener Platz in der Navigation (etwa unter „Firma“) ist eine Frage an die Abnahme.
 
-### Ergänzungen aus Task_15 (zur Abnahme durch die koordinierende Sitzung)
+### Ergänzungen aus Task_15 (abgenommen am 10.12.2026 im Auftrag des Nutzers durch die koordinierende Claude-Sitzung, nach Durchsicht in der laufenden Anwendung)
 
 In Vertretung des Nutzers am 09.12.2026 aufgenommen, nur mit vorhandenen Token und Bausteinen (Seitenformular wie `organigramm#anlegen`, Positionskarte `.position` als Schaltfläche, Avatar KI-Agent, Plakette `badge`/`badge-ok`/`badge-warning`, Hinweis `alert-info`/`alert-error`, Feld, Mehrzeiliges Feld, Select, Kästchen, Fakten `.facts`, leise Schaltfläche) und Lucide-Symbolen (`LibraryBig`, `Hourglass`, `CircleMinus`, `UserPlus`, `ArrowRight`, `X`). Ohne eigenes Bild und ohne Bildvergleich; geprüft im Browser in Hell und Dunkel, Desktop und Smartphone. **Noch nicht abgenommen.**
 
@@ -364,7 +364,7 @@ In Vertretung des Nutzers am 09.12.2026 aufgenommen, nur mit vorhandenen Token u
 - **Agent festlegen:** zusätzliches Feld „Helfer gleichzeitig“ (0 bis 10), nicht bei Helfern.
 - **Freigaben:** Bei einem Antrag eines Helfers zeigt die Liste „<Helfer> (Helfer von <Erzeuger>)“ und der Kopf „Beantragt von <Helfer>, befristeter Helfer von <Erzeuger>“.
 
-### Ergänzungen aus Task_16 (zur Abnahme durch die koordinierende Sitzung)
+### Ergänzungen aus Task_16 (abgenommen am 10.12.2026 im Auftrag des Nutzers durch die koordinierende Claude-Sitzung, nach Durchsicht in der laufenden Anwendung)
 
 In Vertretung des Nutzers am 10.12.2026 aufgenommen, nur mit vorhandenen Token und Bausteinen (Seitenkopf, Teilnehmer `.participants`, Brett `.board`, Aufgabenkarte `.task-card`, Raum-Chat `.msg`/`.mention`, Liste, Plakette, Hinweis, Feld, Select, Kästchen, Fakten `.facts`, Tabelle `.ds-table`) und Lucide-Symbolen (`Folder`, `FileText`, `ListChecks`, `MessageSquare`, `UserPlus`, `UserMinus`, `Users`, `Send`, `FileCheck`, `Trash2`, `ArrowLeft`). Bildvergleich nur für `projektraum#leer` (Hell und Dunkel, Desktop und Smartphone); die übrigen Zustände im Browser geprüft. **Noch nicht abgenommen.**
 
@@ -379,7 +379,7 @@ In Vertretung des Nutzers am 10.12.2026 aufgenommen, nur mit vorhandenen Token u
 - **Freigabe eines Dokuments:** Titel „Dokumentversion freigeben?“, Fakten Dokument, Version, Prüfwert; lange Prüfwerte brechen um (`dd.hash`).
 - **Organigramm `#aufbau-leer`:** zweite Schaltfläche „Agenten-Katalog ansehen“ (sekundär, ohne Symbol) wie in `organigramm#leer`; die Design-Datei hat sie in diesem Zustand jetzt auch, die Referenzbilder sind neu aufgenommen.
 
-### Ergänzungen aus den Nacharbeiten zum Agentenkern (zur Abnahme durch die koordinierende Sitzung)
+### Ergänzungen aus den Nacharbeiten zum Agentenkern (abgenommen am 10.12.2026 im Auftrag des Nutzers durch die koordinierende Claude-Sitzung, nach Durchsicht in der laufenden Anwendung)
 
 Aufgenommen am 10.12.2026, nur mit vorhandenen Bausteinen (Hinweis `Alert`, Feld, Select, leise Schaltfläche) und Lucide-Symbolen. Kein Bildvergleich (die Zustände kommen in den abgenommenen Szenen nicht vor); im Browser geprüft in `tests/e2e/side-forms.spec.ts`. **Noch nicht abgenommen.**
 
