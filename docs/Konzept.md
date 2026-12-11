@@ -1,6 +1,6 @@
 # IndustryFour – Gesamtkonzept
 
-Arbeitstitel: IndustryFour · Stand: 08.12.2026 · Version 1.1 (abgestimmter Gesamtstand)
+Arbeitstitel: IndustryFour · Stand: 11.12.2026 · Version 1.2 (abgestimmter Gesamtstand)
 
 Dieses Dokument ist die einzige Konzeptdatei des Projekts. Es enthält den vollständigen Inhalt des ursprünglichen Diktats, alle Nachträge und alle Entscheidungen aus der gemeinsamen Ausarbeitung.
 
@@ -8,6 +8,7 @@ Dieses Dokument ist die einzige Konzeptdatei des Projekts. Es enthält den volls
 
 - 07.12.2026, Version 1.0: abgestimmter Gesamtstand.
 - 08.12.2026, Version 1.1: Punkte aus einem älteren Konzept des Nutzers (Stand 02.12.2026) eingearbeitet: Aktionskatalog als einziger Schreibweg, Zweier-Regel, Hash-Kette im Ereignisprotokoll, Not-Aus, Angriffe und Messregeln in der Simulation; als spätere Themen Recht im Echtbetrieb, Solo-Firma, Änderungsverfolgung im Detail, Selbstbetrieb, Forschungsfragen. Sprache der Oberfläche an den Beschluss vom 07.12.2026 angepasst (Abschnitt 12). Diese Punkte sind als **Ausarbeitung** gekennzeichnet; Angaben aus dem älteren Konzept, die nicht nachgeprüft sind, stehen ausdrücklich als „zu prüfen“ da.
+- 11.12.2026, Version 1.2: Ausführungsrechner für rechenintensive Arbeit als späteres Thema aufgenommen (Beschluss des Nutzers, Abschnitt 5.11).
 
 **Lesehinweis.** Jeder Abschnitt trennt drei Dinge:
 
@@ -39,6 +40,7 @@ Die erste Version ist der Plattformkern plus ein Simulationsmodus: Ein Unternehm
 | Apps | Jeder kann Tools, Skripte und Programme anfordern; gebaut werden sie nur vom Programmierer, der sie in den App-Pool stellt und für den Maintainer freigibt. Weitere Nutzer bekommen auf dessen Wunsch Zugriff | Eigene Rolle „Programmierer“; echter Code, abgeschottet ausgeführt (Abschnitt 5.9) |
 | Auslieferung der Apps | Als Web-App; zusätzlich mit Flutter baubar für iOS und andere mobile Geräte | Flutter ist eine spätere zweite Auslieferungsform je App (Abschnitt 5.9) |
 | Plattform-Oberfläche | Nicht mit Flutter gebaut | Web-Anwendung; die Technik folgt im Projekt-Setup (Abschnitt 5.10) |
+| Rechenleistung (Nachtrag 11.12.2026) | Reicht der Server nicht, etwa für aufwendige Simulationen der Ingenieure, lassen sich zusätzliche Rechner dazunehmen, auf denen Agenten ihre Programme selbst installieren und laufen lassen | Ausführungsrechner mit abgeschotteter Umgebung; die Steuerung bleibt in der Plattform; späteres Thema (Abschnitt 5.11) |
 
 Eine Folge aus „quelloffen“: Das Diktat sagt, alles laufe über Backend und Cloud. Präziser gilt künftig: Alles läuft über das zentrale Backend. Dieses kann als gehosteter Dienst oder beim Kunden selbst betrieben werden. Der Selbstbetrieb ist zugleich die stärkste Antwort auf die Datenschutz-Anforderung.
 
@@ -79,6 +81,8 @@ Eine Folge aus „quelloffen“: Das Diktat sagt, alles laufe über Backend und 
 - Keine Stelle schreibt an den Aktionen vorbei in die Datenbank, auch keine App und kein Agent. Das macht Rechteprüfung, Freigaben und Prüfpfad an einer Stelle durchsetzbar statt in jedem Modul neu.
 
 **Ausarbeitung (08.12.2026) – Selbstbetrieb (später):** Für Firmen, die die Plattform auf eigenem Server betreiben, wird eine Installation mit Docker Compose mitgeliefert: eine Firma je Installation, Updates mit sicheren Datenbank-Migrationen und Rückweg, automatische Datensicherung mit getesteter Wiederherstellung. Das ist nicht Teil von Version 1; der Grundsatz „Selbstbetrieb möglich“ aus Abschnitt 2 gilt unverändert, der gehostete Dienst bleibt der Hauptweg.
+
+**Ausarbeitung (11.12.2026) – Ausführungsrechner (später):** Rechenintensive Arbeit lässt sich auf zusätzliche Rechner auslagern, die Aufträge bei der Plattform abholen. Sie rechnen nur; Steuerung, Rechte und Prüfpfad bleiben im zentralen Backend. Einzelheiten in Abschnitt 5.11.
 
 ## 5. Plattformkern
 
@@ -255,6 +259,27 @@ Eine Folge aus „quelloffen“: Das Diktat sagt, alles laufe über Backend und 
 - Flutter betrifft nur einzelne Apps aus dem App-Pool (Abschnitt 5.9).
 - Ob die Plattform später zusätzlich eine eigene App in den App-Stores bekommt, ist offen (Abschnitt 12, Punkt 1).
 - **Anregung für später (Ausarbeitung 08.12.2026):** eine Arbeitsansicht, in der jeder Arbeitsschritt eines Agenten als Live-Karte mit Status erscheint (geplant, läuft, fertig, fehlgeschlagen); ein Klick zeigt Eingaben und Ergebnis aus dem Ereignisprotokoll. Dazu ein Posteingang für Freigaben, der die echten Werte zeigt, und ein Not-Aus in der Firmensicht.
+
+### 5.11 Ausführungsrechner (Rechenleistung auf Abruf)
+
+**Beschluss (Nachtrag des Nutzers, 11.12.2026):** Reicht die Rechenleistung des Servers nicht aus, etwa wenn Ingenieure oder ihre Agenten aufwendige Simulationen rechnen, soll die Plattform zusätzliche Rechner dazunehmen können. Dort dürfen Agenten die Programme, die sie für die Rechnung brauchen, selbst installieren und laufen lassen.
+
+**Ausarbeitung (11.12.2026):**
+
+- **Zweck:** rechenintensive Arbeit, die den Server ausbremsen würde oder besondere Hardware braucht: Festigkeits- und Strömungsrechnungen, Umform- und Gießsimulationen, Werkzeugauslegung, Optimierungsläufe, große Auswertungen von Maschinendaten.
+- **Die Steuerung bleibt in der Plattform.** Ein Ausführungsrechner ist ein zusätzlicher Rechner, der sich bei der Firma anmeldet und Rechenaufträge abholt. Er steuert nichts: Aufgaben, Rechte, Freigaben, Budgets und Prüfpfad liegen weiter im zentralen Backend (Abschnitt 4). Das ist kein Schritt zu vielen Einzeldiensten, sondern ausgelagerte Rechenarbeit.
+- **Welche Rechner:** ein eigener Rechner im Betrieb, die Workstation eines Ingenieurs außerhalb seiner Arbeitszeit oder ein gemieteter Rechner bei einem Anbieter, der für einen Auftrag gestartet und danach wieder beendet wird. Der Rechner holt Aufträge selbst ab; die Plattform muss ihn nicht von außen erreichen können.
+- **Rechenauftrag:** ein benannter Auftrag mit Bezug zu einer Aufgabe, mit Eingabedateien und Parametern, der gewünschten Umgebung, festen Grenzen (Laufzeit, Rechenkerne, Arbeitsspeicher, Kosten) und einer Datenklasse. Das Ergebnis kommt als Datei oder Übergabedokument an die Aufgabe zurück. Zahlen, mit denen das System weiterrechnet, stehen dort als eigene Felder, nicht nur im Text (Leitprinzip 7).
+- **Abgeschottete Arbeitsumgebung:** Jeder Auftrag läuft in einer eigenen, abgeschotteten Umgebung, die danach verworfen oder als Stand aufbewahrt wird. Darin darf ein Agent Programme installieren, Skripte schreiben und starten. Die Umgebung enthält keine Zugangsdaten der Firma und hat keinen direkten Zugriff auf die Datenbank; sie sieht nur die Eingaben des Auftrags. Es gilt dieselbe harte Abschottung wie für Apps (Abschnitt 5.9).
+- **Wirkung auf die Firma nur über Aktionen.** Was in der Umgebung geschieht, ändert in der Firma nichts. Bestellen, bezahlen, Stammdaten ändern oder Nachrichten nach außen senden kann ein Agent weiterhin nur über Aktionen aus dem Aktionskatalog, mit seinen Rechten und den üblichen Freigaben. Der Agent selbst (Auftrag, Gedächtnis, Entscheidungen) bleibt im Server; ausgelagert wird die Rechenarbeit.
+- **Zweier-Regel:** Hatte die Umgebung Zugang zum Netz, um Programme nachzuladen, gelten ihre Ergebnisse als fremde Inhalte (Abschnitt 5.5). Ein Lauf, der sie liest, hat danach keine Werkzeuge mit Außenwirkung mehr.
+- **Rechte und Geld:** Einen Rechenauftrag zu starten ist eine Aktion mit eigenem Einzelrecht. Gemietete Rechner kosten echtes Geld; sie laufen über ein eigenes Rechenbudget nach dem Muster des Betriebsbudgets (Warnung bei 80 %, Stopp bei 100 %, Abschnitt 5.6), und das Budget setzt ein Mensch. Wie bei den Modellkosten bleiben das echte Kosten, auch in einer Firma im Simulationsmodus. Der Not-Aus hält auch Rechenaufträge an und beendet gemietete Rechner.
+- **Datenklassen:** Je Firma wird festgelegt, welche Datenklasse auf welchen Rechner darf, wie bei den Modellen (Abschnitt 5.7). Vertrauliche Zeichnungen gehen nur auf dafür zugelassene Rechner, im Zweifel nur auf eigene.
+- **Lizenzen der installierten Programme:** Der Grundsatz aus Abschnitt 13 gilt auch hier. Frei installierbar sind Programme aus einer Erlaubnisliste der Firma; alles andere, vor allem kostenpflichtige Simulationssoftware, braucht die Lizenz des Betriebs und die Freigabe eines Menschen. Jede Installation wird mit Name, Version und Lizenz festgehalten.
+- **Nachvollziehbarkeit:** Der Prüfpfad zeigt je Auftrag Auslöser, Rechner, installierte Programme mit Version, Laufzeit, Kosten und Prüfwerte von Eingabe und Ergebnis. Ein aufbewahrter Stand der Umgebung macht eine Rechnung wiederholbar; das passt zur Änderungsverfolgung (Abschnitt 7.5).
+- **Abgrenzung:** Nicht gemeint sind fremde Agenten-Programme, die außerhalb der Plattform selbständig handeln. Solche Agenten stünden außerhalb von Rechteprüfung, Zweier-Regel und Prüfpfad und bleiben ausgeschlossen.
+- **Offen:** die Technik der Abschottung, die Übertragung großer Dateien, Grafikkarten und andere besondere Hardware, der Umgang mit Lizenzservern kommerzieller Programme, und ob später auch ganze Agenten-Läufe verteilt werden, wenn viele Agenten gleichzeitig arbeiten.
+- **Einordnung:** nicht Teil von V1. Der Baustein setzt die abgeschottete Ausführung der App-Plattform voraus (Abschnitt 10, Stufe 5) und kommt frühestens danach.
 
 ## 6. Simulationsmodus (Schwerpunkt der ersten Version)
 
@@ -451,6 +476,7 @@ Diese Punkte stehen nicht im Diktat. Sie entscheiden darüber, ob das System im 
 | Unsichere Agenten-Laufzeit | Vergleichbare Projekte hatten Lücken, durch die ein Agent seine eigene Konfiguration ändern oder der Freigebende gefälscht werden konnte (Abschnitt 11) | Aktionskatalog als einziger Schreibweg, keine Selbständerung von Agenten, Freigebender aus der Anmeldung, Not-Aus, Hash-Kette im Protokoll |
 | Modellkosten | Viele Agenten erzeugen auch in der Simulation echte Kosten | Budgets, Weckmodell, günstige Modelle für Routine |
 | Frei erzeugter Code | Ein erzeugtes Tool kann Fehler oder Sicherheitslücken enthalten und Daten falsch überschreiben | Nur der Programmierer baut und ändert; Prüfstrecke vor dem Pool; abgeschottete Ausführung; Rechte des Nutzers; jede Version rückholbar |
+| Ausgelagerte Rechenarbeit | Ein Agent, der auf einem anderen Rechner selbst Programme installiert, kann Schadcode nachladen, Daten abfließen lassen, Lizenzen verletzen oder hohe Mietkosten erzeugen | Abgeschottete Umgebung ohne Zugangsdaten; Wirkung nur über Aktionen; Datenklasse je Rechner; Rechenbudget und Not-Aus; Erlaubnisliste für Programme (Abschnitt 5.11) |
 | Lizenzverstoß | Ein eingebundener oder von einer KI erzeugter Baustein kann fremde Rechte verletzen und einen späteren Verkauf blockieren | Erlaubnisliste für Lizenzen, automatische Prüfung, Verzeichnis aller Fremdbausteine, Eigenbau als Ausweg (Abschnitt 13) |
 | Umfang | Das Gesamtbild entspricht mehreren großen Softwareprodukten | Strenge Ausbaustufen (Abschnitt 10); V1 ist bewusst schmal |
 
@@ -480,7 +506,7 @@ Diese Punkte stehen nicht im Diktat. Sie entscheiden darüber, ob das System im 
 | 7 – Änderungsverfolgung | Änderungsjournal, Prüfstrecke, Ursachenforschung | Bekannte Fehler werden vor dem Wirksamwerden erkannt |
 | 8 – Anbindungen | Maschinen, E-Mail, Lieferanten, Buchhaltung, Lohn, Bank | Schrittweiser Übergang in den vollen Echtbetrieb |
 
-Weitere spätere Themen ohne feste Stufe: externe Verankerung der Hash-Kette und Löschen trotz Kette (Abschnitt 5.5), Selbstbetrieb (Abschnitt 4), Hardware-Stufen für lokale Modelle (Abschnitt 5.7), Recht im Echtbetrieb (Abschnitt 9.1), Solo-Firma (Abschnitt 10.1).
+Weitere spätere Themen ohne feste Stufe: externe Verankerung der Hash-Kette und Löschen trotz Kette (Abschnitt 5.5), Selbstbetrieb (Abschnitt 4), Hardware-Stufen für lokale Modelle (Abschnitt 5.7), Recht im Echtbetrieb (Abschnitt 9.1), Solo-Firma (Abschnitt 10.1), Ausführungsrechner für rechenintensive Arbeit, frühestens nach Stufe 5 (Abschnitt 5.11).
 
 ### 10.1 Spätere Ausrichtung: Solo-Firma
 
