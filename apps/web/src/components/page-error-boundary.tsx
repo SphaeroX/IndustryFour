@@ -4,22 +4,30 @@ import { Alert } from './alert.tsx';
 
 /**
  * Catches an error while a page draws (Nachprüfung der Demo-Firma, Befund 1):
- * only the page area shows the error notice, the navigation stays usable. The
- * shell gives it the address as `key`, so another page starts afresh.
+ * only the page area shows the error notice, the navigation stays usable. A new
+ * address (`resetKey`) draws the page again; the content is not remounted on
+ * every change of address, so pages keep their state and focus.
  */
-export class PageErrorBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
-  override state = { failed: false };
+export class PageErrorBoundary extends Component<
+  { resetKey: string; children: ReactNode },
+  { failedAt: string | null }
+> {
+  override state: { failedAt: string | null } = { failedAt: null };
 
-  static getDerivedStateFromError(): { failed: boolean } {
-    return { failed: true };
+  static getDerivedStateFromError(): { failedAt: string } {
+    // Replaced with the address in componentDidCatch.
+    return { failedAt: '' };
   }
 
   override componentDidCatch(error: Error, info: ErrorInfo): void {
     console.error('Page failed to draw', error, info.componentStack);
+    this.setState({ failedAt: this.props.resetKey });
   }
 
   override render(): ReactNode {
-    return this.state.failed ? <PageError /> : this.props.children;
+    const { failedAt } = this.state;
+    const failed = failedAt === '' || failedAt === this.props.resetKey;
+    return failedAt !== null && failed ? <PageError /> : this.props.children;
   }
 }
 

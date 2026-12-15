@@ -190,7 +190,7 @@ export function AppShell({ session, onLogout, children }: AppShellProps) {
             </div>
           </header>
           <main className="page">
-            <PageErrorBoundary key={pathname}>{children}</PageErrorBoundary>
+            <PageErrorBoundary resetKey={pathname}>{children}</PageErrorBoundary>
           </main>
           <nav className="bottomnav bottomnav-app" aria-label={t('nav.mainPhone')}>
             {PHONE.map((target) => (
