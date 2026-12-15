@@ -5,7 +5,7 @@
  */
 export interface DemoAccessView {
   accounts: DemoAccountView[];
-  password: string | null;
+  password: string;
 }
 
 export interface DemoAccountView {

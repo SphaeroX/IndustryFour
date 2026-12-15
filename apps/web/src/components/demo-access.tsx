@@ -6,14 +6,14 @@ import { listSegments } from '../lib/demo-access.ts';
 
 interface DemoAccessProps {
   view: DemoAccessView;
-  /** Fills address and password (if shown) into the login form. */
-  onFill: (email: string, password: string | null) => void;
+  /** Fills address and password into the login form. */
+  onFill: (email: string, password: string) => void;
 }
 
 /**
  * Nacharbeit Demo-Firma (docs/design.md, `anmeldung#demo`): the accounts of the
  * demo company under the login form; a button fills the form, the person logs
- * in herself. The password only outside production.
+ * in herself. Address and password always (Nachtrag des Nutzers, 15.12.2026).
  */
 export function DemoAccess({ view, onFill }: DemoAccessProps) {
   const { t } = useI18n();
@@ -40,14 +40,7 @@ export function DemoAccess({ view, onFill }: DemoAccessProps) {
             segment.text
           ),
         )}
-        .{' '}
-        {view.password !== null ? (
-          <>
-            {t('login.demo.password')} <span className="mono">{view.password}</span>
-          </>
-        ) : (
-          t('login.demo.passwordElsewhere')
-        )}
+        . {t('login.demo.password')} <span className="mono">{view.password}</span>
       </span>
       <span className="alert-actions">
         {view.accounts.map((account) => (

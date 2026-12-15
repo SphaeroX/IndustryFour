@@ -32,7 +32,6 @@ export const en: Record<MessageKey, string> = {
   'login.demo.intro': 'To try things out there is a demo company with the accounts',
   'login.demo.and': 'and',
   'login.demo.password': 'Password:',
-  'login.demo.passwordElsewhere': 'The operator of this installation gives out the password.',
   'login.demo.fill': 'Fill in {label}',
 
   'signup.title': 'Create company',
@@ -808,6 +807,7 @@ export const en: Record<MessageKey, string> = {
   'models.status.missing_key': 'No key',
   'models.status.missing_url': 'No address',
   'models.status.disabled': 'Switched off',
+  'models.status.demo_company': 'Locked in the public demo company',
   'models.routing.title': 'Where which data goes',
   'models.routing.sub': 'For work; the decision AI uses the same routing with its own model names.',
   'models.routing.allowed': 'Allowed',

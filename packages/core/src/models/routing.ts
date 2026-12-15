@@ -38,7 +38,8 @@ export const TEST_MODEL_NAME = 'test';
 
 /** Whether a connector is set up in the environment (key, address). */
 export type ConnectorStatus =
-  { available: true } | { available: false; reason: 'missing_key' | 'missing_url' | 'disabled' };
+  | { available: true }
+  | { available: false; reason: 'missing_key' | 'missing_url' | 'disabled' | 'demo_company' };
 
 function rank(dataClass: DataClass): number {
   return DATA_CLASSES.indexOf(dataClass);

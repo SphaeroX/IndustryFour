@@ -184,6 +184,7 @@ export async function buildApp(options: AppOptions): Promise<App> {
 
   app.decorate('routeCatalog', [] as RouteEntry[]);
   const connectors = options.modelConnectors ?? connectorsFromEnv();
+  let demo: DemoTenant | null = null;
   const models = createModelLayer({
     db,
     catalog,
@@ -193,6 +194,8 @@ export async function buildApp(options: AppOptions): Promise<App> {
     filters: [createPlaceholderFilter({ db, catalog })],
     // Task_11: price, budgets and reservation before the call, booking after it.
     guard: createBudgetGuard({ db, catalog, clock }),
+    // Nachtrag des Nutzers: the public demo company in production, test model only.
+    testModelOnly: (tenantId) => demo?.testModelOnly(tenantId) ?? false,
   });
   if (options.settleOrphanedReservations) await settleOrphanedReservations(db, catalog);
   app.decorate('models', models);
@@ -209,7 +212,7 @@ export async function buildApp(options: AppOptions): Promise<App> {
   });
   app.decorate('agents', agents);
   const hiring = createHiringService({ db, catalog, templatesDir: options.agentTemplatesDir });
-  const demo = options.demoTenant
+  demo = options.demoTenant
     ? createDemoTenant(
         {
           db,
@@ -1113,7 +1116,7 @@ export async function buildApp(options: AppOptions): Promise<App> {
     inTenant(db, request, async (scope) => ({
       settings: await loadModelSettings(scope),
       placeholders: await loadPlaceholderSettings(scope),
-      connectors: models.status(),
+      connectors: models.status(authOf(request).tenantId),
       mayUpdate: (
         await catalog.check(
           scope,

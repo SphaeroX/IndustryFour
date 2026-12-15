@@ -22,7 +22,7 @@ await migrate(ownerUrl, appUrl, withDatabaseName(requireEnv('AUDIT_DATABASE_URL'
 // Task_09: the browser tests never reach a real model, whatever .env says.
 const app = await buildApp({
   appDatabaseUrl: appUrl,
-  ...(DEMO ? { demoTenant: { password: DEMO_DEV_PASSWORD, showPassword: true } } : {}),
+  ...(DEMO ? { demoTenant: { password: DEMO_DEV_PASSWORD, testModelOnly: false } } : {}),
   secureCookies: false,
   logger: false,
   modelConnectors: {

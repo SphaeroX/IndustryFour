@@ -10,13 +10,15 @@ export type DemoOffReason =
   'off' | 'invalid_switch' | 'password_missing' | 'password_too_short' | 'default_password';
 
 export type DemoConfig =
-  | { enabled: true; password: string; showPassword: boolean }
+  | { enabled: true; password: string; testModelOnly: boolean }
   | { enabled: false; reason: DemoOffReason };
 
 /**
  * Reads the switch I4_DEMO_TENANT (unset: on unless NODE_ENV=production; "1" on,
  * "0" off) and the password I4_DEMO_PASSWORD. In production the password must
- * be set, long enough and not the known default; it is never shown there.
+ * be set, long enough and not the known default. The login page shows it to
+ * everybody (Nachtrag des Nutzers, 15.12.2026), so there the demo company may
+ * only use the test model.
  */
 export function loadDemoConfig(env: Record<string, string | undefined>): DemoConfig {
   const production = env.NODE_ENV === 'production';
@@ -35,7 +37,7 @@ export function loadDemoConfig(env: Record<string, string | undefined>): DemoCon
   if (production && password === DEMO_DEV_PASSWORD) {
     return { enabled: false, reason: 'default_password' };
   }
-  return { enabled: true, password, showPassword: !production };
+  return { enabled: true, password, testModelOnly: production };
 }
 
 const OFF_MESSAGES: Record<Exclude<DemoOffReason, 'off'>, string> = {

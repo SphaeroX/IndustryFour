@@ -42,9 +42,9 @@ export function LoginPage() {
     };
   }, []);
 
-  function fillDemo(address: string, demoPassword: string | null) {
+  function fillDemo(address: string, demoPassword: string) {
     setEmail(address);
-    if (demoPassword !== null) setPassword(demoPassword);
+    setPassword(demoPassword);
     setErrors({});
     // Enter in the password field logs in; the person does it herself.
     document.getElementById('li-pw')?.focus();

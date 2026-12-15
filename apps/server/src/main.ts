@@ -23,7 +23,7 @@ const app = await buildApp({
   inboxSweep: true,
   devInbound: devOnly,
   ...(demo.enabled
-    ? { demoTenant: { password: demo.password, showPassword: demo.showPassword } }
+    ? { demoTenant: { password: demo.password, testModelOnly: demo.testModelOnly } }
     : {}),
 });
 // A demo that stays off by mistake says why; the server starts all the same.

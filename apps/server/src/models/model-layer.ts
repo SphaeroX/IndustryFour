@@ -141,6 +141,12 @@ export interface ModelLayerOptions {
   guard?: ModelGuard;
   filters?: ModelFilter[];
   log?: (entry: ModelLogEntry) => void;
+  /**
+   * Nachtrag des Nutzers (15.12.2026): companies that may never reach a real
+   * provider (the public demo company in production). For them Claude and the
+   * local model count as unavailable; only the test model is left.
+   */
+  testModelOnly?: (tenantId: string) => boolean;
 }
 
 export interface ModelLayer {
@@ -149,8 +155,8 @@ export interface ModelLayer {
     request: ModelRequest,
     options?: { signal?: AbortSignal },
   ): Promise<ModelResult>;
-  /** Which connectors the environment provides (for the settings page). */
-  status(): Record<ModelConnectorKind, ConnectorStatus>;
+  /** Which connectors the environment provides for a company (settings page). */
+  status(tenantId?: string): Record<ModelConnectorKind, ConnectorStatus>;
 }
 
 const REASON_CODE = /^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)*$/;
@@ -162,9 +168,15 @@ export function createModelLayer(options: ModelLayerOptions): ModelLayer {
   const sleep = options.sleep ?? abortableSleep;
   const filters = options.filters ?? [];
 
-  function status() {
+  function status(tenantId?: string) {
+    const locked = tenantId !== undefined && (options.testModelOnly?.(tenantId) ?? false);
     return Object.fromEntries(
-      MODEL_CONNECTORS.map((kind) => [kind, options.connectors[kind].status()]),
+      MODEL_CONNECTORS.map((kind) => [
+        kind,
+        locked && kind !== 'test'
+          ? { available: false, reason: 'demo_company' }
+          : options.connectors[kind].status(),
+      ]),
     ) as Record<ModelConnectorKind, ConnectorStatus>;
   }
 
@@ -202,7 +214,7 @@ export function createModelLayer(options: ModelLayerOptions): ModelLayer {
     const started = performance.now();
     const dataClass = requestDataClass(request);
     const settings = await withTenant(options.db, tenantId, loadModelSettings);
-    const choice = chooseModel(settings, status(), request.purpose, dataClass);
+    const choice = chooseModel(settings, status(tenantId), request.purpose, dataClass);
     const base = {
       callId,
       caller: request.caller,

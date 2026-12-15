@@ -12,7 +12,7 @@ describe('demo company switch', () => {
       expect(loadDemoConfig(env)).toEqual({
         enabled: true,
         password: DEMO_DEV_PASSWORD,
-        showPassword: true,
+        testModelOnly: false,
       });
     }
     expect(DEMO_DEV_PASSWORD.length).toBeGreaterThanOrEqual(12);
@@ -30,10 +30,12 @@ describe('demo company switch', () => {
   it('takes the password from I4_DEMO_PASSWORD when it is set', () => {
     expect(
       loadDemoConfig({ I4_DEMO_TENANT: '1', I4_DEMO_PASSWORD: 'eigenes-demo-passwort' }),
-    ).toEqual({ enabled: true, password: 'eigenes-demo-passwort', showPassword: true });
+    ).toEqual({ enabled: true, password: 'eigenes-demo-passwort', testModelOnly: false });
   });
 
-  it('needs its own password of the usual length in production and never shows it', () => {
+  // Nachtrag des Nutzers (15.12.2026): the password is shown in production too,
+  // so a demo there may only use the test model.
+  it('needs its own password of the usual length in production and then uses the test model only', () => {
     const on = { NODE_ENV: 'production', I4_DEMO_TENANT: '1' };
     expect(loadDemoConfig(on)).toEqual({ enabled: false, reason: 'password_missing' });
     expect(loadDemoConfig({ ...on, I4_DEMO_PASSWORD: 'kurz' })).toEqual({
@@ -48,7 +50,7 @@ describe('demo company switch', () => {
     expect(loadDemoConfig({ ...on, I4_DEMO_PASSWORD: 'lang-genug-und-eigen' })).toEqual({
       enabled: true,
       password: 'lang-genug-und-eigen',
-      showPassword: false,
+      testModelOnly: true,
     });
   });
 

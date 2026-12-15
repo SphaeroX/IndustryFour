@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { afterAll, describe, expect, it } from 'vitest';
-import type { DemoAccessView } from '@industryfour/core';
+import type { DemoAccessView, ModelRequest } from '@industryfour/core';
 import { buildApp, type App } from '../../../apps/server/src/app.ts';
 import { DEMO_DEV_PASSWORD } from '../../../apps/server/src/demo/demo-config.ts';
 import {
@@ -31,7 +31,7 @@ interface Providers {
 /** A server with the demo on; Claude and the local model would answer, but must never be asked. */
 async function demoApp(
   label: string,
-  demo: { showPassword?: boolean; stopAfter?: string; content?: DemoContent } = {},
+  demo: { testModelOnly?: boolean; stopAfter?: string; content?: DemoContent } = {},
 ): Promise<App & { providers: Providers }> {
   const providers = {
     claude: createTestModel({ kind: 'claude' }),
@@ -44,7 +44,7 @@ async function demoApp(
     modelConnectors: { ...providers, test: createTestModel() },
     demoTenant: {
       password: DEMO_DEV_PASSWORD,
-      showPassword: demo.showPassword ?? true,
+      testModelOnly: demo.testModelOnly ?? false,
       label,
       ...(demo.stopAfter ? { stopAfter: demo.stopAfter } : {}),
       ...(demo.content ? { content: demo.content } : {}),
@@ -341,11 +341,11 @@ describe('demo company', { timeout: 60_000 }, () => {
     expect(view.accounts.every((account) => account.label.length > 0)).toBe(true);
     expect(view.password).toBe(DEMO_DEV_PASSWORD);
 
-    // Production: the accounts, never the password.
-    const hidden = await demoApp(label, { showPassword: false });
-    await started(hidden);
-    const quiet = await hidden.inject({ method: 'GET', url: '/api/demo-access' });
-    expect(quiet.json<DemoAccessView>().password).toBeNull();
+    // Nachtrag des Nutzers (15.12.2026): in production too, accounts and password.
+    const production = await demoApp(label, { testModelOnly: true });
+    await started(production);
+    const shown = await production.inject({ method: 'GET', url: '/api/demo-access' });
+    expect(shown.json<DemoAccessView>().password).toBe(DEMO_DEV_PASSWORD);
 
     // A failed build reveals nothing.
     const broken = await demoApp(newLabel(), { stopAfter: 'units' });
@@ -477,4 +477,104 @@ describe('demo company', { timeout: 60_000 }, () => {
     await app.demoTenant!.ready();
     expect((await app.inject({ method: 'GET', url: '/api/demo-access' })).statusCode).toBe(200);
   });
+
+  // Nachtrag des Nutzers: the password of a public demo is public, so in
+  // production the demo company can never spend money on a real model.
+  it('never lets the demo company reach a real model in production', async () => {
+    const label = newLabel();
+    const app = await demoApp(label, { testModelOnly: true });
+    const { tenantId } = (await started(app)) as { tenantId: string };
+    const ceo = sessionCookieOf(
+      (await loginAs(app, `geschaeftsfuehrung@${label}.sim`)).headers['set-cookie'],
+    );
+    // A stranger with the public access allows Claude and the local model for everything.
+    expect((await routeTo(app, ceo, 'claude')).statusCode).toBe(200);
+    const view = await app.inject({
+      method: 'GET',
+      url: '/api/model-settings',
+      headers: { cookie: ceo },
+    });
+    expect(view.json<{ connectors: Record<string, unknown> }>().connectors).toEqual({
+      claude: { available: false, reason: 'demo_company' },
+      local: { available: false, reason: 'demo_company' },
+      test: { available: true },
+    });
+    const result = await app.models.call(tenantId, ask());
+    expect(result).toMatchObject({ status: 'refused', reason: 'no_model_available' });
+    expect((await routeTo(app, ceo, 'local')).statusCode).toBe(200);
+    expect((await app.models.call(tenantId, ask())).status).toBe('refused');
+    expect(app.providers.claude.calls).toHaveLength(0);
+    expect(app.providers.local.calls).toHaveLength(0);
+
+    // Another company on the same server reaches Claude as before.
+    const other = await signUp(app);
+    expect((await routeTo(app, other.cookie, 'claude')).statusCode).toBe(200);
+    await app.models.call(other.session.tenant.id, ask());
+    expect(app.providers.claude.calls).toHaveLength(1);
+  });
+
+  it('lets the demo company use real models outside production like any company', async () => {
+    const label = newLabel();
+    const app = await demoApp(label);
+    const { tenantId } = (await started(app)) as { tenantId: string };
+    const ceo = sessionCookieOf(
+      (await loginAs(app, `geschaeftsfuehrung@${label}.sim`)).headers['set-cookie'],
+    );
+    expect((await routeTo(app, ceo, 'claude')).statusCode).toBe(200);
+    const view = await app.inject({
+      method: 'GET',
+      url: '/api/model-settings',
+      headers: { cookie: ceo },
+    });
+    expect(view.json<{ connectors: { claude: unknown } }>().connectors.claude).toEqual({
+      available: true,
+    });
+    // The demo has a company budget: a call needs a price, as in any company.
+    const price = await app.inject({
+      method: 'POST',
+      url: '/api/model-prices',
+      headers: { cookie: ceo },
+      payload: {
+        connector: 'claude',
+        model: 'cloud-strong',
+        input: '1',
+        output: '1',
+        checkedOn: '2026-12-15',
+      },
+    });
+    expect(price.statusCode, price.body).toBe(201);
+    const result = await app.models.call(tenantId, ask());
+    expect(result.status).toBe('completed');
+    expect(app.providers.claude.calls).toHaveLength(1);
+  });
 });
+
+/** Routes every data class to one connector (as the page "KI-Modelle" does). */
+async function routeTo(app: App, cookie: string, to: 'claude' | 'local') {
+  return app.inject({
+    method: 'POST',
+    url: '/api/model-settings',
+    headers: { cookie },
+    payload: {
+      claudeCeiling: to === 'claude' ? 'strictly_confidential' : 'none',
+      localCeiling: to === 'local' ? 'strictly_confidential' : 'none',
+      testCeiling: 'none',
+      claudeDecisionModel: 'cloud-small',
+      claudeWorkModel: 'cloud-strong',
+      localDecisionModel: 'local-small',
+      localWorkModel: 'local-strong',
+    },
+  });
+}
+
+/** A short call by the system on behalf of the company (no price needed to be refused). */
+function ask(): ModelRequest {
+  return {
+    purpose: 'work',
+    caller: { kind: 'system' },
+    reason: { code: 'test.call' },
+    instructions: { type: 'text', text: 'Answer briefly.', dataClass: 'internal' },
+    messages: [{ role: 'user', content: [{ type: 'text', text: 'Hello', dataClass: 'internal' }] }],
+    maxOutputTokens: 100,
+  };
+}

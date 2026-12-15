@@ -48,8 +48,11 @@ import { DEMO_CONTENT, DEMO_LABEL, type DemoContent, type DemoTask } from './dem
 
 export interface DemoTenantOptions {
   password: string;
-  /** Show the password on the login page (never in production). */
-  showPassword: boolean;
+  /**
+   * Production (Nachtrag des Nutzers, 15.12.2026): the login page shows the
+   * password to everybody, so the demo company may only use the test model.
+   */
+  testModelOnly: boolean;
   /** Mail domain label; only tests use another one than `demo`. */
   label?: string;
   /** Tests only: stop the build with an error after this step. */
@@ -67,6 +70,8 @@ export interface DemoTenant {
   accessView(): DemoAccessView | null;
   /** True while the build runs (started, not yet ready or failed). */
   building(): boolean;
+  /** Whether the model layer must keep this company away from real providers. */
+  testModelOnly(tenantId: string): boolean;
 }
 
 interface Deps {
@@ -112,6 +117,8 @@ export function createDemoTenant(deps: Deps, options: DemoTenantOptions): DemoTe
   let build: Promise<DemoBuildResult> | null = null;
   let readyTenant: string | null = null;
   let settled = false;
+  /** Known as soon as the company exists, also while it is still being built. */
+  let demoTenantId: string | null = null;
 
   async function ready(): Promise<DemoBuildResult> {
     build ??= locked()
@@ -143,6 +150,7 @@ export function createDemoTenant(deps: Deps, options: DemoTenantOptions): DemoTe
   async function ensure(): Promise<Extract<DemoBuildResult, { status: 'ready' }>> {
     const ceoEmail = emailOf(content.ceo.loginName);
     let tenantId = await findTenant(ceoEmail);
+    demoTenantId = tenantId;
     if (tenantId && (await isComplete(tenantId))) {
       // A finished demo only gets the supplements it lacks (DemoSupplement).
       await supplementsOf(createBuilder(deps, content, tenantId, emailOf, options.password));
@@ -159,6 +167,7 @@ export function createDemoTenant(deps: Deps, options: DemoTenantOptions): DemoTe
       });
       if (outcome.status !== 'done') throw new DemoStepFailed('company', outcome);
       tenantId = outcome.tenantId;
+      demoTenantId = tenantId;
     }
     const builder = createBuilder(deps, content, tenantId, emailOf, options.password);
     for (const step of DEMO_STEPS) {
@@ -200,6 +209,7 @@ export function createDemoTenant(deps: Deps, options: DemoTenantOptions): DemoTe
   return {
     ready,
     building: () => build !== null && !settled,
+    testModelOnly: (tenantId) => options.testModelOnly && tenantId === demoTenantId,
     accessView() {
       if (!readyTenant) return null;
       return {
@@ -207,7 +217,7 @@ export function createDemoTenant(deps: Deps, options: DemoTenantOptions): DemoTe
           email: emailOf(loginNameOf(content, login.key)),
           label: login.label,
         })),
-        password: options.showPassword ? options.password : null,
+        password: options.password,
       };
     },
   };

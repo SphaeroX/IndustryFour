@@ -31,7 +31,6 @@ export const de = {
   'login.demo.intro': 'Zum Ausprobieren gibt es eine Demo-Firma mit den Zugängen',
   'login.demo.and': 'und',
   'login.demo.password': 'Passwort:',
-  'login.demo.passwordElsewhere': 'Das Passwort vergibt der Betreiber dieser Installation.',
   'login.demo.fill': '{label} eintragen',
 
   'signup.title': 'Firma anlegen',
@@ -829,6 +828,7 @@ export const de = {
   'models.status.missing_key': 'Kein Schlüssel',
   'models.status.missing_url': 'Keine Adresse',
   'models.status.disabled': 'Abgeschaltet',
+  'models.status.demo_company': 'In der öffentlichen Demo-Firma gesperrt',
   'models.routing.title': 'Wohin welche Daten gehen',
   'models.routing.sub':
     'Für die Arbeit; die Entscheidungs-KI nutzt dieselbe Zuordnung mit ihren eigenen Modellnamen.',
