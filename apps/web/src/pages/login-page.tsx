@@ -10,6 +10,7 @@ import { api } from '../api/client.ts';
 import { Alert } from '../components/alert.tsx';
 import { AuthLayout } from '../components/auth-layout.tsx';
 import { DemoAccess } from '../components/demo-access.tsx';
+import { loadDemoAccess } from '../lib/demo-access.ts';
 import { TextField } from '../components/fields.tsx';
 import { SubmitButton } from '../components/submit-button.tsx';
 import { useI18n } from '../i18n/i18n.tsx';
@@ -32,8 +33,9 @@ export function LoginPage() {
   // Nacharbeit Demo-Firma: the hint only when the server offers a demo (404 otherwise).
   useEffect(() => {
     let current = true;
-    void api.getDemoAccess().then((result) => {
-      if (current && result.ok) setDemo(result.data);
+    // While the server still builds the demo it asks again a few times (503).
+    void loadDemoAccess(api.getDemoAccess, { stopped: () => !current }).then((access) => {
+      if (current && access) setDemo(access);
     });
     return () => {
       current = false;

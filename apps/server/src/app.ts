@@ -334,7 +334,10 @@ export async function buildApp(options: AppOptions): Promise<App> {
     // Public, but only while the demo is on and built; otherwise it reveals nothing.
     app.get('/api/demo-access', { config: { public: true } }, async (_request, reply) => {
       const view = demo.accessView();
-      return view ?? sendError(reply, 404, { error: 'not_found' });
+      if (view) return view;
+      // Still building: the login page asks again a few times.
+      if (demo.building()) return sendError(reply, 503, { error: 'demo_building' });
+      return sendError(reply, 404, { error: 'not_found' });
     });
   }
 

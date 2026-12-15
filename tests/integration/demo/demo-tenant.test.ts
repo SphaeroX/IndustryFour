@@ -466,4 +466,15 @@ describe('demo company', { timeout: 60_000 }, () => {
     expect(await started(app)).toMatchObject({ status: 'ready', created: false });
     expect((await app.inject({ method: 'GET', url: '/api/demo-access' })).statusCode).toBe(200);
   });
+
+  // Nachprüfung: the login page asks again while the build still runs.
+  it('says "still building" on the public route until the demo is ready', async () => {
+    const app = await demoApp(newLabel());
+    await app.ready();
+    const early = await app.inject({ method: 'GET', url: '/api/demo-access' });
+    expect(early.statusCode).toBe(503);
+    expect(early.json()).toEqual({ error: 'demo_building' });
+    await app.demoTenant!.ready();
+    expect((await app.inject({ method: 'GET', url: '/api/demo-access' })).statusCode).toBe(200);
+  });
 });

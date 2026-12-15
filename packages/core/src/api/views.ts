@@ -103,6 +103,8 @@ export type ApiErrorCode =
   | 'validation_failed'
   | 'forbidden'
   | 'not_found'
+  /** Nachprüfung der Demo-Firma: GET /api/demo-access while the demo is being built. */
+  | 'demo_building'
   | 'internal_error';
 
 export interface ApiError {

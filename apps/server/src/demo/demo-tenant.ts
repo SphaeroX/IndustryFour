@@ -65,6 +65,8 @@ export interface DemoTenant {
   ready(): Promise<DemoBuildResult>;
   /** What the login page may show; null while the demo is not ready. */
   accessView(): DemoAccessView | null;
+  /** True while the build runs (started, not yet ready or failed). */
+  building(): boolean;
 }
 
 interface Deps {
@@ -109,6 +111,7 @@ export function createDemoTenant(deps: Deps, options: DemoTenantOptions): DemoTe
   const emailOf = (loginName: string) => `${loginName}@${domain}`;
   let build: Promise<DemoBuildResult> | null = null;
   let readyTenant: string | null = null;
+  let settled = false;
 
   async function ready(): Promise<DemoBuildResult> {
     build ??= locked()
@@ -119,7 +122,10 @@ export function createDemoTenant(deps: Deps, options: DemoTenantOptions): DemoTe
       })
       .catch((error: unknown) => {
         deps.log.error(error, `Demo company ${domain} could not be built`);
-        return { status: 'failed', error: (error as Error).message };
+        return { status: 'failed', error: (error as Error).message } as DemoBuildResult;
+      })
+      .finally(() => {
+        settled = true;
       });
     return build;
   }
@@ -193,6 +199,7 @@ export function createDemoTenant(deps: Deps, options: DemoTenantOptions): DemoTe
 
   return {
     ready,
+    building: () => build !== null && !settled,
     accessView() {
       if (!readyTenant) return null;
       return {
