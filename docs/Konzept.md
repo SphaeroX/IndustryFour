@@ -1,6 +1,6 @@
 # IndustryFour – Gesamtkonzept
 
-Arbeitstitel: IndustryFour · Stand: 11.12.2026 · Version 1.2 (abgestimmter Gesamtstand)
+Arbeitstitel: IndustryFour · Stand: 15.12.2026 · Version 1.3 (abgestimmter Gesamtstand)
 
 Dieses Dokument ist die einzige Konzeptdatei des Projekts. Es enthält den vollständigen Inhalt des ursprünglichen Diktats, alle Nachträge und alle Entscheidungen aus der gemeinsamen Ausarbeitung.
 
@@ -9,6 +9,7 @@ Dieses Dokument ist die einzige Konzeptdatei des Projekts. Es enthält den volls
 - 07.12.2026, Version 1.0: abgestimmter Gesamtstand.
 - 08.12.2026, Version 1.1: Punkte aus einem älteren Konzept des Nutzers (Stand 02.12.2026) eingearbeitet: Aktionskatalog als einziger Schreibweg, Zweier-Regel, Hash-Kette im Ereignisprotokoll, Not-Aus, Angriffe und Messregeln in der Simulation; als spätere Themen Recht im Echtbetrieb, Solo-Firma, Änderungsverfolgung im Detail, Selbstbetrieb, Forschungsfragen. Sprache der Oberfläche an den Beschluss vom 07.12.2026 angepasst (Abschnitt 12). Diese Punkte sind als **Ausarbeitung** gekennzeichnet; Angaben aus dem älteren Konzept, die nicht nachgeprüft sind, stehen ausdrücklich als „zu prüfen“ da.
 - 11.12.2026, Version 1.2: Ausführungsrechner für rechenintensive Arbeit als späteres Thema aufgenommen (Beschluss des Nutzers, Abschnitt 5.11).
+- 15.12.2026, Version 1.3: Demo-Firma mit Demo-Zugang wird immer mitgeliefert (Beschluss des Nutzers, Abschnitt 2).
 
 **Lesehinweis.** Jeder Abschnitt trennt drei Dinge:
 
@@ -41,6 +42,7 @@ Die erste Version ist der Plattformkern plus ein Simulationsmodus: Ein Unternehm
 | Auslieferung der Apps | Als Web-App; zusätzlich mit Flutter baubar für iOS und andere mobile Geräte | Flutter ist eine spätere zweite Auslieferungsform je App (Abschnitt 5.9) |
 | Plattform-Oberfläche | Nicht mit Flutter gebaut | Web-Anwendung; die Technik folgt im Projekt-Setup (Abschnitt 5.10) |
 | Rechenleistung (Nachtrag 11.12.2026) | Reicht der Server nicht, etwa für aufwendige Simulationen der Ingenieure, lassen sich zusätzliche Rechner dazunehmen, auf denen Agenten ihre Programme selbst installieren und laufen lassen | Ausführungsrechner mit abgeschotteter Umgebung; die Steuerung bleibt in der Plattform; späteres Thema (Abschnitt 5.11) |
+| Demo-Firma (Nachtrag 15.12.2026) | Eine Demo-Firma mit Demo-Zugang wird immer mitgeliefert | Nach dem Start gibt es ohne weitere Schritte eine gefüllte Beispielfirma zum Ausprobieren. Sie entsteht über dieselben Aktionen wie jede Firma, läuft in der Betriebsart Simulation und ist von allen anderen Firmen getrennt. Im Produktivbetrieb ist sie nur aktiv, wenn der Betreiber sie einschaltet und ein eigenes Passwort setzt; ein bekanntes Standardpasswort gibt es dort nie. Mit dem Simulationsmodus entsteht sie aus dem ersten Szenario (Abschnitt 6) |
 
 Eine Folge aus „quelloffen“: Das Diktat sagt, alles laufe über Backend und Cloud. Präziser gilt künftig: Alles läuft über das zentrale Backend. Dieses kann als gehosteter Dienst oder beim Kunden selbst betrieben werden. Der Selbstbetrieb ist zugleich die stärkste Antwort auf die Datenschutz-Anforderung.
 
