@@ -44,6 +44,27 @@ function Get-ListeningProcessIds([int[]]$ports) {
   return ($ids | Sort-Object -Unique)
 }
 
+function Show-DemoAccess {
+  # Nacharbeit Demo-Firma: the demo logins, read from .env (docs/architecture.md).
+  $values = @{}
+  if (Test-Path -LiteralPath '.env') {
+    foreach ($line in (Get-Content -LiteralPath '.env')) {
+      if ($line -match '^([A-Z][A-Z0-9_]*)=(.*)$') { $values[$Matches[1]] = $Matches[2].Trim() }
+    }
+  }
+  Write-Host ''
+  if ($values['I4_DEMO_TENANT'] -eq '0') {
+    Write-Host 'Demo-Firma: ausgeschaltet (I4_DEMO_TENANT=0 in .env).'
+    return
+  }
+  $password = $values['I4_DEMO_PASSWORD']
+  if (-not $password) { $password = 'schraubendemo26' }
+  Write-Host 'Demo-Zugang (Demo-Firma, beim ersten Start angelegt, steht auch auf der Anmeldeseite):' -ForegroundColor Green
+  Write-Host '  Geschaeftsfuehrung: geschaeftsfuehrung@demo.sim'
+  Write-Host '  Einkauf:            einkauf@demo.sim'
+  Write-Host "  Passwort:           $password"
+}
+
 # --- 1. Tools -----------------------------------------------------------------
 Write-Step 'Pruefe Node.js, npm und Docker'
 if (-not (Get-Command node -ErrorAction SilentlyContinue)) {
@@ -67,6 +88,7 @@ if ($busy) {
   Write-Host ''
   Write-Host 'Die Anwendung laeuft anscheinend schon (Port 3000 oder 5173 ist belegt).' -ForegroundColor Yellow
   Write-Host "Oberflaeche: $webUrl"
+  Show-DemoAccess
   if (-not $NoBrowser) { Start-Process $webUrl }
   exit 0
 }
@@ -156,6 +178,7 @@ if (-not $NoBrowser) {
 # --- 8. Application -----------------------------------------------------------
 Write-Step 'Starte Server und Oberflaeche (Migrationen laufen automatisch)'
 Write-Host "Oberflaeche: $webUrl"
+Show-DemoAccess
 Write-Host 'Beenden mit Strg+C.'
 Write-Host ''
 try {
