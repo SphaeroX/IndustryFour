@@ -40,7 +40,9 @@ import { DEMO_CONTENT, DEMO_LABEL, type DemoContent, type DemoTask } from './dem
  * already there (by a natural key: name, title, address), so an aborted build
  * goes on where it stopped. The last step (submitting the project document) is
  * the mark of a complete build: once its event exists, the demo is left alone,
- * whatever the people did in it since. An advisory lock of the database keeps
+ * whatever the people did in it since. Content added later comes as a
+ * supplement (DemoSupplement): applied after the build and, on a finished demo,
+ * on the next start, each item only if it is not there yet. An advisory lock of the database keeps
  * two servers starting at the same time from building it twice.
  */
 
@@ -135,8 +137,11 @@ export function createDemoTenant(deps: Deps, options: DemoTenantOptions): DemoTe
   async function ensure(): Promise<Extract<DemoBuildResult, { status: 'ready' }>> {
     const ceoEmail = emailOf(content.ceo.loginName);
     let tenantId = await findTenant(ceoEmail);
-    if (tenantId && (await isComplete(tenantId)))
+    if (tenantId && (await isComplete(tenantId))) {
+      // A finished demo only gets the supplements it lacks (DemoSupplement).
+      await supplementsOf(createBuilder(deps, content, tenantId, emailOf, options.password));
       return { status: 'ready', tenantId, created: false };
+    }
     if (!tenantId) {
       const outcome = await signUp(deps.db, deps.catalog, deps.clock, {
         tenantName: content.tenantName,
@@ -154,7 +159,17 @@ export function createDemoTenant(deps: Deps, options: DemoTenantOptions): DemoTe
       await builder[step]();
       if (options.stopAfter === step) throw new Error(`demo build stopped after ${step}`);
     }
+    await supplementsOf(builder);
     return { status: 'ready', tenantId, created: true };
+  }
+
+  /** A supplement that fails (say, its sender was deactivated) leaves the demo usable. */
+  async function supplementsOf(builder: { supplements(): Promise<void> }) {
+    try {
+      await builder.supplements();
+    } catch (error) {
+      deps.log.error(error, `Demo company ${domain}: a supplement could not be applied`);
+    }
   }
 
   async function findTenant(email: string): Promise<string | null> {
@@ -205,7 +220,7 @@ function createBuilder(
   tenantId: string,
   emailOf: (loginName: string) => string,
   password: string,
-): Record<Step, () => Promise<void>> {
+): Record<Step | 'supplements', () => Promise<void>> {
   const { db, catalog, clock } = deps;
   const read = <T>(fn: (scope: TenantScope) => Promise<T>) => withTenant(db, tenantId, fn);
   const ids = new Map<string, string>();
@@ -645,6 +660,34 @@ function createBuilder(
       }
       // Last step and mark of a complete build: the current version goes to approval.
       await act(doc.author, 'document.submit', { documentId, version: doc.versions.length });
+    },
+
+    /** After the build and on every later start: what a supplement adds, if missing. */
+    async supplements() {
+      await loadKnown();
+      for (const supplement of content.supplements) {
+        for (const message of supplement.messages) {
+          const senderId = idOf(message.from);
+          const recipientId = idOf(message.to);
+          // A sent message cannot be changed or deleted: once there, always there.
+          const [sent] = await read((scope) =>
+            scope.tx
+              .select({ id: messages.id })
+              .from(messages)
+              .where(
+                and(
+                  eq(messages.tenantId, tenantId),
+                  eq(messages.senderId, senderId),
+                  eq(messages.recipientId, recipientId),
+                  eq(messages.body, message.body),
+                ),
+              )
+              .limit(1),
+          );
+          if (sent) continue;
+          await act(message.from, 'message.send', { recipientId, body: message.body });
+        }
+      }
     },
   };
 }

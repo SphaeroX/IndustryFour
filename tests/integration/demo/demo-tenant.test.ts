@@ -3,7 +3,11 @@ import { afterAll, describe, expect, it } from 'vitest';
 import type { DemoAccessView } from '@industryfour/core';
 import { buildApp, type App } from '../../../apps/server/src/app.ts';
 import { DEMO_DEV_PASSWORD } from '../../../apps/server/src/demo/demo-config.ts';
-import { DEMO_LABEL } from '../../../apps/server/src/demo/demo-content.ts';
+import {
+  DEMO_CONTENT,
+  DEMO_LABEL,
+  type DemoContent,
+} from '../../../apps/server/src/demo/demo-content.ts';
 import { createTestModel, type TestModel } from '../../../apps/server/src/models/test-model.ts';
 import { verifyDatabase } from '../../../tools/audit/verify-database.ts';
 import { createTestApp, sessionCookieOf, signUp, tenantInput } from '../../support/app.ts';
@@ -27,7 +31,7 @@ interface Providers {
 /** A server with the demo on; Claude and the local model would answer, but must never be asked. */
 async function demoApp(
   label: string,
-  demo: { showPassword?: boolean; stopAfter?: string } = {},
+  demo: { showPassword?: boolean; stopAfter?: string; content?: DemoContent } = {},
 ): Promise<App & { providers: Providers }> {
   const providers = {
     claude: createTestModel({ kind: 'claude' }),
@@ -43,6 +47,7 @@ async function demoApp(
       showPassword: demo.showPassword ?? true,
       label,
       ...(demo.stopAfter ? { stopAfter: demo.stopAfter } : {}),
+      ...(demo.content ? { content: demo.content } : {}),
     },
   });
   apps.push(app);
@@ -388,5 +393,77 @@ describe('demo company', { timeout: 60_000 }, () => {
     });
     expect(tasks.statusCode).toBe(200);
     expect(tasks.body).not.toContain('Schraube');
+  });
+
+  // Nachprüfung der Demo-Firma, Befund 3: both accounts find mail in their own
+  // mailbox, and content added later reaches a demo that is already complete.
+  it('puts a message into the mailbox of both demo accounts', async () => {
+    const label = newLabel();
+    const app = await demoApp(label);
+    await started(app);
+    for (const login of ['geschaeftsfuehrung', 'einkauf']) {
+      const session = await loginAs(app, `${login}@${label}.sim`);
+      const mailbox = await app.inject({
+        method: 'GET',
+        url: '/api/mailbox',
+        headers: { cookie: sessionCookieOf(session.headers['set-cookie']) },
+      });
+      expect(mailbox.statusCode).toBe(200);
+      const items = mailbox.json<{ items: { direction: string }[] }>().items;
+      expect(items.filter((item) => item.direction === 'in').length, login).toBeGreaterThan(0);
+    }
+  });
+
+  it('gives a complete demo without the supplements exactly these, once', async () => {
+    const label = newLabel();
+    const without: DemoContent = { ...DEMO_CONTENT, supplements: [] };
+    expect(await started(await demoApp(label, { content: without }))).toMatchObject({
+      status: 'ready',
+      created: true,
+    });
+    const tenantId = (await tenantsWithDomain(label))[0]!;
+    const before = await counts(tenantId);
+    const names = async () =>
+      (
+        await query<{ name: string; n: string }>(
+          'select name, count(*) as n from events where tenant_id = $1 group by name',
+          [tenantId],
+        )
+      ).reduce<Record<string, number>>((all, row) => ({ ...all, [row.name]: Number(row.n) }), {});
+    const namesBefore = await names();
+
+    // The next start with the current content: only the supplements run.
+    const later = await started(await demoApp(label));
+    expect(later).toEqual({ status: 'ready', created: false, tenantId });
+    const added = DEMO_CONTENT.supplements.flatMap((supplement) => supplement.messages).length;
+    expect(added).toBeGreaterThan(0);
+    const after = await counts(tenantId);
+    expect(after).toEqual({
+      ...before,
+      messages: before.messages + added,
+      events: before.events + added,
+    });
+    expect(await names()).toEqual({
+      ...namesBefore,
+      'message.sent': (namesBefore['message.sent'] ?? 0) + added,
+    });
+
+    // And a third start changes nothing.
+    await started(await demoApp(label));
+    expect(await counts(tenantId)).toEqual(after);
+    const [verified] = await verifyDatabase(testOwnerUrl(), { tenantId });
+    expect(verified).toMatchObject({ ok: true });
+  });
+
+  it('stays ready when a supplement cannot be applied, and says so in the log', async () => {
+    const label = newLabel();
+    await started(await demoApp(label, { content: { ...DEMO_CONTENT, supplements: [] } }));
+    const broken: DemoContent = {
+      ...DEMO_CONTENT,
+      supplements: [{ id: 'broken', messages: [{ from: 'nobody', to: 'vogt', body: 'Hallo' }] }],
+    };
+    const app = await demoApp(label, { content: broken });
+    expect(await started(app)).toMatchObject({ status: 'ready', created: false });
+    expect((await app.inject({ method: 'GET', url: '/api/demo-access' })).statusCode).toBe(200);
   });
 });

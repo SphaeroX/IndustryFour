@@ -52,6 +52,20 @@ export interface DemoPurchase {
   decision: 'standing' | 'approved' | 'pending';
 }
 
+/**
+ * Content added after the first version of the demo (Nachprüfung der Demo-Firma).
+ * A finished demo never runs its build steps again; a supplement is applied on
+ * the next start to a demo that lacks it, exactly once. Each item is found again
+ * by something nobody can change afterwards (a sent message stays as it is), so
+ * it never runs twice and never touches what the people did in the demo.
+ * Supplements are only ever appended, never edited.
+ */
+export interface DemoSupplement {
+  id: string;
+  /** Internal messages sent with `message.send` by the demo person `from`. */
+  messages: { from: string; to: string; body: string }[];
+}
+
 export interface DemoContent {
   tenantName: string;
   operatingMode: 'simulation';
@@ -104,6 +118,7 @@ export interface DemoContent {
       versions: Record<string, unknown>[];
     };
   };
+  supplements: DemoSupplement[];
 }
 
 export const DEMO_CONTENT: DemoContent = {
@@ -416,4 +431,27 @@ export const DEMO_CONTENT: DemoContent = {
       ],
     },
   },
+  supplements: [
+    {
+      // Nachprüfung der Demo-Firma, Befund 3: no demo account opens an empty mailbox.
+      id: 'mailbox-1',
+      messages: [
+        {
+          from: 'vogt',
+          to: 'albers',
+          body:
+            'Hallo Jana, bitte vergleiche bis Freitag die Angebote für Walzdraht und schick ' +
+            'mir deine Empfehlung. Danke, Katrin',
+        },
+        {
+          from: 'albers',
+          to: 'vogt',
+          body:
+            'Hallo Katrin, die Bestellung der Prüfmittel bei der Messtechnik Birkenau GmbH ' +
+            '(6.400 €) wartet auf deine Freigabe. Ohne sie verschiebt sich die Kalibrierung ' +
+            'um zwei Wochen. Viele Grüße, Jana',
+        },
+      ],
+    },
+  ],
 };
