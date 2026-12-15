@@ -77,6 +77,8 @@ import type { RouteAccess } from './permissions/route-access.ts';
 import { startDeadlineSweep } from './tasks/deadline-sweep.ts';
 import { countOpenAssigned, listGoals, listTaskTypes } from './tasks/task-repository.ts';
 import { taskDetailView, taskListView, taskSetupView } from './tasks/task-views.ts';
+import { createDemoTenant, type DemoTenant, type DemoTenantOptions } from './demo/demo-tenant.ts';
+import { DEMO_LABEL } from './demo/demo-content.ts';
 import { signUp } from './tenants/sign-up.ts';
 import { findTenantView } from './tenants/tenant-repository.ts';
 
@@ -102,6 +104,8 @@ declare module 'fastify' {
      * messages from outside; in version 1 only the simulation calls it.
      */
     inbox: InboxService;
+    /** Nacharbeit Demo-Firma: the demo company, null when it is switched off. */
+    demoTenant: DemoTenant | null;
   }
 }
 
@@ -159,6 +163,12 @@ export interface AppOptions {
   agentTemplatesDir?: string;
   /** Task_16: folder of the document types (default: apps/server/document-types). */
   documentTypesDir?: string;
+  /**
+   * Nacharbeit Demo-Firma: builds the demo company at the start (after
+   * `app.ready()`, in the background) and offers its accounts on the login page.
+   * `main.ts` sets it from I4_DEMO_TENANT (`loadDemoConfig`); tests only on purpose.
+   */
+  demoTenant?: DemoTenantOptions;
 }
 
 export async function buildApp(options: AppOptions): Promise<App> {
@@ -199,6 +209,29 @@ export async function buildApp(options: AppOptions): Promise<App> {
   });
   app.decorate('agents', agents);
   const hiring = createHiringService({ db, catalog, templatesDir: options.agentTemplatesDir });
+  const demo = options.demoTenant
+    ? createDemoTenant(
+        {
+          db,
+          catalog,
+          clock,
+          inbox,
+          hiring,
+          agentTemplatesDir: options.agentTemplatesDir,
+          log: {
+            info: (message) => app.log.info(message),
+            error: (error, message) => app.log.error(error, message),
+          },
+        },
+        options.demoTenant,
+      )
+    : null;
+  app.decorate('demoTenant', demo);
+  if (demo) {
+    // Built in the background: the server answers while the demo is being built.
+    app.addHook('onReady', async () => void demo.ready());
+    app.addHook('preClose', async () => void (await demo.ready()));
+  }
   if (options.agentRuntime?.tick) {
     const stop = agents.start();
     app.addHook('onClose', async () => stop());
@@ -284,6 +317,11 @@ export async function buildApp(options: AppOptions): Promise<App> {
   app.get('/api/health', { config: { public: true } }, async () => ({ status: 'ok' }));
 
   app.post('/api/tenants', { config: { public: true } }, async (request, reply) => {
+    // The address of the demo company stays free for it, whether it is on or not.
+    const label = (request.body as { mailDomainLabel?: unknown } | null)?.mailDomainLabel;
+    if (typeof label === 'string' && label.trim().toLowerCase() === DEMO_LABEL) {
+      return sendValidationError(reply, { mailDomainLabel: 'taken' });
+    }
     const outcome = await signUp(db, catalog, clock, request.body);
     if (outcome.status === 'invalid') return sendValidationError(reply, outcome.errors);
     if (outcome.status !== 'done') return sendError(reply, 403, { error: 'forbidden' });
@@ -291,6 +329,14 @@ export async function buildApp(options: AppOptions): Promise<App> {
     const view = await sessionView(db, outcome.tenantId, outcome.actorId);
     return reply.code(201).send(view);
   });
+
+  if (demo) {
+    // Public, but only while the demo is on and built; otherwise it reveals nothing.
+    app.get('/api/demo-access', { config: { public: true } }, async (_request, reply) => {
+      const view = demo.accessView();
+      return view ?? sendError(reply, 404, { error: 'not_found' });
+    });
+  }
 
   app.post('/api/session', { config: { public: true } }, async (request, reply) => {
     const input = validateLoginInput(request.body);

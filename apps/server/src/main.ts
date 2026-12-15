@@ -1,10 +1,14 @@
 import { buildApp } from './app.ts';
 import { loadServerConfig } from './config.ts';
+import { demoOffMessage, loadDemoConfig } from './demo/demo-config.ts';
 
 const config = loadServerConfig();
 // Development helpers (test model script, inbound messages): never in production.
 const devOnly =
   process.env.I4_DEV_TEST_MODEL_SCRIPT === '1' && process.env.NODE_ENV !== 'production';
+
+// Nacharbeit Demo-Firma: on unless switched off (I4_DEMO_TENANT), see docs/architecture.md.
+const demo = loadDemoConfig(process.env);
 const app = await buildApp({
   appDatabaseUrl: config.appDatabaseUrl,
   secureCookies: config.secureCookies,
@@ -18,7 +22,13 @@ const app = await buildApp({
   // Task_14: route pending messages and compute anomalies in the background.
   inboxSweep: true,
   devInbound: devOnly,
+  ...(demo.enabled
+    ? { demoTenant: { password: demo.password, showPassword: demo.showPassword } }
+    : {}),
 });
+// A demo that stays off by mistake says why; the server starts all the same.
+const demoOff = demo.enabled ? null : demoOffMessage(demo.reason);
+if (demoOff) app.log.warn(demoOff);
 
 for (const signal of ['SIGINT', 'SIGTERM'] as const) {
   process.once(signal, () => {

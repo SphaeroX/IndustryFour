@@ -1,0 +1,392 @@
+import { randomUUID } from 'node:crypto';
+import { afterAll, describe, expect, it } from 'vitest';
+import type { DemoAccessView } from '@industryfour/core';
+import { buildApp, type App } from '../../../apps/server/src/app.ts';
+import { DEMO_DEV_PASSWORD } from '../../../apps/server/src/demo/demo-config.ts';
+import { DEMO_LABEL } from '../../../apps/server/src/demo/demo-content.ts';
+import { createTestModel, type TestModel } from '../../../apps/server/src/models/test-model.ts';
+import { verifyDatabase } from '../../../tools/audit/verify-database.ts';
+import { createTestApp, sessionCookieOf, signUp, tenantInput } from '../../support/app.ts';
+import { testAppUrl, testOwnerUrl } from '../../support/database.ts';
+import { withOwnerConnection } from '../../support/events.ts';
+
+// Nacharbeit Demo-Firma: a demo company built at the start of the server through
+// the regular actions only. Each test uses its own mail domain label, so the
+// tests never meet the demo of another test (or of the dev database).
+
+const apps: App[] = [];
+afterAll(async () => {
+  for (const app of apps) await app.close();
+});
+
+interface Providers {
+  claude: TestModel;
+  local: TestModel;
+}
+
+/** A server with the demo on; Claude and the local model would answer, but must never be asked. */
+async function demoApp(
+  label: string,
+  demo: { showPassword?: boolean; stopAfter?: string } = {},
+): Promise<App & { providers: Providers }> {
+  const providers = {
+    claude: createTestModel({ kind: 'claude' }),
+    local: createTestModel({ kind: 'local' }),
+  };
+  const app = await buildApp({
+    appDatabaseUrl: testAppUrl(),
+    secureCookies: false,
+    logger: false,
+    modelConnectors: { ...providers, test: createTestModel() },
+    demoTenant: {
+      password: DEMO_DEV_PASSWORD,
+      showPassword: demo.showPassword ?? true,
+      label,
+      ...(demo.stopAfter ? { stopAfter: demo.stopAfter } : {}),
+    },
+  });
+  apps.push(app);
+  return Object.assign(app, { providers });
+}
+
+const newLabel = () => `demo-${randomUUID().slice(0, 8)}`;
+
+async function started(app: App) {
+  await app.ready();
+  return app.demoTenant!.ready();
+}
+
+const TABLES = [
+  'actors',
+  'org_units',
+  'credentials',
+  'operating_budgets',
+  'goals',
+  'tasks',
+  'approvals',
+  'standing_approvals',
+  'test_purchases',
+  'mail_groups',
+  'message_categories',
+  'messages',
+  'projects',
+  'project_participants',
+  'project_messages',
+  'documents',
+  'document_versions',
+  'events',
+] as const;
+
+async function counts(tenantId: string): Promise<Record<string, number>> {
+  return withOwnerConnection(async (client) => {
+    const result: Record<string, number> = {};
+    for (const table of TABLES) {
+      const row = await client.query<{ n: string }>(
+        `select count(*) as n from ${table} where tenant_id = $1`,
+        [tenantId],
+      );
+      result[table] = Number(row.rows[0]!.n);
+    }
+    return result;
+  });
+}
+
+async function tenantsWithDomain(label: string): Promise<string[]> {
+  return withOwnerConnection(async (client) => {
+    const result = await client.query<{ id: string }>(
+      'select id from tenants where mail_domain = $1',
+      [`${label}.sim`],
+    );
+    return result.rows.map((row) => row.id);
+  });
+}
+
+async function query<T extends Record<string, unknown>>(sql: string, values: unknown[]) {
+  return withOwnerConnection(async (client) => (await client.query<T>(sql, values)).rows);
+}
+
+async function loginAs(app: App, email: string, password = DEMO_DEV_PASSWORD) {
+  return app.inject({ method: 'POST', url: '/api/session', payload: { email, password } });
+}
+
+// Each test builds one or two demo companies (a few seconds each).
+describe('demo company', { timeout: 60_000 }, () => {
+  it('is built at the start through the regular actions, with every part of the brief', async () => {
+    const label = newLabel();
+    const app = await demoApp(label);
+    const result = await started(app);
+    expect(result).toMatchObject({ status: 'ready', created: true });
+    const [tenantId] = await tenantsWithDomain(label);
+    expect(result).toMatchObject({ tenantId });
+
+    const [tenant] = await query<{ operating_mode: string; name: string }>(
+      'select operating_mode, name from tenants where id = $1',
+      [tenantId],
+    );
+    expect(tenant!.operating_mode).toBe('simulation');
+
+    const units = await query<{ name: string }>('select name from org_units where tenant_id = $1', [
+      tenantId,
+    ]);
+    expect(units.map((unit) => unit.name).sort()).toEqual(
+      ['Geschäftsführung', 'Instandhaltung', 'Produktion', 'Verwaltung', 'Vertrieb'].sort(),
+    );
+
+    const people = await query<{ kind: string; email: string; id: string }>(
+      'select id, kind, email from actors where tenant_id = $1',
+      [tenantId],
+    );
+    const humans = people.filter((actor) => actor.kind === 'human');
+    const agents = people.filter((actor) => actor.kind === 'agent');
+    expect(humans.length).toBeGreaterThanOrEqual(4);
+    expect(agents.length).toBeGreaterThanOrEqual(3);
+    expect(agents.length).toBeLessThanOrEqual(5);
+    // Every agent from the catalog has a mission and its own operating budget.
+    const budgets = await query<{ actor_id: string | null }>(
+      'select actor_id from operating_budgets where tenant_id = $1',
+      [tenantId],
+    );
+    for (const agent of agents) {
+      expect(budgets.some((budget) => budget.actor_id === agent.id)).toBe(true);
+    }
+    // Hired from the catalog (Task_15), each one configured with its mission.
+    const hirings = await query<{ actor_id: string; configured_at: Date | null }>(
+      'select actor_id, configured_at from agent_hirings where tenant_id = $1',
+      [tenantId],
+    );
+    expect(hirings).toHaveLength(agents.length);
+    expect(hirings.every((hiring) => hiring.configured_at !== null)).toBe(true);
+
+    const tasks = await query<{ state: string; assignee_kind: string; documentation: string }>(
+      `select t.state, a.kind as assignee_kind, t.documentation
+         from tasks t left join actors a on a.id = t.assignee_id where t.tenant_id = $1`,
+      [tenantId],
+    );
+    const states = new Set(tasks.map((task) => task.state));
+    expect(states).toContain('assigned');
+    expect(states).toContain('completed');
+    expect([...states].some((state) => state === 'accepted' || state === 'in_progress')).toBe(true);
+    expect(tasks.some((task) => task.assignee_kind === 'agent')).toBe(true);
+    expect(tasks.some((task) => task.assignee_kind === 'human')).toBe(true);
+    for (const task of tasks.filter((entry) => entry.state === 'completed')) {
+      expect(task.documentation.length).toBeGreaterThan(10);
+    }
+
+    // Approvals: one decided and at least one open for the demo top.
+    const ceo = humans.find((human) => human.email === `geschaeftsfuehrung@${label}.sim`)!;
+    expect(ceo).toBeDefined();
+    const approvals = await query<{ state: string; decider_id: string; action_name: string }>(
+      'select state, decider_id, action_name from approvals where tenant_id = $1',
+      [tenantId],
+    );
+    expect(approvals.some((row) => row.state === 'approved')).toBe(true);
+    expect(approvals.some((row) => row.state === 'pending' && row.decider_id === ceo.id)).toBe(
+      true,
+    );
+    const standing = await query<{ id: string }>(
+      'select id from standing_approvals where tenant_id = $1',
+      [tenantId],
+    );
+    expect(standing).toHaveLength(1);
+    const uses = await query<{ id: string }>(
+      'select id from standing_approval_uses where tenant_id = $1',
+      [tenantId],
+    );
+    expect(uses.length).toBeGreaterThanOrEqual(1);
+
+    // Mail group with categories and messages received through the inbound interface.
+    const groups = await query<{ id: string }>('select id from mail_groups where tenant_id = $1', [
+      tenantId,
+    ]);
+    expect(groups).toHaveLength(1);
+    const categories = await query<{ code: string }>(
+      'select code from message_categories where tenant_id = $1',
+      [tenantId],
+    );
+    expect(categories.length).toBeGreaterThanOrEqual(2);
+    const inbound = await query<{ id: string }>(
+      "select id from messages where tenant_id = $1 and origin = 'external'",
+      [tenantId],
+    );
+    expect(inbound.length).toBeGreaterThanOrEqual(2);
+    expect(inbound.length).toBeLessThanOrEqual(3);
+
+    // Project room: participants, board, a document with two versions, one submitted.
+    const participants = await query<{ id: string }>(
+      'select id from project_participants where tenant_id = $1 and removed_at is null',
+      [tenantId],
+    );
+    expect(participants.length).toBeGreaterThanOrEqual(3);
+    const roomMessages = await query<{ id: string }>(
+      'select id from project_messages where tenant_id = $1',
+      [tenantId],
+    );
+    expect(roomMessages.length).toBeGreaterThanOrEqual(2);
+    const boardTasks = await query<{ id: string }>(
+      'select id from tasks where tenant_id = $1 and project_id is not null',
+      [tenantId],
+    );
+    expect(boardTasks.length).toBeGreaterThanOrEqual(1);
+    const versions = await query<{ version: number }>(
+      'select version from document_versions where tenant_id = $1',
+      [tenantId],
+    );
+    expect(versions.map((row) => row.version).sort()).toEqual([1, 2]);
+    const submitted = await query<{ id: string }>(
+      "select id from events where tenant_id = $1 and name = 'document.submitted'",
+      [tenantId],
+    );
+    expect(submitted).toHaveLength(1);
+
+    // Only the test model, up to "confidential"; no provider was asked.
+    const [settings] = await query<{
+      claude_ceiling: string;
+      local_ceiling: string;
+      test_ceiling: string;
+    }>(
+      'select claude_ceiling, local_ceiling, test_ceiling from model_settings where tenant_id = $1',
+      [tenantId],
+    );
+    expect(settings).toEqual({
+      claude_ceiling: 'none',
+      local_ceiling: 'none',
+      test_ceiling: 'confidential',
+    });
+    expect(app.providers.claude.calls).toHaveLength(0);
+    expect(app.providers.local.calls).toHaveLength(0);
+
+    // The hash chain of the demo is intact (npm run audit:verify).
+    const [verified] = await verifyDatabase(testOwnerUrl(), { tenantId: tenantId! });
+    expect(verified).toMatchObject({ tenantId, ok: true });
+  });
+
+  it('lets both demo accounts log in with the demo password', async () => {
+    const label = newLabel();
+    const app = await demoApp(label);
+    await started(app);
+    const ceo = await loginAs(app, `geschaeftsfuehrung@${label}.sim`);
+    expect(ceo.statusCode).toBe(200);
+    const clerk = await loginAs(app, `einkauf@${label}.sim`);
+    expect(clerk.statusCode).toBe(200);
+    // The top has requests to decide, the clerk (no boss rights) has none.
+    const openFor = async (reply: typeof ceo) => {
+      const summary = await app.inject({
+        method: 'GET',
+        url: '/api/approvals/summary',
+        headers: { cookie: sessionCookieOf(reply.headers['set-cookie']) },
+      });
+      expect(summary.statusCode).toBe(200);
+      return summary.json<{ open: number }>().open;
+    };
+    expect(await openFor(ceo)).toBeGreaterThanOrEqual(1);
+    expect(await openFor(clerk)).toBe(0);
+    expect((await loginAs(app, `einkauf@${label}.sim`, 'falsches-passwort')).statusCode).toBe(401);
+  });
+
+  it('leaves an existing demo untouched on the next start', async () => {
+    const label = newLabel();
+    const first = await started(await demoApp(label));
+    expect(first).toMatchObject({ status: 'ready', created: true });
+    const tenantId = (await tenantsWithDomain(label))[0]!;
+    const before = await counts(tenantId);
+    const second = await started(await demoApp(label));
+    expect(second).toEqual({ status: 'ready', created: false, tenantId });
+    expect(await counts(tenantId)).toEqual(before);
+  });
+
+  it('creates exactly one demo company when two servers start at the same time', async () => {
+    const label = newLabel();
+    const [one, two] = await Promise.all([demoApp(label), demoApp(label)]);
+    const results = await Promise.all([started(one), started(two)]);
+    expect(results.map((result) => result.status)).toEqual(['ready', 'ready']);
+    expect(results.filter((result) => 'created' in result && result.created)).toHaveLength(1);
+    expect(await tenantsWithDomain(label)).toHaveLength(1);
+  });
+
+  it('resumes an aborted build where it stopped, without doubling anything', async () => {
+    const reference = newLabel();
+    await started(await demoApp(reference));
+    const full = await counts((await tenantsWithDomain(reference))[0]!);
+
+    const label = newLabel();
+    const aborted = await started(await demoApp(label, { stopAfter: 'agents' }));
+    expect(aborted).toMatchObject({ status: 'failed' });
+    const tenantId = (await tenantsWithDomain(label))[0]!;
+    const partial = await counts(tenantId);
+    expect(partial.tasks).toBe(0);
+
+    const resumed = await started(await demoApp(label));
+    expect(resumed).toEqual({ status: 'ready', created: true, tenantId });
+    expect(await counts(tenantId)).toEqual(full);
+    const [verified] = await verifyDatabase(testOwnerUrl(), { tenantId });
+    expect(verified).toMatchObject({ ok: true });
+  });
+
+  it('names its accounts on a public route only while it is ready', async () => {
+    const label = newLabel();
+    const app = await demoApp(label);
+    await started(app);
+    const reply = await app.inject({ method: 'GET', url: '/api/demo-access' });
+    expect(reply.statusCode).toBe(200);
+    const view = reply.json<DemoAccessView>();
+    expect(view.accounts.map((account) => account.email)).toEqual([
+      `geschaeftsfuehrung@${label}.sim`,
+      `einkauf@${label}.sim`,
+    ]);
+    expect(view.accounts.every((account) => account.label.length > 0)).toBe(true);
+    expect(view.password).toBe(DEMO_DEV_PASSWORD);
+
+    // Production: the accounts, never the password.
+    const hidden = await demoApp(label, { showPassword: false });
+    await started(hidden);
+    const quiet = await hidden.inject({ method: 'GET', url: '/api/demo-access' });
+    expect(quiet.json<DemoAccessView>().password).toBeNull();
+
+    // A failed build reveals nothing.
+    const broken = await demoApp(newLabel(), { stopAfter: 'units' });
+    await started(broken);
+    expect((await broken.inject({ method: 'GET', url: '/api/demo-access' })).statusCode).toBe(404);
+  });
+
+  it('does not exist without the switch: no route, no company', async () => {
+    const app = await createTestApp();
+    apps.push(app);
+    await app.ready();
+    expect(app.demoTenant).toBeNull();
+    expect((await app.inject({ method: 'GET', url: '/api/demo-access' })).statusCode).toBe(404);
+  });
+
+  it('keeps the address of the demo for the demo: nobody can sign up with it', async () => {
+    const app = await createTestApp();
+    apps.push(app);
+    const reply = await app.inject({
+      method: 'POST',
+      url: '/api/tenants',
+      payload: tenantInput({ mailDomainLabel: DEMO_LABEL }),
+    });
+    expect(reply.statusCode).toBe(422);
+    expect(reply.json<{ fields: Record<string, string> }>().fields).toEqual({
+      mailDomainLabel: 'taken',
+    });
+  });
+
+  it('shows other companies nothing of the demo', async () => {
+    const label = newLabel();
+    const app = await demoApp(label);
+    await started(app);
+    const other = await signUp(app);
+    const actors = await app.inject({
+      method: 'GET',
+      url: '/api/actors',
+      headers: { cookie: other.cookie },
+    });
+    expect(actors.body).not.toContain(`${label}.sim`);
+    const tasks = await app.inject({
+      method: 'GET',
+      url: '/api/tasks',
+      headers: { cookie: other.cookie },
+    });
+    expect(tasks.statusCode).toBe(200);
+    expect(tasks.body).not.toContain('Schraube');
+  });
+});

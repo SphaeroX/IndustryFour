@@ -6,6 +6,7 @@ export * from './validation/schema.ts';
 export * from './tenants/operating-mode.ts';
 export * from './tenants/mail-domain.ts';
 export * from './tenants/create-tenant-input.ts';
+export * from './tenants/demo-access.ts';
 export * from './auth/login-input.ts';
 export * from './actors/address.ts';
 export * from './actors/org-chart.ts';
