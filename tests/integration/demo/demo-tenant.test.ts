@@ -440,8 +440,8 @@ describe('demo company', { timeout: 60_000 }, () => {
     const after = await counts(tenantId);
     expect(after).toEqual({
       ...before,
-      messages: before.messages + added,
-      events: before.events + added,
+      messages: before.messages! + added,
+      events: before.events! + added,
     });
     expect(await names()).toEqual({
       ...namesBefore,
