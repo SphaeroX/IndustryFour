@@ -97,6 +97,7 @@ export const de = {
 
   'home.title': 'Willkommen bei {tenant}',
   'home.subtitle': 'Die Firma ist angelegt. Noch arbeitet hier niemand außer dir.',
+  'home.subtitle.staffed': 'Hier arbeiten {humans} und {agents}.',
   'home.simulation.title': 'Simulation mit Spielgeld',
   'home.simulation.body':
     'Diese Firma läuft in der Betriebsart „Simulation“. Kein Geld, keine Mail und keine Bestellung verlässt das System. Die Betriebsart lässt sich nicht mehr ändern.',

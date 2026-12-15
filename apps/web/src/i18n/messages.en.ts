@@ -98,6 +98,7 @@ export const en: Record<MessageKey, string> = {
 
   'home.title': 'Welcome to {tenant}',
   'home.subtitle': 'The company is set up. Nobody but you works here yet.',
+  'home.subtitle.staffed': 'Working here: {humans} and {agents}.',
   'home.simulation.title': 'Simulation with play money',
   'home.simulation.body':
     'This company runs in the operating mode “simulation”. No money, no mail and no order leaves the system. The operating mode can no longer be changed.',

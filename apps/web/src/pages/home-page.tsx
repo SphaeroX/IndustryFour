@@ -1,10 +1,14 @@
 import { Check, ChevronRight, CircleCheck, UserPlus } from 'lucide-react';
+import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import type { SessionView } from '@industryfour/core';
+import { api } from '../api/client.ts';
 import { Alert } from '../components/alert.tsx';
 import { useOpenApprovals } from '../components/app-shell.tsx';
 import { HumanAvatar } from '../components/avatar.tsx';
 import { useI18n } from '../i18n/i18n.tsx';
+import { homeStaff } from '../lib/home.ts';
+import { countPositions, type PositionCounts } from '../lib/org-chart.ts';
 import { useDateFormats } from '../lib/use-dates.ts';
 
 /**
@@ -20,6 +24,18 @@ export function HomePage({ session }: { session: SessionView }) {
   const founder = tenant.founder;
   // Task_08: pending requests I decide, from real data.
   const openApprovals = useOpenApprovals();
+  // Nachprüfung der Demo-Firma: subtitle and step 2 follow the real staff.
+  const [counts, setCounts] = useState<PositionCounts | null>(null);
+  useEffect(() => {
+    let current = true;
+    void api.listActors().then((result) => {
+      if (current && result.ok) setCounts(countPositions(result.data));
+    });
+    return () => {
+      current = false;
+    };
+  }, []);
+  const staff = homeStaff(t, counts);
   const [before, after] = t('home.recent.tenantCreated', { name: '\u0000' }).split('\u0000');
 
   return (
@@ -27,7 +43,7 @@ export function HomePage({ session }: { session: SessionView }) {
       <div className="page-head">
         <div className="page-head-text">
           <h1 className="page-title">{t('home.title', { tenant: tenant.name })}</h1>
-          <p className="page-sub">{t('home.subtitle')}</p>
+          <p className="page-sub">{staff.subtitle}</p>
         </div>
       </div>
       {tenant.operatingMode === 'simulation' ? (
@@ -54,17 +70,34 @@ export function HomePage({ session }: { session: SessionView }) {
             </span>
           </li>
           <li className="list-item" tabIndex={0}>
-            <span className="avatar avatar-sm avatar-system" aria-hidden="true">
-              2
-            </span>
+            {staff.organizationDone ? (
+              <span className="avatar avatar-sm avatar-human" aria-hidden="true">
+                <Check className="icon" aria-hidden="true" />
+              </span>
+            ) : (
+              <span className="avatar avatar-sm avatar-system" aria-hidden="true">
+                2
+              </span>
+            )}
             <span className="list-main">
               <span className="list-title">{t('home.steps.organization.title')}</span>
-              <span className="list-meta">{t('home.steps.organization.meta')}</span>
+              <span className="list-meta">{staff.organizationMeta}</span>
             </span>
-            <button type="button" className="btn btn-sm" onClick={() => navigate('/organization')}>
-              <UserPlus className="icon" aria-hidden="true" />
-              {t('home.steps.organization.action')}
-            </button>
+            {staff.organizationDone ? (
+              <span className="badge badge-ok">
+                <CircleCheck className="icon" aria-hidden="true" />
+                {t('home.steps.done')}
+              </span>
+            ) : (
+              <button
+                type="button"
+                className="btn btn-sm"
+                onClick={() => navigate('/organization')}
+              >
+                <UserPlus className="icon" aria-hidden="true" />
+                {t('home.steps.organization.action')}
+              </button>
+            )}
           </li>
           <li className="list-item" tabIndex={0}>
             <span className="avatar avatar-sm avatar-system" aria-hidden="true">

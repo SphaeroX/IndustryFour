@@ -139,3 +139,16 @@ test('the chat of the demo answers with sources and stays usable after a reload'
   await expect(page.getByText('Diese Seite ließ sich nicht anzeigen')).toHaveCount(0);
   expect(failures).toEqual([]);
 });
+
+// Nachprüfung der Demo-Firma, Befund 2: the start page of a staffed company.
+test('the start page of the demo names its staff and the org chart as built', async ({ page }) => {
+  await apiLogin(page, CEO);
+  await page.goto('/');
+  await expect(page.locator('.page-sub')).toHaveText('Hier arbeiten 6 Menschen und 4 KI-Agenten.');
+  const step = page.locator('.steps .list-item').nth(1);
+  await expect(step).toContainText('Organigramm aufbauen');
+  await expect(step).toContainText('10 Stellen · 6 Menschen, 4 KI-Agenten');
+  await expect(step).toContainText('Erledigt');
+  // Step 3 (scenario, Task_17) stays as it is.
+  await expect(page.locator('.steps .list-item').nth(2)).toContainText('Zum Leitstand');
+});
