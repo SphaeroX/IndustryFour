@@ -25,6 +25,7 @@ import {
   type ProjectSummaryView,
 } from '@industryfour/core';
 import { api } from '../api/client.ts';
+import { textOr } from '../lib/text-or.ts';
 import { Alert } from '../components/alert.tsx';
 import { ActorAvatar } from '../components/avatar.tsx';
 import {
@@ -83,7 +84,8 @@ function RoomSkeleton() {
 }
 
 export function ProjectListPage() {
-  const { t } = useI18n();
+  const i18n = useI18n();
+  const { t } = i18n;
   const dates = useDates();
   const navigate = useNavigate();
   const [load, setLoad] = useState<Load<ProjectSummaryView[]>>({ status: 'loading' });
@@ -123,7 +125,10 @@ export function ProjectListPage() {
     const fields = (result.error as { fields?: Record<string, string> }).fields ?? {};
     setErrors(
       Object.fromEntries(
-        Object.entries(fields).map(([key, code]) => [key, t(`field.error.${code}` as never)]),
+        Object.entries(fields).map(([key, code]) => [
+          key,
+          textOr(i18n, `field.error.${code}`, code),
+        ]),
       ),
     );
   };
@@ -344,7 +349,8 @@ function Message({ message, names }: { message: ProjectMessageView; names: strin
 
 export function ProjectRoomPage() {
   const { projectId = '' } = useParams();
-  const { t } = useI18n();
+  const i18n = useI18n();
+  const { t } = i18n;
   const dates = useDates();
   const [room, setRoom] = useState<Load<ProjectRoomView>>({ status: 'loading' });
   const [board, setBoard] = useState<Load<ProjectBoardView>>({ status: 'loading' });
@@ -458,7 +464,9 @@ export function ProjectRoomPage() {
     const fields = (result.error as { fields?: Record<string, string> }).fields ?? {};
     const [field, code] = Object.entries(fields)[0] ?? [];
     setTaskError(
-      field ? `${field}: ${t(`field.error.${code}` as never)}` : t('projects.chat.error'),
+      field && code
+        ? `${field}: ${textOr(i18n, `field.error.${code}`, code)}`
+        : t('projects.chat.error'),
     );
   };
   const outside = actors.filter(

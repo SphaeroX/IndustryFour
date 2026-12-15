@@ -45,6 +45,7 @@ import {
   noticeFix,
   shownSources,
   sourceHref,
+  figureLabel,
   sourceText,
   splitMention,
 } from '../lib/chat.ts';
@@ -342,10 +343,11 @@ function Sources({ sources }: { sources: ChatSourceView[] }) {
       {sources.map((source) => {
         const Icon = SOURCE_ICONS[source.kind];
         const href = sourceHref(source);
-        const text = sourceText(source, (key) => t(key as MessageKey), dates.moment);
+        const translate = (key: string) => t(key as MessageKey);
+        const text = sourceText(source, translate, dates.moment);
         const title =
           source.kind === 'figure'
-            ? t('chat.figure', { label: t(`chat.figure.${source.id}` as MessageKey) })
+            ? t('chat.figure', { label: figureLabel(source.id, translate) })
             : text.title;
         const content = (
           <>

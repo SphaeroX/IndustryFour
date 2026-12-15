@@ -100,3 +100,42 @@ test('the hint speaks English too', async ({ page }) => {
   await expect(hint).toContainText(CEO);
   await expect(hint.getByRole('button', { name: 'Fill in Geschäftsführung' })).toBeVisible();
 });
+
+/** Logged in through the API with the access the demo shows. */
+async function apiLogin(page: Page, email: string) {
+  const access = (await (await page.request.get('/api/demo-access')).json()) as {
+    password: string;
+  };
+  const response = await page.request.post('/api/session', {
+    data: { email, password: access.password },
+  });
+  expect(response.status()).toBeLessThan(300);
+}
+
+// Nachprüfung der Demo-Firma, Befund 1: a question to the company knowledge of
+// the demo blanked the chat (a source of an event kind without a text), even
+// after a reload, because the conversation is stored.
+test('the chat of the demo answers with sources and stays usable after a reload', async ({
+  page,
+}) => {
+  test.setTimeout(90_000);
+  const failures: string[] = [];
+  page.on('pageerror', (error) => failures.push(error.message));
+  await apiLogin(page, CEO);
+  await page.goto('/chat');
+  await page.getByLabel('Nachricht').fill('Welche Aufgaben sind in der Instandhaltung offen?');
+  await page.getByRole('button', { name: 'Senden' }).click();
+  const answer = page.locator('.msg-agent').last();
+  await expect(answer.getByText('Quellen')).toBeVisible({ timeout: 30_000 });
+  expect(await answer.locator('.source').count()).toBeGreaterThan(0);
+
+  await page.reload();
+  const conversation = page.getByRole('region', { name: 'Firmenwissen KI' });
+  await expect(
+    conversation.getByText('Welche Aufgaben sind in der Instandhaltung offen?').last(),
+  ).toBeVisible();
+  await expect(page.locator('.msg-agent').last().locator('.source').first()).toBeVisible();
+  await expect(page.getByLabel('Nachricht')).toBeEditable();
+  await expect(page.getByText('Diese Seite ließ sich nicht anzeigen')).toHaveCount(0);
+  expect(failures).toEqual([]);
+});

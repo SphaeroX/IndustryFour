@@ -22,6 +22,7 @@ import { api } from '../api/client.ts';
 import { APPROVALS_CHANGED_EVENT, TASKS_CHANGED_EVENT } from '../lib/task-count.ts';
 import { useTheme } from '../lib/use-theme.ts';
 import { AccountMenu } from './account-menu.tsx';
+import { PageErrorBoundary } from './page-error-boundary.tsx';
 import { Wordmark } from './wordmark.tsx';
 
 interface NavTarget {
@@ -146,6 +147,7 @@ export function AppShell({ session, onLogout, children }: AppShellProps) {
   const simulation = session.tenant.operatingMode === 'simulation';
   const openTasks = useOpenTasks();
   const openApprovals = useOpenApprovals();
+  const { pathname } = useLocation();
   return (
     <div className="app">
       <div className="shell">
@@ -187,7 +189,9 @@ export function AppShell({ session, onLogout, children }: AppShellProps) {
               <AccountMenu actor={session.actor} onLogout={onLogout} />
             </div>
           </header>
-          <main className="page">{children}</main>
+          <main className="page">
+            <PageErrorBoundary key={pathname}>{children}</PageErrorBoundary>
+          </main>
           <nav className="bottomnav bottomnav-app" aria-label={t('nav.mainPhone')}>
             {PHONE.map((target) => (
               <NavItem

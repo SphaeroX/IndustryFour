@@ -109,6 +109,25 @@ export function noticeFix(code: ChatAnswerCode, permissions: readonly string[]):
 type Translate = (key: string) => string;
 
 /**
+ * The text of a key built from data, or null when there is none. The real `t`
+ * throws on a key it does not know (a stand-in may hand the key back); either
+ * way a code from the server without a text must never break the page.
+ */
+function textOf(key: string, t: Translate): string | null {
+  try {
+    const text = t(key);
+    return typeof text === 'string' && text !== key ? text : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Name of a figure the system read for an answer; an unknown one keeps its code. */
+export function figureLabel(id: string, t: Translate): string {
+  return textOf(`chat.figure.${id}`, t) ?? id;
+}
+
+/**
  * Title and line of a source in the reader's language: the state of a task and
  * the kind of an event come from the server as codes. What has no text stays.
  */
@@ -130,10 +149,7 @@ function sourceTextWithoutDate(
   source: Pick<ChatSourceView, 'kind' | 'id' | 'title' | 'meta'>,
   t: Translate,
 ): { title: string; meta: string } {
-  const known = (key: string) => {
-    const text = t(key);
-    return text === key ? null : text;
-  };
+  const known = (key: string) => textOf(key, t);
   if (source.kind === 'event') {
     return { title: known(`event.kind.${source.title}`) ?? source.title, meta: source.meta };
   }

@@ -1,16 +1,13 @@
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react';
 import { readStored, writeStored } from '../lib/storage.ts';
-import { de, type MessageKey } from './messages.de.ts';
-import { en } from './messages.en.ts';
+import type { MessageKey } from './messages.de.ts';
 import {
-  format,
   LANGUAGE_STORAGE_KEY,
   pickInitialLanguage,
   type Language,
   type Params,
 } from './translate.ts';
-
-const MESSAGES: Record<Language, Record<MessageKey, string>> = { de, en };
+import { translatorFor } from './translator.ts';
 
 export type Translate = (key: MessageKey, params?: Params) => string;
 
@@ -39,15 +36,8 @@ export function I18nProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const value = useMemo<I18n>(() => {
-    const messages = MESSAGES[language];
     document.documentElement.lang = language;
-    return {
-      language,
-      setLanguage,
-      t: (key, params) => format(messages[key], params),
-      template: (key) => messages[key],
-      has: (key): key is MessageKey => key in messages,
-    };
+    return { language, setLanguage, ...translatorFor(language) };
   }, [language, setLanguage]);
 
   return <I18nContext.Provider value={value}>{children}</I18nContext.Provider>;

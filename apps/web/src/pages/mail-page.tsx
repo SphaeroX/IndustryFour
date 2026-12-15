@@ -9,6 +9,7 @@ import { TextAreaField, TextField, useFirstErrorFocus } from '../components/fiel
 import { useI18n } from '../i18n/i18n.tsx';
 import type { MessageKey } from '../i18n/messages.de.ts';
 import { mailStatus } from '../lib/mail.ts';
+import { textOr } from '../lib/text-or.ts';
 import { fieldErrorText } from './field-errors.ts';
 import { useDates, useSave } from './tasks-page.tsx';
 
@@ -22,7 +23,8 @@ import { useDates, useSave } from './tasks-page.tsx';
 type Load = { status: 'loading' } | { status: 'error' } | { status: 'ready'; view: MailboxView };
 
 function MailItem({ item }: { item: MailItemView }) {
-  const { t } = useI18n();
+  const i18n = useI18n();
+  const { t } = i18n;
   const dates = useDates();
   const status = mailStatus(item);
   const from = item.from.name ?? item.from.address ?? '';
@@ -57,7 +59,15 @@ function MailItem({ item }: { item: MailItemView }) {
             <span className={status.badge}>
               {t(status.key as MessageKey, {
                 ...status.params,
-                ...(status.params.reason ? { reason: t(status.params.reason as MessageKey) } : {}),
+                ...(status.params.reason
+                  ? {
+                      reason: textOr(
+                        i18n,
+                        status.params.reason,
+                        status.params.reason.replace(/^mail\.fallback\./, ''),
+                      ),
+                    }
+                  : {}),
               })}
             </span>
           ) : null}
