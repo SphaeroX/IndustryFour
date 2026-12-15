@@ -20,6 +20,7 @@ import type {
   CostOverviewView,
   ModelPricesView,
   CreateTenantInput,
+  DemoAccessView,
   EventDetailView,
   EventPage,
   LoginInput,
@@ -81,6 +82,8 @@ export const api = {
   login: (input: LoginInput) => request<SessionView>('POST', '/api/session', input),
   logout: () => request<void>('DELETE', '/api/session'),
   createTenant: (input: CreateTenantInput) => request<SessionView>('POST', '/api/tenants', input),
+  /** Nacharbeit Demo-Firma: the demo accounts; 404 when there is no demo. */
+  getDemoAccess: () => request<DemoAccessView>('GET', '/api/demo-access'),
   listActors: () => request<ActorView[]>('GET', '/api/actors'),
   /** `query` comes from queryOfFilters() (lib/event-text.ts). */
   listEvents: (query: string) => request<EventPage>('GET', `/api/events${query}`),

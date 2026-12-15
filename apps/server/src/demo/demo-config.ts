@@ -4,7 +4,7 @@ import { PASSWORD_MIN_LENGTH } from '@industryfour/core';
  * Password of the demo logins outside production (documented in .env.example
  * and docs/architecture.md, "Demo-Firma"). Never valid in production.
  */
-export const DEMO_DEV_PASSWORD = 'demo-schraubenwerk';
+export const DEMO_DEV_PASSWORD = 'schraubendemo26';
 
 export type DemoOffReason =
   'off' | 'invalid_switch' | 'password_missing' | 'password_too_short' | 'default_password';

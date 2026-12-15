@@ -25,6 +25,12 @@ export const en: Record<MessageKey, string> = {
   'login.failed.body': 'E-mail address or password is incorrect.',
   'login.noTenant': 'No company yet?',
   'login.toSignup': 'Create company',
+  'login.demo.title': 'Demo access',
+  'login.demo.intro': 'To try things out there is a demo company with the accounts',
+  'login.demo.and': 'and',
+  'login.demo.password': 'Password:',
+  'login.demo.passwordElsewhere': 'The operator of this installation gives out the password.',
+  'login.demo.fill': 'Fill in {label}',
 
   'signup.title': 'Create company',
   'signup.subtitle': 'You become CEO and then set up all other positions.',

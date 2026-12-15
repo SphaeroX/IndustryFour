@@ -23,6 +23,12 @@ export const de = {
   'login.failed.body': 'E-Mail-Adresse oder Passwort stimmt nicht.',
   'login.noTenant': 'Noch keine Firma?',
   'login.toSignup': 'Firma anlegen',
+  'login.demo.title': 'Demo-Zugang',
+  'login.demo.intro': 'Zum Ausprobieren gibt es eine Demo-Firma mit den Zugängen',
+  'login.demo.and': 'und',
+  'login.demo.password': 'Passwort:',
+  'login.demo.passwordElsewhere': 'Das Passwort vergibt der Betreiber dieser Installation.',
+  'login.demo.fill': '{label} eintragen',
 
   'signup.title': 'Firma anlegen',
   'signup.subtitle': 'Du wirst CEO und legst danach alle weiteren Stellen an.',

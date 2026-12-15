@@ -1,14 +1,18 @@
 // API server for the browser tests (started by playwright.config.ts): fresh database
 // industryfour_e2e on every run, then the normal server on E2E_API_PORT.
+// With E2E_DEMO=1 (Nacharbeit Demo-Firma): database industryfour_e2e_demo and the
+// demo company switched on, for tests/e2e/demo.spec.ts only.
 import { existsSync } from 'node:fs';
 import { buildApp } from '../apps/server/src/app.ts';
+import { DEMO_DEV_PASSWORD } from '../apps/server/src/demo/demo-config.ts';
 import { requireEnv } from '../apps/server/src/config.ts';
 import { withDatabaseName } from '../apps/server/src/db/connection-urls.ts';
 import { migrate, recreateDatabase } from '../apps/server/src/db/migrate.ts';
 import { createTestModel } from '../apps/server/src/models/test-model.ts';
 
 process.loadEnvFile(existsSync('.env') ? '.env' : '.env.example');
-const DATABASE = 'industryfour_e2e';
+const DEMO = process.env.E2E_DEMO === '1';
+const DATABASE = DEMO ? 'industryfour_e2e_demo' : 'industryfour_e2e';
 const ownerUrl = withDatabaseName(requireEnv('DATABASE_URL'), DATABASE);
 const appUrl = withDatabaseName(requireEnv('APP_DATABASE_URL'), DATABASE);
 
@@ -18,6 +22,7 @@ await migrate(ownerUrl, appUrl, withDatabaseName(requireEnv('AUDIT_DATABASE_URL'
 // Task_09: the browser tests never reach a real model, whatever .env says.
 const app = await buildApp({
   appDatabaseUrl: appUrl,
+  ...(DEMO ? { demoTenant: { password: DEMO_DEV_PASSWORD, showPassword: true } } : {}),
   secureCookies: false,
   logger: false,
   modelConnectors: {

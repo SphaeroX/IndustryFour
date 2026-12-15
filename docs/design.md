@@ -390,6 +390,12 @@ Aufgenommen am 10.12.2026, nur mit vorhandenen Bausteinen (Hinweis `Alert`, Feld
 - **Chat, Ablehnungsgrund mit Weg zur Abhilfe:** Unter dem Hinweis „Kein KI-Modell zugelassen“ steht für jemanden mit `model_settings.update` die Schaltfläche „KI-Modelle öffnen“ (sekundär, klein, `ArrowRight`); unter „Kein Budget“ und „Budget aufgebraucht“ mit `operating_budget.set`, unter „Kein Preis für das KI-Modell“ mit `model_price.set` die Schaltfläche „KI-Kosten öffnen“. Ohne das Recht bleibt der Hinweis wie bisher. Abweichung von `chat#kein-modell`, bewusst: Dort steht keine Schaltfläche; im Bildvergleich lässt die Szene sie weg (`remove`).
 - **Dokument, von der Spitze selbst freigegeben:** Der Hinweis „Freigegeben“ sagt zusätzlich „Die Spitze der Firma hat diese Version selbst freigegeben, weil niemand über ihr steht.“; im Prüfpfad-Detail heißt der Satz „<Name> hat <Dokument> als Spitze der Firma selbst freigegeben (niemand steht über ihr)“.
 
+### Ergänzungen aus der Nacharbeit Demo-Firma (zur Abnahme durch die koordinierende Sitzung)
+
+Aufgenommen am 15.12.2026, nur mit vorhandenen Bausteinen (Hinweis `Alert` in der Art „info“, kleine sekundäre Schaltflächen, `mono`) und Lucide-Symbolen (`Info`, `LogIn`). Neuer Zustand `anmeldung#demo`; Bildvergleich in `tests/e2e/demo.spec.ts` gegen einen eigenen Server mit eingeschalteter Demo-Firma. **Noch nicht abgenommen.**
+
+- **Anmelden mit Demo-Zugang** (`anmeldung#demo`, `/login`): Nur wenn die Demo-Firma eingeschaltet und aufgebaut ist (`GET /api/demo-access`), steht in der Karte unter „Anmelden“ ein Info-Hinweis „Demo-Zugang“ (`role="note"`, über den Titel benannt): „Zum Ausprobieren gibt es eine Demo-Firma mit den Zugängen <Adresse> (<Rolle>) und <Adresse> (<Rolle>). Passwort: <Passwort>“, Adressen und Passwort in `mono`. Darunter je Zugang eine kleine sekundäre Schaltfläche „<Rolle> eintragen“ (`LogIn`); sie trägt Adresse und Passwort in das Formular ein und setzt den Fokus in das Feld „Passwort“, angemeldet wird wie immer mit „Anmelden“ (Enter genügt). Im Echtbetrieb (`NODE_ENV=production`) zeigt der Hinweis das Passwort nie, statt „Passwort: …“ steht „Das Passwort vergibt der Betreiber dieser Installation.“, die Schaltflächen tragen nur die Adresse ein. Unter dem Formular statt darüber, damit ein Fehlerhinweis oben an seinem Platz bleibt. Auf dem Smartphone brechen die Schaltflächen um.
+
 ## Kontraste (gemessen, WCAG 2.1)
 
 Text mindestens 4,5:1, Bedienelemente, Fokusrahmen und Symbole mindestens 3:1. Alle Paare erfüllen AA in beiden Schemata.

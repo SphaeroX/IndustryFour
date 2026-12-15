@@ -172,7 +172,7 @@ export const DEMO_CONTENT: DemoContent = {
   /** The accounts the login page offers (the top and one without boss rights). */
   logins: [
     { key: 'vogt', label: 'Geschäftsführung' },
-    { key: 'albers', label: 'Sachbearbeitung Einkauf' },
+    { key: 'albers', label: 'Einkauf' },
   ],
   /** Only the test model, up to "confidential": chat and agents answer for free. */
   modelSettings: { claudeCeiling: 'none', localCeiling: 'none', testCeiling: 'confidential' },

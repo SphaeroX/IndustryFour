@@ -8,6 +8,8 @@ interface AuthLayoutProps {
   wide?: boolean;
   onSubmit: (event: FormEvent<HTMLFormElement>) => void;
   alert?: ReactNode;
+  /** Below the form, inside the card (Nacharbeit Demo-Firma: the demo access). */
+  aside?: ReactNode;
   children: ReactNode;
   footer: ReactNode;
 }
@@ -19,6 +21,7 @@ export function AuthLayout({
   wide,
   onSubmit,
   alert,
+  aside,
   children,
   footer,
 }: AuthLayoutProps) {
@@ -37,6 +40,7 @@ export function AuthLayout({
           </div>
           {alert}
           <div className="form">{children}</div>
+          {aside}
         </form>
         <div className="auth-foot">
           <span>{footer}</span>

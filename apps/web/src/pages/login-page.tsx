@@ -1,9 +1,15 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { Link } from 'react-router';
-import { validateLoginInput, type FieldErrors, type LoginField } from '@industryfour/core';
+import {
+  validateLoginInput,
+  type DemoAccessView,
+  type FieldErrors,
+  type LoginField,
+} from '@industryfour/core';
 import { api } from '../api/client.ts';
 import { Alert } from '../components/alert.tsx';
 import { AuthLayout } from '../components/auth-layout.tsx';
+import { DemoAccess } from '../components/demo-access.tsx';
 import { TextField } from '../components/fields.tsx';
 import { SubmitButton } from '../components/submit-button.tsx';
 import { useI18n } from '../i18n/i18n.tsx';
@@ -21,6 +27,26 @@ export function LoginPage() {
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<Failure>(null);
   const [errors, setErrors] = useState<FieldErrors<LoginField>>({});
+  const [demo, setDemo] = useState<DemoAccessView | null>(null);
+
+  // Nacharbeit Demo-Firma: the hint only when the server offers a demo (404 otherwise).
+  useEffect(() => {
+    let current = true;
+    void api.getDemoAccess().then((result) => {
+      if (current && result.ok) setDemo(result.data);
+    });
+    return () => {
+      current = false;
+    };
+  }, []);
+
+  function fillDemo(address: string, demoPassword: string | null) {
+    setEmail(address);
+    if (demoPassword !== null) setPassword(demoPassword);
+    setErrors({});
+    // Enter in the password field logs in; the person does it herself.
+    document.getElementById('li-pw')?.focus();
+  }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -56,6 +82,7 @@ export function LoginPage() {
           />
         ) : null
       }
+      aside={demo && demo.accounts.length > 0 ? <DemoAccess view={demo} onFill={fillDemo} /> : null}
       footer={
         <>
           {t('login.noTenant')}{' '}
