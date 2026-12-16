@@ -87,6 +87,42 @@ export const clockBoundary = {
   },
 };
 
+// Task_17: the outside world of the simulation draws only from the seeded
+// streams (packages/core/src/simulation/random.ts), never from the system's
+// randomness or a stopwatch. Counter-test: tests/unit/architecture/simulation-randomness.test.ts.
+const SYSTEM_RANDOMNESS =
+  'The simulation draws only from its seeded streams (streamFor), never from the system.';
+export const simulationRandomness = {
+  files: ['packages/core/src/simulation/**/*.ts', 'apps/server/src/simulation/**/*.ts'],
+  rules: {
+    'no-restricted-properties': [
+      'error',
+      { object: 'Math', property: 'random', message: SYSTEM_RANDOMNESS },
+      { object: 'crypto', property: 'getRandomValues', message: SYSTEM_RANDOMNESS },
+      { object: 'crypto', property: 'randomUUID', message: SYSTEM_RANDOMNESS },
+      { object: 'performance', property: 'now', message: SYSTEM_RANDOMNESS },
+    ],
+  },
+};
+export const simulationServerRandomness = {
+  files: ['apps/server/src/simulation/**/*.ts'],
+  rules: {
+    'no-restricted-imports': [
+      'error',
+      {
+        paths: [
+          {
+            name: 'node:crypto',
+            importNames: ['randomInt', 'randomBytes', 'randomUUID', 'getRandomValues', 'webcrypto'],
+            message: SYSTEM_RANDOMNESS,
+          },
+          { name: 'node:perf_hooks', message: SYSTEM_RANDOMNESS },
+        ],
+      },
+    ],
+  },
+};
+
 export default defineConfig(
   globalIgnores([
     '**/node_modules/',
@@ -106,5 +142,7 @@ export default defineConfig(
   webBoundary,
   auditBoundary,
   clockBoundary,
+  simulationRandomness,
+  simulationServerRandomness,
   prettierConfig,
 );

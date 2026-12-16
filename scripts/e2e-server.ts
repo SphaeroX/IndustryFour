@@ -39,6 +39,8 @@ const app = await buildApp({
   devInbound: true,
   // Task_14: anomalies show up within seconds (tests/e2e/inbox.spec.ts).
   inboxSweep: { intervalMs: 2_000 },
+  // Task_17: steps the companies whose simulation clock runs, at their tempo.
+  simulationDriver: true,
 });
 for (const signal of ['SIGINT', 'SIGTERM'] as const) {
   process.once(signal, () => void app.close().then(() => process.exit(0)));

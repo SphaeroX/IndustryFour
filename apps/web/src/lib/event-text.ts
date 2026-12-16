@@ -70,6 +70,16 @@ export const EVENT_NAMES = [
   'document.submitted',
   'document.approved',
   'document.read',
+  // Task_17: simulation clock and runs.
+  'simulation_run.created',
+  'simulation_clock.started',
+  'simulation_clock.paused',
+  'simulation_clock.tempo_set',
+  'simulation_clock.step_requested',
+  'simulation_clock.advanced',
+  'simulation_clock.ticked',
+  'simulation_clock.halted',
+  'simulation_run.reset',
 ] as const;
 
 /** Object types this version can name (filter "Objekt"). */

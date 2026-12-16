@@ -20,13 +20,22 @@ export async function sweepTaskDeadlines(
   db: Database,
   catalog: ActionCatalog,
   clock: Clock,
+  /**
+   * Task_17: only this company, on the time of its simulation clock (the
+   * search over all companies leaves simulated ones out).
+   */
+  onlyTenant?: string,
 ): Promise<number> {
   const now = clock.now();
-  const tenantRows = await db.execute<{ tenant_id: string }>(
-    sql`select tasks_expired_tenants as tenant_id from tasks_expired_tenants(${now.toISOString()}::timestamptz)`,
-  );
+  const tenants = onlyTenant
+    ? [onlyTenant]
+    : (
+        await db.execute<{ tenant_id: string }>(
+          sql`select tasks_expired_tenants as tenant_id from tasks_expired_tenants(${now.toISOString()}::timestamptz)`,
+        )
+      ).rows.map((row) => row.tenant_id);
   let count = 0;
-  for (const { tenant_id: tenantId } of tenantRows.rows) {
+  for (const tenantId of tenants) {
     const due = await withTenant(db, tenantId, (scope) =>
       scope.tx
         .select({ id: tasks.id })

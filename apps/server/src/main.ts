@@ -21,6 +21,8 @@ const app = await buildApp({
   devTestModelScript: devOnly,
   // Task_14: route pending messages and compute anomalies in the background.
   inboxSweep: true,
+  // Task_17: steps the companies whose simulation clock runs, at their tempo.
+  simulationDriver: true,
   devInbound: devOnly,
   ...(demo.enabled
     ? { demoTenant: { password: demo.password, testModelOnly: demo.testModelOnly } }

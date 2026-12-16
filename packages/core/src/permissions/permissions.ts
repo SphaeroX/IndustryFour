@@ -114,6 +114,8 @@ export const PERMISSIONS = [
   'project.post',
   /** Create handoff documents, write versions and submit them (participants). */
   'document.write',
+  /** Task_17: start, pause, step and tempo of the simulation clock; reset a run. */
+  'simulation.control',
 ] as const;
 
 export type PermissionName = (typeof PERMISSIONS)[number];
@@ -166,6 +168,8 @@ export const SYSTEM_PERMISSIONS = [
   'message.dispatch',
   /** Task_14: recording an anomaly the system found and reporting it to a human. */
   'anomaly.report',
+  /** Task_17: creating a simulation run and moving its clock step by step. */
+  'simulation.dispatch',
 ] as const;
 
 /**
@@ -179,4 +183,6 @@ export const HUMAN_ONLY_PERMISSIONS = [
   'agent.configure',
   'agent.stop',
   'agent.resume',
+  /** Task_17: the clock of the simulated world is steered by humans only. */
+  'simulation.control',
 ] as const;

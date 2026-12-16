@@ -19,6 +19,9 @@ export async function createTestApp(
     | 'agentTemplatesDir'
     | 'documentTypesDir'
     | 'devTestModelScript'
+    | 'simulationModules'
+    | 'scenariosDir'
+    | 'connectors'
   > = {},
 ): Promise<App> {
   return buildApp({

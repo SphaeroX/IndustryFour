@@ -399,6 +399,16 @@ Aufgenommen am 15.12.2026, nur mit vorhandenen Bausteinen (Hinweis `Alert` in de
 - **Übersicht einer Firma mit Belegschaft** (Nachprüfung, ohne eigenes Bild, Erweiterung von `geruest#leer`): Arbeitet mehr als die Spitze in der Firma (aktive Akteure aus `GET /api/actors`), lautet die Unterzeile „Hier arbeiten <n Menschen> und <n KI-Agenten>.“, und Schritt 2 „Organigramm aufbauen“ ist erledigt wie Schritt 1 (Avatar mit `Check`, Zeile mit den Zahlen wie im Organigramm „10 Stellen · 6 Menschen, 4 KI-Agenten“, Plakette „Erledigt“ statt „Stelle besetzen“). Mit der Spitze allein, beim Laden und bei einem Fehler bleibt alles wie im leeren Zustand, die Bildvergleiche der leeren Firma ändern sich nicht. Schritt 3 (Szenario, Task_17) bleibt unverändert.
 - **Text aus einem Code des Servers** (Nachprüfung): Fehlt einer Ereignisart, einem Aufgabenzustand, einem Systemwert, einem Feldfehler oder einem Grund der Ersatzperson die Übersetzung, steht der Code selbst da; die Seite bricht nie ab.
 
+### Ergänzungen aus Task_17 (zur Abnahme durch die koordinierende Sitzung)
+
+Aufgenommen am 16.12.2026, nur mit vorhandenen Bausteinen (Kachel, `Alert`, Plaketten, Felder, `meter`, `mini-facts`, `stream`) und Lucide-Symbolen. Gebaut sind Gerüst und die Kacheln `uhr`, `agentenkosten` und `ereignisstrom` aus `leitstand.html`; Bildvergleich der Zustände `#leer`, `#normal`, `#notaus` (die übrigen Kacheln entfallen im Designbild). **Noch nicht abgenommen.**
+
+- **Kachel „Lauf n“** (`data-tile="lauf"`, ohne Designbild): Überschrift „Lauf <n>“ (`RotateCcw`), Text, dass ein neuer Lauf das Szenario als neue Firma von vorn startet, dieser Lauf mit seiner Anmeldung lesbar bleibt und sich nur mit dem Testmodell genau wiederholt (echte Modelle antworten jedes Mal anders, dann gleicht nur die Außenwelt), Felder „Passwort für den neuen Lauf“ und „Startwert“ (leer heißt derselbe), sekundäre Schaltfläche „Neuen Lauf starten“.
+- **Uhr angehalten wegen Budget:** Plakette „Angehalten: Kostengrenze erreicht“, Hinweis, dass die Kostengrenze des Monats erreicht ist und sich unter KI-Kosten erhöhen lässt; „Fortsetzen“ und „Ein Schritt“ gesperrt. **Angehalten von Hand:** Plakette „Angehalten“, „Fortsetzen“ primär. **Nicht gestartet:** Plakette „Nicht gestartet“, primäre Schaltfläche „Simulation starten“ und die Zeile mit Szenario, Startwert und Startkapital. „Ein Schritt“ hält eine laufende Uhr erst an.
+- **Kein Szenario** (`/control-room` in einer Firma ohne Lauf): Karte mit leerem Zustand „Kein Szenario“ und dem Formular „Firma aus dem Szenario „Schraubenhersteller“ anlegen“ (Firmenname, Kennung, Passwort; Name und Anmeldename der Spitze aus der Sitzung), das eine neue Simulationsfirma anlegt und dorthin wechselt.
+- **Agentenkosten:** Ohne Modellaufrufe entfallen die Zeilen gemessen/geschätzt/heute (wie im Designzustand `#leer`); Beträge in US-Dollar wie auf der Seite „Kosten“ (das Designbild zeigt Euro).
+- **Ereignisstrom:** zeigt erst Ereignisse, wenn die Uhr gelaufen ist, mit der Uhrzeit der Firma; ohne das Recht `audit.read` entfällt die Kachel.
+
 ## Kontraste (gemessen, WCAG 2.1)
 
 Text mindestens 4,5:1, Bedienelemente, Fokusrahmen und Symbole mindestens 3:1. Alle Paare erfüllen AA in beiden Schemata.

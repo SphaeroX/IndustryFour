@@ -31,6 +31,17 @@ import {
 } from './auth/sessions.ts';
 import { connectDatabase, withTenant, type Database, type TenantScope } from './db/database.ts';
 import { systemClock } from './clock/system-clock.ts';
+import { companyNow } from './simulation/company-time.ts';
+import {
+  createConnectorRegistry,
+  type ConnectorRegistry,
+} from './connectors/connector-registry.ts';
+import { registerSimulationRoutes } from './simulation/simulation-routes.ts';
+import {
+  createSimulation,
+  type Simulation,
+  type SimulationModule,
+} from './simulation/simulation-service.ts';
 import { registerProjectRoutes } from './projects/project-routes.ts';
 import { findEvent, listEvents } from './events/event-repository.ts';
 import { findApproval } from './approvals/approval-repository.ts';
@@ -106,6 +117,10 @@ declare module 'fastify' {
     inbox: InboxService;
     /** Nacharbeit Demo-Firma: the demo company, null when it is switched off. */
     demoTenant: DemoTenant | null;
+    /** Task_17: scenarios, the step of the simulation clock and the reset; tests call `step`. */
+    simulation: Simulation;
+    /** Task_17: connections to the outside, locked to the simulated variants in a simulation. */
+    connectors: ConnectorRegistry;
   }
 }
 
@@ -169,6 +184,20 @@ export interface AppOptions {
    * `main.ts` sets it from I4_DEMO_TENANT (`loadDemoConfig`); tests only on purpose.
    */
   demoTenant?: DemoTenantOptions;
+  /**
+   * Task_17: steps the companies whose simulation clock runs, at their tempo
+   * (the server does; tests call `app.simulation.step`).
+   */
+  simulationDriver?: boolean;
+  /** Task_17: modules of the outside world (Tasks 18 to 21 add theirs; tests pass probes). */
+  simulationModules?: readonly SimulationModule[];
+  /** Task_17: folder of the scenarios (default: apps/server/scenarios). */
+  scenariosDir?: string;
+  /**
+   * Task_17: variants of the connections to the outside (Tasks 18 to 21 add the
+   * simulated ones). Whatever is passed, a simulated company gets only those.
+   */
+  connectors?: Parameters<typeof createConnectorRegistry>[0];
 }
 
 export async function buildApp(options: AppOptions): Promise<App> {
@@ -230,6 +259,24 @@ export async function buildApp(options: AppOptions): Promise<App> {
       )
     : null;
   app.decorate('demoTenant', demo);
+  const simulation = createSimulation({
+    db,
+    catalog,
+    clock,
+    hiring,
+    inbox,
+    agents,
+    modules: options.simulationModules,
+    scenariosDir: options.scenariosDir,
+    agentTemplatesDir: options.agentTemplatesDir,
+    onError: (error) => app.log.error(error),
+  });
+  app.decorate('simulation', simulation);
+  app.decorate('connectors', createConnectorRegistry(options.connectors ?? {}));
+  if (options.simulationDriver) {
+    const stop = simulation.startDriver();
+    app.addHook('onClose', async () => stop());
+  }
   if (demo) {
     // Built in the background: the server answers while the demo is being built.
     app.addHook('onReady', async () => void demo.ready());
@@ -325,7 +372,16 @@ export async function buildApp(options: AppOptions): Promise<App> {
     if (typeof label === 'string' && label.trim().toLowerCase() === DEMO_LABEL) {
       return sendValidationError(reply, { mailDomainLabel: 'taken' });
     }
-    const outcome = await signUp(db, catalog, clock, request.body);
+    // Task_17: a company may start from a scenario of the simulation.
+    const { scenario, seed, ...signUpInput } = bodyObject(request.body);
+    const outcome =
+      scenario === undefined || scenario === null || scenario === ''
+        ? await signUp(db, catalog, clock, request.body)
+        : await simulation.startFromScenario({
+            scenarioCode: String(scenario),
+            account: signUpInput,
+            ...(typeof seed === 'string' && seed !== '' ? { seed } : {}),
+          });
     if (outcome.status === 'invalid') return sendValidationError(reply, outcome.errors);
     if (outcome.status !== 'done') return sendError(reply, 403, { error: 'forbidden' });
     reply.setCookie(SESSION_COOKIE, outcome.token, cookieOptions);
@@ -910,6 +966,21 @@ export async function buildApp(options: AppOptions): Promise<App> {
     return null;
   }
 
+  // Task_17: the simulation clock of the control room.
+  registerSimulationRoutes(app, {
+    db,
+    simulation,
+    anyone,
+    action,
+    inRequest: (request, fn) => inTenant(db, request, fn),
+    identityOf: authOf,
+    runAction: (request, reply, name, input) => runAction(catalog, request, reply, name, input),
+    setSession: (reply, token) => reply.setCookie(SESSION_COOKIE, token, cookieOptions),
+    sessionView: (tenantId, actorId) => sessionView(db, tenantId, actorId),
+    validationError: sendValidationError,
+    error: sendError,
+  });
+
   // Task_16: project rooms, their boards and handoff documents.
   registerProjectRoutes(app, {
     catalog,
@@ -1054,14 +1125,14 @@ export async function buildApp(options: AppOptions): Promise<App> {
   });
 
   app.get('/api/standing-approvals', anyone, async (request) =>
-    inTenant(db, request, (scope) =>
-      standingApprovalListView(scope, authOf(request).actorId, clock.now()),
+    inTenant(db, request, async (scope) =>
+      standingApprovalListView(scope, authOf(request).actorId, await companyNow(scope, clock)),
     ),
   );
 
   const standingView = async (request: FastifyRequest, id: string) => {
-    const list = await inTenant(db, request, (scope) =>
-      standingApprovalListView(scope, authOf(request).actorId, clock.now()),
+    const list = await inTenant(db, request, async (scope) =>
+      standingApprovalListView(scope, authOf(request).actorId, await companyNow(scope, clock)),
     );
     return [...list.granted, ...list.received].find((item) => item.id === id);
   };
@@ -1179,7 +1250,7 @@ export async function buildApp(options: AppOptions): Promise<App> {
 
   const pricesView = (request: FastifyRequest): Promise<ModelPricesView> =>
     inTenant(db, request, async (scope) => ({
-      prices: await priceList(scope, clock.now()),
+      prices: await priceList(scope, await companyNow(scope, clock)),
       permissions: { setPrice: (await costPermissions(request, scope)).setPrice },
     }));
 

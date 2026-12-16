@@ -48,8 +48,6 @@ Eine Firma in der Betriebsart „Simulation“ startet aus einem Szenario, die Z
 
 Vom Nutzer für diesen Task gewählt. Vor dem ersten Code (aber nach der `RUN_`-Umbenennung) wird die Theorie aufgearbeitet. Erst wenn die Aufarbeitung steht, beginnen die Umsetzungsschritte.
 
-<!-- RESEARCH-OFFEN: Nach Abschluss der Aufarbeitung Link eintragen und diese Zeile löschen. -->
-
 - **Zu klärende Fragen:**
   - Zeitmodell: feste Zeitschritte, ereignisgesteuert oder eine Mischung? Was passt zu einer Firma mit Tagesgeschäft und zu Agenten, die unterschiedlich lange brauchen?
   - Wie verhält sich die Uhr zu laufenden Agenten: Wartet ein Zeitschritt, bis alle geweckten Agenten fertig sind, oder läuft die Zeit weiter? Folgen für Kosten, Fairness und Wiederholbarkeit.
@@ -66,7 +64,7 @@ Vorgehen:
 2. Die Theorie in `docs/research/Task_17-simulationsuhr-wiederholbarkeit.md` aufarbeiten: Modell und Formeln mit Einheiten, betrachtete Varianten mit Vor- und Nachteilen, gewählter Ansatz mit Begründung, Gültigkeitsgrenzen und Annahmen, numerische Fallstricke.
 3. **Testorakel ableiten:** Referenzwerte, analytische Lösungen, Grenzfälle oder Erhaltungsgrößen festhalten, gegen die die Tests in `tests/` prüfen. Die Tests prüfen gegen diese Werte, nicht gegen die eigene Implementierung.
 4. Weicht das Ergebnis vom Plan dieses Tasks ab, Umsetzungsschritte und Akzeptanzkriterien anpassen und den Nutzer informieren, bevor Code entsteht. Ist oben eine Freigabe verlangt, die Aufarbeitung dem Nutzer vorlegen und erst nach seiner ausdrücklichen Zustimmung mit der Umsetzung beginnen.
-5. Link auf die Aufarbeitung hier eintragen: **Aufarbeitung:** `docs/research/…`
+5. Link auf die Aufarbeitung hier eintragen: **Aufarbeitung:** [`docs/research/Task_17-simulationsuhr-wiederholbarkeit.md`](../../docs/research/Task_17-simulationsuhr-wiederholbarkeit.md)
 
 ## Hinweise und Tipps
 
@@ -112,12 +110,12 @@ Alle Tests dieses Tasks werden permanent in `tests/` im Hauptverzeichnis des Pro
 
 Der Task gilt erst als fertig, wenn alle Punkte erfüllt und durch Tests oder einen konkreten Befehl belegt sind:
 
-- [ ] Die Aufarbeitung liegt in `docs/research/` und ist oben verlinkt.
-- [ ] Alle unter „Tests“ genannten Fälle laufen mit dem Testmodell grün.
-- [ ] Im Browser lässt sich eine Simulationsfirma aus dem Szenario starten, die Uhr bedienen und der Lauf zurücksetzen.
-- [ ] Der Leitstand entspricht im Gerüst und in der Kachel „Uhr“ dem abgenommenen Entwurf (Abgleich per Bildschirmfoto).
-- [ ] Die Prüfung gegen eingebaute Zufalls- und Zeitfunktionen ist Teil des Standard-Testlaufs.
-- [ ] `Roadmap/README.md` beschreibt die Reihenfolge im Zeitschritt, das Szenario-Format und wie ein Baustein der Außenwelt sich einhängt.
+- [x] Die Aufarbeitung liegt in `docs/research/` und ist oben verlinkt.
+- [x] Alle unter „Tests“ genannten Fälle laufen mit dem Testmodell grün.
+- [x] Im Browser lässt sich eine Simulationsfirma aus dem Szenario starten, die Uhr bedienen und der Lauf zurücksetzen.
+- [x] Der Leitstand entspricht im Gerüst und in der Kachel „Uhr“ dem abgenommenen Entwurf (Abgleich per Bildschirmfoto).
+- [x] Die Prüfung gegen eingebaute Zufalls- und Zeitfunktionen ist Teil des Standard-Testlaufs.
+- [x] `Roadmap/README.md` beschreibt die Reihenfolge im Zeitschritt, das Szenario-Format und wie ein Baustein der Außenwelt sich einhängt.
 
 ## Offene Fragen / Annahmen
 
@@ -129,6 +127,8 @@ Der Task gilt erst als fertig, wenn alle Punkte erfüllt und durch Tests oder ei
 
 Taskspezifische Informationen während der Arbeit hier festhalten. Taskübergreifendes gehört in `Roadmap/README.md`.
 
+- **Abweichungen vom Plan (16.12.2026):** Ein Zeitschritt ist eine Stunde rund um die Uhr (keine Arbeitszeiten, 24 Takte je Tag) und wartet auf die Agenten. Zurücksetzen legt eine neue Firma an (neue Anmeldeadresse `<kennung>-<n>.sim`), statt die alte zu leeren: Ereignisse sind unveränderlich, und die Kette einer Firma darf nicht zurückgedreht werden. Modellantworten werden in Version 1 nicht aufgezeichnet. Die Liste der Szenarien ist nicht öffentlich; eine Firma aus dem Szenario entsteht über `POST /api/tenants` mit `scenario` oder im Leitstand („Kein Szenario“), nicht auf der Anmeldeseite.
+- **Nicht umgesetzt:** Die Demo-Firma liest ihren Inhalt noch aus `DEMO_CONTENT` statt aus dem Szenario (das Szenario kennt keine Namen und Anmeldenamen der Menschen; der Umbau berührt die Wiederaufnahme der Demo und ihre Tests). Eintrag unter „Offen“ in `Roadmap/README.md`.
 - **Aus Task_11 (09.12.2026):** Die Firmenobergrenze (Annahme aus Task_11) ist ein Betriebsbudget ohne Agent (`operating_budgets.actor_id` leer, `operating_budget.set` ohne `actorId`) und wird bereits für alle Aufrufe der Firma durchgesetzt. Ist sie erschöpft, entsteht einmal je Monat `operating_budget.exhausted` mit dem Budget als `subject`; daran die Simulationsuhr anhalten. Zeiträume sind Kalendermonate in `tenants.time_zone` nach der Firmen-Uhr (`periodOf`); ein Uhrsprung über die Monatsgrenze beginnt einen frischen Verbrauchsstand, laufende Aufrufe zählen in den Monat ihrer Reservierung.
 - **Aus Task_14 (09.12.2026):** Nachrichten von außen speist die Simulation im selben Prozess über `app.inbox.receive(tenantId, { from, to, body })` ein (kein offener Endpunkt). Der Hintergrundlauf `inboxSweep` (Einordnung liegengebliebener Nachrichten, Auffälligkeiten) läuft heute alle 60 s nach der Uhr der Firma; im Zeitschritt der Simulation stattdessen `app.inbox.classifyPending(tenantId)` und `app.inbox.sweepAnomalies(tenantId)` in fester Reihenfolge aufrufen. Die Auffälligkeit „Budget schnell verbraucht“ vergleicht volle Stunden der Firmenuhr; bei Zeitraffer prüfen, ob die Schwellen passen. Die Kosten der Decision-KI stehen in `GET /api/costs` unter `systems` (Kachel Agentenkosten).
 
@@ -136,20 +136,18 @@ Taskspezifische Informationen während der Arbeit hier festhalten. Taskübergrei
 
 Reihenfolge und Details stehen in `AGENTS.md`, Abschnitt "Abschluss- und Archivierungs-Workflow".
 
-- [ ] Falls vorhanden: "Research vorab" abgeschlossen und verlinkt
-- [ ] Alle Akzeptanzkriterien erfüllt, Tests liegen permanent in `tests/` und laufen grün
-- [ ] Abschnitt "Erkenntnisse für Folge-Agenten" unten ausgefüllt
-- [ ] Folge-Tasks und `Roadmap/README.md` geprüft und bei Bedarf angepasst
-- [ ] Datei ohne `RUN_` nach `Roadmap/Archiv/` verschoben
+- [x] Falls vorhanden: "Research vorab" abgeschlossen und verlinkt
+- [x] Alle Akzeptanzkriterien erfüllt, Tests liegen permanent in `tests/` und laufen grün
+- [x] Abschnitt "Erkenntnisse für Folge-Agenten" unten ausgefüllt
+- [x] Folge-Tasks und `Roadmap/README.md` geprüft und bei Bedarf angepasst
+- [x] Datei ohne `RUN_` nach `Roadmap/Archiv/` verschoben
 
 ## Erkenntnisse für Folge-Agenten
 
-<!-- ERKENNTNISSE-OFFEN: Vor der Archivierung ausfüllen und diese Zeile löschen. -->
-
 Vor der Archivierung vom Agenten auszufüllen. Schreibe so, dass ein Agent, der diesen Task nie gesehen hat, davon bei späteren Tasks profitiert:
 
-- **Umgesetzt (und Abweichungen vom Plan):**
-- **Learnings & Stolpersteine:**
-- **Wichtige Entscheidungen und ihre Gründe:**
-- **Auswirkungen auf Folge-Tasks:**
-- **Hinweise zu Tests und Befehlen:**
+- **Umgesetzt (und Abweichungen vom Plan):** Szenario als Datei mit Prüfung beim Laden (Stelle im Fehler), Szenario „Schraubenhersteller“ mit drei Maschinen; Aufbau einer Simulationsfirma über reguläre Aktionen und den Einstellungsdienst; Simulationsuhr mit Start, Anhalten, Schritt, Tempo und Halt bei Not-Aus oder erschöpfter Gesamtobergrenze; Takt mit fester Reihenfolge und Einhängepunkt `simulationModules`; SplitMix64-Folgen je Teilsystem und Takt mit ESLint-Sperre gegen Systemzufall und -zeit; Simulationszeit für Aktionen, Ereignisse (`simulated_at`), Fristen, Dauerfreigaben, Budgetmonat, Preise und Postfach; Zurücksetzen als neue Firma; Schnittstellen der fünf Anbindungen mit baulicher Sperre (`app.connectors`); Leitstand mit Gerüst, Kacheln Uhr, Agentenkosten, Ereignisstrom und „Lauf n“. Abweichungen siehe Notizen; die Demo-Firma liest das Szenario noch nicht.
+- **Learnings & Stolpersteine:** Das Ereignis `simulation_run.created` selbst hat noch kein `simulated_at` (der Lauf existiert erst danach). Jede Stelle, die `clock.now()` außerhalb einer Aktion liest, ist in einer Simulationsfirma falsch: `companyNow` nehmen (gefunden in Budgetmonat, Preis, Dauerfreigaben, Preisliste, Postfach). Hintergrundläufe müssen Simulationsfirmen auslassen, sonst laufen Fristen doppelt und auf der falschen Uhr. Eine neue Simulationsfirma hat keine Modell-Einstellungen; Agenten antworten erst nach „KI-Modelle“ (`no_model_available`). `s.record` hat `maxLength`, nicht `maxEntries`. Docker Desktop startete einmal wegen einer verwaisten `docker-secrets-engine/engine.sock` in `%LOCALAPPDATA%` nicht.
+- **Wichtige Entscheidungen und ihre Gründe:** Lockstep mit höchstens drei Agentenrunden je Takt (Kosten je Takt begrenzt, gleiche Bedingungen, wiederholbar); zählerbasierte Zufallsfolgen (kein Zustand zu speichern, Teilsysteme unabhängig); Not-Aus hält die Uhr (Außenwelt läuft nicht ohne Belegschaft); Abfragen alle 2 s statt Push (einfach, genügt dem Tempo); Uhr nur von Menschen steuerbar (`simulation.control` in `HUMAN_ONLY_PERMISSIONS`, Aktionen in `AGENT_FORBIDDEN_TOOLS`).
+- **Auswirkungen auf Folge-Tasks:** Tasks 18 bis 21 haben Andockpunkte (Baustein, Phase, Teilsystem, Anbindung, Szenario-Parameter); das Startkapital ist noch nicht gebucht (Task_18). Task_25 legt Vergleichsfirmen mit `scenario` und `seed` an. Offen beim Nutzer: `GET /api/scenarios` öffentlich machen (Liste öffentlicher Routen im Test).
+- **Hinweise zu Tests und Befehlen:** `npx vitest run tests/unit/simulation tests/unit/connectors`, `npx vitest run --project integration tests/integration/simulation`, `npx playwright test tests/e2e/control-room.spec.ts`, Bildvergleich `npx playwright test tests/e2e/design-match.spec.ts -g control-room`. Ein Test schaltet mit `app.simulation.step(tenantId)` weiter und übergibt eigene Bausteine mit `createTestApp({ simulationModules })`.

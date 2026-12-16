@@ -1,4 +1,5 @@
 import {
+  fixedClock,
   isEventName,
   type ApprovalReason,
   type Clock,
@@ -357,7 +358,14 @@ export function defineAction<Input, Result>(
 const ACTION_NAME_PATTERN = /^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+$/;
 
 export interface CatalogOptions {
+  /** Real time; also the time of every company without a simulation run. */
   clock: Clock;
+  /**
+   * Task_17: the simulation time of the company, if it runs on a simulation
+   * clock. Then the actions see that time (`ctx.clock`) and every event carries
+   * it as `simulated_at`, next to the real time in `occurred_at`.
+   */
+  simulationTime?: (scope: TenantScope) => Promise<Date | null>;
   authorize: Authorizer;
   /** Approval desk (the application passes it; without it approvals stop the action). */
   approvals?: ApprovalDesk;
@@ -453,6 +461,9 @@ export function createActionCatalog(options: CatalogOptions): ActionCatalog {
     const need = await needOf(scope, action, invocation, decision);
     if (need && !desk) return { status: 'approval_required' };
 
+    // Task_17: the time of the company stands still inside a simulation step.
+    const simulatedAt = options.simulationTime ? await options.simulationTime(scope) : null;
+    const clock = simulatedAt ? fixedClock(simulatedAt) : options.clock;
     const secrets = sensitiveValues(action, value);
     const recorded: StoredEvent[] = [];
     const gateEvents: StoredEvent[] = [];
@@ -462,7 +473,7 @@ export function createActionCatalog(options: CatalogOptions): ActionCatalog {
       return {
         scope: inner,
         actor: invocation.actor,
-        clock: options.clock,
+        clock,
         sealed,
         run: invocation.run,
         approvalId: invocation.approvalId,
@@ -481,6 +492,7 @@ export function createActionCatalog(options: CatalogOptions): ActionCatalog {
             );
           }
           const stored = await appendEvent(inner, options.clock, {
+            simulatedAt,
             name: eventName,
             actor: invocation.actor,
             subject: event.subject,
@@ -511,7 +523,7 @@ export function createActionCatalog(options: CatalogOptions): ActionCatalog {
         if (need) {
           const run: GateRun = {
             scope: inner,
-            clock: options.clock,
+            clock,
             invocation,
             action: action!,
             input: value,

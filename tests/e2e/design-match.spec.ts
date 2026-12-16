@@ -9,7 +9,7 @@ import {
   withScriptLock,
 } from './support/chat-scenes.ts';
 import { INQUIRY, LOOP_SCRIPT, salesAddress, waitForRunEnd } from './support/inbox-scenes.ts';
-import { createTenantViaApi, loginAsLindner, uniqueLabel } from './support/tenants.ts';
+import { createTenantViaApi, loginAsLindner, PASSWORD, uniqueLabel } from './support/tenants.ts';
 
 // Screenshot comparison with the approved design (docs/design.md, "Bildvergleich").
 // For every screen, theme and width the reference image is taken from the design
@@ -139,6 +139,11 @@ const SCREENS: {
    * additions in docs/design.md); left out of the app picture only.
    */
   remove?: string;
+  /**
+   * Task_17: parts of the approved design that later tasks build (the other
+   * tiles of the control room); left out of the design picture only.
+   */
+  designRemove?: string;
 }[] = [
   { name: 'login', design: 'anmeldung.html', state: 'normal', prepare: async () => '/login' },
   { name: 'signup', design: 'anmeldung.html', state: 'firma', prepare: async () => '/signup' },
@@ -563,6 +568,89 @@ SCREENS.push({
   remove: '.chat-compose, .doc-create',
 });
 
+/** Task_17: a company of the design built from the scenario, in the control room. */
+async function lindnerFromScenario(page: Page): Promise<string> {
+  const response = await page.request.post('/api/tenants', {
+    data: {
+      tenantName: 'Schraubenwerk Lindner GmbH',
+      mailDomainLabel: `lindner-s${uniqueLabel().slice(4)}`,
+      operatingMode: 'simulation',
+      displayName: 'Petra Lang',
+      loginName: 'petra.lang',
+      password: PASSWORD,
+      scenario: 'schraubenhersteller',
+    },
+  });
+  expect(response.status()).toBe(201);
+  return '/control-room';
+}
+
+/** Task_17: only the clock tile is built; the other tiles come with Tasks 18 to 21. */
+const CONTROL_ROOM = {
+  design: 'leitstand.html',
+  hide: '.nav-item .count, [data-tile="agentenkosten"] .meter-fill',
+  // Built here: clock, agent costs and the event stream. The content of the
+  // design's running company (costs, events) has no counterpart in a new run.
+  designRemove: [
+    '.tiles > .tile:not([data-tile="uhr"], [data-tile="agentenkosten"], [data-tile="ereignisstrom"])',
+    '[data-tile="agentenkosten"] .mini-facts',
+    '[data-tile="agentenkosten"] .source-tag',
+    '[data-tile="ereignisstrom"] .stream > li',
+  ].join(', '),
+  // Addition (docs/design.md): the tile for a new run.
+  remove: '[data-tile="lauf"], [data-tile="ereignisstrom"] .stream > li',
+};
+
+/** The costs of the design's run; the app's new run has spent nothing. */
+const DESIGN_COSTS = {
+  '[data-tile="agentenkosten"] .meter-value': '4,82 € von 20,00 €',
+  '[data-tile="agentenkosten"] .meter-foot': 'Uhr hält bei 20,00 € an',
+};
+
+SCREENS.push(
+  {
+    ...CONTROL_ROOM,
+    name: 'control-room-empty',
+    state: 'leer',
+    prepare: lindnerFromScenario,
+    freeze: { '[data-tile="agentenkosten"] .meter-value': '0,00 € von 20,00 €' },
+  },
+  {
+    ...CONTROL_ROOM,
+    name: 'control-room-running',
+    state: 'normal',
+    prepare: async (page) => {
+      const url = await lindnerFromScenario(page);
+      // Slow tempo, then back to the tempo of the design: no step before the picture.
+      expect(
+        (await page.request.post('/api/simulation/start', { data: { tempo: 'slow' } })).ok(),
+      ).toBe(true);
+      expect(
+        (await page.request.post('/api/simulation/tempo', { data: { tempo: 'normal' } })).ok(),
+      ).toBe(true);
+      return url;
+    },
+    freeze: { '.clock-value': 'Tag 14 · Di 10:26', ...DESIGN_COSTS },
+  },
+  {
+    ...CONTROL_ROOM,
+    name: 'control-room-stop',
+    state: 'notaus',
+    prepare: async (page) => {
+      const url = await lindnerFromScenario(page);
+      expect(
+        (await page.request.post('/api/agent-stops', { data: { targetType: 'tenant' } })).ok(),
+      ).toBe(true);
+      return url;
+    },
+    freeze: {
+      '.clock-value': 'Tag 14 · 10:31',
+      '.alert-title': 'Not-Aus aktiv seit 10:31',
+      ...DESIGN_COSTS,
+    },
+  },
+);
+
 const VOLATILE = '.event-time';
 
 /**
@@ -607,6 +695,9 @@ for (const screen of SCREENS) {
       });
       await settle(page);
       await hide(page, screen.hide);
+      if (screen.designRemove) {
+        await page.addStyleTag({ content: `${screen.designRemove} { display: none !important; }` });
+      }
       await expect(page).toHaveScreenshot(file(testInfo.project.name), {
         fullPage: true,
         mask: [page.locator(VOLATILE)],

@@ -1,0 +1,49 @@
+import type { ScenarioMoney, ScenarioText } from './scenario.ts';
+import type { SimulationClockState, SimulationHaltReason, SimulationTempo } from './sim-clock.ts';
+
+/** A scenario a company can start from (Task_17, signup page). */
+export interface SimulationScenarioView {
+  code: string;
+  name: ScenarioText;
+  summary: ScenarioText;
+  seed: string;
+  startAt: string;
+  capital: ScenarioMoney;
+}
+
+/** The simulation clock of the company as the control room shows it (Task_17). */
+export type SimulationView =
+  | { simulated: false }
+  | {
+      simulated: true;
+      state: SimulationClockState;
+      haltReason: SimulationHaltReason | null;
+      tick: number;
+      /** Simulation time (ISO, UTC). */
+      simTime: string;
+      /** "Tag k": calendar days since the start in the company's time zone. */
+      day: number;
+      timeZone: string;
+      tempo: SimulationTempo;
+      seed: string;
+      runNumber: number;
+      previousTenantId: string | null;
+      scenario: { code: string; name: ScenarioText | null; capital: ScenarioMoney | null };
+      /**
+       * The active emergency stop of the whole company (when, on the company's
+       * clock, and by whom); the clock waits for it. Null: none.
+       */
+      emergencyStop: { since: string; byName: string | null } | null;
+      /** Real model costs of the run against the upper limit of this month (micro-USD). */
+      cap: { limitMicros: number; spentMicros: number } | null;
+      /**
+       * Real model costs of the whole run (micro-USD): measured, estimated,
+       * booked today on the company's clock, number of calls. Not play money.
+       */
+      costs: {
+        measuredMicros: number;
+        estimatedMicros: number;
+        todayMicros: number;
+        calls: number;
+      };
+    };

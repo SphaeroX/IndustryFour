@@ -1,0 +1,334 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "IndustryFour scenario (format 1)",
+  "description": "Checked by parseScenario in packages/core/src/simulation/scenario.ts; that check is binding.",
+  "type": "object",
+  "required": [
+    "format",
+    "code",
+    "name",
+    "summary",
+    "industry",
+    "seed",
+    "start",
+    "capital",
+    "companyBudget",
+    "units",
+    "ceo",
+    "staff",
+    "machines",
+    "stock",
+    "suppliers",
+    "market",
+    "production"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "format": {
+      "const": 1
+    },
+    "code": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]{1,40}$"
+    },
+    "name": {
+      "type": "object",
+      "required": ["de", "en"],
+      "properties": {
+        "de": {
+          "type": "string"
+        },
+        "en": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "summary": {
+      "type": "object",
+      "required": ["de", "en"],
+      "properties": {
+        "de": {
+          "type": "string"
+        },
+        "en": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "industry": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]{0,40}$"
+    },
+    "seed": {
+      "type": "string",
+      "pattern": "^(0|[1-9][0-9]{0,19})$"
+    },
+    "start": {
+      "type": "object",
+      "required": ["at", "timeZone"],
+      "properties": {
+        "at": {
+          "type": "string"
+        },
+        "timeZone": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "capital": {
+      "type": "object",
+      "required": ["amountMinor", "currency"],
+      "properties": {
+        "amountMinor": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "currency": {
+          "type": "string",
+          "pattern": "^[A-Z]{3}$"
+        }
+      },
+      "additionalProperties": false
+    },
+    "companyBudget": {
+      "type": "object",
+      "required": ["amountMinor", "currency"],
+      "properties": {
+        "amountMinor": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "currency": {
+          "type": "string",
+          "pattern": "^[A-Z]{3}$"
+        }
+      },
+      "additionalProperties": false
+    },
+    "units": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["key", "name"],
+        "properties": {
+          "key": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]{0,40}$"
+          },
+          "name": {
+            "type": "string"
+          },
+          "parent": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]{0,40}$"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "ceo": {
+      "type": "object",
+      "required": ["unit"],
+      "properties": {
+        "unit": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9-]{0,40}$"
+        }
+      },
+      "additionalProperties": false
+    },
+    "staff": {
+      "type": "array",
+      "items": {
+        "oneOf": [
+          {
+            "type": "object",
+            "required": ["key", "kind", "roleTitle", "unit", "supervisor", "roleTemplate"],
+            "properties": {
+              "key": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9-]{0,40}$"
+              },
+              "kind": {
+                "const": "human"
+              },
+              "roleTitle": {
+                "type": "string"
+              },
+              "unit": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9-]{0,40}$"
+              },
+              "supervisor": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9-]{0,40}$"
+              },
+              "roleTemplate": {
+                "type": "string"
+              }
+            },
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "required": [
+              "key",
+              "kind",
+              "templateCode",
+              "displayName",
+              "unit",
+              "supervisor",
+              "mission",
+              "budgetMinor"
+            ],
+            "properties": {
+              "key": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9-]{0,40}$"
+              },
+              "kind": {
+                "const": "agent"
+              },
+              "templateCode": {
+                "type": "string"
+              },
+              "displayName": {
+                "type": "string"
+              },
+              "unit": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9-]{0,40}$"
+              },
+              "supervisor": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9-]{0,40}$"
+              },
+              "mission": {
+                "type": "string"
+              },
+              "budgetMinor": {
+                "type": "integer",
+                "minimum": 0
+              }
+            },
+            "additionalProperties": false
+          }
+        ]
+      }
+    },
+    "machines": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "key",
+          "name",
+          "kind",
+          "capacityPerHour",
+          "mtbfHours",
+          "mttrHours",
+          "scrapRatePermille"
+        ],
+        "properties": {
+          "key": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]{0,40}$"
+          },
+          "name": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]{0,40}$"
+          },
+          "capacityPerHour": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "mtbfHours": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "mttrHours": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "scrapRatePermille": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1000
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "stock": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["key", "name", "quantity", "unit"],
+        "properties": {
+          "key": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]{0,40}$"
+          },
+          "name": {
+            "type": "string"
+          },
+          "quantity": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "unit": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "suppliers": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["key", "name", "leadTimeDays", "reliabilityPermille"],
+        "properties": {
+          "key": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]{0,40}$"
+          },
+          "name": {
+            "type": "string"
+          },
+          "leadTimeDays": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "reliabilityPermille": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1000
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "market": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "number"
+      }
+    },
+    "production": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "number"
+      }
+    }
+  }
+}

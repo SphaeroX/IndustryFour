@@ -30,6 +30,7 @@ import {
   pendingGroupMessages,
   resolveAddress,
 } from './inbox-repository.ts';
+import { simulationTimeOf } from '../simulation/company-time.ts';
 
 /**
  * The decision AI (Task_14): a part of the system, no actor of the org chart.
@@ -290,7 +291,10 @@ export function createInboxService(options: {
           ).rows.map((row) => row.tenant_id);
       let count = 0;
       for (const id of ids) {
-        const found = await withTenant(db, id, (scope) => findAnomalies(scope, now));
+        // Task_17: a simulated company is looked at on its own clock.
+        const found = await withTenant(db, id, async (scope) =>
+          findAnomalies(scope, (await simulationTimeOf(scope)) ?? now),
+        );
         for (const report of found) {
           const outcome = await catalog.run(db, id, system, 'anomaly.report', report);
           if (outcome.status === 'done') count++;

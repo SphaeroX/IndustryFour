@@ -44,3 +44,8 @@ export * from './projects/project-access.ts';
 export * from './projects/projects.ts';
 export * from './documents/document-types.ts';
 export * from './projects/project-views.ts';
+export * from './simulation/random.ts';
+export * from './simulation/sim-clock.ts';
+export * from './simulation/scenario.ts';
+export * from './simulation/views.ts';
+export * from './connectors/connectors.ts';

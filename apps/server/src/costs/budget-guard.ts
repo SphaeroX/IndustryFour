@@ -13,6 +13,7 @@ import { costReservations } from '../db/schema.ts';
 import type { ModelGuard } from '../models/model-layer.ts';
 import { ALREADY_BOOKED, type BookModelCostInput } from './actions/book-model-cost.ts';
 import { applicableBudgets, budgetOwnerOf, findPrice, type PriceFound } from './cost-repository.ts';
+import { companyNow } from '../simulation/company-time.ts';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
@@ -66,7 +67,13 @@ export function createBudgetGuard(options: {
           const owner = await budgetOwnerOf(scope, info.request.caller);
           return {
             ownerId: owner,
-            price: await findPrice(scope, info.connector, info.model, options.clock.now()),
+            // A simulated company counts prices on its own clock (Task_17).
+            price: await findPrice(
+              scope,
+              info.connector,
+              info.model,
+              await companyNow(scope, options.clock),
+            ),
             budgets: await applicableBudgets(scope, owner),
           };
         },

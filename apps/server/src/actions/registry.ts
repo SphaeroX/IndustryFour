@@ -82,6 +82,8 @@ import {
   updateProjectAction,
   viewProjectAction,
 } from '../projects/actions/project-actions.ts';
+import { registerSimulationActions } from '../simulation/actions/simulation-actions.ts';
+import { simulationTimeOf } from '../simulation/company-time.ts';
 import { createActionCatalog, type ActionCatalog, type CatalogOptions } from './catalog.ts';
 
 /** All actions of the application. A new action is registered here (Roadmap/README.md). */
@@ -94,7 +96,12 @@ export function buildActionCatalog(
   const { documentTypesDir, ...catalogOptions } = options;
   // Task_08: the approval desk is always there; it is the only way to run an
   // action that needs a human decision.
-  const catalog = createActionCatalog({ approvals: createApprovalDesk(), ...catalogOptions });
+  // Task_17: in a simulated company every action runs on the simulation clock.
+  const catalog = createActionCatalog({
+    approvals: createApprovalDesk(),
+    simulationTime: simulationTimeOf,
+    ...catalogOptions,
+  });
   catalog.register(createTenantAction);
   catalog.register(createActorAction);
   catalog.register(moveActorAction);
@@ -175,6 +182,8 @@ export function buildActionCatalog(
   catalog.register(documents.submitDocumentAction);
   catalog.register(documents.approveDocumentAction);
   catalog.register(documents.readDocumentAction);
+  // Task_17: simulation clock and runs.
+  registerSimulationActions(catalog);
   // The decision AI rates only actions an actor can call (no system actions).
   catalog.register(
     updateDecisionSettingsAction(() =>

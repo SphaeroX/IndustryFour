@@ -84,6 +84,12 @@ export interface AgentRuntime {
    * them. With a tenant only that company (tests share one database).
    */
   tick(tenantId?: string): Promise<void>;
+  /**
+   * Task_17: one pass for a simulated company at the time of its simulation
+   * clock (the background tick leaves these companies alone). Waits for the
+   * runs it started and returns how many there were.
+   */
+  tickSimulated(tenantId: string, now: Date): Promise<number>;
   /** Aborts the running model calls of agents of the company that are now stopped. */
   abortStopped(tenantId: string): Promise<void>;
   /** Runs the tick in the background; returns the function that stops it. */
@@ -532,8 +538,7 @@ export function createAgentRuntime(options: AgentRuntimeOptions): AgentRuntime {
     }
   }
 
-  async function tickTenant(tenantId: string, runs: Promise<void>[]) {
-    const now = clock.now();
+  async function tickTenant(tenantId: string, runs: Promise<void>[], now: Date) {
     // Task_15: helpers whose task, lifetime, creator or run ended end first.
     const ending = await withTenant(db, tenantId, (scope) => helpersToEnd(scope, now));
     for (const end of ending) await systemRun(tenantId, 'helper.end', end);
@@ -570,6 +575,14 @@ export function createAgentRuntime(options: AgentRuntimeOptions): AgentRuntime {
     }
   }
 
+  async function settle(runs: Promise<void>[]): Promise<void> {
+    const results = await Promise.allSettled(runs);
+    const crash = results.find(
+      (result) => result.status === 'rejected' && result.reason instanceof SimulatedCrash,
+    );
+    if (crash && crash.status === 'rejected') throw crash.reason;
+  }
+
   async function tick(only?: string): Promise<void> {
     const now = clock.now();
     const rows = await db.execute<{ tenant_id: string }>(
@@ -579,20 +592,22 @@ export function createAgentRuntime(options: AgentRuntimeOptions): AgentRuntime {
     for (const { tenant_id: tenantId } of rows.rows) {
       if (only && tenantId !== only) continue;
       try {
-        await tickTenant(tenantId, runs);
+        await tickTenant(tenantId, runs, now);
       } catch (error) {
         options.onError?.(error);
       }
     }
-    const results = await Promise.allSettled(runs);
-    const crash = results.find(
-      (result) => result.status === 'rejected' && result.reason instanceof SimulatedCrash,
-    );
-    if (crash && crash.status === 'rejected') throw crash.reason;
+    await settle(runs);
   }
 
   return {
     tick,
+    async tickSimulated(tenantId, now) {
+      const runs: Promise<void>[] = [];
+      await tickTenant(tenantId, runs, now);
+      await settle(runs);
+      return runs.length;
+    },
     async abortStopped(tenantId) {
       for (const entry of active.values()) {
         if (entry.tenantId !== tenantId) continue;

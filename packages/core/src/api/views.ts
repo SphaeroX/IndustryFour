@@ -119,4 +119,14 @@ export interface ApiError {
 }
 
 /** Refusals whose reason the API names (Task_16): they say what to do instead. */
-export const EXPLAINED_DENIALS = ['own_document', 'room_reply_limit'] as const;
+export const EXPLAINED_DENIALS = [
+  'own_document',
+  'room_reply_limit',
+  // Task_17: why the simulation clock does not start or step.
+  'no_company_budget',
+  'budget_exhausted',
+  'emergency_stop',
+  'already_running',
+  'not_running',
+  'no_simulation_run',
+] as const;

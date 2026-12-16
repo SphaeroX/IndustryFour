@@ -44,6 +44,8 @@ import type {
   DocumentVersionView,
   DocumentType,
   DocumentFields,
+  SimulationTempo,
+  SimulationView,
 } from '@industryfour/core';
 
 export type ApiResult<T> = { ok: true; data: T } | { ok: false; status: number; error: ApiError };
@@ -211,6 +213,17 @@ export const api = {
   sendMail: (input: { to: string; body: string }) =>
     request<{ messageId: string }>('POST', '/api/mail', input),
   getAnomalies: () => request<AnomalyListView>('GET', '/api/anomalies'),
+  /** Task_17: the simulation clock of the control room. */
+  getSimulation: () => request<SimulationView>('GET', '/api/simulation'),
+  startSimulation: (tempo?: SimulationTempo) =>
+    request<SimulationView>('POST', '/api/simulation/start', tempo ? { tempo } : {}),
+  pauseSimulation: () => request<SimulationView>('POST', '/api/simulation/pause', {}),
+  stepSimulation: () => request<SimulationView>('POST', '/api/simulation/step', {}),
+  setSimulationTempo: (tempo: SimulationTempo) =>
+    request<SimulationView>('POST', '/api/simulation/tempo', { tempo }),
+  /** A new run of the scenario as a new company; the session moves there. */
+  resetSimulation: (input: { password: string; seed?: string }) =>
+    request<SessionView>('POST', '/api/simulation/reset', input),
   /** B7: settings page of the mailbox and the decision AI. */
   getInboxSettings: () => request<InboxSettingsPageView>('GET', '/api/settings/inbox'),
   createMailGroup: (input: Record<string, unknown>) =>

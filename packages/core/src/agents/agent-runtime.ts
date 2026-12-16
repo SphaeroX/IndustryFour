@@ -51,6 +51,12 @@ export const AGENT_FORBIDDEN_TOOLS = [
   'tenant.update',
   // Task_16: approving a document is a human decision (filed by `document.submit`).
   'document.approve',
+  // Task_17: the clock and the runs of the simulation are steered by humans.
+  'simulation_clock.start',
+  'simulation_clock.pause',
+  'simulation_clock.set_tempo',
+  'simulation_clock.step',
+  'simulation_run.reset',
 ] as const;
 
 /** Tools of an agent without its own list. */

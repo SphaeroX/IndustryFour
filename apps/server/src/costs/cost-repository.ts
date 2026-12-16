@@ -17,6 +17,7 @@ import {
   type Scope,
 } from '@industryfour/core';
 import { findHelper } from '../agents/helper-repository.ts';
+import { companyNow } from '../simulation/company-time.ts';
 import type { TenantScope } from '../db/database.ts';
 import { actors, budgetPeriods, modelPrices, operatingBudgets, tenants } from '../db/schema.ts';
 import { findActorPlace, listUnitNodes, loadHolder } from '../permissions/permission-repository.ts';
@@ -31,8 +32,9 @@ export async function tenantTimeZone(scope: TenantScope): Promise<string> {
   return row?.timeZone ?? 'Europe/Berlin';
 }
 
+/** The budget month of the company; a simulated company counts on its own clock (Task_17). */
 export async function currentPeriod(scope: TenantScope, clock: Clock): Promise<string> {
-  return periodOf(clock.now(), await tenantTimeZone(scope));
+  return periodOf(await companyNow(scope, clock), await tenantTimeZone(scope));
 }
 
 export type PriceFound =

@@ -48,6 +48,7 @@ export const ROLE_TEMPLATES = {
     'permission.read',
     'audit.read',
     'tenant.update',
+    'simulation.control',
     'task.create',
     'task.read',
     'task.work',

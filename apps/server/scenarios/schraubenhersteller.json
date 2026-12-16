@@ -1,0 +1,208 @@
+{
+  "$schema": "./scenario.schema.json",
+  "format": 1,
+  "code": "schraubenhersteller",
+  "name": {
+    "de": "Schraubenhersteller",
+    "en": "Screw manufacturer"
+  },
+  "summary": {
+    "de": "Ein kleiner Hersteller von Schrauben nach Norm und Zeichnung mit drei Maschinen: zwei Kaltumformpressen und einer Gewinderollmaschine. Startkapital 50.000 € Spielgeld.",
+    "en": "A small maker of standard and custom screws with three machines: two cold forming presses and a thread rolling machine. Starting capital 50,000 € play money."
+  },
+  "industry": "fasteners",
+  "seed": "4711",
+  "start": {
+    "at": "2027-01-04T08:00:00+01:00",
+    "timeZone": "Europe/Berlin"
+  },
+  "capital": {
+    "amountMinor": 5000000,
+    "currency": "EUR"
+  },
+  "companyBudget": {
+    "amountMinor": 2000,
+    "currency": "USD"
+  },
+  "units": [
+    {
+      "key": "gf",
+      "name": "Geschäftsführung"
+    },
+    {
+      "key": "verwaltung",
+      "name": "Verwaltung"
+    },
+    {
+      "key": "vertrieb",
+      "name": "Vertrieb"
+    },
+    {
+      "key": "produktion",
+      "name": "Produktion"
+    },
+    {
+      "key": "instandhaltung",
+      "name": "Instandhaltung",
+      "parent": "produktion"
+    }
+  ],
+  "ceo": {
+    "unit": "gf"
+  },
+  "staff": [
+    {
+      "key": "einkauf",
+      "kind": "human",
+      "roleTitle": "Sachbearbeitung Einkauf",
+      "unit": "verwaltung",
+      "supervisor": "ceo",
+      "roleTemplate": "accounting"
+    },
+    {
+      "key": "leitung-produktion",
+      "kind": "human",
+      "roleTitle": "Leiter Produktion",
+      "unit": "produktion",
+      "supervisor": "ceo",
+      "roleTemplate": "manager"
+    },
+    {
+      "key": "meister",
+      "kind": "human",
+      "roleTitle": "Meister Fertigung",
+      "unit": "produktion",
+      "supervisor": "leitung-produktion",
+      "roleTemplate": "foreman"
+    },
+    {
+      "key": "instandhalter",
+      "kind": "human",
+      "roleTitle": "Instandhalter",
+      "unit": "instandhaltung",
+      "supervisor": "leitung-produktion",
+      "roleTemplate": "maintenance"
+    },
+    {
+      "key": "leitung-vertrieb",
+      "kind": "human",
+      "roleTitle": "Leiterin Vertrieb",
+      "unit": "vertrieb",
+      "supervisor": "ceo",
+      "roleTemplate": "teamLead"
+    },
+    {
+      "key": "instandhaltung-agent",
+      "kind": "agent",
+      "templateCode": "maintenance",
+      "displayName": "Instandhaltungs-Agent",
+      "unit": "instandhaltung",
+      "supervisor": "instandhalter",
+      "mission": "Du unterstützt die Instandhaltung der drei Gewinderollmaschinen und Pressen: Wartungspläne pflegen, Störungen auswerten, Ersatzteilbedarf melden.",
+      "budgetMinor": 1500
+    },
+    {
+      "key": "vertrieb-agent",
+      "kind": "agent",
+      "templateCode": "sales",
+      "displayName": "Vertriebs-Agent",
+      "unit": "vertrieb",
+      "supervisor": "leitung-vertrieb",
+      "mission": "Du bereitest Angebote für Schrauben nach Norm und Zeichnung vor und fasst Kundenanfragen für die Vertriebsleitung zusammen.",
+      "budgetMinor": 2500
+    },
+    {
+      "key": "buchhaltung-agent",
+      "kind": "agent",
+      "templateCode": "accounting",
+      "displayName": "Buchhaltungs-Agent",
+      "unit": "verwaltung",
+      "supervisor": "ceo",
+      "mission": "Du prüfst Eingangsrechnungen gegen Bestellungen und bereitest Zahlungsvorschläge vor. Geld gibt immer ein Mensch frei.",
+      "budgetMinor": 2000
+    },
+    {
+      "key": "projekt-agent",
+      "kind": "agent",
+      "templateCode": "project-lead",
+      "displayName": "Projekt-Agent",
+      "unit": "produktion",
+      "supervisor": "leitung-produktion",
+      "mission": "Du verfolgst Termine und offene Punkte der Kundenprojekte der Produktion und berichtest dem Leiter Produktion über Stand und Risiken.",
+      "budgetMinor": 3000
+    }
+  ],
+  "machines": [
+    {
+      "key": "presse-1",
+      "name": "Kaltumformpresse 1",
+      "kind": "press",
+      "capacityPerHour": 1800,
+      "mtbfHours": 160,
+      "mttrHours": 4,
+      "scrapRatePermille": 12
+    },
+    {
+      "key": "rollmaschine-2",
+      "name": "Gewinderollmaschine 2",
+      "kind": "thread-roller",
+      "capacityPerHour": 1500,
+      "mtbfHours": 200,
+      "mttrHours": 3,
+      "scrapRatePermille": 8
+    },
+    {
+      "key": "presse-3",
+      "name": "Kaltumformpresse 3",
+      "kind": "press",
+      "capacityPerHour": 1800,
+      "mtbfHours": 140,
+      "mttrHours": 5,
+      "scrapRatePermille": 15
+    }
+  ],
+  "stock": [
+    {
+      "key": "draht-2mm",
+      "name": "Draht 2 mm",
+      "quantity": 1500,
+      "unit": "kg"
+    },
+    {
+      "key": "verpackung-1000",
+      "name": "Verpackung 1.000er",
+      "quantity": 400,
+      "unit": "Stk."
+    },
+    {
+      "key": "handschuhe",
+      "name": "Handschuhe",
+      "quantity": 80,
+      "unit": "Paar"
+    }
+  ],
+  "suppliers": [
+    {
+      "key": "drahtwerk",
+      "name": "Drahtwerk Nordhafen",
+      "leadTimeDays": 5,
+      "reliabilityPermille": 950
+    },
+    {
+      "key": "verpackung",
+      "name": "Kartonagen Süd",
+      "leadTimeDays": 3,
+      "reliabilityPermille": 980
+    }
+  ],
+  "market": {
+    "baseDemandPerDay": 40000,
+    "priceElasticity": -1.2,
+    "referencePriceMinorPerThousand": 4500
+  },
+  "production": {
+    "shiftsPerDay": 2,
+    "shiftHours": 8,
+    "firstShiftStartHour": 6
+  }
+}

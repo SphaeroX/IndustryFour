@@ -1,0 +1,136 @@
+import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
+import {
+  simulationDay,
+  type ApiError,
+  type FieldErrorCode,
+  type SessionView,
+  type SimulationScenarioView,
+  type SimulationView,
+} from '@industryfour/core';
+import type { Database, TenantScope } from '../db/database.ts';
+import { companyCap, companyStop, runCosts, findRun } from './simulation-repository.ts';
+import type { Simulation } from './simulation-service.ts';
+
+/**
+ * Routes of the simulation clock (Task_17). Reading needs a session; every
+ * change runs an action of the catalog with the permission `simulation.control`
+ * (humans only). The step by hand first records who asked, then steps.
+ */
+export interface SimulationRouteContext {
+  db: Database;
+  simulation: Simulation;
+  anyone: { config: { access: 'authenticated' } };
+  action(name: string): { config: { access: { action: string } } };
+  inRequest<T>(request: FastifyRequest, fn: (scope: TenantScope) => Promise<T>): Promise<T>;
+  identityOf(request: FastifyRequest): { tenantId: string; actorId: string };
+  runAction<Result>(
+    request: FastifyRequest,
+    reply: FastifyReply,
+    name: string,
+    input: unknown,
+  ): Promise<Result | null>;
+  setSession(reply: FastifyReply, token: string): void;
+  sessionView(tenantId: string, actorId: string): Promise<SessionView | null>;
+  validationError(reply: FastifyReply, fields: Record<string, FieldErrorCode>): FastifyReply;
+  error(reply: FastifyReply, status: number, body: ApiError): FastifyReply;
+}
+
+function body(request: FastifyRequest): Record<string, unknown> {
+  const value = request.body;
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : {};
+}
+
+export function registerSimulationRoutes(app: FastifyInstance, ctx: SimulationRouteContext): void {
+  const { simulation, anyone, action, inRequest, runAction } = ctx;
+
+  const scenarioViews = (): SimulationScenarioView[] =>
+    simulation.scenarios().map(({ scenario }) => ({
+      code: scenario.code,
+      name: scenario.name,
+      summary: scenario.summary,
+      seed: scenario.seed,
+      startAt: scenario.start.at,
+      capital: scenario.capital,
+    }));
+
+  async function view(scope: TenantScope): Promise<SimulationView> {
+    const run = await findRun(scope);
+    if (!run) return { simulated: false };
+    const entry = simulation.scenarios().find((item) => item.scenario.code === run.scenarioCode);
+    const cap = await companyCap(scope, run.simTime);
+    const stop = await companyStop(scope);
+    const timeZone = entry?.scenario.start.timeZone ?? 'Europe/Berlin';
+    return {
+      simulated: true,
+      state: run.state as 'paused' | 'running' | 'halted',
+      haltReason: run.haltReason as 'budget_exhausted' | 'emergency_stop' | null,
+      tick: run.tick,
+      simTime: run.simTime.toISOString(),
+      day: simulationDay(run.startTime, run.simTime, timeZone),
+      timeZone,
+      tempo: run.tempo as 'slow' | 'normal' | 'fast',
+      seed: run.seed,
+      runNumber: run.runNumber,
+      previousTenantId: run.previousTenantId,
+      scenario: entry
+        ? { code: entry.scenario.code, name: entry.scenario.name, capital: entry.scenario.capital }
+        : { code: run.scenarioCode, name: null, capital: null },
+      emergencyStop: stop ? { since: stop.stoppedAt.toISOString(), byName: stop.byName } : null,
+      cap: cap ? { limitMicros: cap.limitMicros, spentMicros: cap.spentMicros } : null,
+      costs: await runCosts(scope, run.simTime, timeZone),
+    };
+  }
+
+  // The scenarios a company can start from (control room, reset).
+  app.get('/api/scenarios', anyone, async () => scenarioViews());
+
+  app.get('/api/simulation', anyone, async (request) => inRequest(request, view));
+
+  app.post('/api/simulation/start', action('simulation_clock.start'), async (request, reply) => {
+    const outcome = await runAction(request, reply, 'simulation_clock.start', body(request));
+    if (!outcome) return reply;
+    return inRequest(request, view);
+  });
+
+  app.post('/api/simulation/pause', action('simulation_clock.pause'), async (request, reply) => {
+    const outcome = await runAction(request, reply, 'simulation_clock.pause', {});
+    if (!outcome) return reply;
+    return inRequest(request, view);
+  });
+
+  app.post(
+    '/api/simulation/tempo',
+    action('simulation_clock.set_tempo'),
+    async (request, reply) => {
+      const outcome = await runAction(request, reply, 'simulation_clock.set_tempo', body(request));
+      if (!outcome) return reply;
+      return inRequest(request, view);
+    },
+  );
+
+  app.post('/api/simulation/step', action('simulation_clock.step'), async (request, reply) => {
+    const outcome = await runAction(request, reply, 'simulation_clock.step', {});
+    if (!outcome) return reply;
+    await simulation.step(ctx.identityOf(request).tenantId);
+    return inRequest(request, view);
+  });
+
+  app.post('/api/simulation/reset', action('simulation_run.reset'), async (request, reply) => {
+    const identity = ctx.identityOf(request);
+    const input = body(request);
+    const password = typeof input.password === 'string' ? input.password : '';
+    if (password === '') return ctx.validationError(reply, { password: 'required' });
+    const seed =
+      typeof input.seed === 'string' && input.seed.trim() !== '' ? input.seed.trim() : undefined;
+    const outcome = await simulation.reset(identity.tenantId, identity.actorId, { password, seed });
+    if (outcome.status === 'invalid') return ctx.validationError(reply, outcome.errors);
+    if (outcome.status !== 'done') {
+      return ctx.error(reply, 403, { error: 'forbidden', reason: outcome.reason });
+    }
+    // The session moves into the new run; the old one stays readable with its login.
+    ctx.setSession(reply, outcome.token);
+    return reply.code(201).send(await ctx.sessionView(outcome.tenantId, outcome.actorId));
+  });
+}

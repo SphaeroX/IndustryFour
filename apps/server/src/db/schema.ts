@@ -714,3 +714,22 @@ export const documentVersions = pgTable('document_versions', {
   authorKind: text('author_kind').$type<'human' | 'agent'>().notNull(),
   createdAt: ts('created_at').notNull(),
 });
+
+// Task_17 (0016_simulation.sql): one simulation run per company, its clock.
+export const simulationRuns = pgTable('simulation_runs', {
+  tenantId: uuid('tenant_id').primaryKey(),
+  scenarioCode: text('scenario_code').notNull(),
+  scenarioHash: text('scenario_hash').notNull(),
+  seed: text('seed').notNull(),
+  baseLabel: text('base_label').notNull(),
+  runNumber: integer('run_number').notNull(),
+  previousTenantId: uuid('previous_tenant_id'),
+  startTime: ts('start_time').notNull(),
+  tick: bigint('tick', { mode: 'number' }).notNull(),
+  simTime: ts('sim_time').notNull(),
+  state: text('state').$type<'paused' | 'running' | 'halted'>().notNull(),
+  haltReason: text('halt_reason').$type<'budget_exhausted' | 'emergency_stop'>(),
+  tempo: text('tempo').$type<'slow' | 'normal' | 'fast'>().notNull(),
+  createdAt: ts('created_at').notNull(),
+  updatedAt: ts('updated_at').notNull(),
+});

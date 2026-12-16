@@ -12,6 +12,7 @@ import type { ActorView, EventDetailView, EventView, JsonValue } from '@industry
 import { api } from '../api/client.ts';
 import { Alert } from '../components/alert.tsx';
 import { ActorAvatar } from '../components/avatar.tsx';
+import { EventSentence } from '../components/event-sentence.tsx';
 import { useI18n } from '../i18n/i18n.tsx';
 import type { MessageKey } from '../i18n/messages.de.ts';
 import { format } from '../i18n/translate.ts';
@@ -20,7 +21,6 @@ import {
   eventLabelKey,
   eventSentence,
   queryOfFilters,
-  segmentsOf,
   SUBJECT_TYPES,
   type EventFilters,
 } from '../lib/event-text.ts';
@@ -80,30 +80,6 @@ function useDates() {
     /** Calendar day in the company, for grouping. */
     key: dates.dayKey,
   };
-}
-
-/** The sentence of an event with the names in bold ("Petra Lang hat die Firma angelegt"). */
-function EventSentence({ event }: { event: EventView }) {
-  const { t, template } = useI18n();
-  const { key, names } = eventSentence(event);
-  return (
-    <>
-      {segmentsOf(template(key), names).map((segment, index) => {
-        if (segment.placeholder === 'actor' && event.actor.kind === 'system') {
-          return (
-            <span className="nowrap" key={index}>
-              <strong>{t('actor.system')}</strong>{' '}
-              <span className="actor-tag actor-tag-system">{t('actor.systemTag')}</span>
-            </span>
-          );
-        }
-        if (segment.placeholder === 'actor' || segment.placeholder === 'subject') {
-          return <strong key={index}>{segment.text}</strong>;
-        }
-        return <span key={index}>{segment.text}</span>;
-      })}
-    </>
-  );
 }
 
 /** The sentence as plain text (headings, links). */
