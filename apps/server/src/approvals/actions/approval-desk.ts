@@ -72,7 +72,7 @@ async function useStanding(
   const { scope, clock, invocation, action } = run;
   const actor = invocation.actor;
   if (actor.kind === 'system' || !action.spending) return { miss: null };
-  const spending = action.spending(run.input);
+  const spending = await action.spending(run.input, scope);
   const now = clock.now();
   // Locked in a fixed order: two uses at the same time are counted one after the other.
   const frames = await scope.tx

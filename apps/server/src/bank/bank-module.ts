@@ -1,4 +1,5 @@
 import { periodOf, type JsonObject, type Scenario } from '@industryfour/core';
+import { suppliersModule } from '../purchasing/suppliers-module.ts';
 import type { SimulationModule } from '../simulation/simulation-service.ts';
 
 /**
@@ -65,5 +66,8 @@ export const bankModule: SimulationModule = {
   },
 };
 
-/** Modules of the outside world a server runs without own ones (Task_18: the bank). */
-export const DEFAULT_SIMULATION_MODULES: readonly SimulationModule[] = [bankModule];
+/** Modules of the outside world a server runs without own ones (Task_18 bank, Task_19 suppliers). */
+export const DEFAULT_SIMULATION_MODULES: readonly SimulationModule[] = [
+  suppliersModule,
+  bankModule,
+];

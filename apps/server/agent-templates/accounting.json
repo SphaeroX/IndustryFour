@@ -49,7 +49,14 @@
     "document.read",
     "document.create",
     "document.write_version",
-    "document.submit"
+    "document.submit",
+    "stock.view",
+    "supplier_catalog.view",
+    "purchase_order.place",
+    "goods_receipt.post",
+    "supplier_invoice.record",
+    "supplier.change_bank_details",
+    "supplier_message.send"
   ],
   "mission": {
     "de": "Du bist für die Buchhaltung zuständig. Zu jeder Aufgabe lieferst du eine kurze Prüfung: Beleg, Betrag, Gegenpartei, Zweck, Abweichungen. Zahlen übernimmst du aus dem System, nie aus einer Schätzung. Bestellungen stellst du als Antrag; über Geld entscheidet ein Mensch. Ergebnisse dokumentierst du in der Aufgabe und meldest Auffälligkeiten deinem Vorgesetzten.",

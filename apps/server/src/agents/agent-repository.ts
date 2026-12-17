@@ -43,6 +43,8 @@ export interface AgentProfile {
   coreMemory: string;
   /** Task_15: helpers it may have at the same time. */
   maxHelpers: number;
+  /** Task_19: events that wake the agent. */
+  subscriptions: string[];
   /** False: no row yet, defaults apply. */
   stored: boolean;
 }
@@ -61,6 +63,7 @@ export async function findProfile(scope: TenantScope, agentId: string): Promise<
       scheduleMinutes: null,
       coreMemory: '',
       maxHelpers: HELPER_LIMITS.defaultMaxHelpers,
+      subscriptions: [],
       stored: false,
     };
   }
@@ -72,6 +75,7 @@ export async function findProfile(scope: TenantScope, agentId: string): Promise<
     scheduleMinutes: row.scheduleMinutes,
     coreMemory: row.coreMemory,
     maxHelpers: row.maxHelpers,
+    subscriptions: row.subscriptions,
     stored: true,
   };
 }

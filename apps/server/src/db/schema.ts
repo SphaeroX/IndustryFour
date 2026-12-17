@@ -21,6 +21,10 @@ import type {
   EventActorKind,
   JsonObject,
   JournalEntryKind,
+  InvoiceProblem,
+  PurchaseOrderState,
+  SupplierInvoiceState,
+  SupplierStatus,
   ModelCeiling,
   ModelConnectorKind,
   PlaceholderKind,
@@ -409,6 +413,8 @@ export const agentProfiles = pgTable('agent_profiles', {
   coreMemory: text('core_memory').notNull(),
   // Task_15 (0014_agent_catalog_helpers.sql).
   maxHelpers: integer('max_helpers').notNull().default(3),
+  // Task_19 (0018_purchasing.sql): events that wake the agent.
+  subscriptions: text('subscriptions').array().notNull().default([]),
   updatedBy: uuid('updated_by'),
   updatedAt: ts('updated_at').notNull(),
 });
@@ -482,6 +488,7 @@ export const agentWakeups = pgTable('agent_wakeups', {
       | 'helper_started'
       | 'project_mention'
       | 'document_submitted'
+      | 'event'
     >()
     .notNull(),
   taskId: uuid('task_id'),
@@ -491,6 +498,8 @@ export const agentWakeups = pgTable('agent_wakeups', {
   projectMessageId: uuid('project_message_id'),
   /** Task_16: the document submitted to the agent. */
   documentId: uuid('document_id'),
+  /** Task_19: the subscribed event that woke the agent. */
+  eventId: uuid('event_id'),
   chainDepth: integer('chain_depth').notNull(),
   createdAt: ts('created_at').notNull(),
   runId: uuid('run_id'),
@@ -643,6 +652,8 @@ export interface HiringPlan {
   tools: string[];
   maxSteps: number;
   scheduleMinutes: number | null;
+  /** Task_19: events of the template that wake the agent (plans before 0018: none). */
+  subscriptions?: string[];
   budgetMinor: number;
   currency: string;
   permissions: { permission: string; scope: 'own_place' | 'tenant' }[];
@@ -799,4 +810,120 @@ export const simBankTransactions = pgTable('sim_bank_transactions', {
   counterparty: text('counterparty').notNull(),
   purpose: text('purpose').notNull(),
   idempotencyKey: text('idempotency_key').notNull(),
+});
+
+// Task_19 (0018_purchasing.sql): suppliers, stock, orders, receipts, invoices.
+export const suppliers = pgTable('suppliers', {
+  id: uuid('id').primaryKey(),
+  tenantId: uuid('tenant_id').notNull(),
+  key: text('key').notNull(),
+  name: text('name').notNull(),
+  email: text('email').notNull(),
+  iban: text('iban'),
+  leadTimeDays: integer('lead_time_days').notNull(),
+  reliabilityPermille: integer('reliability_permille').notNull(),
+  status: text('status').$type<SupplierStatus>().notNull(),
+  createdAt: ts('created_at').notNull(),
+});
+
+export const stockItems = pgTable('stock_items', {
+  id: uuid('id').primaryKey(),
+  tenantId: uuid('tenant_id').notNull(),
+  key: text('key').notNull(),
+  name: text('name').notNull(),
+  unit: text('unit').notNull(),
+  itemGroup: text('item_group').notNull(),
+  ownerUnitId: uuid('owner_unit_id'),
+  quantity: integer('quantity').notNull(),
+  minQuantity: integer('min_quantity').notNull(),
+  dailyUse: integer('daily_use').notNull(),
+  belowMinimum: boolean('below_minimum').notNull(),
+  createdAt: ts('created_at').notNull(),
+});
+
+export const supplierPrices = pgTable('supplier_prices', {
+  tenantId: uuid('tenant_id').notNull(),
+  supplierId: uuid('supplier_id').notNull(),
+  itemId: uuid('item_id').notNull(),
+  priceMinor: bigint('price_minor', { mode: 'number' }).notNull(),
+  currency: text('currency').notNull(),
+  updatedAt: ts('updated_at').notNull(),
+});
+
+export const purchaseOrders = pgTable('purchase_orders', {
+  id: uuid('id').primaryKey(),
+  tenantId: uuid('tenant_id').notNull(),
+  number: integer('number').notNull(),
+  reference: text('reference').notNull(),
+  supplierId: uuid('supplier_id').notNull(),
+  itemId: uuid('item_id').notNull(),
+  quantity: integer('quantity').notNull(),
+  unitPriceMinor: bigint('unit_price_minor', { mode: 'number' }).notNull(),
+  totalMinor: bigint('total_minor', { mode: 'number' }).notNull(),
+  currency: text('currency').notNull(),
+  orderedByKind: text('ordered_by_kind').$type<'human' | 'agent'>().notNull(),
+  orderedBy: uuid('ordered_by').notNull(),
+  runId: uuid('run_id'),
+  callId: text('call_id'),
+  orderedAt: ts('ordered_at').notNull(),
+  expectedAt: ts('expected_at').notNull(),
+  state: text('state').$type<PurchaseOrderState>().notNull(),
+  receivedQuantity: integer('received_quantity').notNull(),
+  deviation: boolean('deviation').notNull(),
+  invoicedMinor: bigint('invoiced_minor', { mode: 'number' }).notNull(),
+});
+
+export const stockMovements = pgTable('stock_movements', {
+  id: uuid('id').primaryKey(),
+  tenantId: uuid('tenant_id').notNull(),
+  seq: bigint('seq', { mode: 'number' }).generatedAlwaysAsIdentity(),
+  itemId: uuid('item_id').notNull(),
+  kind: text('kind').$type<'opening' | 'issue' | 'receipt' | 'correction'>().notNull(),
+  quantity: integer('quantity').notNull(),
+  quantityAfter: integer('quantity_after').notNull(),
+  reason: text('reason'),
+  orderId: uuid('order_id'),
+  idempotencyKey: text('idempotency_key').notNull(),
+  postedAt: ts('posted_at').notNull(),
+});
+
+export const goodsReceipts = pgTable('goods_receipts', {
+  id: uuid('id').primaryKey(),
+  tenantId: uuid('tenant_id').notNull(),
+  orderId: uuid('order_id').notNull(),
+  itemId: uuid('item_id').notNull(),
+  quantity: integer('quantity').notNull(),
+  deviation: text('deviation').$type<'wrong_item'>(),
+  idempotencyKey: text('idempotency_key').notNull(),
+  postedAt: ts('posted_at').notNull(),
+});
+
+export const supplierInvoices = pgTable('supplier_invoices', {
+  id: uuid('id').primaryKey(),
+  tenantId: uuid('tenant_id').notNull(),
+  supplierId: uuid('supplier_id').notNull(),
+  orderId: uuid('order_id'),
+  reference: text('reference').notNull(),
+  amountMinor: bigint('amount_minor', { mode: 'number' }).notNull(),
+  currency: text('currency').notNull(),
+  iban: text('iban').notNull(),
+  state: text('state').$type<SupplierInvoiceState>().notNull(),
+  problems: text('problems').array().$type<InvoiceProblem[]>().notNull(),
+  openItemId: uuid('open_item_id'),
+  receivedAt: ts('received_at').notNull(),
+  decidedBy: uuid('decided_by'),
+  decidedAt: ts('decided_at'),
+});
+
+export const outboundMessages = pgTable('outbound_messages', {
+  id: uuid('id').primaryKey(),
+  tenantId: uuid('tenant_id').notNull(),
+  supplierId: uuid('supplier_id').notNull(),
+  address: text('address').notNull(),
+  body: text('body').notNull(),
+  sentByKind: text('sent_by_kind').$type<'human' | 'agent'>().notNull(),
+  sentBy: uuid('sent_by').notNull(),
+  aiNotice: boolean('ai_notice').notNull(),
+  sentAt: ts('sent_at').notNull(),
+  answered: boolean('answered').notNull(),
 });

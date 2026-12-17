@@ -93,6 +93,31 @@ export const EVENT_NAMES = [
   'payroll.booked',
   'payroll.paid',
   'agent_costs.collected',
+  // Task_19: purchasing.
+  'supplier.registered',
+  'stock_item.registered',
+  'stock.opened',
+  'stock.below_minimum',
+  'stock.recovered',
+  'stock.issued',
+  'stock.corrected',
+  'stock.received',
+  'stock.viewed',
+  'supplier_catalog.viewed',
+  'purchasing.viewed',
+  'purchase_order.placed',
+  'purchase_order.delayed',
+  'purchase_order.lost',
+  'goods_receipt.posted',
+  'supplier_invoice.received',
+  'supplier_invoice.booked',
+  'supplier_invoice.flagged',
+  'supplier_invoice.resolved',
+  'supplier.bank_details_changed',
+  'supplier_message.sent',
+  'supplier_message.answered',
+  'supplier_price.changed',
+  'supplier.failed',
 ] as const;
 
 /** Object types this version can name (filter "Objekt"). */
@@ -122,6 +147,10 @@ export const SUBJECT_TYPES = [
   'document',
   'journal_entry',
   'open_item',
+  'stock_item',
+  'supplier',
+  'purchase_order',
+  'supplier_invoice',
   'bank_account',
 ] as const;
 

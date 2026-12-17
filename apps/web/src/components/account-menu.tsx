@@ -1,5 +1,6 @@
 import {
   BookOpen,
+  Package,
   Bot,
   ChevronDown,
   CircleDollarSign,
@@ -39,6 +40,7 @@ export function AccountMenu({ actor, onLogout }: AccountMenuProps) {
   const [mayCosts, setMayCosts] = useState(false);
   const [mayInbox, setMayInbox] = useState(false);
   const [mayLedger, setMayLedger] = useState(false);
+  const [mayPurchasing, setMayPurchasing] = useState(false);
 
   useEffect(() => {
     if (!open) return;
@@ -50,6 +52,7 @@ export function AccountMenu({ actor, onLogout }: AccountMenuProps) {
         );
         setMayCosts(result.data.grants.some((grant) => grant.permission === 'cost.read'));
         setMayLedger(result.data.grants.some((grant) => grant.permission === 'ledger.read'));
+        setMayPurchasing(result.data.grants.some((grant) => grant.permission === 'stock.read'));
         setMayInbox(
           result.data.grants.some(
             (grant) =>
@@ -180,6 +183,17 @@ export function AccountMenu({ actor, onLogout }: AccountMenuProps) {
             >
               <BookOpen className="icon" aria-hidden="true" />
               {t('account.ledger')}
+            </Link>
+          ) : null}
+          {mayPurchasing ? (
+            <Link
+              className="btn btn-ghost"
+              style={{ textDecoration: 'none' }}
+              to="/purchasing"
+              onClick={() => setOpen(false)}
+            >
+              <Package className="icon" aria-hidden="true" />
+              {t('account.purchasing')}
             </Link>
           ) : null}
           <button type="button" className="btn btn-secondary" onClick={onLogout}>

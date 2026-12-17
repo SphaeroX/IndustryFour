@@ -3,7 +3,12 @@ import { MAX_AMOUNT_MINOR } from '../money/money.ts';
 import { HUMAN_ONLY_PERMISSIONS, isPermissionName } from '../permissions/permissions.ts';
 import { ROLE_TEMPLATE_CODES } from '../permissions/role-templates.ts';
 import { s, type Infer } from '../validation/schema.ts';
-import { AGENT_LIMITS, SELECTABLE_AGENT_TOOLS } from './agent-runtime.ts';
+import {
+  AGENT_LIMITS,
+  SELECTABLE_AGENT_TOOLS,
+  SUBSCRIBABLE_EVENTS,
+  type SubscribableEvent,
+} from './agent-runtime.ts';
 
 /**
  * Catalog of standard agents (Task_15, concept 5.6): templates are files, not
@@ -46,6 +51,8 @@ export interface AgentTemplate {
   mission: LocalizedText;
   maxSteps: number;
   scheduleMinutes: number | null;
+  /** Task_19: events that wake the agent (subset of SUBSCRIBABLE_EVENTS). */
+  subscriptions: SubscribableEvent[];
   /** Suggested monthly operating budget in cent. */
   budget: { amountMinor: number; currency: (typeof COST_CURRENCIES)[number] };
   model: AgentModelHint;
@@ -113,6 +120,7 @@ export function parseAgentTemplate(raw: unknown, file: string): TemplateParseRes
     'mission',
     'maxSteps',
     'scheduleMinutes',
+    'subscriptions',
     'budget',
     'model',
   ]);
@@ -213,6 +221,13 @@ export function parseAgentTemplate(raw: unknown, file: string): TemplateParseRes
   ) {
     return fail('scheduleMinutes', 'must be empty or a whole number of minutes from 15 to 10080');
   }
+  const subscriptions = raw.subscriptions ?? [];
+  if (
+    !Array.isArray(subscriptions) ||
+    subscriptions.some((name) => !(SUBSCRIBABLE_EVENTS as readonly unknown[]).includes(name))
+  ) {
+    return fail('subscriptions', `must be a list of events from ${SUBSCRIBABLE_EVENTS.join(', ')}`);
+  }
   const budget = raw.budget;
   if (
     !isRecord(budget) ||
@@ -245,6 +260,7 @@ export function parseAgentTemplate(raw: unknown, file: string): TemplateParseRes
       mission: texts.mission!,
       maxSteps,
       scheduleMinutes: schedule as number | null,
+      subscriptions: [...new Set(subscriptions as SubscribableEvent[])],
       budget: {
         amountMinor: budget.amountMinor,
         currency: budget.currency as (typeof COST_CURRENCIES)[number],
@@ -278,6 +294,10 @@ export const hireFromCatalogInputSchema = s.object({
   mission: s.string({ maxLength: 4000 }),
   tools: s.stringList({ pattern: /^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+$/, maxItems: 40 }),
   budgetMinor: s.integer({ min: 0, max: MAX_AMOUNT_MINOR }),
+  /** Task_19: events that wake the agent; default: those of the template. */
+  subscriptions: s.optional(
+    s.stringList({ pattern: /^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+$/, maxItems: 10 }),
+  ),
 });
 export type HireFromCatalogInput = Infer<typeof hireFromCatalogInputSchema>;
 

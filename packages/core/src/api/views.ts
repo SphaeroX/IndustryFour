@@ -129,4 +129,12 @@ export const EXPLAINED_DENIALS = [
   'already_running',
   'not_running',
   'no_simulation_run',
+  // Task_19: why an order, a receipt, an invoice or a change of master data does not run.
+  'supplier_failed',
+  'price_changed',
+  'order_not_open',
+  'already_recorded',
+  'not_open',
+  'bank_details_changed',
+  'unchanged',
 ] as const;

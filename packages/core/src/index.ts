@@ -51,3 +51,5 @@ export * from './simulation/views.ts';
 export * from './connectors/connectors.ts';
 export * from './ledger/ledger.ts';
 export * from './ledger/views.ts';
+export * from './purchasing/purchasing.ts';
+export * from './purchasing/views.ts';

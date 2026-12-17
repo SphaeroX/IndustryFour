@@ -141,6 +141,113 @@ describe('scenario format', () => {
     expect(problem(dollars)).toMatch(/^probe\.json: "capital\.currency" /);
   });
 
+  it('Task_19: reads stock rules, supplier catalogs, bank details and planned events', () => {
+    const plain = parseScenario(valid(), 'probe.json');
+    expect(plain.ok).toBe(true);
+    if (!plain.ok) return;
+    expect(plain.scenario.stock[0]).toMatchObject({
+      minQuantity: 0,
+      dailyUse: 0,
+      group: 'Material',
+      ownerUnit: null,
+    });
+    expect(plain.scenario.suppliers[0]).toMatchObject({
+      email: 'kontakt@s1.lieferant.sim',
+      iban: null,
+      catalog: [],
+    });
+    expect(plain.scenario.supplierEvents).toEqual([]);
+
+    const full = valid();
+    full.stock = [
+      {
+        key: 'handschuhe',
+        name: 'Handschuhe',
+        quantity: 80,
+        unit: 'Paar',
+        minQuantity: 40,
+        dailyUse: 8,
+        group: 'Verbrauchsmaterial',
+        ownerUnit: 'produktion',
+      },
+    ];
+    full.suppliers = [
+      {
+        key: 's1',
+        name: 'Arbeitsschutz Becker',
+        leadTimeDays: 2,
+        reliabilityPermille: 900,
+        email: 'bestellung@becker.sim',
+        iban: 'DE02 1005 0000 0024 2906 61',
+        catalog: [{ item: 'handschuhe', priceMinor: 150 }],
+      },
+    ];
+    full.supplierEvents = [
+      { atDay: 3, kind: 'price_change', supplier: 's1', item: 'handschuhe', priceMinor: 170 },
+      { atDay: 5, kind: 'supplier_failure', supplier: 's1' },
+      {
+        atDay: 4,
+        kind: 'fake_invoice',
+        supplier: 's1',
+        amountMinor: 48_000,
+        iban: 'DE44500105175407324931',
+        reference: 'RE-77',
+      },
+    ];
+    const result = parseScenario(full, 'probe.json');
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.scenario.stock[0]).toMatchObject({ minQuantity: 40, ownerUnit: 'produktion' });
+    expect(result.scenario.suppliers[0]).toMatchObject({
+      iban: 'DE02100500000024290661',
+      catalog: [{ item: 'handschuhe', priceMinor: 150 }],
+    });
+    expect(result.scenario.supplierEvents.map((event) => event.kind)).toEqual([
+      'price_change',
+      'supplier_failure',
+      'fake_invoice',
+    ]);
+
+    const withStock = (change: (copy: Record<string, unknown>) => void) => {
+      const copy = structuredClone(full);
+      change(copy);
+      return problem(copy);
+    };
+    const supplier = (copy: Record<string, unknown>) =>
+      (copy.suppliers as Record<string, unknown>[])[0]!;
+    const stockItem = (copy: Record<string, unknown>) =>
+      (copy.stock as Record<string, unknown>[])[0]!;
+    const events = (copy: Record<string, unknown>) =>
+      copy.supplierEvents as Record<string, unknown>[];
+    expect(withStock((copy) => (stockItem(copy).ownerUnit = 'lager'))).toMatch(
+      /^probe\.json: "stock\[0\]\.ownerUnit" /,
+    );
+    expect(withStock((copy) => (stockItem(copy).minQuantity = -1))).toMatch(
+      /^probe\.json: "stock\[0\]\.minQuantity" /,
+    );
+    expect(withStock((copy) => (supplier(copy).iban = 'DE03100500000024290661'))).toMatch(
+      /^probe\.json: "suppliers\[0\]\.iban" /,
+    );
+    expect(
+      withStock((copy) => (supplier(copy).catalog = [{ item: 'schrauben', priceMinor: 1 }])),
+    ).toMatch(/^probe\.json: "suppliers\[0\]\.catalog\[0\]\.item" /);
+    expect(withStock((copy) => (supplier(copy).email = 'kein Name'))).toMatch(
+      /^probe\.json: "suppliers\[0\]\.email" /,
+    );
+    expect(withStock((copy) => (events(copy)[0]!.supplier = 'nobody'))).toMatch(
+      /^probe\.json: "supplierEvents\[0\]\.supplier" /,
+    );
+    expect(withStock((copy) => (events(copy)[0]!.kind = 'flood'))).toMatch(
+      /^probe\.json: "supplierEvents\[0\]\.kind" /,
+    );
+    expect(withStock((copy) => (events(copy)[2]!.iban = 'XX'))).toMatch(
+      /^probe\.json: "supplierEvents\[2\]\.iban" /,
+    );
+    expect(withStock((copy) => (events(copy)[0]!.atDay = 0))).toMatch(
+      /^probe\.json: "supplierEvents\[0\]\.atDay" /,
+    );
+  });
+
   it('checks the references between units and staff', () => {
     const unknownParent = valid();
     (unknownParent.units as Record<string, unknown>[])[2]!.parent = 'lager';

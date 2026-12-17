@@ -1,3 +1,4 @@
+import { PURCHASING_ACTIONS } from '../purchasing/actions/purchasing-actions.ts';
 import { LEDGER_ACTIONS } from '../ledger/actions/ledger-actions.ts';
 import { SYSTEM_PERMISSIONS } from '@industryfour/core';
 import {
@@ -106,6 +107,7 @@ export function buildActionCatalog(
   catalog.register(createTenantAction);
   // Task_18: ledger and the simulated bank.
   for (const action of LEDGER_ACTIONS) catalog.register(action);
+  for (const action of PURCHASING_ACTIONS) catalog.register(action);
   catalog.register(createActorAction);
   catalog.register(moveActorAction);
   catalog.register(deactivateActorAction);

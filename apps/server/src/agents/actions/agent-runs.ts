@@ -48,6 +48,8 @@ const WAKE_REASONS = [
   // Task_16: named in a project room, or given a submitted document.
   'project_mention',
   'document_submitted',
+  // Task_19: an event the agent subscribed to happened in its area.
+  'event',
 ] as const;
 
 export const wakeAgentInputSchema = s.object({
@@ -58,8 +60,41 @@ export const wakeAgentInputSchema = s.object({
   messageId: s.optional(s.uuid()),
   projectMessageId: s.optional(s.uuid()),
   documentId: s.optional(s.uuid()),
+  eventId: s.optional(s.uuid()),
   chainDepth: s.optional(s.integer({ min: 0, max: 100 })),
 });
+
+/**
+ * Task_19, "event in the own area": wakes every agent that subscribed to the
+ * event and sits in the org unit of the event or above it (null unit: the whole
+ * company, every subscriber). Called by the action that recorded the event; the
+ * wake-up is a follow-up in the same transaction. A stopped agent keeps the
+ * wake-up for when it resumes, like every other wake-up.
+ */
+export async function wakeSubscribers(
+  ctx: ActionContext,
+  event: { id: string; name: string },
+  unitId: string | null,
+): Promise<number> {
+  const rows = await ctx.scope.tx.execute<{ agent_id: string }>(sql`
+    with recursive above(id) as (
+      select ${unitId}::uuid where ${unitId}::uuid is not null
+      union
+      select u.parent_id from org_units u join above on u.id = above.id
+      where u.tenant_id = ${ctx.scope.tenantId} and u.parent_id is not null
+    )
+    select p.agent_id from agent_profiles p
+    join actors a on a.tenant_id = p.tenant_id and a.id = p.agent_id
+    where p.tenant_id = ${ctx.scope.tenantId}
+      and ${event.name} = any(p.subscriptions)
+      and a.status = 'active'
+      and (${unitId}::uuid is null or a.org_unit_id in (select id from above))
+    order by p.agent_id`);
+  for (const row of rows.rows) {
+    ctx.followUp('agent.wake', { agentId: row.agent_id, reason: 'event', eventId: event.id });
+  }
+  return rows.rows.length;
+}
 
 export function leaseEnd(ctx: ActionContext): Date {
   return new Date(ctx.clock.now().getTime() + AGENT_LIMITS.leaseMinutes * 60_000);
@@ -89,6 +124,7 @@ export const wakeAgentAction = defineAction({
       messageId: input.messageId ?? null,
       projectMessageId: input.projectMessageId ?? null,
       documentId: input.documentId ?? null,
+      eventId: input.eventId ?? null,
       chainDepth: input.chainDepth ?? 0,
       createdAt: now,
     });
@@ -119,6 +155,7 @@ export const wakeAgentAction = defineAction({
         messageId: input.messageId ?? null,
         ...(input.projectMessageId ? { projectMessageId: input.projectMessageId } : {}),
         ...(input.documentId ? { documentId: input.documentId } : {}),
+        ...(input.eventId ? { eventId: input.eventId } : {}),
       },
     });
     return { wakeupId: id };

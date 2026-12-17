@@ -1,4 +1,5 @@
 import type { BankBalanceTileView } from '../ledger/views.ts';
+import type { StockTileView } from '../purchasing/views.ts';
 import type { ScenarioMoney, ScenarioText } from './scenario.ts';
 import type { SimulationClockState, SimulationHaltReason, SimulationTempo } from './sim-clock.ts';
 
@@ -53,4 +54,6 @@ export type SimulationView =
        * `ledger.read`.
        */
       bank: BankBalanceTileView | null;
+      /** Task_19: the tile "Lager"; null before the first step or without `stock.read`. */
+      stock: StockTileView | null;
     };

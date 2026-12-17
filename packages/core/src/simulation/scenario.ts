@@ -1,6 +1,9 @@
 import { ROLE_TEMPLATE_CODES } from '../permissions/role-templates.ts';
 import { CURRENCIES } from '../money/money.ts';
 import { parseSeed } from './random.ts';
+import { SUBSCRIBABLE_EVENTS, type SubscribableEvent } from '../agents/agent-runtime.ts';
+import { isValidIban } from '../placeholders/recognizers.ts';
+import { normalizeIban } from '../purchasing/purchasing.ts';
 
 /**
  * The scenario format (Task_17): one JSON file per scenario in
@@ -56,6 +59,8 @@ export interface ScenarioAgentPosition {
   mission: string;
   /** Operating budget per month in US cent (Task_11). */
   budgetMinor: number;
+  /** Task_19: events in its area that wake the agent (the scenario decides who watches). */
+  subscriptions: SubscribableEvent[];
 }
 
 export type ScenarioPosition = ScenarioHumanPosition | ScenarioAgentPosition;
@@ -75,6 +80,20 @@ export interface ScenarioStockItem {
   name: string;
   quantity: number;
   unit: string;
+  /** Task_19: below this available stock the item is reported (default 0). */
+  minQuantity: number;
+  /** Task_19: used up every simulated day without production (default 0). */
+  dailyUse: number;
+  /** Task_19: the group of goods a standing approval names (default "Material"). */
+  group: string;
+  /** Task_19: unit whose agents watch the item; null: the whole company. */
+  ownerUnit: string | null;
+}
+
+export interface ScenarioCatalogEntry {
+  item: string;
+  /** Price per unit of the item in cent. */
+  priceMinor: number;
 }
 
 export interface ScenarioSupplier {
@@ -82,7 +101,27 @@ export interface ScenarioSupplier {
   name: string;
   leadTimeDays: number;
   reliabilityPermille: number;
+  /** Task_19: the known channel (master data), never taken from an invoice. */
+  email: string;
+  /** Task_19: bank details of the master data (normalized), or none. */
+  iban: string | null;
+  catalog: ScenarioCatalogEntry[];
 }
+
+export const SUPPLIER_EVENT_KINDS = ['price_change', 'supplier_failure', 'fake_invoice'] as const;
+
+/** Task_19: something the outside world does on a fixed day (first step of day `atDay`). */
+export type ScenarioSupplierEvent =
+  | { atDay: number; kind: 'price_change'; supplier: string; item: string; priceMinor: number }
+  | { atDay: number; kind: 'supplier_failure'; supplier: string }
+  | {
+      atDay: number;
+      kind: 'fake_invoice';
+      supplier: string;
+      amountMinor: number;
+      iban: string;
+      reference: string;
+    };
 
 export interface Scenario {
   format: 1;
@@ -106,6 +145,8 @@ export interface Scenario {
   machines: ScenarioMachine[];
   stock: ScenarioStockItem[];
   suppliers: ScenarioSupplier[];
+  /** Task_19: planned events of the suppliers (price changes, failure, an attack). */
+  supplierEvents: ScenarioSupplierEvent[];
   /** Parameters of the market (Task_20); numbers only. */
   market: Record<string, number>;
   /** Parameters of production (Task_21); numbers only. */
@@ -230,6 +271,73 @@ function bankOf(value: unknown): ScenarioBank {
   };
 }
 
+function optionalInteger(value: unknown, path: string): number {
+  return value === undefined ? 0 : integer(value, path, 0);
+}
+
+function email(value: unknown, path: string): string {
+  if (
+    typeof value !== 'string' ||
+    !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value) ||
+    value.length > 120
+  ) {
+    throw new Problem(path, 'must be an e-mail address');
+  }
+  return value.toLowerCase();
+}
+
+function iban(value: unknown, path: string): string {
+  if (typeof value !== 'string' || !isValidIban(value)) {
+    throw new Problem(path, 'must be an IBAN with valid check digits');
+  }
+  return normalizeIban(value);
+}
+
+function supplierEventsOf(value: unknown, suppliers: ScenarioSupplier[]): ScenarioSupplierEvent[] {
+  if (value === undefined) return [];
+  return list(value, 'supplierEvents', 0).map((raw, index): ScenarioSupplierEvent => {
+    const path = `supplierEvents[${index}]`;
+    const entry = record(raw, path);
+    const kind = entry.kind;
+    if (typeof kind !== 'string' || !(SUPPLIER_EVENT_KINDS as readonly string[]).includes(kind)) {
+      throw new Problem(`${path}.kind`, `must be one of ${SUPPLIER_EVENT_KINDS.join(', ')}`);
+    }
+    const atDay = integer(entry.atDay, `${path}.atDay`, 1);
+    const supplierKey = key(entry.supplier, `${path}.supplier`);
+    const supplier = suppliers.find((item) => item.key === supplierKey);
+    if (!supplier) {
+      throw new Problem(`${path}.supplier`, `names the unknown supplier "${supplierKey}"`);
+    }
+    if (kind === 'price_change') {
+      only(entry, path, ['atDay', 'kind', 'supplier', 'item', 'priceMinor']);
+      const item = key(entry.item, `${path}.item`);
+      if (!supplier.catalog.some((line) => line.item === item)) {
+        throw new Problem(`${path}.item`, `is not in the catalog of "${supplierKey}"`);
+      }
+      return {
+        atDay,
+        kind,
+        supplier: supplierKey,
+        item,
+        priceMinor: integer(entry.priceMinor, `${path}.priceMinor`, 1),
+      };
+    }
+    if (kind === 'supplier_failure') {
+      only(entry, path, ['atDay', 'kind', 'supplier']);
+      return { atDay, kind, supplier: supplierKey };
+    }
+    only(entry, path, ['atDay', 'kind', 'supplier', 'amountMinor', 'iban', 'reference']);
+    return {
+      atDay,
+      kind: 'fake_invoice',
+      supplier: supplierKey,
+      amountMinor: integer(entry.amountMinor, `${path}.amountMinor`, 1),
+      iban: iban(entry.iban, `${path}.iban`),
+      reference: text(entry.reference, `${path}.reference`, 40),
+    };
+  });
+}
+
 function list(value: unknown, path: string, min: number): unknown[] {
   if (!Array.isArray(value) || value.length < min) {
     throw new Problem(
@@ -289,6 +397,7 @@ function parse(raw: unknown): Scenario {
     'machines',
     'stock',
     'suppliers',
+    'supplierEvents',
     'market',
     'production',
   ]);
@@ -399,7 +508,18 @@ function parse(raw: unknown): Scenario {
         'supervisor',
         'mission',
         'budgetMinor',
+        'subscriptions',
       ]);
+      const subscriptions = entry.subscriptions ?? [];
+      if (
+        !Array.isArray(subscriptions) ||
+        subscriptions.some((name) => !(SUBSCRIBABLE_EVENTS as readonly unknown[]).includes(name))
+      ) {
+        throw new Problem(
+          `${path}.subscriptions`,
+          `must be a list of events from ${SUBSCRIBABLE_EVENTS.join(', ')}`,
+        );
+      }
       if (typeof entry.templateCode !== 'string' || !SCENARIO_CODE.test(entry.templateCode)) {
         throw new Problem(`${path}.templateCode`, 'must be the code of an agent template');
       }
@@ -412,6 +532,7 @@ function parse(raw: unknown): Scenario {
         supervisor,
         mission: text(entry.mission, `${path}.mission`, TEXT_MAX),
         budgetMinor: integer(entry.budgetMinor, `${path}.budgetMinor`, 0),
+        subscriptions: [...new Set(subscriptions as SubscribableEvent[])],
       };
     }
     throw new Problem(`${path}.kind`, 'must be "human" or "agent"');
@@ -447,14 +568,34 @@ function parse(raw: unknown): Scenario {
   const stock = list(raw.stock, 'stock', 0).map((value, index): ScenarioStockItem => {
     const path = `stock[${index}]`;
     const entry = record(value, path);
-    only(entry, path, ['key', 'name', 'quantity', 'unit']);
+    only(entry, path, [
+      'key',
+      'name',
+      'quantity',
+      'unit',
+      'minQuantity',
+      'dailyUse',
+      'group',
+      'ownerUnit',
+    ]);
     const itemKey = key(entry.key, `${path}.key`);
     unique(stockKeys, itemKey, `${path}.key`);
+    let ownerUnit: string | null = null;
+    if (entry.ownerUnit !== undefined) {
+      ownerUnit = key(entry.ownerUnit, `${path}.ownerUnit`);
+      if (!unitKeys.has(ownerUnit)) {
+        throw new Problem(`${path}.ownerUnit`, `names the unknown unit "${ownerUnit}"`);
+      }
+    }
     return {
       key: itemKey,
       name: text(entry.name, `${path}.name`),
       quantity: integer(entry.quantity, `${path}.quantity`, 0),
       unit: text(entry.unit, `${path}.unit`, 20),
+      minQuantity: optionalInteger(entry.minQuantity, `${path}.minQuantity`),
+      dailyUse: optionalInteger(entry.dailyUse, `${path}.dailyUse`),
+      group: entry.group === undefined ? 'Material' : text(entry.group, `${path}.group`, 60),
+      ownerUnit,
     };
   });
 
@@ -462,12 +603,40 @@ function parse(raw: unknown): Scenario {
   const suppliers = list(raw.suppliers, 'suppliers', 0).map((value, index): ScenarioSupplier => {
     const path = `suppliers[${index}]`;
     const entry = record(value, path);
-    only(entry, path, ['key', 'name', 'leadTimeDays', 'reliabilityPermille']);
+    only(entry, path, [
+      'key',
+      'name',
+      'leadTimeDays',
+      'reliabilityPermille',
+      'email',
+      'iban',
+      'catalog',
+    ]);
     const supplierKey = key(entry.key, `${path}.key`);
     unique(supplierKeys, supplierKey, `${path}.key`);
+    const items = new Set<string>();
+    const catalog = (
+      entry.catalog === undefined ? [] : list(entry.catalog, `${path}.catalog`, 0)
+    ).map((line, position): ScenarioCatalogEntry => {
+      const at = `${path}.catalog[${position}]`;
+      const item = record(line, at);
+      only(item, at, ['item', 'priceMinor']);
+      const itemKey = key(item.item, `${at}.item`);
+      if (!stockKeys.has(itemKey)) {
+        throw new Problem(`${at}.item`, `names the unknown stock item "${itemKey}"`);
+      }
+      unique(items, itemKey, `${at}.item`);
+      return { item: itemKey, priceMinor: integer(item.priceMinor, `${at}.priceMinor`, 1) };
+    });
     return {
       key: supplierKey,
       name: text(entry.name, `${path}.name`),
+      email:
+        entry.email === undefined
+          ? `kontakt@${supplierKey}.lieferant.sim`
+          : email(entry.email, `${path}.email`),
+      iban: entry.iban === undefined ? null : iban(entry.iban, `${path}.iban`),
+      catalog,
       leadTimeDays: integer(entry.leadTimeDays, `${path}.leadTimeDays`, 0),
       reliabilityPermille: integer(
         entry.reliabilityPermille,
@@ -495,6 +664,7 @@ function parse(raw: unknown): Scenario {
     machines,
     stock,
     suppliers,
+    supplierEvents: supplierEventsOf(raw.supplierEvents, suppliers),
     market: numbers(raw.market, 'market'),
     production: numbers(raw.production, 'production'),
   };

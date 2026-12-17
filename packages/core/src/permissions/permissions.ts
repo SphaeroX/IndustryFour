@@ -122,6 +122,24 @@ export const PERMISSIONS = [
   'payment.execute',
   /** Task_18: cancel a booking without bank movement by a reversal (humans only). */
   'ledger.correct',
+  /** Task_19: see stock, suppliers, catalogs, orders and supplier invoices. */
+  'stock.read',
+  /** Task_19: take goods from stock (an issue never goes below zero). */
+  'stock.move',
+  /** Task_19: correct the stock with a reason (inventory; humans only). */
+  'stock.correct',
+  /** Task_19: order at a supplier (class money: approval or standing approval). */
+  'purchase_order.place',
+  /** Task_19: post the goods receipt against an order. */
+  'goods_receipt.post',
+  /** Task_19: enter a supplier invoice as structured fields; the system checks it. */
+  'supplier_invoice.record',
+  /** Task_19: clarify a flagged supplier invoice (humans only). */
+  'supplier_invoice.resolve',
+  /** Task_19: change the bank details of a supplier (always with an approval). */
+  'supplier.manage',
+  /** Task_19: write to a supplier over the known channel (agents with an approval). */
+  'supplier_message.send',
 ] as const;
 
 export type PermissionName = (typeof PERMISSIONS)[number];
@@ -181,6 +199,8 @@ export const SYSTEM_PERMISSIONS = [
    * payroll, fees, agent costs); no model and no person books directly.
    */
   'ledger.post',
+  /** Task_19: the simulated suppliers (setup, daily use, deliveries, invoices, events). */
+  'purchasing.post',
 ] as const;
 
 /**
@@ -198,4 +218,7 @@ export const HUMAN_ONLY_PERMISSIONS = [
   'simulation.control',
   /** Task_18: correcting the books is a human decision. */
   'ledger.correct',
+  /** Task_19: correcting the stock and clarifying a flagged invoice are human decisions. */
+  'stock.correct',
+  'supplier_invoice.resolve',
 ] as const;

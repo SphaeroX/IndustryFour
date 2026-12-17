@@ -3,6 +3,7 @@ import { and, desc, eq, sql } from 'drizzle-orm';
 import {
   hireFromCatalogInputSchema,
   SELECTABLE_AGENT_TOOLS,
+  SUBSCRIBABLE_EVENTS,
   type AgentCatalogView,
   type AgentTemplate,
   type EventActor,
@@ -111,6 +112,7 @@ export function createHiringService(options: {
       tools: hiring.plan.tools,
       maxSteps: hiring.plan.maxSteps,
       ...(hiring.plan.scheduleMinutes ? { scheduleMinutes: hiring.plan.scheduleMinutes } : {}),
+      ...(hiring.plan.subscriptions?.length ? { subscriptions: hiring.plan.subscriptions } : {}),
     });
     const budget = await run(scope, filer, 'operating_budget.set', {
       actorId,
@@ -220,6 +222,10 @@ export function createHiringService(options: {
         (tool) => !(SELECTABLE_AGENT_TOOLS as readonly string[]).includes(tool),
       );
       if (unknownTool) return { status: 'invalid', errors: { tools: 'not_selectable' } };
+      const unknownEvent = input.subscriptions?.find(
+        (name) => !(SUBSCRIBABLE_EVENTS as readonly string[]).includes(name),
+      );
+      if (unknownEvent) return { status: 'invalid', errors: { subscriptions: 'not_selectable' } };
       const filer: EventActor = { kind: 'human', id: actorId };
       const roleTitle = input.roleTitle ?? template.roleTitle.de;
       const plan: HiringPlan = {
@@ -227,6 +233,7 @@ export function createHiringService(options: {
         tools: input.tools,
         maxSteps: template.maxSteps,
         scheduleMinutes: template.scheduleMinutes,
+        subscriptions: input.subscriptions ?? template.subscriptions,
         budgetMinor: input.budgetMinor,
         currency: template.budget.currency,
         permissions: template.permissions,

@@ -27,7 +27,13 @@ export type FieldErrorCode =
   | 'not_current'
   | 'already_submitted'
   // Ledger (Task_18): more than is left of an open item.
-  | 'exceeds_remainder';
+  | 'exceeds_remainder'
+  // Purchasing (Task_19): more than is in stock or open on an order, an item
+  // the supplier does not sell, an order beyond the largest amount.
+  | 'exceeds_stock'
+  | 'exceeds_open'
+  | 'not_in_catalog'
+  | 'too_large';
 
 export type FieldErrors<Field extends string> = Partial<Record<Field, FieldErrorCode>>;
 

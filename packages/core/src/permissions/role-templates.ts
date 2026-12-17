@@ -63,6 +63,16 @@ export const ROLE_TEMPLATES = {
     'ledger.read',
     'payment.execute',
     'ledger.correct',
+    // Task_19: purchasing.
+    'stock.read',
+    'stock.move',
+    'stock.correct',
+    'purchase_order.place',
+    'goods_receipt.post',
+    'supplier_invoice.record',
+    'supplier_invoice.resolve',
+    'supplier.manage',
+    'supplier_message.send',
     'model_settings.update',
     'cost.read',
     'operating_budget.set',
@@ -148,7 +158,20 @@ export const ROLE_TEMPLATES = {
     // Task_18: books and payments of the company, at the place of the accountant.
     'ledger.read',
     'payment.execute',
-  ).concat(HUMAN_MESSAGES),
+    // Task_19: purchasing at the place of the accountant (Konzept 7.4).
+    'stock.read',
+    'stock.move',
+    'purchase_order.place',
+    'goods_receipt.post',
+    'supplier_invoice.record',
+    'supplier.manage',
+    'supplier_message.send',
+  )
+    .concat(HUMAN_MESSAGES)
+    .concat([
+      { permission: 'stock.correct', scope: 'own_unit', humansOnly: true },
+      { permission: 'supplier_invoice.resolve', scope: 'own_unit', humansOnly: true },
+    ]),
   processEngineer: inOwnUnit('task.work', 'knowledge.search').concat(HUMAN_MESSAGES),
   projectManager: inOwnUnit(
     'task.create',

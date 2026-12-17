@@ -264,6 +264,32 @@ export function createAgentRuntime(options: AgentRuntimeOptions): AgentRuntime {
             'Read it with document.read.',
         });
       }
+      // Task_19: an event the agent subscribed to (name, subject and facts, no free text).
+      const eventIds = wakeups.flatMap((wakeup) => (wakeup.eventId ? [wakeup.eventId] : []));
+      if (eventIds.length > 0) {
+        const rows = await scope.tx.execute<{
+          id: string;
+          name: string;
+          subject_type: string;
+          subject_id: string;
+          payload: Record<string, unknown>;
+        }>(
+          sql`select id, name, subject_type, subject_id, payload from events
+              where tenant_id = ${scope.tenantId} and id in (${sql.join(
+                eventIds.map((id) => sql`${id}`),
+                sql`, `,
+              )}) order by seq`,
+        );
+        for (const event of rows.rows) {
+          parts.push({
+            type: 'text',
+            dataClass: 'internal',
+            text:
+              `Event ${event.name} (${event.subject_type} ${event.subject_id}) happened in your ` +
+              `area: ${JSON.stringify(event.payload)}. Look at it and act within your rights.`,
+          });
+        }
+      }
       // Task_15: a helper starts with its subtask (its mission) for its creator.
       const helper = await findHelper(scope, run.agentId);
       if (helper && wakeups.some((wakeup) => wakeup.reason === 'helper_started')) {
@@ -406,7 +432,7 @@ export function createAgentRuntime(options: AgentRuntimeOptions): AgentRuntime {
           scope,
           {
             actor: { kind: 'agent', id: run.agentId },
-            run: { runId: run.id, chainDepth: current.chainDepth },
+            run: { runId: run.id, chainDepth: current.chainDepth, callId: call.id },
             ...(risk ? { risk } : {}),
           },
           call.name,

@@ -53,6 +53,9 @@ export const AGENT_FORBIDDEN_TOOLS = [
   'document.approve',
   // Task_18: a reversal corrects the books; a human decides it.
   'ledger.reverse',
+  // Task_19: correcting stock and clarifying a flagged invoice are human decisions.
+  'stock.correct',
+  'supplier_invoice.resolve',
   // Task_17: the clock and the runs of the simulation are steered by humans.
   'simulation_clock.start',
   'simulation_clock.pause',
@@ -87,6 +90,15 @@ export const SELECTABLE_AGENT_TOOLS = [
   // Task_18: read balance and open items, pay an open item (class money).
   'ledger.view',
   'payment.execute',
+  // Task_19: stock, catalogs, orders (class money), goods receipt, invoices as
+  // structured fields, bank details (always an approval), messages to suppliers.
+  'stock.view',
+  'supplier_catalog.view',
+  'purchase_order.place',
+  'goods_receipt.post',
+  'supplier_invoice.record',
+  'supplier.change_bank_details',
+  'supplier_message.send',
   // Task_15: create a time-limited helper (co-worker) for a part of a task.
   'helper.create',
   // Task_16: the project room and its handoff documents (rights come from taking part).
@@ -126,6 +138,15 @@ export function toolGate(
 
 const TOOL_NAME = /^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+$/;
 
+/**
+ * Task_19: events an agent can subscribe to ("event in its own area"). It is
+ * woken (reason `event`) when one is recorded in its org unit or below; an
+ * event of the whole company wakes every subscriber. A new entry needs an
+ * action that calls `wakeSubscribers` after recording the event.
+ */
+export const SUBSCRIBABLE_EVENTS = ['stock.below_minimum', 'supplier_invoice.booked'] as const;
+export type SubscribableEvent = (typeof SUBSCRIBABLE_EVENTS)[number];
+
 export const agentConfigureInputSchema = s.object(
   {
     actorId: s.uuid({ description: 'The agent.' }),
@@ -137,13 +158,21 @@ export const agentConfigureInputSchema = s.object(
     ),
     // Task_15: helpers the agent may have at the same time (default 3).
     maxHelpers: s.optional(s.integer({ min: 0, max: 10 })),
+    // Task_19: events that wake the agent (default: none).
+    subscriptions: s.optional(
+      s.stringList({ pattern: TOOL_NAME, maxItems: SUBSCRIBABLE_EVENTS.length }),
+    ),
   },
   {
     rules(value) {
       const forbidden = value.tools?.some((tool) =>
         (AGENT_FORBIDDEN_TOOLS as readonly string[]).includes(tool),
       );
-      return forbidden ? { tools: 'not_selectable' } : {};
+      if (forbidden) return { tools: 'not_selectable' };
+      const unknown = value.subscriptions?.some(
+        (name) => !(SUBSCRIBABLE_EVENTS as readonly string[]).includes(name),
+      );
+      return unknown ? { subscriptions: 'not_selectable' } : {};
     },
   },
 );

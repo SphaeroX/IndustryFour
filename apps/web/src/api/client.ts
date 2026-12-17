@@ -47,6 +47,7 @@ import type {
   SimulationTempo,
   SimulationView,
   LedgerView,
+  PurchasingView,
   BankStatementView,
 } from '@industryfour/core';
 
@@ -233,6 +234,20 @@ export const api = {
   reverseEntry: (entryId: string, reason: string) =>
     request<LedgerView>('POST', `/api/ledger/entries/${encodeURIComponent(entryId)}/reverse`, {
       reason,
+    }),
+  /** Task_19: stock, orders, supplier invoices and suppliers. */
+  getPurchasing: () => request<PurchasingView>('GET', '/api/purchasing'),
+  placePurchaseOrder: (input: { supplierId: string; itemId: string; quantity: number }) =>
+    request<{ order: unknown } | Requested>('POST', '/api/purchase-orders', input),
+  postGoodsReceipt: (orderId: string, input: { itemId: string; quantity: number }) =>
+    request<{ receipt: unknown }>(
+      'POST',
+      `/api/purchase-orders/${encodeURIComponent(orderId)}/receipts`,
+      input,
+    ),
+  resolveSupplierInvoice: (invoiceId: string, decision: 'accept' | 'reject') =>
+    request<unknown>('POST', `/api/supplier-invoices/${encodeURIComponent(invoiceId)}/resolve`, {
+      decision,
     }),
   /** Task_17: the simulation clock of the control room. */
   getSimulation: () => request<SimulationView>('GET', '/api/simulation'),

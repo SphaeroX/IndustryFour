@@ -585,7 +585,7 @@ async function lindnerFromScenario(page: Page): Promise<string> {
   return '/control-room';
 }
 
-/** Task_17/18: clock, balance, agent costs and stream are built; the rest comes with Tasks 19 to 21. */
+/** Task_17/18/19: clock, balance, agent costs, stock and stream are built; the rest comes with Tasks 20 and 21. */
 const CONTROL_ROOM = {
   design: 'leitstand.html',
   // Task_18: the balance and its change differ from the design's run (day 14);
@@ -595,11 +595,13 @@ const CONTROL_ROOM = {
     '[data-tile="agentenkosten"] .meter-fill',
     '[data-tile="kontostand"] .kpi-value',
     '[data-tile="kontostand"] .kpi-delta',
+    // Task_19: the design's stock is of day 14; the app's run is at its first step.
+    '[data-tile="lager"] tbody td',
   ].join(', '),
   // Built here: clock, balance, agent costs and the event stream. The content of
   // the design's running company (costs, events) has no counterpart in a new run.
   designRemove: [
-    '.tiles > .tile:not([data-tile="uhr"], [data-tile="kontostand"], [data-tile="agentenkosten"], [data-tile="ereignisstrom"])',
+    '.tiles > .tile:not([data-tile="uhr"], [data-tile="kontostand"], [data-tile="agentenkosten"], [data-tile="lager"], [data-tile="ereignisstrom"])',
     '[data-tile="agentenkosten"] .mini-facts',
     '[data-tile="agentenkosten"] .source-tag',
     '[data-tile="ereignisstrom"] .stream > li',

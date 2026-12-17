@@ -6,6 +6,7 @@ import {
   type SessionView,
   type SimulationScenarioView,
   type SimulationView,
+  type StockTileView,
 } from '@industryfour/core';
 import type { Database, TenantScope } from '../db/database.ts';
 import { bankTile, companyCap, companyStop, runCosts, findRun } from './simulation-repository.ts';
@@ -35,6 +36,8 @@ export interface SimulationRouteContext {
   error(reply: FastifyReply, status: number, body: ApiError): FastifyReply;
   /** Task_18: whether the viewer may see the books (tile "Kontostand"). */
   mayReadLedger(scope: TenantScope, actorId: string): Promise<boolean>;
+  /** Task_19: the tile "Lager" for this viewer (null: nothing yet or no `stock.read`). */
+  stockTile(scope: TenantScope, actorId: string): Promise<StockTileView | null>;
 }
 
 function body(request: FastifyRequest): Record<string, unknown> {
@@ -85,6 +88,7 @@ export function registerSimulationRoutes(app: FastifyInstance, ctx: SimulationRo
       bank: (await ctx.mayReadLedger(scope, actorId))
         ? await bankTile(scope, run.simTime, timeZone)
         : null,
+      stock: await ctx.stockTile(scope, actorId),
     };
   }
 

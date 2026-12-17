@@ -18,8 +18,6 @@ export interface Connector<K extends ConnectorKind = ConnectorKind> {
   variant: ConnectorVariant;
 }
 
-export type MessagingConnector = Connector<'messaging'>;
-export type SupplierConnector = Connector<'suppliers'>;
 export type MachineConnector = Connector<'machines'>;
 export type MarketConnector = Connector<'market'>;
 
@@ -77,4 +75,43 @@ export interface BankConnector<S = unknown> extends Connector<'bank'> {
   ): Promise<{ transactionId: string; balanceAfterMinor: number; repeated: boolean }>;
   /** Balance of the account; null before it is opened. */
   balance(session: S): Promise<number | null>;
+}
+
+/** An order to a supplier (Task_19): what and how much; price and date come from its catalog. */
+export interface SupplierOrder {
+  supplierKey: string;
+  itemKey: string;
+  quantity: number;
+  /** Our order number (B-0001), also the key: the same order is taken once. */
+  reference: string;
+  /** The unit price our catalog shows; the supplier refuses if it no longer holds. */
+  unitPriceMinor: number;
+}
+
+export type SupplierOrderResult =
+  | { status: 'accepted'; expectedAt: Date }
+  | { status: 'refused'; reason: 'supplier_failed' | 'not_in_catalog' | 'price_changed' };
+
+/**
+ * The suppliers of a company (Task_19). The simulated variant answers from the
+ * world of the scenario; deliveries, invoices and disruptions come from the
+ * supplier module of the simulation step.
+ */
+export interface SupplierConnector<S = unknown> extends Connector<'suppliers'> {
+  placeOrder(session: S, order: SupplierOrder, at: Date): Promise<SupplierOrderResult>;
+}
+
+/** A message to someone outside the company (Task_19: suppliers; Task_24: customers). */
+export interface OutboundMessage {
+  to: string;
+  body: string;
+}
+
+/**
+ * Sending to the outside world (Task_19). The text is final when it gets here:
+ * the AI notice is already added. The simulated variant only takes it in; the
+ * supplier module answers in the next step.
+ */
+export interface MessagingConnector<S = unknown> extends Connector<'messaging'> {
+  send(session: S, message: OutboundMessage, at: Date): Promise<{ delivered: boolean }>;
 }

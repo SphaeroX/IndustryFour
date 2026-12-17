@@ -225,6 +225,12 @@
               "budgetMinor": {
                 "type": "integer",
                 "minimum": 0
+              },
+              "subscriptions": {
+                "description": "Task_19: events in the agent's own area that wake it.",
+                "type": "array",
+                "uniqueItems": true,
+                "items": { "enum": ["stock.below_minimum", "supplier_invoice.booked"] }
               }
             },
             "additionalProperties": false
@@ -317,6 +323,26 @@
           },
           "unit": {
             "type": "string"
+          },
+          "minQuantity": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Below this available stock (stock plus open orders) the item is reported."
+          },
+          "dailyUse": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Used up every simulated day without production."
+          },
+          "group": {
+            "type": "string",
+            "maxLength": 60,
+            "description": "Group of goods a standing approval names, e.g. Verbrauchsmaterial (default Material)."
+          },
+          "ownerUnit": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]{0,40}$",
+            "description": "Unit whose agents watch the item (default: the whole company)."
           }
         },
         "additionalProperties": false
@@ -343,6 +369,75 @@
             "type": "integer",
             "minimum": 0,
             "maximum": 1000
+          },
+          "email": {
+            "type": "string",
+            "format": "email",
+            "description": "The known channel of the master data."
+          },
+          "iban": {
+            "type": "string",
+            "description": "Bank details of the master data (IBAN with valid check digits)."
+          },
+          "catalog": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["item", "priceMinor"],
+              "properties": {
+                "item": {
+                  "type": "string",
+                  "pattern": "^[a-z][a-z0-9-]{0,40}$"
+                },
+                "priceMinor": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "description": "Price per unit in cent."
+                }
+              },
+              "additionalProperties": false
+            }
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "supplierEvents": {
+      "type": "array",
+      "description": "Planned events of the suppliers on the first step of day atDay.",
+      "items": {
+        "type": "object",
+        "required": ["atDay", "kind", "supplier"],
+        "properties": {
+          "atDay": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "kind": {
+            "enum": ["price_change", "supplier_failure", "fake_invoice"]
+          },
+          "supplier": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]{0,40}$"
+          },
+          "item": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]{0,40}$"
+          },
+          "priceMinor": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "amountMinor": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "iban": {
+            "type": "string"
+          },
+          "reference": {
+            "type": "string",
+            "maxLength": 40
           }
         },
         "additionalProperties": false

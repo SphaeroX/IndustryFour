@@ -274,6 +274,7 @@ export function createSimulation(deps: SimulationDeps): Simulation {
         mission: position.mission,
         tools: await toolsOf(position.templateCode),
         budgetMinor: position.budgetMinor,
+        ...(position.subscriptions.length ? { subscriptions: position.subscriptions } : {}),
       });
       if (result.status !== 'filed' || result.hiring.state !== 'ready' || !result.hiring.actorId) {
         throw new BuildFailed(`hiring ${position.key}`, result);

@@ -83,8 +83,11 @@ export interface ActionDefinition<Input = unknown, Result = unknown> {
    * sensitive fields: plain secrets are never stored.
    */
   seal?(input: Input): Promise<{ input: Input; sealed: Record<string, string> }>;
-  /** What the action spends (class `money`), checked against standing approvals. */
-  spending?(input: Input): Spending;
+  /**
+   * What the action spends (class `money`), checked against standing approvals.
+   * Task_19: may read the company's data (an order costs the catalog price).
+   */
+  spending?(input: Input, scope: TenantScope): Spending | Promise<Spending>;
   handler(ctx: ActionContext, input: Input): Promise<Result>;
 }
 
@@ -125,6 +128,11 @@ export interface RunContext {
   runId: string;
   /** Length of the chain of agent messages that woke the run (0: a human started it). */
   chainDepth: number;
+  /**
+   * Task_19: the id of the tool call in the run. An action that must not happen
+   * twice (an order) keeps it: a repeated call with the same id does nothing.
+   */
+  callId?: string;
 }
 
 export type FollowUpOptions =

@@ -52,6 +52,7 @@ async function writeProfile(
     scheduleMinutes: current.scheduleMinutes,
     coreMemory: current.coreMemory,
     maxHelpers: current.maxHelpers,
+    subscriptions: current.subscriptions,
     updatedBy: ctx.actor.kind === 'system' ? null : ctx.actor.id,
     updatedAt: ctx.clock.now(),
     ...change,
@@ -85,6 +86,9 @@ export const configureAgentAction = defineAction({
       maxSteps: input.maxSteps ?? AGENT_LIMITS.defaultMaxSteps,
       scheduleMinutes: input.scheduleMinutes ?? null,
       ...(input.maxHelpers !== undefined ? { maxHelpers: input.maxHelpers } : {}),
+      ...(input.subscriptions !== undefined
+        ? { subscriptions: [...new Set(input.subscriptions)] }
+        : {}),
       nextScheduledAt: input.scheduleMinutes
         ? new Date(now.getTime() + input.scheduleMinutes * 60_000)
         : null,
@@ -98,6 +102,7 @@ export const configureAgentAction = defineAction({
         maxSteps: input.maxSteps ?? AGENT_LIMITS.defaultMaxSteps,
         scheduleMinutes: input.scheduleMinutes ?? null,
         ...(input.maxHelpers !== undefined ? { maxHelpers: input.maxHelpers } : {}),
+        ...(input.subscriptions !== undefined ? { subscriptions: input.subscriptions } : {}),
       },
       details: { mission: input.mission },
     });

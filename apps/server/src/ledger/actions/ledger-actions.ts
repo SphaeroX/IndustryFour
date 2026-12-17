@@ -276,6 +276,58 @@ export const chargeAccountFeeAction = defineAction({
 
 // ---------------------------------------------------------------- invoices and payments
 
+/**
+ * Books an invoice with its open item (Task_18). Exported for the actions that
+ * take in invoices (Task_19 purchasing, Task_24 sales): they declare the events
+ * `invoice.recorded` and `ledger.entry_posted` and book in their own transaction.
+ */
+export async function recordInvoice(
+  ctx: ActionContext,
+  input: {
+    side: 'payable' | 'receivable';
+    counterparty: string;
+    reference: string;
+    amountMinor: number;
+    text?: string;
+  },
+): Promise<{ openItemId: string; entryId: string }> {
+  const counterparty = input.counterparty.trim();
+  const reference = input.reference.trim();
+  if (!counterparty) throw new InvalidInputError({ counterparty: 'required' });
+  if (!reference) throw new InvalidInputError({ reference: 'required' });
+  const account = input.side === 'payable' ? '3000' : '1100';
+  const known = await ctx.scope.tx.execute<{ id: string }>(
+    sql`select id from open_items where tenant_id = ${ctx.scope.tenantId}
+          and account = ${account} and counterparty = ${counterparty} and reference = ${reference}`,
+  );
+  if (known.rows[0]) throw new ActionDeniedError('already_recorded');
+  const currency = await companyCurrency(ctx.scope);
+  const id = randomUUID();
+  const kind: BookingKind = input.side === 'payable' ? 'purchase_invoice' : 'sales_invoice';
+  await ctx.record({
+    name: 'invoice.recorded',
+    subject: { type: 'open_item', id },
+    payload: { openItemId: id, side: input.side, amountMinor: input.amountMinor, currency },
+    details: { counterparty, reference },
+  });
+  const { entryId } = await post(ctx, {
+    kind,
+    text: input.text ?? `Rechnung ${reference} – ${counterparty}`,
+    key: `invoice:${id}`,
+    lines: linesOf(kind, input.amountMinor, { id, account }),
+    openItem: {
+      id,
+      side: input.side,
+      account,
+      counterparty,
+      reference,
+      amountMinor: input.amountMinor,
+      currency,
+    },
+  });
+  return { openItemId: id, entryId };
+}
+
 export const recordInvoiceAction = defineAction({
   name: 'ledger.record_invoice',
   description:
@@ -293,42 +345,7 @@ export const recordInvoiceAction = defineAction({
   effect: 'write',
   external: false,
   approval: 'none',
-  async handler(ctx, input) {
-    const counterparty = input.counterparty.trim();
-    const reference = input.reference.trim();
-    if (!counterparty) throw new InvalidInputError({ counterparty: 'required' });
-    if (!reference) throw new InvalidInputError({ reference: 'required' });
-    const account = input.side === 'payable' ? '3000' : '1100';
-    const known = await ctx.scope.tx.execute<{ id: string }>(
-      sql`select id from open_items where tenant_id = ${ctx.scope.tenantId}
-          and account = ${account} and counterparty = ${counterparty} and reference = ${reference}`,
-    );
-    if (known.rows[0]) throw new ActionDeniedError('already_recorded');
-    const currency = await companyCurrency(ctx.scope);
-    const id = randomUUID();
-    const kind: BookingKind = input.side === 'payable' ? 'purchase_invoice' : 'sales_invoice';
-    await ctx.record({
-      subject: { type: 'open_item', id },
-      payload: { openItemId: id, side: input.side, amountMinor: input.amountMinor, currency },
-      details: { counterparty, reference },
-    });
-    const { entryId } = await post(ctx, {
-      kind,
-      text: input.text ?? `Rechnung ${reference} – ${counterparty}`,
-      key: `invoice:${id}`,
-      lines: linesOf(kind, input.amountMinor, { id, account }),
-      openItem: {
-        id,
-        side: input.side,
-        account,
-        counterparty,
-        reference,
-        amountMinor: input.amountMinor,
-        currency,
-      },
-    });
-    return { openItemId: id, entryId };
-  },
+  handler: (ctx, input) => recordInvoice(ctx, input),
 });
 
 export const receivePaymentAction = defineAction({

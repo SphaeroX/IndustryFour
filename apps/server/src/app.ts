@@ -56,7 +56,8 @@ import { priceList } from './costs/cost-repository.ts';
 import { costOverviewView, isPeriod } from './costs/cost-views.ts';
 import type { ModelConnectors } from './models/connector.ts';
 import { connectorsFromEnv } from './models/connectors/connector-config.ts';
-import { simulatedBank } from './bank/actions/simulated-bank.ts';
+import { SIMULATED_CONNECTORS } from './connectors/simulated.ts';
+import { registerPurchasingRoutes, stockTile } from './purchasing/purchasing-routes.ts';
 import { DEFAULT_SIMULATION_MODULES } from './bank/bank-module.ts';
 import { registerLedgerRoutes } from './ledger/ledger-routes.ts';
 import { createModelLayer, type ModelLayer } from './models/model-layer.ts';
@@ -80,7 +81,11 @@ import { anomalyListView, mailboxView } from './inbox/inbox-views.ts';
 import { listCategories, listMailGroups, loadDecisionSettings } from './inbox/inbox-repository.ts';
 import { loadModelSettings, loadPlaceholderSettings } from './models/model-settings-repository.ts';
 import { rightsAuthorizer } from './permissions/authorizer.ts';
-import { createPlaceholderFilter } from './placeholders/placeholder-filter.ts';
+import {
+  createPlaceholderFilter,
+  defaultGlossarySources,
+} from './placeholders/placeholder-filter.ts';
+import { supplierGlossary } from './purchasing/purchasing-glossary.ts';
 import {
   auditVisibility,
   ownPermissionsView,
@@ -210,7 +215,7 @@ export async function buildApp(options: AppOptions): Promise<App> {
   // Task_17/18: the connections to the outside world; without own ones (tests) the
   // simulated variants of version 1 (the bank).
   const outside = createConnectorRegistry(
-    options.connectors ?? { simulated: { bank: simulatedBank } },
+    options.connectors ?? { simulated: SIMULATED_CONNECTORS },
   );
   const catalog = buildActionCatalog({
     clock,
@@ -229,7 +234,13 @@ export async function buildApp(options: AppOptions): Promise<App> {
     connectors,
     log: (entry) => app.log.info({ modelCall: entry }, 'model call'),
     // Task_10: placeholders on the way out, plain text on the way back.
-    filters: [createPlaceholderFilter({ db, catalog })],
+    filters: [
+      createPlaceholderFilter({
+        db,
+        catalog,
+        glossary: [...defaultGlossarySources, supplierGlossary],
+      }),
+    ],
     // Task_11: price, budgets and reservation before the call, booking after it.
     guard: createBudgetGuard({ db, catalog, clock }),
     // Nachtrag des Nutzers: the public demo company in production, test model only.
@@ -991,10 +1002,23 @@ export async function buildApp(options: AppOptions): Promise<App> {
     mayReadLedger: async (scope, actorId) =>
       (await catalog.check(scope, { actor: { kind: 'human', id: actorId } }, 'ledger.view'))
         .allowed,
+    stockTile: async (scope, actorId) =>
+      (await catalog.check(scope, { actor: { kind: 'human', id: actorId } }, 'stock.view')).allowed
+        ? stockTile(scope)
+        : null,
   });
 
   // Task_18: ledger, open items, payments and the statement of the simulated bank.
   registerLedgerRoutes(app, {
+    catalog,
+    action,
+    inRequest: (request, fn) => inTenant(db, request, fn),
+    identityOf: authOf,
+    runAction: (request, reply, name, input) => runAction(catalog, request, reply, name, input),
+  });
+
+  // Task_19: stock, suppliers, orders, goods receipts and supplier invoices.
+  registerPurchasingRoutes(app, {
     catalog,
     action,
     inRequest: (request, fn) => inTenant(db, request, fn),

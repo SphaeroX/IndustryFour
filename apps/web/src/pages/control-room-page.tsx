@@ -7,6 +7,7 @@ import {
   History,
   Info,
   Lock,
+  Package,
   OctagonX,
   Pause,
   Play,
@@ -192,6 +193,7 @@ export function ControlRoomPage() {
           ) : null}
           {run ? <BalanceTile run={run} /> : null}
           {run ? <CostTile run={run} /> : null}
+          {run ? <StockTile run={run} /> : null}
           {run && events ? <StreamTile run={run} events={events} /> : null}
           {run ? <ResetTile run={run} /> : null}
         </div>
@@ -493,6 +495,83 @@ function BalanceTile({ run }: { run: Running }) {
         </span>
       </div>
       <span className="source-tag">{t('controlRoom.balance.source')}</span>
+    </section>
+  );
+}
+
+/**
+ * Tile "Lager" (Task_19, design "leitstand"): every item with its stock and how
+ * many days it lasts at its daily use; below the minimum the reach is a warning.
+ * Only on wide screens (desk tile), like the design.
+ */
+function StockTile({ run }: { run: Running }) {
+  const { t, language } = useI18n();
+  const stock = run.stock;
+  const head = (
+    <div className="tile-head">
+      <h2 className="tile-title" id="t-lager">
+        <Package className="icon" aria-hidden="true" />
+        {t('controlRoom.stock.title')}
+      </h2>
+    </div>
+  );
+  if (!stock) {
+    return (
+      <section className="tile span-4 desk-tile" data-tile="lager" aria-labelledby="t-lager">
+        {head}
+        <div className="kpi">
+          <span className="kpi-empty">{t('controlRoom.stock.empty')}</span>
+          <span className="kpi-delta delta-flat">{t('controlRoom.stock.emptyHint')}</span>
+        </div>
+      </section>
+    );
+  }
+  const number = new Intl.NumberFormat(language, { maximumFractionDigits: 0 });
+  return (
+    <section className="tile span-4 desk-tile" data-tile="lager" aria-labelledby="t-lager">
+      {head}
+      <div className="table-wrap">
+        <table className="ds-table">
+          <thead>
+            <tr>
+              <th>{t('controlRoom.stock.item')}</th>
+              <th className="num">{t('controlRoom.stock.quantity')}</th>
+              <th>{t('controlRoom.stock.reach')}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {stock.items.map((item) => (
+              <tr key={item.key} data-item={item.key}>
+                <td>{item.name}</td>
+                <td className="num">
+                  {number.format(item.quantity)} {item.unit}
+                </td>
+                <td>
+                  {item.reachDays === null && !item.belowMinimum ? (
+                    <span className="muted">{t('controlRoom.stock.noUse')}</span>
+                  ) : (
+                    <span
+                      className={`badge ${item.belowMinimum ? 'badge-warning' : 'badge-ok'}`}
+                      title={item.belowMinimum ? t('controlRoom.stock.below') : undefined}
+                    >
+                      {item.belowMinimum ? (
+                        <TriangleAlert className="icon" aria-hidden="true" />
+                      ) : (
+                        <CircleCheck className="icon" aria-hidden="true" />
+                      )}
+                      {item.reachDays === null
+                        ? t('controlRoom.stock.below')
+                        : item.reachDays === 1
+                          ? t('controlRoom.stock.oneDay')
+                          : t('controlRoom.stock.days', { days: String(item.reachDays) })}
+                    </span>
+                  )}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </section>
   );
 }

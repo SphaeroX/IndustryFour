@@ -159,7 +159,9 @@ describe('a company from a scenario', () => {
     });
     expect(view.cap).toEqual({ limitMicros: 20_000_000, spentMicros: 0 });
     const list = (await get<ActorView[]>(firm.cookie, '/api/actors')).body;
-    expect(list.filter((actor) => actor.kind === 'agent')).toHaveLength(4);
+    // Task_19 adds the purchasing agent of the scenario (Task_19, assumption: the
+    // scenario decides who watches the stock): four agents became five.
+    expect(list.filter((actor) => actor.kind === 'agent')).toHaveLength(5);
     // Human positions stay vacant: only the founder is a person.
     expect(list.filter((actor) => actor.kind === 'human')).toHaveLength(1);
     // An agent whose supervisor position is vacant reports to the top.

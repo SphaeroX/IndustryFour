@@ -58,6 +58,12 @@
     "mission": { "$ref": "#/$defs/text" },
     "maxSteps": { "type": "integer", "minimum": 1, "maximum": 50 },
     "scheduleMinutes": { "type": ["integer", "null"], "minimum": 15, "maximum": 10080 },
+    "subscriptions": {
+      "description": "Events in the agent's own area that wake it (Task_19).",
+      "type": "array",
+      "uniqueItems": true,
+      "items": { "enum": ["stock.below_minimum", "supplier_invoice.booked"] }
+    },
     "budget": {
       "type": "object",
       "additionalProperties": false,
