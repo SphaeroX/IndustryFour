@@ -116,6 +116,12 @@ export const PERMISSIONS = [
   'document.write',
   /** Task_17: start, pause, step and tempo of the simulation clock; reset a run. */
   'simulation.control',
+  /** Task_18: see the ledger, the open items and the statement of the bank. */
+  'ledger.read',
+  /** Task_18: pay an open item to a supplier (class money: approval or standing approval). */
+  'payment.execute',
+  /** Task_18: cancel a booking without bank movement by a reversal (humans only). */
+  'ledger.correct',
 ] as const;
 
 export type PermissionName = (typeof PERMISSIONS)[number];
@@ -170,6 +176,11 @@ export const SYSTEM_PERMISSIONS = [
   'anomaly.report',
   /** Task_17: creating a simulation run and moving its clock step by step. */
   'simulation.dispatch',
+  /**
+   * Task_18: the rules that book (opening, invoices of Tasks 19/24, receipts,
+   * payroll, fees, agent costs); no model and no person books directly.
+   */
+  'ledger.post',
 ] as const;
 
 /**
@@ -185,4 +196,6 @@ export const HUMAN_ONLY_PERMISSIONS = [
   'agent.resume',
   /** Task_17: the clock of the simulated world is steered by humans only. */
   'simulation.control',
+  /** Task_18: correcting the books is a human decision. */
+  'ledger.correct',
 ] as const;

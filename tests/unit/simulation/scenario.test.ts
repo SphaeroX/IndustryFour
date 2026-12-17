@@ -109,6 +109,38 @@ describe('scenario format', () => {
     );
   });
 
+  it('Task_18: reads salaries and the bank, with the stated defaults when they are missing', () => {
+    const plain = parseScenario(valid(), 'probe.json');
+    expect(plain.ok && plain.scenario.ceo.salaryMinor).toBe(0);
+    expect(plain.ok && plain.scenario.bank).toEqual({
+      accountFeeMinor: 0,
+      transferFeeMinor: 0,
+      usdRatePpm: 1_000_000,
+    });
+    const paid = valid();
+    paid.ceo = { unit: 'gf', salaryMinor: 500_000 };
+    (paid.staff as Record<string, unknown>[])[0]!.salaryMinor = 300_000;
+    paid.bank = { accountFeeMinor: 900, transferFeeMinor: 30, usdRatePpm: 920_000 };
+    const result = parseScenario(paid, 'probe.json');
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.scenario.ceo.salaryMinor).toBe(500_000);
+    expect(result.scenario.staff[0]).toMatchObject({ salaryMinor: 300_000 });
+    expect(result.scenario.bank.usdRatePpm).toBe(920_000);
+
+    const negative = valid();
+    (negative.staff as Record<string, unknown>[])[0]!.salaryMinor = -1;
+    expect(problem(negative)).toMatch(/^probe\.json: "staff\[0\]\.salaryMinor" /);
+    const badBank = { ...valid(), bank: { accountFeeMinor: 1.5 } };
+    expect(problem(badBank)).toMatch(/^probe\.json: "bank\.accountFeeMinor" /);
+    const noRate = { ...valid(), bank: { usdRatePpm: 0 } };
+    expect(problem(noRate)).toMatch(/^probe\.json: "bank\.usdRatePpm" /);
+    const extra = { ...valid(), bank: { interest: 3 } };
+    expect(problem(extra)).toMatch(/^probe\.json: "bank\.interest" /);
+    const dollars = { ...valid(), capital: { amountMinor: 100, currency: 'USD' } };
+    expect(problem(dollars)).toMatch(/^probe\.json: "capital\.currency" /);
+  });
+
   it('checks the references between units and staff', () => {
     const unknownParent = valid();
     (unknownParent.units as Record<string, unknown>[])[2]!.parent = 'lager';

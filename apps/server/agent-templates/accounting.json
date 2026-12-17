@@ -42,6 +42,8 @@
     "knowledge.search",
     "knowledge.figure",
     "test_purchase.place",
+    "ledger.view",
+    "payment.execute",
     "project.view",
     "project.post",
     "document.read",

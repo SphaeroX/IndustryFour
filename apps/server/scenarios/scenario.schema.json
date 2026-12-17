@@ -139,6 +139,11 @@
         "unit": {
           "type": "string",
           "pattern": "^[a-z][a-z0-9-]{0,40}$"
+        },
+        "salaryMinor": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Monthly salary in cent, without deductions (Task_18); default 0"
         }
       },
       "additionalProperties": false
@@ -171,6 +176,11 @@
               },
               "roleTemplate": {
                 "type": "string"
+              },
+              "salaryMinor": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "Monthly salary in cent, without deductions (Task_18); default 0"
               }
             },
             "additionalProperties": false
@@ -221,6 +231,26 @@
           }
         ]
       }
+    },
+    "bank": {
+      "type": "object",
+      "description": "The simulated bank (Task_18); missing fields: no fees, agent costs one to one",
+      "properties": {
+        "accountFeeMinor": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "transferFeeMinor": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "usdRatePpm": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Millionths of the company's currency per US dollar"
+        }
+      },
+      "additionalProperties": false
     },
     "machines": {
       "type": "array",

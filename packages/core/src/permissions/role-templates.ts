@@ -60,6 +60,9 @@ export const ROLE_TEMPLATES = {
     'standing_approval.create',
     'standing_approval.revoke',
     'test_purchase.place',
+    'ledger.read',
+    'payment.execute',
+    'ledger.correct',
     'model_settings.update',
     'cost.read',
     'operating_budget.set',
@@ -138,9 +141,14 @@ export const ROLE_TEMPLATES = {
   ).concat(HUMAN_MESSAGES),
   sales: inOwnUnit('task.work', 'knowledge.search').concat(HUMAN_MESSAGES),
   marketing: inOwnUnit('task.work', 'knowledge.search').concat(HUMAN_MESSAGES),
-  accounting: inOwnUnit('task.work', 'test_purchase.place', 'knowledge.search').concat(
-    HUMAN_MESSAGES,
-  ),
+  accounting: inOwnUnit(
+    'task.work',
+    'test_purchase.place',
+    'knowledge.search',
+    // Task_18: books and payments of the company, at the place of the accountant.
+    'ledger.read',
+    'payment.execute',
+  ).concat(HUMAN_MESSAGES),
   processEngineer: inOwnUnit('task.work', 'knowledge.search').concat(HUMAN_MESSAGES),
   projectManager: inOwnUnit(
     'task.create',

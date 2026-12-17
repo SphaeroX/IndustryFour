@@ -46,6 +46,8 @@ import type {
   DocumentFields,
   SimulationTempo,
   SimulationView,
+  LedgerView,
+  BankStatementView,
 } from '@industryfour/core';
 
 export type ApiResult<T> = { ok: true; data: T } | { ok: false; status: number; error: ApiError };
@@ -213,6 +215,25 @@ export const api = {
   sendMail: (input: { to: string; body: string }) =>
     request<{ messageId: string }>('POST', '/api/mail', input),
   getAnomalies: () => request<AnomalyListView>('GET', '/api/anomalies'),
+  /** Task_18: ledger, open items, payments and the statement of the simulated bank. */
+  getLedger: () => request<LedgerView>('GET', '/api/ledger'),
+  getBankStatement: () => request<BankStatementView>('GET', '/api/bank/statement'),
+  executePayment: (input: {
+    openItemId: string;
+    amountMinor: number;
+    currency: string;
+    counterparty: string;
+    purpose: string;
+  }) =>
+    request<{ payment: { status: 'executed' | 'rejected' } } | Requested>(
+      'POST',
+      '/api/payments',
+      input,
+    ),
+  reverseEntry: (entryId: string, reason: string) =>
+    request<LedgerView>('POST', `/api/ledger/entries/${encodeURIComponent(entryId)}/reverse`, {
+      reason,
+    }),
   /** Task_17: the simulation clock of the control room. */
   getSimulation: () => request<SimulationView>('GET', '/api/simulation'),
   startSimulation: (tempo?: SimulationTempo) =>

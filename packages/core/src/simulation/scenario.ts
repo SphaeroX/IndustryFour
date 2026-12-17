@@ -1,4 +1,5 @@
 import { ROLE_TEMPLATE_CODES } from '../permissions/role-templates.ts';
+import { CURRENCIES } from '../money/money.ts';
 import { parseSeed } from './random.ts';
 
 /**
@@ -41,6 +42,8 @@ export interface ScenarioHumanPosition {
   /** `ceo` or the key of a position listed before. */
   supervisor: string;
   roleTemplate: string;
+  /** Monthly salary in cent of the company's currency, without deductions (Task_18). */
+  salaryMinor: number;
 }
 
 export interface ScenarioAgentPosition {
@@ -95,8 +98,11 @@ export interface Scenario {
   /** Suggested upper limit of all model costs of the company per month (US cent). */
   companyBudget: ScenarioMoney;
   units: ScenarioUnit[];
-  ceo: { unit: string };
+  /** The top of the company; its monthly salary in cent (Task_18, default 0). */
+  ceo: { unit: string; salaryMinor: number };
   staff: ScenarioPosition[];
+  /** The simulated bank (Task_18); defaults: no fees, agent costs one to one. */
+  bank: ScenarioBank;
   machines: ScenarioMachine[];
   stock: ScenarioStockItem[];
   suppliers: ScenarioSupplier[];
@@ -105,6 +111,22 @@ export interface Scenario {
   /** Parameters of production (Task_21); numbers only. */
   production: Record<string, number>;
 }
+
+export interface ScenarioBank {
+  /** Monthly account fee in cent. */
+  accountFeeMinor: number;
+  /** Fee per transfer to a supplier in cent. */
+  transferFeeMinor: number;
+  /** Millionths of the company's currency per US dollar, for the agent costs. */
+  usdRatePpm: number;
+}
+
+/** The bank when a scenario has no section "bank" (research Task_18: one to one). */
+export const DEFAULT_SCENARIO_BANK: ScenarioBank = {
+  accountFeeMinor: 0,
+  transferFeeMinor: 0,
+  usdRatePpm: 1_000_000,
+};
 
 export type ScenarioParseResult =
   { ok: true; scenario: Scenario } | { ok: false; path: string; message: string };
@@ -189,6 +211,25 @@ function money(value: unknown, path: string, min: number, currency?: string): Sc
   return { amountMinor, currency: entry.currency };
 }
 
+function salary(value: unknown, path: string): number {
+  return value === undefined ? 0 : integer(value, path, 0);
+}
+
+function bankOf(value: unknown): ScenarioBank {
+  if (value === undefined) return { ...DEFAULT_SCENARIO_BANK };
+  const entry = record(value, 'bank');
+  only(entry, 'bank', ['accountFeeMinor', 'transferFeeMinor', 'usdRatePpm']);
+  const field = (name: keyof ScenarioBank, min: number) =>
+    entry[name] === undefined
+      ? DEFAULT_SCENARIO_BANK[name]
+      : integer(entry[name], `bank.${name}`, min);
+  return {
+    accountFeeMinor: field('accountFeeMinor', 0),
+    transferFeeMinor: field('transferFeeMinor', 0),
+    usdRatePpm: field('usdRatePpm', 1),
+  };
+}
+
 function list(value: unknown, path: string, min: number): unknown[] {
   if (!Array.isArray(value) || value.length < min) {
     throw new Problem(
@@ -244,6 +285,7 @@ function parse(raw: unknown): Scenario {
     'units',
     'ceo',
     'staff',
+    'bank',
     'machines',
     'stock',
     'suppliers',
@@ -272,6 +314,10 @@ function parse(raw: unknown): Scenario {
     throw new Problem('start.timeZone', 'must be a time zone like "Europe/Berlin"');
   }
   const capital = money(raw.capital, 'capital', 0);
+  // Task_18: the ledger books in one currency of version 1.
+  if (!(CURRENCIES as readonly string[]).includes(capital.currency)) {
+    throw new Problem('capital.currency', `must be one of ${CURRENCIES.join(', ')}`);
+  }
   const companyBudget = money(raw.companyBudget, 'companyBudget', 1, 'USD');
 
   const unitKeys = new Set<string>();
@@ -298,8 +344,11 @@ function parse(raw: unknown): Scenario {
   };
 
   const ceoEntry = record(raw.ceo, 'ceo');
-  only(ceoEntry, 'ceo', ['unit']);
-  const ceo = { unit: unitOf(ceoEntry.unit, 'ceo.unit') };
+  only(ceoEntry, 'ceo', ['unit', 'salaryMinor']);
+  const ceo = {
+    unit: unitOf(ceoEntry.unit, 'ceo.unit'),
+    salaryMinor: salary(ceoEntry.salaryMinor, 'ceo.salaryMinor'),
+  };
 
   const staffKeys = new Set<string>(['ceo']);
   const staff = list(raw.staff, 'staff', 0).map((value, index): ScenarioPosition => {
@@ -315,7 +364,15 @@ function parse(raw: unknown): Scenario {
       );
     }
     if (entry.kind === 'human') {
-      only(entry, path, ['key', 'kind', 'roleTitle', 'unit', 'supervisor', 'roleTemplate']);
+      only(entry, path, [
+        'key',
+        'kind',
+        'roleTitle',
+        'unit',
+        'supervisor',
+        'roleTemplate',
+        'salaryMinor',
+      ]);
       if (
         typeof entry.roleTemplate !== 'string' ||
         !(ROLE_TEMPLATE_CODES as string[]).includes(entry.roleTemplate)
@@ -329,6 +386,7 @@ function parse(raw: unknown): Scenario {
         unit: unitOf(entry.unit, `${path}.unit`),
         supervisor,
         roleTemplate: entry.roleTemplate,
+        salaryMinor: salary(entry.salaryMinor, `${path}.salaryMinor`),
       };
     }
     if (entry.kind === 'agent') {
@@ -433,6 +491,7 @@ function parse(raw: unknown): Scenario {
     units,
     ceo,
     staff,
+    bank: bankOf(raw.bank),
     machines,
     stock,
     suppliers,

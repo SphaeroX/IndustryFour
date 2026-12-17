@@ -25,7 +25,9 @@ export type FieldErrorCode =
   | 'closed'
   | 'lead'
   | 'not_current'
-  | 'already_submitted';
+  | 'already_submitted'
+  // Ledger (Task_18): more than is left of an open item.
+  | 'exceeds_remainder';
 
 export type FieldErrors<Field extends string> = Partial<Record<Field, FieldErrorCode>>;
 

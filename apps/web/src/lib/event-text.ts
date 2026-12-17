@@ -80,6 +80,19 @@ export const EVENT_NAMES = [
   'simulation_clock.ticked',
   'simulation_clock.halted',
   'simulation_run.reset',
+  // Task_18: ledger and simulated bank.
+  'bank.account_opened',
+  'bank.fee_charged',
+  'bank.order_rejected',
+  'ledger.entry_posted',
+  'ledger.entry_reversed',
+  'invoice.recorded',
+  'payment.received',
+  'payment.executed',
+  'payment.rejected',
+  'payroll.booked',
+  'payroll.paid',
+  'agent_costs.collected',
 ] as const;
 
 /** Object types this version can name (filter "Objekt"). */
@@ -107,6 +120,9 @@ export const SUBJECT_TYPES = [
   'anomaly',
   'project',
   'document',
+  'journal_entry',
+  'open_item',
+  'bank_account',
 ] as const;
 
 function isKey(key: string): key is MessageKey {

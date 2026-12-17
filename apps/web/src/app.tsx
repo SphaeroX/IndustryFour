@@ -8,6 +8,7 @@ import { AuditTrailPage } from './pages/audit-trail-page.tsx';
 import { ChatPage } from './pages/chat-page.tsx';
 import { ComingSoonPage } from './pages/coming-soon-page.tsx';
 import { ControlRoomPage } from './pages/control-room-page.tsx';
+import { LedgerPage } from './pages/ledger-page.tsx';
 import { HomePage } from './pages/home-page.tsx';
 import { LoginPage } from './pages/login-page.tsx';
 import { CostsPage } from './pages/costs-page.tsx';
@@ -73,6 +74,7 @@ function AppRoutes() {
         <Route path="/mail" element={<MailPage />} />
         <Route path="/anomalies" element={<AnomaliesPage />} />
         <Route path="/control-room" element={<ControlRoomPage />} />
+        <Route path="/ledger" element={<LedgerPage />} />
         <Route path="/project-rooms" element={<ProjectListPage />} />
         <Route path="/project-rooms/documents/:documentId" element={<DocumentPage />} />
         <Route path="/project-rooms/:projectId/documents/new" element={<NewDocumentPage />} />

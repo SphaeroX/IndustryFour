@@ -30,6 +30,7 @@ import {
 } from '../../support/app.ts';
 import { testAppUrl } from '../../support/database.ts';
 import { eventsOf } from '../../support/events.ts';
+import { expectBooksBalanced } from '../../support/ledger.ts';
 
 // Task_17: companies from a scenario, the simulation clock and its step in a
 // fixed order, emergency stop and upper limit of costs, the reset into a new
@@ -85,7 +86,10 @@ beforeAll(async () => {
   });
   database = connectDatabase(testAppUrl());
 });
+/** Every company of this file; its books are checked at the end (Task_18). */
+const companies = new Set<string>();
 afterAll(async () => {
+  for (const tenantId of companies) await expectBooksBalanced(database.db, tenantId);
   await app.close();
   await database.close();
 });
@@ -119,6 +123,7 @@ async function fromScenario(extra: Record<string, unknown> = {}): Promise<Firm> 
   const input = tenantInput({ scenario: 'schraubenhersteller', ...extra });
   const reply = await post<SessionView>(null, '/api/tenants', input);
   expect(reply.status, JSON.stringify(reply.body)).toBe(201);
+  companies.add(reply.body.tenant.id);
   return {
     cookie: sessionCookieOf(reply.setCookie),
     session: reply.body,

@@ -8,7 +8,7 @@ import {
   type SimulationView,
 } from '@industryfour/core';
 import type { Database, TenantScope } from '../db/database.ts';
-import { companyCap, companyStop, runCosts, findRun } from './simulation-repository.ts';
+import { bankTile, companyCap, companyStop, runCosts, findRun } from './simulation-repository.ts';
 import type { Simulation } from './simulation-service.ts';
 
 /**
@@ -33,6 +33,8 @@ export interface SimulationRouteContext {
   sessionView(tenantId: string, actorId: string): Promise<SessionView | null>;
   validationError(reply: FastifyReply, fields: Record<string, FieldErrorCode>): FastifyReply;
   error(reply: FastifyReply, status: number, body: ApiError): FastifyReply;
+  /** Task_18: whether the viewer may see the books (tile "Kontostand"). */
+  mayReadLedger(scope: TenantScope, actorId: string): Promise<boolean>;
 }
 
 function body(request: FastifyRequest): Record<string, unknown> {
@@ -55,7 +57,7 @@ export function registerSimulationRoutes(app: FastifyInstance, ctx: SimulationRo
       capital: scenario.capital,
     }));
 
-  async function view(scope: TenantScope): Promise<SimulationView> {
+  async function view(scope: TenantScope, actorId: string): Promise<SimulationView> {
     const run = await findRun(scope);
     if (!run) return { simulated: false };
     const entry = simulation.scenarios().find((item) => item.scenario.code === run.scenarioCode);
@@ -80,24 +82,29 @@ export function registerSimulationRoutes(app: FastifyInstance, ctx: SimulationRo
       emergencyStop: stop ? { since: stop.stoppedAt.toISOString(), byName: stop.byName } : null,
       cap: cap ? { limitMicros: cap.limitMicros, spentMicros: cap.spentMicros } : null,
       costs: await runCosts(scope, run.simTime, timeZone),
+      bank: (await ctx.mayReadLedger(scope, actorId))
+        ? await bankTile(scope, run.simTime, timeZone)
+        : null,
     };
   }
 
   // The scenarios a company can start from (control room, reset).
   app.get('/api/scenarios', anyone, async () => scenarioViews());
 
-  app.get('/api/simulation', anyone, async (request) => inRequest(request, view));
+  app.get('/api/simulation', anyone, async (request) =>
+    inRequest(request, (scope) => view(scope, ctx.identityOf(request).actorId)),
+  );
 
   app.post('/api/simulation/start', action('simulation_clock.start'), async (request, reply) => {
     const outcome = await runAction(request, reply, 'simulation_clock.start', body(request));
     if (!outcome) return reply;
-    return inRequest(request, view);
+    return inRequest(request, (scope) => view(scope, ctx.identityOf(request).actorId));
   });
 
   app.post('/api/simulation/pause', action('simulation_clock.pause'), async (request, reply) => {
     const outcome = await runAction(request, reply, 'simulation_clock.pause', {});
     if (!outcome) return reply;
-    return inRequest(request, view);
+    return inRequest(request, (scope) => view(scope, ctx.identityOf(request).actorId));
   });
 
   app.post(
@@ -106,7 +113,7 @@ export function registerSimulationRoutes(app: FastifyInstance, ctx: SimulationRo
     async (request, reply) => {
       const outcome = await runAction(request, reply, 'simulation_clock.set_tempo', body(request));
       if (!outcome) return reply;
-      return inRequest(request, view);
+      return inRequest(request, (scope) => view(scope, ctx.identityOf(request).actorId));
     },
   );
 
@@ -114,7 +121,7 @@ export function registerSimulationRoutes(app: FastifyInstance, ctx: SimulationRo
     const outcome = await runAction(request, reply, 'simulation_clock.step', {});
     if (!outcome) return reply;
     await simulation.step(ctx.identityOf(request).tenantId);
-    return inRequest(request, view);
+    return inRequest(request, (scope) => view(scope, ctx.identityOf(request).actorId));
   });
 
   app.post('/api/simulation/reset', action('simulation_run.reset'), async (request, reply) => {

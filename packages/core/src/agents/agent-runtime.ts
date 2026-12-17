@@ -51,6 +51,8 @@ export const AGENT_FORBIDDEN_TOOLS = [
   'tenant.update',
   // Task_16: approving a document is a human decision (filed by `document.submit`).
   'document.approve',
+  // Task_18: a reversal corrects the books; a human decides it.
+  'ledger.reverse',
   // Task_17: the clock and the runs of the simulation are steered by humans.
   'simulation_clock.start',
   'simulation_clock.pause',
@@ -82,6 +84,9 @@ export const SELECTABLE_AGENT_TOOLS = [
   'knowledge.search',
   'knowledge.figure',
   'test_purchase.place',
+  // Task_18: read balance and open items, pay an open item (class money).
+  'ledger.view',
+  'payment.execute',
   // Task_15: create a time-limited helper (co-worker) for a part of a task.
   'helper.create',
   // Task_16: the project room and its handoff documents (rights come from taking part).

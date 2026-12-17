@@ -55,3 +55,22 @@ export function formatMinorUnits(amountMinor: number, currency: string, language
   const text = german ? `${number} ${symbol}` : `${symbol}${number}`;
   return negative ? `-${text}` : text;
 }
+
+/**
+ * Splits an amount into parts that add up to it (Task_18): every part gets the
+ * whole cent of the division, the remainder goes one cent each to the first
+ * parts (largest remainder with equal weights).
+ */
+export function allocateMinor(totalMinor: number, parts: number): number[] {
+  if (
+    !Number.isSafeInteger(totalMinor) ||
+    totalMinor < 0 ||
+    !Number.isInteger(parts) ||
+    parts < 1
+  ) {
+    throw new Error('allocateMinor needs a whole amount and at least one part');
+  }
+  const base = Math.floor(totalMinor / parts);
+  const rest = totalMinor - base * parts;
+  return Array.from({ length: parts }, (_, index) => base + (index < rest ? 1 : 0));
+}

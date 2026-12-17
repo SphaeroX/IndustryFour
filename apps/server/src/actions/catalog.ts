@@ -3,6 +3,8 @@ import {
   isEventName,
   type ApprovalReason,
   type Clock,
+  type Connector,
+  type ConnectorKind,
   type DataClass,
   type EventActor,
   type FieldErrorCode,
@@ -11,6 +13,8 @@ import {
   type Scope,
   type ValidationResult,
 } from '@industryfour/core';
+import { sql } from 'drizzle-orm';
+import type { ConnectorRegistry } from '../connectors/connector-registry.ts';
 import { withTenant, type Database, type TenantScope } from '../db/database.ts';
 import { appendEvent, type StoredEvent } from '../events/event-store.ts';
 
@@ -159,6 +163,11 @@ export interface ActionContext {
   readonly approvalId?: string;
   /** Records an event of this action in the same transaction. */
   record(event: RecordInput): Promise<StoredEvent>;
+  /**
+   * Task_18: the connection of this company to the outside world of a kind
+   * (simulated company: simulated variant only; Task_17 lock), or null.
+   */
+  connector(kind: ConnectorKind): Promise<Connector | null>;
   /**
    * Asks for a follow-up action that the system runs after the handler, in the
    * same transaction, caused by the first event of this action (Task_07: a
@@ -369,6 +378,8 @@ export interface CatalogOptions {
   authorize: Authorizer;
   /** Approval desk (the application passes it; without it approvals stop the action). */
   approvals?: ApprovalDesk;
+  /** Task_18: where actions get their connections to the outside world (Task_17 registry). */
+  connectors?: ConnectorRegistry;
 }
 
 /** Thrown inside the savepoint of a dry run to undo it. */
@@ -477,6 +488,14 @@ export function createActionCatalog(options: CatalogOptions): ActionCatalog {
         sealed,
         run: invocation.run,
         approvalId: invocation.approvalId,
+        async connector(kind) {
+          if (!options.connectors) return null;
+          const rows = await inner.tx.execute<{ operating_mode: 'live' | 'simulation' }>(
+            sql`select operating_mode from tenants where id = ${inner.tenantId}`,
+          );
+          const operatingMode = rows.rows[0]?.operating_mode;
+          return operatingMode ? options.connectors.forCompany({ operatingMode }, kind) : null;
+        },
         async record(event) {
           const eventName = event.name ?? action!.events[0];
           if (!action!.events.includes(eventName)) {

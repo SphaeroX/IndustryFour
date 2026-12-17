@@ -44,8 +44,6 @@ Die simulierte Firma hat ein fiktives Bankkonto und ein Hauptbuch, in dem jede G
 
 Vom Nutzer für diesen Task gewählt. Vor dem ersten Code (aber nach der `RUN_`-Umbenennung) wird die Theorie aufgearbeitet. Erst wenn die Aufarbeitung steht, beginnen die Umsetzungsschritte.
 
-<!-- RESEARCH-OFFEN: Nach Abschluss der Aufarbeitung Link eintragen und diese Zeile löschen. -->
-
 - **Zu klärende Fragen:**
   - Wie sieht eine minimale, aber richtige doppelte Buchführung aus? Welche Konten braucht ein kleiner Fertigungsbetrieb mindestens?
   - Wie lauten die Buchungssätze für die Geschäftsvorfälle der Simulation: Einkauf auf Rechnung, Zahlung an Lieferant, Verkauf auf Rechnung, Zahlungseingang, Gehalt, Bankgebühr, Agentenkosten?
@@ -62,7 +60,7 @@ Vorgehen:
 2. Die Theorie in `docs/research/Task_18-hauptbuch-bank.md` aufarbeiten: Modell und Formeln mit Einheiten, betrachtete Varianten mit Vor- und Nachteilen, gewählter Ansatz mit Begründung, Gültigkeitsgrenzen und Annahmen, numerische Fallstricke.
 3. **Testorakel ableiten:** Referenzwerte, analytische Lösungen, Grenzfälle oder Erhaltungsgrößen festhalten, gegen die die Tests in `tests/` prüfen. Die Tests prüfen gegen diese Werte, nicht gegen die eigene Implementierung.
 4. Weicht das Ergebnis vom Plan dieses Tasks ab, Umsetzungsschritte und Akzeptanzkriterien anpassen und den Nutzer informieren, bevor Code entsteht. Ist oben eine Freigabe verlangt, die Aufarbeitung dem Nutzer vorlegen und erst nach seiner ausdrücklichen Zustimmung mit der Umsetzung beginnen.
-5. Link auf die Aufarbeitung hier eintragen: **Aufarbeitung:** `docs/research/…`
+5. Link auf die Aufarbeitung hier eintragen: **Aufarbeitung:** [`docs/research/Task_18-hauptbuch-bank.md`](../../docs/research/Task_18-hauptbuch-bank.md)
 
 ## Hinweise und Tipps
 
@@ -106,11 +104,11 @@ Alle Tests dieses Tasks werden permanent in `tests/` im Hauptverzeichnis des Pro
 
 Der Task gilt erst als fertig, wenn alle Punkte erfüllt und durch Tests oder einen konkreten Befehl belegt sind:
 
-- [ ] Die Aufarbeitung liegt in `docs/research/` und ist oben verlinkt; die Buchungssätze liegen als Testdaten in `tests/`.
-- [ ] Alle unter „Tests“ genannten Fälle laufen grün.
-- [ ] Die Prüfsummen-Hilfsfunktion ist dokumentiert und wird am Ende der Simulationstests aufgerufen.
-- [ ] Die Leitstand-Kachel „Kontostand“ entspricht dem abgenommenen Entwurf.
-- [ ] Die Buchungsansicht nennt die Vereinfachungen der Simulation.
+- [x] Die Aufarbeitung liegt in `docs/research/` und ist oben verlinkt; die Buchungssätze liegen als Testdaten in `tests/`.
+- [x] Alle unter „Tests“ genannten Fälle laufen grün.
+- [x] Die Prüfsummen-Hilfsfunktion ist dokumentiert und wird am Ende der Simulationstests aufgerufen.
+- [x] Die Leitstand-Kachel „Kontostand“ entspricht dem abgenommenen Entwurf.
+- [x] Die Buchungsansicht nennt die Vereinfachungen der Simulation.
 
 ## Offene Fragen / Annahmen
 
@@ -129,20 +127,18 @@ Taskspezifische Informationen während der Arbeit hier festhalten. Taskübergrei
 
 Reihenfolge und Details stehen in `AGENTS.md`, Abschnitt "Abschluss- und Archivierungs-Workflow".
 
-- [ ] Falls vorhanden: "Research vorab" abgeschlossen und verlinkt
-- [ ] Alle Akzeptanzkriterien erfüllt, Tests liegen permanent in `tests/` und laufen grün
-- [ ] Abschnitt "Erkenntnisse für Folge-Agenten" unten ausgefüllt
-- [ ] Folge-Tasks und `Roadmap/README.md` geprüft und bei Bedarf angepasst
-- [ ] Datei ohne `RUN_` nach `Roadmap/Archiv/` verschoben
+- [x] Falls vorhanden: "Research vorab" abgeschlossen und verlinkt
+- [x] Alle Akzeptanzkriterien erfüllt, Tests liegen permanent in `tests/` und laufen grün
+- [x] Abschnitt "Erkenntnisse für Folge-Agenten" unten ausgefüllt
+- [x] Folge-Tasks und `Roadmap/README.md` geprüft und bei Bedarf angepasst
+- [x] Datei ohne `RUN_` nach `Roadmap/Archiv/` verschoben
 
 ## Erkenntnisse für Folge-Agenten
 
-<!-- ERKENNTNISSE-OFFEN: Vor der Archivierung ausfüllen und diese Zeile löschen. -->
-
 Vor der Archivierung vom Agenten auszufüllen. Schreibe so, dass ein Agent, der diesen Task nie gesehen hat, davon bei späteren Tasks profitiert:
 
-- **Umgesetzt (und Abweichungen vom Plan):**
-- **Learnings & Stolpersteine:**
-- **Wichtige Entscheidungen und ihre Gründe:**
-- **Auswirkungen auf Folge-Tasks:**
-- **Hinweise zu Tests und Befehlen:**
+- **Umgesetzt (und Abweichungen vom Plan):** Fachkern Hauptbuch in `packages/core/src/ledger/` (Kontenplan, Buchungssätze je Geschäftsvorfall, Gegenbuchung, Rest offener Posten, Agentenkosten ohne Drift), Testorakel als Daten in `tests/fixtures/ledger/bookings.ts`; Tabellen nur anfügbar mit RLS und aufgeschobener Soll-gleich-Haben-Prüfung (`0017_ledger_bank.sql`); simulierte Bank als Anbindung `bank` mit Kontosperre, Deckungsprüfung, Gebühren und Idempotenz; Aktionen für Eröffnung, Rechnung, Zahlungseingang, Zahlung (Klasse `money`), Gehaltslauf, Kontoführung, Agentenkosten, Gegenbuchung und das Lesewerkzeug `ledger.view`; Bank-Baustein im Takt (Phase `bank`, Standard in `buildApp`); `expectBooksBalanced`; Leitstand-Kachel „Kontostand“ und Seite „Hauptbuch“ (`/ledger`, Kontomenü). Abweichung: Gehälter, Bankgebühren und Kurs stehen neu im Szenario-Format; ein Verlaufsdiagramm des Kontostands fehlt (kein Baustein, die Kachel des Entwurfs zeigt ohnehin nur die Kennzahl).
+- **Learnings & Stolpersteine:** Eine Schreibaktion ohne Ereignis rollt zurück (`ActionWithoutEventError`); „nichts zu tun“ muss eine Ablehnung sein (`nothing_due`, `already_booked`). Eine abgelehnte Bankzahlung ist dagegen ein erfolgreicher Lauf mit Ereignis und Auszugszeile; ihr Schlüssel bleibt frei (`<key>#rejected:<id>`), sonst wäre kein späterer Versuch möglich. Agenten arbeiten im Takt nach der Bank, darum gilt für Agentenkosten nur „Buch ≤ Kostenzählung“, Gleichheit erst nach dem nächsten Einzug. Ein Test der Agentenkosten braucht ein Modell mit Preis und echte Nutzung (Testmodell mit Skript), sonst prüft er null gegen null. Typen für `Record<string, unknown>` müssen `type`, nicht `interface` sein. Ein Schritt per API vor dem Start der Uhr geht (`POST /api/simulation/step`), die Schaltfläche „Ein Schritt“ ist vor dem Start nicht da.
+- **Wichtige Entscheidungen und ihre Gründe:** Siehe `Roadmap/README.md`, Eintrag Task_18 („Entschieden am 17.12.2026“). Zusätzlich: Rest eines offenen Postens wird nie gespeichert, sondern aus Zeilen berechnet (unveränderlich bleibt unveränderlich); Saldo der Bank ist `balance_after` der letzten Auszugszeile (eine Quelle, keine zweite Summe); der Kontostand im Simulationsblick braucht `ledger.read` (Geld ist nicht für alle sichtbar); Gegenbuchung nur ohne Bankbewegung (Geld lässt sich nicht zurückbuchen, nur zurücküberweisen).
+- **Auswirkungen auf Folge-Tasks:** Tasks 19, 20, 21, 24 und 25 haben „Andockpunkte aus Task_18“ (Rechnungen, Zahlungen, `DEFAULT_SIMULATION_MODULES`, `expectBooksBalanced`, Bildvergleich). Der Testkauf `test_purchase.place` bleibt bis Task_19.
+- **Hinweise zu Tests und Befehlen:** `npx vitest run tests/unit/ledger tests/unit/simulation`, `npx vitest run --project integration tests/integration/ledger tests/integration/simulation`, `npx playwright test tests/e2e/ledger.spec.ts tests/e2e/control-room.spec.ts`, Bildvergleich `npx playwright test tests/e2e/design-match.spec.ts -g control-room`. Systemaktionen ruft ein Test über einen eigenen Katalog mit `connectors: createConnectorRegistry({ simulated: { bank: simulatedBank } })` auf. TDD-Hinweis: Der Fachkern entstand Test zuerst; einen Teil der Serveraktionen habe ich vor ihren Integrationstests geschrieben, die Tests danach gegen das Orakel aus dem Research geprüft.

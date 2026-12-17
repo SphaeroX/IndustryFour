@@ -48,7 +48,8 @@
     }
   ],
   "ceo": {
-    "unit": "gf"
+    "unit": "gf",
+    "salaryMinor": 500000
   },
   "staff": [
     {
@@ -57,7 +58,8 @@
       "roleTitle": "Sachbearbeitung Einkauf",
       "unit": "verwaltung",
       "supervisor": "ceo",
-      "roleTemplate": "accounting"
+      "roleTemplate": "accounting",
+      "salaryMinor": 280000
     },
     {
       "key": "leitung-produktion",
@@ -65,7 +67,8 @@
       "roleTitle": "Leiter Produktion",
       "unit": "produktion",
       "supervisor": "ceo",
-      "roleTemplate": "manager"
+      "roleTemplate": "manager",
+      "salaryMinor": 340000
     },
     {
       "key": "meister",
@@ -73,7 +76,8 @@
       "roleTitle": "Meister Fertigung",
       "unit": "produktion",
       "supervisor": "leitung-produktion",
-      "roleTemplate": "foreman"
+      "roleTemplate": "foreman",
+      "salaryMinor": 270000
     },
     {
       "key": "instandhalter",
@@ -81,7 +85,8 @@
       "roleTitle": "Instandhalter",
       "unit": "instandhaltung",
       "supervisor": "leitung-produktion",
-      "roleTemplate": "maintenance"
+      "roleTemplate": "maintenance",
+      "salaryMinor": 230000
     },
     {
       "key": "leitung-vertrieb",
@@ -89,7 +94,8 @@
       "roleTitle": "Leiterin Vertrieb",
       "unit": "vertrieb",
       "supervisor": "ceo",
-      "roleTemplate": "teamLead"
+      "roleTemplate": "teamLead",
+      "salaryMinor": 230000
     },
     {
       "key": "instandhaltung-agent",
@@ -132,6 +138,11 @@
       "budgetMinor": 3000
     }
   ],
+  "bank": {
+    "accountFeeMinor": 900,
+    "transferFeeMinor": 30,
+    "usdRatePpm": 1000000
+  },
   "machines": [
     {
       "key": "presse-1",

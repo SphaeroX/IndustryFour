@@ -2,7 +2,7 @@ import { and, desc, eq, isNull, sql } from 'drizzle-orm';
 import type { TenantScope } from '../db/database.ts';
 import { actors, agentStops, simulationRuns } from '../db/schema.ts';
 import { budgetsWithPeriod, currentPeriod } from '../costs/cost-repository.ts';
-import { fixedClock } from '@industryfour/core';
+import { fixedClock, type BankBalanceTileView } from '@industryfour/core';
 
 export type SimulationRunRow = typeof simulationRuns.$inferSelect;
 
@@ -104,5 +104,41 @@ export async function runCosts(scope: TenantScope, now: Date, timeZone: string):
     estimatedMicros: Number(row.estimated),
     todayMicros: Number(row.today),
     calls: Number(row.calls),
+  };
+}
+
+/**
+ * Task_18: balance of the simulated bank now and at the end of the previous
+ * day on the company's clock (tile "Kontostand"); null without an account.
+ */
+export async function bankTile(
+  scope: TenantScope,
+  now: Date,
+  timeZone: string,
+): Promise<BankBalanceTileView | null> {
+  const rows = await scope.tx.execute<{
+    currency: string;
+    balance: string | null;
+    previous: string | null;
+    opened_before: boolean;
+  }>(sql`
+    with day_start as (
+      select (date_trunc('day', ${now.toISOString()}::timestamptz at time zone ${timeZone})
+              at time zone ${timeZone}) as at
+    )
+    select a.currency,
+           (select balance_after from sim_bank_transactions t
+             where t.tenant_id = a.tenant_id order by seq desc limit 1) as balance,
+           (select balance_after from sim_bank_transactions t, day_start d
+             where t.tenant_id = a.tenant_id and t.booked_at < d.at
+             order by seq desc limit 1) as previous,
+           a.opened_at < (select at from day_start) as opened_before
+    from sim_bank_accounts a where a.tenant_id = ${scope.tenantId}`);
+  const row = rows.rows[0];
+  if (!row) return null;
+  return {
+    balanceMinor: Number(row.balance ?? 0),
+    currency: row.currency,
+    previousDayMinor: row.opened_before ? Number(row.previous ?? 0) : null,
   };
 }

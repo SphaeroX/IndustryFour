@@ -1,3 +1,4 @@
+import type { BankBalanceTileView } from '../ledger/views.ts';
 import type { ScenarioMoney, ScenarioText } from './scenario.ts';
 import type { SimulationClockState, SimulationHaltReason, SimulationTempo } from './sim-clock.ts';
 
@@ -46,4 +47,10 @@ export type SimulationView =
         todayMicros: number;
         calls: number;
       };
+      /**
+       * Task_18: balance of the simulated bank (play money) for the tile
+       * "Kontostand"; null before the account is opened or for a viewer without
+       * `ledger.read`.
+       */
+      bank: BankBalanceTileView | null;
     };

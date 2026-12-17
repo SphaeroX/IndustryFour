@@ -20,6 +20,7 @@ import type {
   DataClass,
   EventActorKind,
   JsonObject,
+  JournalEntryKind,
   ModelCeiling,
   ModelConnectorKind,
   PlaceholderKind,
@@ -732,4 +733,70 @@ export const simulationRuns = pgTable('simulation_runs', {
   tempo: text('tempo').$type<'slow' | 'normal' | 'fast'>().notNull(),
   createdAt: ts('created_at').notNull(),
   updatedAt: ts('updated_at').notNull(),
+});
+
+/** Journal entries of the ledger, append-only (0017_ledger_bank.sql, Task_18). */
+export const journalEntries = pgTable('journal_entries', {
+  id: uuid('id').primaryKey(),
+  tenantId: uuid('tenant_id').notNull(),
+  seq: bigint('seq', { mode: 'number' }).generatedAlwaysAsIdentity(),
+  kind: text('kind').$type<JournalEntryKind>().notNull(),
+  bookedAt: ts('booked_at').notNull(),
+  text: text('text').notNull(),
+  idempotencyKey: text('idempotency_key').notNull(),
+  reversesId: uuid('reverses_id'),
+  createdAt: ts('created_at').notNull(),
+});
+
+/** Lines of a journal entry: one side each, in cent (Task_18). */
+export const journalLines = pgTable('journal_lines', {
+  id: uuid('id').primaryKey(),
+  tenantId: uuid('tenant_id').notNull(),
+  entryId: uuid('entry_id').notNull(),
+  lineNo: integer('line_no').notNull(),
+  account: text('account').notNull(),
+  debitMinor: bigint('debit_minor', { mode: 'number' }).notNull(),
+  creditMinor: bigint('credit_minor', { mode: 'number' }).notNull(),
+  openItemId: uuid('open_item_id'),
+});
+
+/** Receivables and payables with a fixed amount (Task_18). */
+export const openItems = pgTable('open_items', {
+  id: uuid('id').primaryKey(),
+  tenantId: uuid('tenant_id').notNull(),
+  side: text('side').$type<'receivable' | 'payable'>().notNull(),
+  account: text('account').notNull(),
+  counterparty: text('counterparty').notNull(),
+  reference: text('reference').notNull(),
+  amountMinor: bigint('amount_minor', { mode: 'number' }).notNull(),
+  currency: text('currency').notNull(),
+  entryId: uuid('entry_id').notNull(),
+  createdAt: ts('created_at').notNull(),
+});
+
+/** The account of the simulated bank (outside world, Task_18). */
+export const simBankAccounts = pgTable('sim_bank_accounts', {
+  tenantId: uuid('tenant_id').primaryKey(),
+  accountNumber: text('account_number').notNull(),
+  currency: text('currency').notNull(),
+  transferFeeMinor: bigint('transfer_fee_minor', { mode: 'number' }).notNull(),
+  openedAt: ts('opened_at').notNull(),
+});
+
+/** Statement of the simulated bank, executed and rejected orders (Task_18). */
+export const simBankTransactions = pgTable('sim_bank_transactions', {
+  id: uuid('id').primaryKey(),
+  tenantId: uuid('tenant_id').notNull(),
+  seq: bigint('seq', { mode: 'number' }).generatedAlwaysAsIdentity(),
+  bookedAt: ts('booked_at').notNull(),
+  kind: text('kind')
+    .$type<'opening' | 'transfer' | 'payroll' | 'incoming' | 'fee' | 'direct_debit'>()
+    .notNull(),
+  status: text('status').$type<'executed' | 'rejected'>().notNull(),
+  amountMinor: bigint('amount_minor', { mode: 'number' }).notNull(),
+  requestedMinor: bigint('requested_minor', { mode: 'number' }).notNull(),
+  balanceAfter: bigint('balance_after', { mode: 'number' }).notNull(),
+  counterparty: text('counterparty').notNull(),
+  purpose: text('purpose').notNull(),
+  idempotencyKey: text('idempotency_key').notNull(),
 });

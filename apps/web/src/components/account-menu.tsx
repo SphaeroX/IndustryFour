@@ -1,4 +1,5 @@
 import {
+  BookOpen,
   Bot,
   ChevronDown,
   CircleDollarSign,
@@ -37,6 +38,7 @@ export function AccountMenu({ actor, onLogout }: AccountMenuProps) {
   const [mayModels, setMayModels] = useState(false);
   const [mayCosts, setMayCosts] = useState(false);
   const [mayInbox, setMayInbox] = useState(false);
+  const [mayLedger, setMayLedger] = useState(false);
 
   useEffect(() => {
     if (!open) return;
@@ -47,6 +49,7 @@ export function AccountMenu({ actor, onLogout }: AccountMenuProps) {
           result.data.grants.some((grant) => grant.permission === 'model_settings.update'),
         );
         setMayCosts(result.data.grants.some((grant) => grant.permission === 'cost.read'));
+        setMayLedger(result.data.grants.some((grant) => grant.permission === 'ledger.read'));
         setMayInbox(
           result.data.grants.some(
             (grant) =>
@@ -166,6 +169,17 @@ export function AccountMenu({ actor, onLogout }: AccountMenuProps) {
             >
               <CircleDollarSign className="icon" aria-hidden="true" />
               {t('account.costs')}
+            </Link>
+          ) : null}
+          {mayLedger ? (
+            <Link
+              className="btn btn-ghost"
+              style={{ textDecoration: 'none' }}
+              to="/ledger"
+              onClick={() => setOpen(false)}
+            >
+              <BookOpen className="icon" aria-hidden="true" />
+              {t('account.ledger')}
             </Link>
           ) : null}
           <button type="button" className="btn btn-secondary" onClick={onLogout}>

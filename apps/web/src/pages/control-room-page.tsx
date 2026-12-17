@@ -12,7 +12,10 @@ import {
   Play,
   RotateCcw,
   SkipForward,
+  TrendingDown,
+  TrendingUp,
   TriangleAlert,
+  Wallet,
 } from 'lucide-react';
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { Link } from 'react-router';
@@ -187,6 +190,7 @@ export function ControlRoomPage() {
               onTempo={(tempo) => void steer(() => api.setSimulationTempo(tempo))}
             />
           ) : null}
+          {run ? <BalanceTile run={run} /> : null}
           {run ? <CostTile run={run} /> : null}
           {run && events ? <StreamTile run={run} events={events} /> : null}
           {run ? <ResetTile run={run} /> : null}
@@ -409,6 +413,90 @@ function hintOf(
  * Addition without its own design picture (docs/design.md): a new run of the
  * scenario as a new company. Says honestly what repeats and what does not.
  */
+/** Whole units of a balance for the KPI ("48.250" / "48,250"); the cents stay in the ledger. */
+function wholeUnits(amountMinor: number, language: string): string {
+  return new Intl.NumberFormat(language, { maximumFractionDigits: 0 }).format(
+    Math.trunc(amountMinor / 100),
+  );
+}
+
+/**
+ * Tile "Kontostand" (Task_18): the balance of the simulated bank in play money
+ * and its change since the end of the previous simulated day.
+ */
+function BalanceTile({ run }: { run: Running }) {
+  const { t, language } = useI18n();
+  const bank = run.bank;
+  const head = (
+    <div className="tile-head">
+      <h2 className="tile-title" id="t-kontostand">
+        <Wallet className="icon" aria-hidden="true" />
+        {t('controlRoom.balance.title')}
+      </h2>
+    </div>
+  );
+  if (!bank) {
+    return (
+      <section className="tile span-4" data-tile="kontostand" aria-labelledby="t-kontostand">
+        {head}
+        <div className="kpi">
+          <span className="kpi-empty">{t('controlRoom.balance.empty')}</span>
+          <span className="kpi-delta delta-flat">{t('controlRoom.balance.emptyHint')}</span>
+        </div>
+      </section>
+    );
+  }
+  const previous = bank.previousDayMinor;
+  const day = String(Math.max(0, run.day - 1));
+  let delta: { className: string; text: string; Icon: typeof TrendingUp | null };
+  if (previous === null) {
+    delta = { className: 'delta-flat', text: t('controlRoom.balance.firstDay'), Icon: null };
+  } else if (previous === bank.balanceMinor) {
+    delta = {
+      className: 'delta-flat',
+      text: t('controlRoom.balance.unchanged', { day }),
+      Icon: null,
+    };
+  } else if (previous <= 0) {
+    delta = {
+      className: 'delta-up',
+      text: t('controlRoom.balance.fromZero', { day }),
+      Icon: TrendingUp,
+    };
+  } else {
+    // Tenths of a percent, rounded half away from zero, in whole numbers.
+    const change = bank.balanceMinor - previous;
+    const tenths = Math.round((Math.abs(change) * 1000) / previous) * Math.sign(change);
+    const percent = new Intl.NumberFormat(language, {
+      minimumFractionDigits: 1,
+      maximumFractionDigits: 1,
+      signDisplay: 'always',
+    }).format(tenths / 10);
+    delta = {
+      className: change > 0 ? 'delta-up' : 'delta-down',
+      text: t('controlRoom.balance.change', { percent, day }),
+      Icon: change > 0 ? TrendingUp : TrendingDown,
+    };
+  }
+  const Icon = delta.Icon;
+  return (
+    <section className="tile span-4" data-tile="kontostand" aria-labelledby="t-kontostand">
+      {head}
+      <div className="kpi">
+        <span className="kpi-value">
+          {wholeUnits(bank.balanceMinor, language)}
+          <span className="kpi-unit">{bank.currency === 'EUR' ? '€' : bank.currency}</span>
+        </span>
+        <span className={`kpi-delta ${delta.className}`}>
+          {Icon ? <Icon className="icon icon-sm" aria-hidden="true" /> : null}
+          {delta.text}
+        </span>
+      </div>
+      <span className="source-tag">{t('controlRoom.balance.source')}</span>
+    </section>
+  );
+}
+
 /** Tile "Agentenkosten (echtes Geld)": real model costs of the run against the cap. */
 function CostTile({ run }: { run: Running }) {
   const { t, language } = useI18n();

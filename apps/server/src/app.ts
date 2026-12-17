@@ -56,6 +56,9 @@ import { priceList } from './costs/cost-repository.ts';
 import { costOverviewView, isPeriod } from './costs/cost-views.ts';
 import type { ModelConnectors } from './models/connector.ts';
 import { connectorsFromEnv } from './models/connectors/connector-config.ts';
+import { simulatedBank } from './bank/actions/simulated-bank.ts';
+import { DEFAULT_SIMULATION_MODULES } from './bank/bank-module.ts';
+import { registerLedgerRoutes } from './ledger/ledger-routes.ts';
 import { createModelLayer, type ModelLayer } from './models/model-layer.ts';
 import {
   createAgentRuntime,
@@ -204,8 +207,14 @@ export async function buildApp(options: AppOptions): Promise<App> {
   const database = connectDatabase(options.appDatabaseUrl);
   const { db } = database;
   const clock = options.clock ?? systemClock;
+  // Task_17/18: the connections to the outside world; without own ones (tests) the
+  // simulated variants of version 1 (the bank).
+  const outside = createConnectorRegistry(
+    options.connectors ?? { simulated: { bank: simulatedBank } },
+  );
   const catalog = buildActionCatalog({
     clock,
+    connectors: outside,
     authorize: options.authorize ?? rightsAuthorizer,
     documentTypesDir: options.documentTypesDir,
   });
@@ -266,13 +275,13 @@ export async function buildApp(options: AppOptions): Promise<App> {
     hiring,
     inbox,
     agents,
-    modules: options.simulationModules,
+    modules: options.simulationModules ?? DEFAULT_SIMULATION_MODULES,
     scenariosDir: options.scenariosDir,
     agentTemplatesDir: options.agentTemplatesDir,
     onError: (error) => app.log.error(error),
   });
   app.decorate('simulation', simulation);
-  app.decorate('connectors', createConnectorRegistry(options.connectors ?? {}));
+  app.decorate('connectors', outside);
   if (options.simulationDriver) {
     const stop = simulation.startDriver();
     app.addHook('onClose', async () => stop());
@@ -979,6 +988,18 @@ export async function buildApp(options: AppOptions): Promise<App> {
     sessionView: (tenantId, actorId) => sessionView(db, tenantId, actorId),
     validationError: sendValidationError,
     error: sendError,
+    mayReadLedger: async (scope, actorId) =>
+      (await catalog.check(scope, { actor: { kind: 'human', id: actorId } }, 'ledger.view'))
+        .allowed,
+  });
+
+  // Task_18: ledger, open items, payments and the statement of the simulated bank.
+  registerLedgerRoutes(app, {
+    catalog,
+    action,
+    inRequest: (request, fn) => inTenant(db, request, fn),
+    identityOf: authOf,
+    runAction: (request, reply, name, input) => runAction(catalog, request, reply, name, input),
   });
 
   // Task_16: project rooms, their boards and handoff documents.

@@ -409,6 +409,13 @@ Aufgenommen am 16.12.2026, nur mit vorhandenen Bausteinen (Kachel, `Alert`, Plak
 - **Agentenkosten:** Ohne Modellaufrufe entfallen die Zeilen gemessen/geschätzt/heute (wie im Designzustand `#leer`); Beträge in US-Dollar wie auf der Seite „Kosten“ (das Designbild zeigt Euro).
 - **Ereignisstrom:** zeigt erst Ereignisse, wenn die Uhr gelaufen ist, mit der Uhrzeit der Firma; ohne das Recht `audit.read` entfällt die Kachel.
 
+### Ergänzungen aus Task_18 (zur Abnahme durch die koordinierende Sitzung)
+
+Aufgenommen am 17.12.2026, nur mit vorhandenen Bausteinen (Kachel, `kpi`, Karte, `ds-table`, `Alert`, Plaketten, Felder) und Lucide-Symbolen. **Noch nicht abgenommen.**
+
+- **Kachel „Kontostand“** (`data-tile="kontostand"` aus `leitstand.html`): Zustände wie im Entwurf (`#leer`: „Noch keiner“ / „Startkapital wird beim Start gebucht“; sonst Saldo in ganzen Einheiten mit Einheit, Änderung seit dem Ende des Vortags in Prozent mit einer Nachkommastelle, `TrendingUp`/`TrendingDown`, Herkunft „Spielgeld · Hauptbuch“). Ergänzt: am ersten Tag „Erster Tag des Laufs“ (flach, ohne Symbol), unverändert „Unverändert seit Tag n“. Ohne das Recht `ledger.read` entfällt der Saldo (leerer Zustand). **Kein Verlauf als Diagramm:** Der Diagramm-Baustein fehlt im Design-System weiterhin (offen aus Task_02); der Entwurf zeigt für diese Kachel ohnehin nur die Kennzahl.
+- **Seite „Hauptbuch“** (`/ledger`, ohne Designbild, erreichbar im Kontomenü „Hauptbuch und Bank“ mit `ledger.read`): Seitenkopf, Hinweis (`Alert` info) „Vereinfachte Buchführung der Simulation“ mit den Lücken (Steuern, Umsatzsteuer, Sozialabgaben, Abschreibungen, Jahresabschluss; Gehälter ohne Abzüge im Voraus; Agentenkosten zum festen Kurs; keine echte Buchhaltung), Karten „Konten“ (Saldo Soll − Haben, Satz zu den Prüfsummen), „Offene Posten“ (Verbindlichkeiten an Lieferanten mit sekundärer Schaltfläche „Bezahlen“, die ein Betragsfeld und „Zahlung auslösen“ öffnet; Ergebnis als Hinweis: ausgeführt, wartet auf Freigabe, mangels Deckung abgelehnt), „Buchungen“ (Nr., Zeitpunkt, Text mit Plakette „storniert“, Soll/Haben je Konto, Betrag, Geister-Schaltfläche „Stornieren“ mit `Undo2` nur mit `ledger.correct` und ohne Bankbewegung) und „Kontoauszug SIM-…“ (abgelehnte Aufträge mit Plakette „abgelehnt“).
+
 ## Kontraste (gemessen, WCAG 2.1)
 
 Text mindestens 4,5:1, Bedienelemente, Fokusrahmen und Symbole mindestens 3:1. Alle Paare erfüllen AA in beiden Schemata.
