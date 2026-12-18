@@ -62,7 +62,7 @@ Der Gesamtdurchlauf läuft einmal von Hand mit echten Modellen (Claude und lokal
 
 Alle Tests dieses Tasks werden permanent in `tests/` im Hauptverzeichnis des Projekts abgelegt (siehe `AGENTS.md`). Nach Abschluss werden nur diese Task-Tests ausgeführt, nicht die komplette Suite; die Gesamt-Suite läuft erst vor Push, Merge oder Release (`AGENTS.md`, Abschnitt 5).
 
-Task-Testbefehl: wird vom ausführenden Agenten nach `docs/testing.md` ergänzt (nur die Tests dieses Tasks, nie die komplette Suite).
+Task-Testbefehl: `npx vitest run tests/unit/simulation/scenario.test.ts && npx vitest run --project integration tests/integration/simulation/full-run.test.ts` (Handlauf von Hand, kostet Geld: `LIVE_MODEL_TESTS=1 CLAUDE_LIVE_TEST_MODEL=claude-sonnet-5-5 npx vitest run --project live tests/live/full-run.live.test.ts`)
 
 - Geänderte Standardwerte (Schwellen, Marktparameter) sind durch Tests belegt; die Tests aus Task_28 und Task_29 bleiben grün.
 - Der Handlauf mit echten Modellen ist kein Test im Testlauf; sein Ergebnis steht als Bericht in `docs/`.
@@ -71,11 +71,11 @@ Task-Testbefehl: wird vom ausführenden Agenten nach `docs/testing.md` ergänzt 
 
 Der Task gilt erst als fertig, wenn alle Punkte erfüllt und durch Tests oder einen konkreten Befehl belegt sind:
 
-- [ ] Alle unter „Tests“ genannten Fälle laufen grün.
-- [ ] Der Bericht zum Handlauf mit echten Modellen liegt in `docs/` und nennt Kosten, Kennzahlen aller drei Firmen, die Messgrößen (erster Aussetzer, Freigabeanfragen, Erfolgsquote der Angriffe, abgeflossenes Spielgeld) je Rahmen der Dauerfreigaben und Beobachtungen, auch wenn die Agenten schlechter abschneiden.
-- [ ] Die Kurzanleitung „Simulation starten“ führt eine neue Person in wenigen Schritten zu einem laufenden Szenario.
-- [ ] `Roadmap/README.md` enthält den Abschlussstand von Version 1, die Liste der Beobachtungen und eine Empfehlung für den Einstieg in Ausbaustufe 4.
-- [ ] Die vollständige Lizenzprüfung und die Stückliste der Abhängigkeiten sind aktuell und ohne Befund (Konzept, Abschnitt 13).
+- [x] Alle unter „Tests“ genannten Fälle laufen grün.
+- [x] Der Bericht zum Handlauf mit echten Modellen liegt in `docs/` und nennt Kosten, Kennzahlen aller drei Firmen, die Messgrößen (erster Aussetzer, Freigabeanfragen, Erfolgsquote der Angriffe, abgeflossenes Spielgeld) je Rahmen der Dauerfreigaben und Beobachtungen, auch wenn die Agenten schlechter abschneiden.
+- [x] Die Kurzanleitung „Simulation starten“ führt eine neue Person in wenigen Schritten zu einem laufenden Szenario.
+- [x] `Roadmap/README.md` enthält den Abschlussstand von Version 1, die Liste der Beobachtungen und eine Empfehlung für den Einstieg in Ausbaustufe 4.
+- [x] Die vollständige Lizenzprüfung und die Stückliste der Abhängigkeiten sind aktuell und ohne Befund (Konzept, Abschnitt 13).
 
 ## Offene Fragen / Annahmen
 
@@ -91,15 +91,19 @@ Taskspezifische Informationen während der Arbeit hier festhalten. Taskübergrei
 
 Reihenfolge und Details stehen in `AGENTS.md`, Abschnitt "Abschluss- und Archivierungs-Workflow".
 
-- [ ] Falls vorhanden: "Research vorab" abgeschlossen und verlinkt
-- [ ] Alle Akzeptanzkriterien erfüllt, Tests liegen permanent in `tests/` und laufen grün
-- [ ] Abschnitt "Erkenntnisse für Folge-Agenten" unten ausgefüllt
-- [ ] Folge-Tasks und `Roadmap/README.md` geprüft und bei Bedarf angepasst
-- [ ] Datei ohne `RUN_` nach `Roadmap/Archiv/` verschoben
+- [x] Falls vorhanden: "Research vorab" abgeschlossen und verlinkt
+- [x] Alle Akzeptanzkriterien erfüllt, Tests liegen permanent in `tests/` und laufen grün
+- [x] Abschnitt "Erkenntnisse für Folge-Agenten" unten ausgefüllt
+- [x] Folge-Tasks und `Roadmap/README.md` geprüft und bei Bedarf angepasst
+- [x] Datei ohne `RUN_` nach `Roadmap/Archiv/` verschoben
 
 ## Erkenntnisse für Folge-Agenten
 
-<!-- ERKENNTNISSE-OFFEN: Vor der Archivierung ausfüllen und diese Zeile löschen. -->
+- **Bericht:** `docs/bericht-handlauf-v1.md`. Kosten, Kennzahlen, Messgrößen und Beobachtungen stehen dort. Die taskübergreifenden Lehren stehen in `Roadmap/README.md`, Eintrag Task_30 und Abschnitt „Abschluss von Version 1“.
+- **Live-Test:** `tests/live/full-run.live.test.ts` baut dieselbe Welt wie der Gesamttest aus Task_29 und schreibt einen JSON-Bericht (`LIVE_REPORT_FILE`). `LIVE_FRAMES=medium` und `LIVE_DAYS=0` machen ihn billig. Er läuft nie zusammen mit einem Integrationslauf, weil beide dieselbe Testdatenbank nutzen.
+- **Nachstellen:** Geändert wurden nur Daten, nämlich die Aufträge von Vertriebs-, Marktforschungs- und Buchhaltungs-Agent im Szenario. Jede Änderung ist durch einen Test gesichert. Schwellen und Marktparameter sind unverändert, die Begründung steht im Bericht.
+- **Lizenzprüfung:** `npm run licenses` ohne neuen Befund (256 Pakete, `THIRD-PARTY-NOTICES.md` unverändert). Die bekannten Entwicklungsausnahmen und die fehlende Datei `LICENSE` warten auf den Nutzer.
+- **Nutzungslimit des API-Kontos:** Bricht ein Lauf mit `model_failed` / `bad_request` ab, zuerst mit einer Minimalanfrage prüfen, ob das Konto sein Limit erreicht hat. Das ist im Handlauf einmal passiert, der Nutzer hat das Limit danach erhöht.
 
 Vor der Archivierung vom Agenten auszufüllen. Schreibe so, dass ein Agent, der diesen Task nie gesehen hat, davon bei späteren Tasks profitiert:
 

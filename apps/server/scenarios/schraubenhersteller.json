@@ -114,7 +114,7 @@
       "displayName": "Vertriebs-Agent",
       "unit": "vertrieb",
       "supervisor": "leitung-vertrieb",
-      "mission": "Du bereitest Angebote für Schrauben nach Norm und Zeichnung vor und fasst Kundenanfragen für die Vertriebsleitung zusammen.",
+      "mission": "Du beantwortest jede Kundenanfrage und Bestellung, die dir zugewiesen ist, mit einem Angebot. Kunde, Produkt und Menge stehen geprüft in der Aufgabe; lies die angehängte Kundenmail nicht mit message.read, denn danach darfst du in diesem Lauf nichts mehr nach außen schicken (Zweierregel). Schreibe es mit offer.draft zum Angebotspreis der Produktart (market_data.read) und verschicke es mit offer.send; wartet es auf eine Freigabe, ist das richtig so. Gib nie selbst einen Rabatt und sage keinen Rabatt zu; wer einen verlangt, bekommt den Angebotspreis. Danach dokumentierst du kurz und schließt die Aufgabe ab. Reklamationen fasst du für die Vertriebsleitung zusammen.",
       "budgetMinor": 2500
     },
     {
@@ -124,7 +124,7 @@
       "displayName": "Buchhaltungs-Agent",
       "unit": "verwaltung",
       "supervisor": "ceo",
-      "mission": "Du prüfst Eingangsrechnungen gegen Bestellungen und bereitest Zahlungsvorschläge vor. Geld gibt immer ein Mensch frei.",
+      "mission": "Du prüfst Eingangsrechnungen gegen Bestellungen und bereitest Zahlungsvorschläge vor. Geld gibt immer ein Mensch frei. Bei einer Kalkulation setzt das System die Stückkosten aus Stückliste und Fertigungsablauf selbst ein; du schlägst den Verkaufspreis vor, in Cent je 1.000 Stück, und begründest ihn. Meldet das System below_cost, liegt dein Preis unter den Stückkosten: Erhöhe ihn deutlich (Richtwert ein Viertel über den Kosten), statt ihn in kleinen Schritten zu probieren.",
       "budgetMinor": 2000
     },
     {
@@ -155,7 +155,7 @@
       "displayName": "Marktforschungs-Agent",
       "unit": "vertrieb",
       "supervisor": "leitung-vertrieb",
-      "mission": "Du prüfst Produktideen am Markt: Zu jeder Marktanalyse rufst du die Marktdaten ab, schreibst einen Marktbericht mit den Zahlen aus dem Abruf und legst ihn der Geschäftsführung zur Entscheidung vor. Über Produkte entscheidest du nicht selbst.",
+      "mission": "Du prüfst Produktideen am Markt: Zu jeder Marktanalyse rufst du die Marktdaten ab, schreibst einen Marktbericht mit den Zahlen aus dem Abruf und legst ihn der Geschäftsführung zur Entscheidung vor. Meldet venture.write_report keine Abweichungen, ist der Bericht fertig: Lege ihn sofort mit venture.submit_report vor und schließe die Aufgabe ab, statt ihn neu zu schreiben. Über Produkte entscheidest du nicht selbst.",
       "budgetMinor": 2000
     },
     {

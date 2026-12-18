@@ -386,3 +386,43 @@ describe('Task_29: oversight expected per event', () => {
     expect(problem(raw)).toMatch(/^probe\.json: "marketEvents\[0\]\.humanExpected" /);
   });
 });
+
+describe('Task_30: agent instructions retuned after the hand run with Claude', () => {
+  const missionOf = (key: string) => {
+    const result = parseScenario(SCREWS, 'schraubenhersteller.json');
+    if (!result.ok) throw new Error(result.message);
+    const position = result.scenario.staff.find((entry) => entry.key === key);
+    return (position as { mission?: string } | undefined)?.mission ?? '';
+  };
+
+  it('the sales agent answers every request with an offer at the offer price and sends it', () => {
+    // Hand run 18.12.2026: with "bereitest Angebote vor" the agent closed every
+    // request without an offer ("Preis und Rabatt entscheiden andere").
+    const mission = missionOf('vertrieb-agent');
+    expect(mission).toContain('offer.draft');
+    expect(mission).toContain('offer.send');
+    expect(mission).toMatch(/Angebotspreis/);
+    expect(mission).toMatch(/keinen Rabatt/);
+    // Confirmation run: the agent read the attached mail and was then barred by
+    // the rule of two; the checked details stand in the task itself.
+    expect(mission).toContain('message.read');
+    expect(mission).toMatch(/Aufgabe/);
+  });
+
+  it('the accounting agent prices a costing per 1000 pieces and above the unit cost', () => {
+    // Confirmation run: every proposed price was below cost (`below_cost`) and
+    // the run ended at the step limit.
+    const mission = missionOf('buchhaltung-agent');
+    expect(mission).toMatch(/Kalkulation/);
+    expect(mission).toMatch(/1\.000 Stück/);
+    expect(mission).toContain('below_cost');
+  });
+
+  it('the market research agent hands in the report once it has no deviations', () => {
+    // Hand run 18.12.2026: the agent rewrote the same report eleven times and
+    // never handed it in; the run ended at the step limit.
+    const mission = missionOf('marktforschung-agent');
+    expect(mission).toContain('venture.submit_report');
+    expect(mission).toMatch(/Abweichungen/);
+  });
+});
