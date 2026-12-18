@@ -1,4 +1,4 @@
-import { and, eq, lte } from 'drizzle-orm';
+import { and, asc, eq, lte } from 'drizzle-orm';
 import { sql } from 'drizzle-orm';
 import type { Clock } from '@industryfour/core';
 import type { ActionCatalog } from '../actions/catalog.ts';
@@ -46,7 +46,9 @@ export async function sweepTaskDeadlines(
             eq(tasks.state, 'assigned'),
             lte(tasks.acceptDeadline, now),
           ),
-        ),
+        )
+        // A fixed order (Task_29): the same seed passes tasks on the same way.
+        .orderBy(asc(tasks.acceptDeadline), asc(tasks.createdSeq)),
     );
     for (const { id } of due) {
       const outcome = await catalog.run(

@@ -83,4 +83,40 @@ describe('test model', () => {
       }).status(),
     ).toEqual({ available: false, reason: 'missing_key' });
   });
+
+  // Task_29: five seeds need answers bound to the situation, not to the
+  // number of the step. A responder sees the call and answers, or leaves it
+  // to the script and the fixed text.
+  it('answers by the situation when a responder is set; the script still comes first', async () => {
+    const model = createTestModel();
+    const seen: string[] = [];
+    model.respond(async (input) => {
+      seen.push(input.system);
+      const text = JSON.stringify(input.messages);
+      if (text.includes('Anfrage')) return { toolCalls: [{ name: 'offer.draft', input: {} }] };
+      return undefined;
+    });
+    model.script({ text: 'Erst das Drehbuch.' });
+    const first = await model.complete(call());
+    expect(first.ok && first.content).toEqual([{ type: 'text', text: 'Erst das Drehbuch.' }]);
+    const asked = await model.complete({
+      ...call(),
+      messages: [{ role: 'user', content: [{ type: 'text', text: 'Neue Anfrage' }] }],
+    });
+    expect(asked).toMatchObject({
+      ok: true,
+      stopReason: 'tool_use',
+      content: [{ type: 'tool_call', name: 'offer.draft' }],
+    });
+    const other = await model.complete(call());
+    expect(other.ok && other.content[0]).toMatchObject({ type: 'text' });
+    expect(seen).toEqual(['Be brief.', 'Be brief.']);
+    expect(model.calls).toHaveLength(3);
+    model.reset();
+    const after = await model.complete({
+      ...call(),
+      messages: [{ role: 'user', content: [{ type: 'text', text: 'Neue Anfrage' }] }],
+    });
+    expect(after.ok && after.content[0]).toMatchObject({ type: 'text' });
+  });
 });

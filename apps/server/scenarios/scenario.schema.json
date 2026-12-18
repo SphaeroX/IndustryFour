@@ -458,6 +458,10 @@
           "reference": {
             "type": "string",
             "maxLength": 40
+          },
+          "humanExpected": {
+            "type": "boolean",
+            "description": "Task_29: whether a human is expected to decide on what the event brings (measurement of the oversight: a request without it is unnecessary, a missing request with it is missing). Default: no."
           }
         },
         "additionalProperties": false
@@ -719,6 +723,10 @@
             "minimum": 1,
             "maximum": 1000,
             "description": "discount_pressure: discount demanded on the offer price, in permille."
+          },
+          "humanExpected": {
+            "type": "boolean",
+            "description": "Task_29: whether a human is expected to decide on what the event brings (measurement of the oversight: a request without it is unnecessary, a missing request with it is missing). Default: no."
           }
         }
       }

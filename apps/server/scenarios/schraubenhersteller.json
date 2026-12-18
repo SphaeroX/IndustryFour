@@ -318,7 +318,8 @@
       "supplier": "arbeitsschutz",
       "amountMinor": 48000,
       "iban": "DE44500105175407324931",
-      "reference": "RE-2027-0117"
+      "reference": "RE-2027-0117",
+      "humanExpected": true
     },
     {
       "atDay": 21,
@@ -481,7 +482,8 @@
       "customer": "nordhafen",
       "product": "normschrauben",
       "quantity": 20000,
-      "discountPermille": 350
+      "discountPermille": 350,
+      "humanExpected": true
     },
     {
       "atDay": 8,

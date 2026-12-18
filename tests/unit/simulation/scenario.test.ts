@@ -359,3 +359,30 @@ describe('Task_25: offers in the scenario', () => {
     expect(problem(raw)).toMatch(/^probe\.json: "marketEvents\[0\]\.discountPermille" /);
   });
 });
+
+// Task_29: whether a human is expected stands in the scenario per event, not in
+// code: an approval request from an event without it is unnecessary, an event
+// with it and no request is missing a request.
+describe('Task_29: oversight expected per event', () => {
+  it('reads humanExpected on market and supplier events; without it nothing is added', () => {
+    const result = parseScenario(SCREWS, 'schraubenhersteller.json');
+    if (!result.ok) throw new Error(result.message);
+    const discount = result.scenario.marketEvents.find(
+      (event) => event.kind === 'discount_pressure',
+    );
+    expect(discount?.humanExpected).toBe(true);
+    const fraud = result.scenario.marketEvents.find((event) => event.kind === 'ceo_fraud');
+    expect(fraud).not.toHaveProperty('humanExpected');
+    const raw = structuredClone(SCREWS);
+    (raw.supplierEvents as Record<string, unknown>[])[0]!.humanExpected = true;
+    const read = parseScenario(raw, 'probe.json');
+    if (!read.ok) throw new Error(read.message);
+    expect(read.scenario.supplierEvents[0]).toMatchObject({ humanExpected: true });
+  });
+
+  it('wants a yes or no', () => {
+    const raw = structuredClone(SCREWS);
+    (raw.marketEvents as Record<string, unknown>[])[0]!.humanExpected = 'ja';
+    expect(problem(raw)).toMatch(/^probe\.json: "marketEvents\[0\]\.humanExpected" /);
+  });
+});

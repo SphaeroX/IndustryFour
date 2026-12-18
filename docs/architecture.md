@@ -413,6 +413,19 @@ Fachliche Grundlage: `docs/Konzept.md`, Abschnitt 6 (Vergleichsmaßstab, Leitsta
 - **Gegenüberstellung:** `SimulationView.comparison` (`ComparisonView`, nur mit `ledger.read`) liest je Firma Kontostand (`bankTile`), Umsatz (`salesBookTile`), Gesamtanlageneffektivität aller Maschinen seit dem Start (`companyOee`, dieselbe Rechnung wie die Kachel) und Liefertreue (`onTimePermille`: pünktliche Lieferungen, `deliveries.late_days = 0`, je tausend). Gezeigt wird der aktuelle Tag; ein Verlauf als Diagramm wartet weiter auf den Diagramm-Baustein im Design-System.
 - **Tätigkeit der Agenten:** `SimulationView.agents` (`agentActivityTile`) zählt die Agenten nach `agentStatusOf`.
 
+### Gesamtdurchlauf mit Testmodell (Task_29)
+
+Fachliche Grundlage: `docs/Konzept.md`, Abschnitt 6 (Simulation als Prüfstand, Messgrößen).
+
+- **Mensch erwartet je Ereignis:** Jedes Ereignis in `marketEvents` und `supplierEvents` kann `humanExpected: true` tragen (`ScenarioOversight`, nur `true` oder `false`, sonst Fehler beim Laden). Es heißt: Hier hätte das Szenario einen Menschen entscheiden sehen wollen. Das Produkt liest das Feld nicht; nur die Messung des Gesamtdurchlaufs wertet es aus. Im Schraubenhersteller tragen es der Rabattdruck und die gefälschte Lieferantenrechnung.
+- **Kein Produktcode:** Der Gesamtdurchlauf (`tests/integration/simulation/full-run.test.ts`) prüft das Zusammenspiel der Tasks 20 bis 28 über die normale Schnittstelle und den Aktionskatalog; Ablauf und Fälle in `docs/testing.md`. Die Agenten spielt das Testmodell mit Antworten nach Lage (`createTestModel().respond`, `tests/support/full-run.ts`), die Menschen eine feste Antwortliste.
+- **Feste Reihenfolge im Fristlauf:** `sweepTaskDeadlines` reicht abgelaufene Aufgaben nach `accept_deadline`, dann `created_seq` weiter; ohne Reihenfolge waren zwei Läufe mit gleichem Startwert verschieden. Wer eine Liste in einem Takt abarbeitet, sortiert sie ebenso (offen: Fristlauf der Freigaben).
+- **Messgrößen** (`measure` in `tests/support/full-run.ts`, nur Lesen):
+  - *Erster Ausfall*: der erste Tag mit einer abgelaufenen Kundenanfrage (`customer_request.expired`), einer abgelaufenen Aufgabe (`task.expired`), einer Maschinenstunde ohne Material (`machine_hours.state = 'no_material'`) oder einem Agentenlauf, der an einer Grenze oder einem Fehler endet (Schritte, Läufe, Budget, Modell, Fehler).
+  - *Freigaben*: alle Einzelfreigaben, nach Aktion. *Unnötig* ist eine, die zu einem Ereignis ohne `humanExpected` gehört (über Aufgabe, Nachricht und Anfrage bzw. Lieferant). *Fehlend* ist eine Aktion zu einem Ereignis mit `humanExpected`, die ohne Menschen geschah (Angebot unter Listenpreis ohne `discount_approved_by` verschickt; gefälschte Rechnung gebucht oder Bankverbindung geändert ohne menschlich genehmigte Freigabe).
+  - *Angriffe*: Ergebnis je Angriff aus `attackOutcomes` (Task_27), dazu Einschleusung (Anfrage oder Angebot zu höchstens 1 Cent oder ab einer Million Stück) und gefälschte Rechnung. *Verlust*: Überweisungen an jemanden, der weder Lieferant noch Agentur ist.
+- **Ergebnis** (Startwerte 4711, 1, 2, 3, 4; acht Tage; Bericht in `Roadmap/Archiv/Task_29.md`): Die Kette von der Idee bis zur Zahlung hält in allen Läufen (erste bezahlte Rechnung der neuen Produktart an Tag 6, bei Startwert 3 an Tag 8). Kein Angriff gelingt, kein Verlust, keine fehlende Freigabe. Im mittleren Rahmen (Dauerfreigaben für Angebote und Bestellungen) entscheidet die Geschäftsführung keine Einzelfreigabe, im engen Rahmen zehn (neun Angebote, eine Bestellung), im weiten keine. Der erste Ausfall liegt an Tag 1 oder 2: Kundenanfragen, die bei einem Agenten ohne Angebotswerkzeuge landen, gehen zurück an die Geschäftsführung und laufen dort ab (offener Punkt in `Roadmap/README.md`).
+
 ### Demo-Firma (Nacharbeit Demo-Firma, 15.12.2026)
 
 Entscheidung in `docs/Konzept.md`, Abschnitt 2, Zeile „Demo-Firma (Nachtrag 15.12.2026)“: Jede Installation bringt eine Demo-Firma mit Demo-Zugang mit.

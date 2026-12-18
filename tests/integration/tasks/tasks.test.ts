@@ -17,7 +17,7 @@ import { rightsAuthorizer } from '../../../apps/server/src/permissions/authorize
 import { sweepTaskDeadlines } from '../../../apps/server/src/tasks/deadline-sweep.ts';
 import { createTestApp, sessionCookieOf, signUp, TEST_PASSWORD } from '../../support/app.ts';
 import { testAppUrl } from '../../support/database.ts';
-import { eventsOf } from '../../support/events.ts';
+import { eventsOf, withOwnerConnection } from '../../support/events.ts';
 
 // Tasks with assignment and acceptance (Task_07) through the real interfaces:
 // the rules, the chain up to the supervisor, the deadline run, concurrency,
@@ -347,6 +347,32 @@ describe('the deadline run', () => {
     expect(expired).toHaveLength(1);
     expect(expired[0]!.actor.kind).toBe('system');
     expect(expired[0]!.via).toBe('deadline');
+  });
+
+  it('passes due tasks on in a fixed order: deadline, then the order they were created (Task_29)', async () => {
+    // Without an order the database returns rows as they lie on disk; a row
+    // that was updated moves to the end. Then the same seed passed tasks on in
+    // a different order and the next assignee changed between runs.
+    const c = await company();
+    await c.type('anfrage', 'human_first');
+    const first = await c.create(c.ceo, { typeCode: 'anfrage' });
+    const second = await c.create(c.ceo, { typeCode: 'anfrage' });
+    // Move the first task to a new place on disk and in the deadline index
+    // (same values in the end).
+    await withOwnerConnection(async (client) => {
+      for (const shift of ['1 millisecond', '-1 millisecond']) {
+        await client.query(
+          `update tasks set accept_deadline = accept_deadline + $2::interval where id = $1`,
+          [first.id, shift],
+        );
+      }
+    });
+    clock.advance(25 * 60 * 60 * 1000);
+    await sweep();
+    const expired = (await eventsOf(c.firm.session.tenant.id))
+      .filter((event) => event.name === 'task.expired')
+      .map((event) => event.subject_id);
+    expect(expired).toEqual([first.id, second.id]);
   });
 
   it('leaves a task at the top without a deadline when nobody is left', async () => {

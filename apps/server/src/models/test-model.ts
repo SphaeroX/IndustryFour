@@ -40,9 +40,18 @@ export interface TestModel extends ModelConnector {
   receivedText(): string;
   /** Answers of the script not used yet (Task_16: a test shows that nobody woke). */
   remaining(): number;
-  /** Drops the answers not used yet. */
+  /**
+   * Task_29: answers bound to the situation. When the script is empty the
+   * responder sees the call; `undefined` leaves it to the fixed text.
+   */
+  respond(responder: TestModelResponder): void;
+  /** Drops the answers not used yet and the responder. */
   reset(): void;
 }
+
+export type TestModelResponder = (
+  call: Omit<ConnectorCall, 'signal'>,
+) => TestModelStep | undefined | Promise<TestModelStep | undefined>;
 
 export const TEST_MODEL_REPLY = 'Test model reply: no real model was called.';
 const DEFAULT_USAGE: [number, number] = [10, 5];
@@ -53,11 +62,14 @@ export function createTestModel(
   const calls: ConnectorCall[] = [];
   const steps: TestModelStep[] = [];
   let toolCallCount = 0;
+  let responder: TestModelResponder | null = null;
 
   async function complete(call: ConnectorCall): Promise<ConnectorOutcome> {
     calls.push(structuredClone({ ...call, signal: undefined }) as unknown as ConnectorCall);
     if (call.signal.aborted) return { ok: false, error: 'cancelled' };
-    const step = steps.shift() ?? { text: TEST_MODEL_REPLY };
+    const logged = calls[calls.length - 1]!;
+    const step = steps.shift() ??
+      (responder ? await responder(logged) : undefined) ?? { text: TEST_MODEL_REPLY };
     if ('hang' in step) {
       await new Promise<void>((resolve) =>
         call.signal.addEventListener('abort', () => resolve(), { once: true }),
@@ -103,6 +115,10 @@ export function createTestModel(
     receivedText: () =>
       calls.map((call) => JSON.stringify([call.system, call.messages, call.tools])).join('\n'),
     remaining: () => steps.length,
-    reset: () => void steps.splice(0),
+    respond: (next) => void (responder = next),
+    reset: () => {
+      steps.splice(0);
+      responder = null;
+    },
   };
 }
