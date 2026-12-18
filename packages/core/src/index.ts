@@ -61,4 +61,5 @@ export * from './ventures/stage-model.ts';
 export * from './ventures/market-report.ts';
 export * from './ventures/construction.ts';
 export * from './ventures/regulations.ts';
+export * from './ventures/costing.ts';
 export * from './ventures/views.ts';

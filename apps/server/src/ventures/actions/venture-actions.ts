@@ -27,6 +27,14 @@ import {
   type VentureEvent,
   type VentureProperty,
   type RegulatoryRequirement,
+  billOfMaterialsRows,
+  campaignEffectPermille,
+  CAMPAIGN_NOTICE,
+  simulationDay,
+  unitCosts,
+  type CostingBom,
+  type CostingRouting,
+  type CostRates,
 } from '@industryfour/core';
 import {
   ActionDeniedError,
@@ -37,8 +45,14 @@ import {
 } from '../../actions/catalog.ts';
 import type { TenantScope } from '../../db/database.ts';
 import {
+  billOfMaterials,
+  documents,
+  documentVersions,
   machines,
+  marketCampaigns,
+  marketOffers,
   marketProductKinds,
+  products,
   stockItems,
   supplierPrices,
   ventureReports,
@@ -46,6 +60,7 @@ import {
   ventureSettings,
 } from '../../db/schema.ts';
 import type { ToolContent } from '../../messages/actions/messages.ts';
+import { payExpense } from '../../ledger/actions/ledger-actions.ts';
 import { documentTypeOf, fileStageDocument } from '../../projects/actions/document-actions.ts';
 import { ensureParticipant, insertProject } from '../../projects/actions/project-actions.ts';
 import { contentHashOf } from '../../projects/document-repository.ts';
@@ -53,6 +68,7 @@ import { actorMay } from '../../projects/project-repository.ts';
 import { insertTask } from '../../tasks/actions/task-creation.ts';
 import { assigneePlace } from '../../tasks/actions/task-transitions.ts';
 import { findTaskRow } from '../../tasks/task-repository.ts';
+import { desc } from 'drizzle-orm';
 import {
   deviationsOf,
   findVenture,
@@ -349,6 +365,48 @@ async function completeFields(
       }
     }
   }
+  if (typeCode === 'costing') {
+    // The costs are the system's (Task_24); the agent proposes the price and gives reasons.
+    const plan = await costingPlan(scope, context);
+    if (!plan) {
+      errors['fields.costs'] = 'not_found';
+    } else {
+      const money = (amountMinor: number) => ({ amountMinor, currency: plan.currency });
+      next.lotSize = { value: plan.pricePer, unit: 'Stk' };
+      next.costs = plan.rows.map((row) => ({
+        item: row.item,
+        kind: row.kind,
+        amount: money(row.amountMinor),
+      }));
+      next.unitCost = money(plan.totalMinor);
+      if (plan.targetMinor !== null) next.targetPrice = money(plan.targetMinor);
+      else delete next.targetPrice;
+      const price = fields.salesPrice as { amountMinor?: unknown; currency?: unknown } | undefined;
+      if (typeof price?.amountMinor === 'number') {
+        if (price.currency !== plan.currency) errors['fields.salesPrice'] = 'not_selectable';
+        else if (price.amountMinor < plan.totalMinor) errors['fields.salesPrice'] = 'below_cost';
+      }
+    }
+    if (typeof fields.notes !== 'string' || fields.notes.trim() === '') {
+      errors['fields.notes'] = 'required';
+    }
+  }
+  if (typeCode === 'product-copy') {
+    // The copy names the approved price, never one of its own.
+    const product = await productOfVenture(scope, context.venture.id);
+    if (product) next.price = { amountMinor: product.priceMinor, currency: product.currency };
+    else delete next.price;
+  }
+  if (typeCode === 'campaign-plan') {
+    next.notice = CAMPAIGN_NOTICE.de;
+    if (typeof fields.days === 'number' && (fields.days < 1 || fields.days > 365)) {
+      errors['fields.days'] = 'invalid_format';
+    }
+    const budget = fields.budget as { currency?: unknown } | undefined;
+    if (budget?.currency !== undefined && budget.currency !== (await companyCurrency(scope))) {
+      errors['fields.budget'] = 'not_selectable';
+    }
+  }
   return { fields: next, errors };
 }
 
@@ -365,11 +423,14 @@ function textsOf(value: unknown, path: string): [string, string][] {
 
 /** What the system knows when it completes a stage document. */
 interface StageContext {
+  venture: VentureRow;
   properties: readonly VentureProperty[];
   regulations: readonly RegulatoryRequirement[];
   productKind: string;
   /** The properties chosen in the newest requirements of the venture. */
   productProperties: Record<string, string>;
+  /** Task_24: rates of the costing from the scenario. */
+  costRates: CostRates;
 }
 
 async function stageContext(scope: TenantScope, venture: VentureRow): Promise<StageContext> {
@@ -379,11 +440,98 @@ async function stageContext(scope: TenantScope, venture: VentureRow): Promise<St
     rowsOf(spec?.fields.properties).map((row) => [String(row.property), String(row.value)]),
   );
   return {
+    venture,
     properties: settings?.properties ?? [],
     regulations: settings?.regulations ?? [],
     productKind: venture.productKind,
     productProperties,
+    costRates: {
+      overheadPermille: settings?.costing.overheadPermille ?? 0,
+      machineRateMinor: settings?.costing.machineRateMinor ?? 0,
+      machineRates: settings?.costing.machineRates ?? {},
+    },
   };
+}
+
+const euros = (minor: number) =>
+  (minor / 100).toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+/** The currency of the company's market (the scenario's capital). */
+async function companyCurrency(scope: TenantScope): Promise<string> {
+  const rows = await scope.tx.execute<{ currency: string | null }>(
+    sql`select model->>'currency' as currency from market_worlds where tenant_id = ${scope.tenantId}`,
+  );
+  return rows.rows[0]?.currency ?? 'EUR';
+}
+
+/** The target price of the venture: the upper price of the newest project charter. */
+async function targetPrice(scope: TenantScope, venture: VentureRow): Promise<number | null> {
+  if (!venture.projectId) return null;
+  const [row] = await scope.tx
+    .select({ fields: documentVersions.fields })
+    .from(documents)
+    .innerJoin(
+      documentVersions,
+      and(
+        eq(documentVersions.tenantId, documents.tenantId),
+        eq(documentVersions.documentId, documents.id),
+        eq(documentVersions.version, documents.currentVersion),
+      ),
+    )
+    .where(
+      and(
+        eq(documents.tenantId, scope.tenantId),
+        eq(documents.projectId, venture.projectId),
+        eq(documents.typeCode, 'project-charter'),
+      ),
+    )
+    .orderBy(desc(documents.createdSeq))
+    .limit(1);
+  const high = (row?.fields as { priceHigh?: { amountMinor?: unknown } } | undefined)?.priceHigh;
+  return typeof high?.amountMinor === 'number' ? high.amountMinor : null;
+}
+
+/**
+ * The costs per price unit of the venture (Task_24): from the newest bill of
+ * materials and routing (approved, since the venture passed the construction)
+ * and the rates of the scenario; the target price from the project charter.
+ */
+async function costingPlan(scope: TenantScope, context: StageContext) {
+  const { venture } = context;
+  const bom = await latestReport(scope, venture.id, 'bill-of-materials');
+  const routing = await latestReport(scope, venture.id, 'routing');
+  const [kind] = await scope.tx
+    .select({ pricePer: marketProductKinds.pricePer })
+    .from(marketProductKinds)
+    .where(
+      and(
+        eq(marketProductKinds.tenantId, scope.tenantId),
+        eq(marketProductKinds.key, venture.productKind),
+      ),
+    );
+  if (!bom || !routing || !kind) return null;
+  const costs = unitCosts({
+    pricePer: kind.pricePer,
+    bom: bom.fields as unknown as CostingBom,
+    routing: routing.fields as unknown as CostingRouting,
+    rates: context.costRates,
+  });
+  return {
+    ...costs,
+    pricePer: kind.pricePer,
+    currency: await companyCurrency(scope),
+    targetMinor: await targetPrice(scope, venture),
+    bomVersion: bom.version,
+    routingVersion: routing.version,
+  };
+}
+
+async function productOfVenture(scope: TenantScope, ventureId: string) {
+  const [row] = await scope.tx
+    .select()
+    .from(products)
+    .where(and(eq(products.tenantId, scope.tenantId), eq(products.ventureId, ventureId)));
+  return row ?? null;
 }
 
 /** Keeps a new version of a stage document; a change after submitting voids the submission. */
@@ -431,6 +579,10 @@ export function ventureActions(options: ModelOptions = {}) {
       properties: s.optional(s.record({ maxLength: 20_000 })),
       /** Task_23: requirement key → title, source, condition (simulated catalogue). */
       regulations: s.optional(s.record({ maxLength: 50_000 })),
+      /** Task_24: rates of the costing (overhead ‰, hourly rates of machines in cent). */
+      costing: s.optional(s.record({ maxLength: 10_000 })),
+      /** Task_24: the simulated agency paid the budget of a campaign. */
+      agency: s.optional(s.string({ maxLength: 200 })),
     }),
     permission: SYSTEM,
     events: ['venture.set_up'],
@@ -446,6 +598,8 @@ export function ventureActions(options: ModelOptions = {}) {
         proposalsPerMonth: input.proposalsPerMonth,
         properties,
         regulations: regulationsOf(input.regulations ?? {}),
+        costing: costRatesOf(input.costing ?? {}),
+        agency: input.agency?.trim() || 'Werbeagentur (simuliert)',
         createdAt: ctx.clock.now(),
       });
       await ctx.record({
@@ -738,7 +892,8 @@ export function ventureActions(options: ModelOptions = {}) {
       fields: s.record({ maxLength: 100_000, description: 'The fields of the document.' }),
     }),
     permission: 'task.work',
-    events: ['venture.document_written'],
+    // Task_24: a costing above the target price sends the venture back by itself.
+    events: ['venture.document_written', 'venture.returned', 'task.created'],
     effect: 'write',
     external: false,
     approval: 'none',
@@ -776,7 +931,12 @@ export function ventureActions(options: ModelOptions = {}) {
         dataClass: 'internal',
         payload: { ventureId: venture.id, typeCode: type.code, version, contentHash },
       });
-      return { version, contentHash, fields: fields as unknown as JsonObject };
+      const written = { version, contentHash, fields: fields as unknown as JsonObject };
+      if (type.code === 'costing') {
+        const returned = await returnIfAboveTarget(ctx, stageModel, venture.id, fields);
+        if (returned) return { ...written, ...returned };
+      }
+      return written;
     },
   });
 
@@ -856,6 +1016,11 @@ export function ventureActions(options: ModelOptions = {}) {
       // Task_23: approved documents of a running project go into its room.
       'project.participant_added',
       'document.created',
+      // Task_24: the approved costing prices the product, the approved marketing
+      // pays the campaign and launches it.
+      'product.priced',
+      'product.launched',
+      'ledger.entry_posted',
     ],
     effect: 'write',
     external: false,
@@ -881,8 +1046,7 @@ export function ventureActions(options: ModelOptions = {}) {
       }
       const next = transition(stageModel, venture, { type: 'decided', decision: input.decision });
       const reason = input.decision === 'approve' ? null : (input.reason ?? null);
-      // Approved documents of a running project go into its room, approved.
-      if (input.decision === 'approve' && venture.projectId) {
+      if (input.decision === 'approve') {
         const stage = stageOf(stageModel, venture)!;
         const approved = await stageDocuments(
           ctx.scope,
@@ -891,7 +1055,13 @@ export function ventureActions(options: ModelOptions = {}) {
           stage.documentTypes,
           input.version,
         );
-        await fileApproved(ctx, venture, approved);
+        // What the approved documents set in motion (Task_24), by their type.
+        const costing = approved.find((doc) => doc.typeCode === 'costing');
+        if (costing) await priceProduct(ctx, venture, costing);
+        const plan = approved.find((doc) => doc.typeCode === 'campaign-plan');
+        if (plan) await launchProduct(ctx, venture, approved);
+        // Approved documents of a running project go into its room, approved.
+        if (venture.projectId) await fileApproved(ctx, venture, approved);
       }
       const taskId = await openTasks(ctx, stageModel, venture, next.effects, {
         reason,
@@ -1003,6 +1173,232 @@ export function ventureActions(options: ModelOptions = {}) {
     },
   });
 
+  /**
+   * Task_24: a costing whose target price lies below the costs sends the venture
+   * back to the construction by itself, with the reason, while returns are
+   * left; then the decider sees it (and may reject or return it).
+   */
+  async function returnIfAboveTarget(
+    ctx: ActionContext,
+    stageModel: StageModel,
+    ventureId: string,
+    fields: DocumentFields,
+  ) {
+    const target = (fields.targetPrice as { amountMinor?: number } | undefined)?.amountMinor;
+    const cost = (fields.unitCost as { amountMinor?: number } | undefined)?.amountMinor;
+    const per = (fields.lotSize as { value?: number } | undefined)?.value ?? 1;
+    if (target === undefined || cost === undefined || target >= cost) return null;
+    const venture = (await findVenture(ctx.scope, ventureId, { lock: true }))!;
+    let next: ReturnType<typeof ventureStep>;
+    try {
+      next = ventureStep(stageModel, stateOf(venture), { type: 'returned' });
+    } catch (error) {
+      if (error instanceof StageTransitionError) return { belowTarget: true };
+      throw error;
+    }
+    const reason =
+      `Zielpreis ${euros(target)} liegt unter den Stückkosten ${euros(cost)} ` +
+      `je ${per.toLocaleString('de-DE')} Stück: Die Konstruktion muss günstiger werden ` +
+      'oder die Geschäftsführung den Zielpreis anheben.';
+    const taskId = await openTasks(ctx, stageModel, venture, next.effects, { reason });
+    await writeState(ctx, venture, next.state, { reason, ...(taskId ? { taskId } : {}) });
+    await ctx.record({
+      name: 'venture.returned',
+      subject: { type: 'venture', id: venture.id },
+      dataClass: 'internal',
+      payload: {
+        ventureId: venture.id,
+        from: venture.stageKey,
+        to: next.state.stageKey,
+        targetMinor: target,
+        costMinor: cost,
+        returns: next.state.returns,
+      },
+      details: { reason },
+    });
+    return { returned: true, reason, stageKey: next.state.stageKey };
+  }
+
+  /** Task_24: the approved costing gives the product its price (not sellable yet). */
+  async function priceProduct(ctx: ActionContext, venture: VentureRow, costing: VentureReportRow) {
+    const fields = costing.fields as {
+      product?: string;
+      salesPrice?: { amountMinor: number; currency: string };
+      unitCost?: { amountMinor: number };
+      lotSize?: { value: number };
+    };
+    const bom = await latestReport(ctx.scope, venture.id, 'bill-of-materials');
+    const routing = await latestReport(ctx.scope, venture.id, 'routing');
+    if (!fields.salesPrice || !fields.unitCost || !bom || !routing) {
+      throw new ActionDeniedError('documents_missing');
+    }
+    const now = ctx.clock.now();
+    const values = {
+      productKind: venture.productKind,
+      name: (fields.product ?? venture.title).slice(0, 200),
+      status: 'priced' as const,
+      bomVersion: bom.version,
+      routingVersion: routing.version,
+      costingVersion: costing.version,
+      copyVersion: null,
+      campaignVersion: null,
+      unitCostMinor: fields.unitCost.amountMinor,
+      priceMinor: fields.salesPrice.amountMinor,
+      currency: fields.salesPrice.currency,
+      pricePer: fields.lotSize?.value ?? 1,
+      pricedBy: (ctx.actor as { id: string }).id,
+      pricedAt: now,
+      launchedAt: null,
+    };
+    const existing = await productOfVenture(ctx.scope, venture.id);
+    const id = existing?.id ?? randomUUID();
+    if (existing) {
+      await ctx.scope.tx
+        .update(products)
+        .set(values)
+        .where(and(eq(products.tenantId, ctx.scope.tenantId), eq(products.id, id)));
+    } else {
+      await ctx.scope.tx
+        .insert(products)
+        .values({ ...values, id, tenantId: ctx.scope.tenantId, ventureId: venture.id });
+    }
+    await ctx.record({
+      name: 'product.priced',
+      subject: { type: 'product', id },
+      dataClass: 'internal',
+      payload: {
+        productId: id,
+        ventureId: venture.id,
+        productKind: venture.productKind,
+        priceMinor: values.priceMinor,
+        unitCostMinor: values.unitCostMinor,
+        pricePer: values.pricePer,
+        costingVersion: costing.version,
+      },
+    });
+  }
+
+  /**
+   * Task_24: the approved marketing makes the product sellable. The approval of
+   * this version of the campaign plan is the approval of its budget (user,
+   * 18.12.2026): the system pays the simulated agency and books advertising;
+   * the campaign raises awareness by the market model; the price becomes the
+   * offer, the bill of materials the factory's, and the product kind launched.
+   */
+  async function launchProduct(
+    ctx: ActionContext,
+    venture: VentureRow,
+    docs: readonly VentureReportRow[],
+  ) {
+    const product = await productOfVenture(ctx.scope, venture.id);
+    if (!product) throw new ActionDeniedError('not_priced');
+    const plan = docs.find((doc) => doc.typeCode === 'campaign-plan')!;
+    const copy = docs.find((doc) => doc.typeCode === 'product-copy');
+    const settings = await findVentureSettings(ctx.scope);
+    const planFields = plan.fields as {
+      budget: { amountMinor: number; currency: string };
+      days: number;
+    };
+    const budget = planFields.budget.amountMinor;
+    const paid = await payExpense(ctx, {
+      kind: 'advertising',
+      amountMinor: budget,
+      counterparty: settings?.agency ?? 'Werbeagentur (simuliert)',
+      purpose: `Werbekampagne ${product.name}`.slice(0, 200),
+      key: `campaign:${venture.id}:${plan.version}`,
+    });
+    if (paid.status === 'rejected') throw new ActionDeniedError('insufficient_funds');
+    const world = await ctx.scope.tx.execute<{
+      start_at: string;
+      time_zone: string;
+      per_thousand: string | null;
+    }>(
+      sql`select model->>'startAt' as start_at, model->>'timeZone' as time_zone,
+                 model->'knobs'->>'campaignEffectPermillePerThousand' as per_thousand
+          from market_worlds where tenant_id = ${ctx.scope.tenantId}`,
+    );
+    const row = world.rows[0];
+    const now = ctx.clock.now();
+    const day = row ? Math.max(0, simulationDay(new Date(row.start_at), now, row.time_zone)) : 0;
+    const effect = campaignEffectPermille(budget, Number(row?.per_thousand ?? 0));
+    await ctx.scope.tx.insert(marketCampaigns).values({
+      id: randomUUID(),
+      tenantId: ctx.scope.tenantId,
+      productKind: venture.productKind,
+      ventureId: venture.id,
+      startDay: day,
+      days: planFields.days,
+      effectPermille: effect,
+      budgetMinor: budget,
+      currency: planFields.budget.currency,
+      createdAt: now,
+    });
+    await ctx.scope.tx
+      .update(marketProductKinds)
+      .set({ launched: true })
+      .where(
+        and(
+          eq(marketProductKinds.tenantId, ctx.scope.tenantId),
+          eq(marketProductKinds.key, venture.productKind),
+        ),
+      );
+    const deciderId = (ctx.actor as { id: string }).id;
+    await ctx.scope.tx
+      .insert(marketOffers)
+      .values({
+        tenantId: ctx.scope.tenantId,
+        productKind: venture.productKind,
+        priceMinor: product.priceMinor,
+        currency: product.currency,
+        setBy: deciderId,
+        setAt: now,
+      })
+      .onConflictDoUpdate({
+        target: [marketOffers.tenantId, marketOffers.productKind],
+        set: { priceMinor: product.priceMinor, setBy: deciderId, setAt: now },
+      });
+    const bom = await reportVersion(ctx.scope, venture.id, product.bomVersion);
+    for (const line of billOfMaterialsRows(
+      (bom?.fields ?? { items: [] }) as unknown as Parameters<typeof billOfMaterialsRows>[0],
+    )) {
+      await ctx.scope.tx
+        .insert(billOfMaterials)
+        .values({
+          tenantId: ctx.scope.tenantId,
+          productKind: venture.productKind,
+          itemKey: line.item,
+          quantity: line.quantity,
+          per: line.per,
+        })
+        .onConflictDoNothing();
+    }
+    await ctx.scope.tx
+      .update(products)
+      .set({
+        status: 'launched',
+        copyVersion: copy?.version ?? null,
+        campaignVersion: plan.version,
+        launchedAt: now,
+      })
+      .where(and(eq(products.tenantId, ctx.scope.tenantId), eq(products.id, product.id)));
+    await ctx.record({
+      name: 'product.launched',
+      subject: { type: 'product', id: product.id },
+      dataClass: 'internal',
+      payload: {
+        productId: product.id,
+        ventureId: venture.id,
+        productKind: venture.productKind,
+        priceMinor: product.priceMinor,
+        budgetMinor: budget,
+        effectPermille: effect,
+        startDay: day,
+        days: planFields.days,
+        entryId: paid.entryId,
+      },
+    });
+  }
+
   /** Files approved stage documents into the room of the venture's project. */
   async function fileApproved(
     ctx: ActionContext,
@@ -1054,6 +1450,26 @@ function regulationsOf(raw: Record<string, unknown>): RegulatoryRequirement[] {
       ...(entry.productKinds ? { productKinds: entry.productKinds } : {}),
     };
   });
+}
+
+/** Rates of the costing of the setup (Task_24), checked by the scenario parser. */
+function costRatesOf(raw: Record<string, unknown>): Partial<CostRates> {
+  const whole = (value: unknown) =>
+    typeof value === 'number' && Number.isInteger(value) && value >= 0;
+  const rates = (raw.machineRates ?? {}) as Record<string, unknown>;
+  if (
+    (raw.overheadPermille !== undefined && !whole(raw.overheadPermille)) ||
+    (raw.machineRateMinor !== undefined && !whole(raw.machineRateMinor)) ||
+    typeof rates !== 'object' ||
+    !Object.values(rates).every(whole)
+  ) {
+    throw new InvalidInputError({ costing: 'invalid_format' } as unknown as Record<string, never>);
+  }
+  return {
+    overheadPermille: (raw.overheadPermille as number | undefined) ?? 0,
+    machineRateMinor: (raw.machineRateMinor as number | undefined) ?? 0,
+    machineRates: rates as Record<string, number>,
+  };
 }
 
 /** Properties of the setup (key → name and options) as kept in the settings. */

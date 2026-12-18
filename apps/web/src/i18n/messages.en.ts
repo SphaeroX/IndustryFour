@@ -1291,6 +1291,7 @@ export const en: Record<MessageKey, string> = {
   'auditTrail.filter.object.production_order': 'Production orders',
   'auditTrail.filter.object.venture': 'Ventures',
   'auditTrail.filter.object.venture_settings': 'Product development settings',
+  'auditTrail.filter.object.product': 'Product',
   'projects.title': 'Project rooms',
   'projects.sub': 'Rooms of the projects you take part in or may see.',
   'projects.new': 'Create project',
@@ -1540,6 +1541,7 @@ export const en: Record<MessageKey, string> = {
   'field.error.banned_word':
     'Statements such as “compliant” or “permitted” do not belong in hints.',
   'field.error.too_large': 'Too large.',
+  'field.error.below_cost': 'The price does not cover the unit costs.',
   'permission.stock.read': 'See stock, suppliers and orders',
   'permission.stock.move': 'Take goods from stock',
   'permission.stock.correct': 'Correct stock after counting',
@@ -2023,6 +2025,7 @@ export const en: Record<MessageKey, string> = {
   'permission.venture.decide': 'Decide on ventures',
   'subject.venture': 'Venture',
   'subject.venture_settings': 'Product development settings',
+  'subject.product': 'Product',
   'account.ventures': 'Product development',
   'ventures.title': 'Product development',
   'ventures.sub':
@@ -2125,6 +2128,20 @@ export const en: Record<MessageKey, string> = {
   'ventures.denied.documents_missing': 'Documents of this stage are still missing.',
   'ventures.denied.not_project_lead': 'The project lead decides on this stage.',
   'ventures.denied.returns_exhausted': 'The returns are used up: please approve or reject.',
+  'ventures.campaign.notice': 'Simplification of the simulation',
+  'ventures.campaign.noticeBody':
+    'Only budget and period of the campaign act on demand, through the market model, not the quality of the copy. With the approval the budget is transferred to the simulated agency and booked as advertising.',
+  'ventures.product.title': 'Product: {name}',
+  'ventures.product.status.priced': 'Price approved',
+  'ventures.product.status.launched': 'Sellable',
+  'ventures.product.price': 'Sales price per {per} pieces:',
+  'ventures.product.unitCost': 'Unit costs per {per} pieces:',
+  'ventures.product.pricedAt':
+    'Price approved on {at}; sellable only once the marketing is approved.',
+  'ventures.product.launchedAt': 'Launched on {at}.',
+  'ventures.denied.insufficient_funds':
+    'The bank account does not cover the budget of the campaign; nothing was booked.',
+  'ventures.denied.not_priced': 'The product has no approved price yet.',
   'ventures.denied.no_venture_setup': 'Product development is not set up in this company.',
   'chat.proposal.ventureTitle': 'Proposal: product idea',
   'chat.proposal.ventureBody': 'Idea "{title}" for the product kind {product}',
@@ -2146,4 +2163,11 @@ export const en: Record<MessageKey, string> = {
   'event.kind.venture.decided': 'Venture decided',
   'event.text.venture.project_started': 'The project of a venture was started',
   'event.kind.venture.project_started': 'Project started',
+  'event.text.venture.returned':
+    'A venture went back to an earlier stage because the target price is below the unit costs',
+  'event.kind.venture.returned': 'Venture returned',
+  'event.text.product.priced': '{actor} approved the price of the product {subject}',
+  'event.kind.product.priced': 'Price approved',
+  'event.text.product.launched': '{actor} launched the product {subject}',
+  'event.kind.product.launched': 'Product launched',
 };

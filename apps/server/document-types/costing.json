@@ -26,8 +26,8 @@
       "type": "quantity",
       "required": true,
       "label": {
-        "de": "Losgröße",
-        "en": "Lot size"
+        "de": "Bezugsmenge",
+        "en": "Price unit"
       },
       "units": ["Stk"]
     },
@@ -64,19 +64,37 @@
           "type": "money",
           "required": true,
           "label": {
-            "de": "Betrag je Stück",
-            "en": "Amount per piece"
+            "de": "Betrag je Bezugsmenge",
+            "en": "Amount per price unit"
           }
         }
       ]
+    },
+    {
+      "key": "unitCost",
+      "type": "money",
+      "required": false,
+      "label": {
+        "de": "Stückkosten je Bezugsmenge (berechnet)",
+        "en": "Costs per price unit (calculated)"
+      }
+    },
+    {
+      "key": "targetPrice",
+      "type": "money",
+      "required": false,
+      "label": {
+        "de": "Zielpreis laut Projektauftrag",
+        "en": "Target price of the project charter"
+      }
     },
     {
       "key": "salesPrice",
       "type": "money",
       "required": true,
       "label": {
-        "de": "Verkaufspreis je Stück",
-        "en": "Sales price per piece"
+        "de": "Verkaufspreis je Bezugsmenge",
+        "en": "Sales price per price unit"
       }
     },
     {
@@ -84,8 +102,8 @@
       "type": "longtext",
       "required": false,
       "label": {
-        "de": "Annahmen",
-        "en": "Assumptions"
+        "de": "Begründung und Annahmen",
+        "en": "Reasons and assumptions"
       }
     }
   ]

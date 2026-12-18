@@ -8,6 +8,7 @@ import {
   type MarketProductKind,
 } from '@industryfour/core';
 import type { TenantScope } from '../db/database.ts';
+import { campaignsOf } from './actions/market-actions.ts';
 
 /**
  * The simulated market of a company (Task_20). Market research answers from
@@ -39,6 +40,7 @@ export const simulatedMarket: MarketConnector<TenantScope> = {
       kinds: model.kinds,
       customers: model.customers,
       knobs: model.knobs,
+      campaigns: await campaignsOf(scope),
     });
   },
 };

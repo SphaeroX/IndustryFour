@@ -650,7 +650,8 @@ describe('repeatable', () => {
     const first = await history();
     expect(first.length).toBeGreaterThan(2);
     expect(await history()).toEqual(first);
-  });
+    // Two companies with eight agents each since Task_24: 20 s (approved by the user, 18.12.2026).
+  }, 20_000);
 });
 
 describe('access', () => {

@@ -624,10 +624,10 @@ describe('the stage regulations', () => {
     expect((await detail(firm, at.ventureId)).stageKey).toBe('regulations');
     const approved = await decide(firm, at.ventureId, 'approve');
     expect(approved.status, JSON.stringify(approved.body)).toBe(200);
-    // The costing follows with Task_24: until then the venture rests there.
+    // Since Task_24 the costing runs: accounting works on it (approved by the user, 18.12.2026).
     expect(await detail(firm, at.ventureId)).toMatchObject({
       stageKey: 'costing',
-      status: 'paused',
+      status: 'working',
     });
     const filed = await withOwnerConnection(
       async (client) =>

@@ -127,14 +127,16 @@ describe('stage model as data', () => {
     expect(parsed.ok).toBe(true);
     if (!parsed.ok) return;
     expect(parsed.value.stages).toHaveLength(10);
-    // Task_23 activates construction and regulations (approved by the user,
-    // 18.12.2026: the count goes up with the stages; seven with Task_24).
+    // Task_23 activates construction and regulations, Task_24 costing and
+    // marketing (approved by the user, 18.12.2026: seven active stages).
     expect(parsed.value.stages.filter((stage) => stage.active).map((stage) => stage.key)).toEqual([
       'idea',
       'market-analysis',
       'project-start',
       'construction',
       'regulations',
+      'costing',
+      'marketing',
     ]);
   });
 });

@@ -1322,6 +1322,7 @@ export const de = {
   'auditTrail.filter.object.production_order': 'Fertigungsaufträge',
   'auditTrail.filter.object.venture': 'Vorhaben',
   'auditTrail.filter.object.venture_settings': 'Einstellungen der Produktentstehung',
+  'auditTrail.filter.object.product': 'Produkt',
   'projects.title': 'Projekträume',
   'projects.sub': 'Räume der Projekte, an denen du teilnimmst oder die du sehen darfst.',
   'projects.new': 'Projekt anlegen',
@@ -1573,6 +1574,7 @@ export const de = {
   'field.error.banned_word':
     'Aussagen wie „erfüllt“, „zulässig“ oder „konform“ gehören nicht in Hinweise.',
   'field.error.too_large': 'Zu groß.',
+  'field.error.below_cost': 'Der Preis deckt die Stückkosten nicht.',
   'permission.stock.read': 'Lager, Lieferanten und Bestellungen sehen',
   'permission.stock.move': 'Ware aus dem Lager entnehmen',
   'permission.stock.correct': 'Lagerbestand nach Inventur korrigieren',
@@ -2060,6 +2062,7 @@ export const de = {
   'permission.venture.decide': 'Über Vorhaben entscheiden',
   'subject.venture': 'Vorhaben',
   'subject.venture_settings': 'Einstellungen der Produktentstehung',
+  'subject.product': 'Produkt',
   'account.ventures': 'Produktentstehung',
   'ventures.title': 'Produktentstehung',
   'ventures.sub':
@@ -2165,6 +2168,20 @@ export const de = {
   'ventures.denied.not_project_lead': 'Über diese Stufe entscheidet die Projektleitung.',
   'ventures.denied.returns_exhausted':
     'Die Rücksprünge sind ausgeschöpft: Bitte freigeben oder ablehnen.',
+  'ventures.campaign.notice': 'Vereinfachung der Simulation',
+  'ventures.campaign.noticeBody':
+    'Auf die Nachfrage wirken nur Budget und Zeitraum der Kampagne über das Marktmodell, nicht die Qualität der Texte. Mit der Freigabe wird das Budget an die simulierte Agentur überwiesen und als Werbeaufwand gebucht.',
+  'ventures.product.title': 'Produkt: {name}',
+  'ventures.product.status.priced': 'Preis freigegeben',
+  'ventures.product.status.launched': 'Verkaufsfähig',
+  'ventures.product.price': 'Verkaufspreis je {per} Stück:',
+  'ventures.product.unitCost': 'Stückkosten je {per} Stück:',
+  'ventures.product.pricedAt':
+    'Preis freigegeben am {at}; verkaufsfähig erst nach Freigabe des Marktauftritts.',
+  'ventures.product.launchedAt': 'Im Markt eingeführt am {at}.',
+  'ventures.denied.insufficient_funds':
+    'Das Bankkonto deckt das Budget der Kampagne nicht; nichts wurde gebucht.',
+  'ventures.denied.not_priced': 'Das Produkt hat noch keinen freigegebenen Preis.',
   'ventures.denied.no_venture_setup':
     'Die Produktentstehung ist in dieser Firma nicht eingerichtet.',
   'chat.proposal.ventureTitle': 'Vorschlag: Produktidee',
@@ -2188,6 +2205,13 @@ export const de = {
   'event.kind.venture.decided': 'Vorhaben entschieden',
   'event.text.venture.project_started': 'Das Projekt eines Vorhabens wurde gestartet',
   'event.kind.venture.project_started': 'Projekt gestartet',
+  'event.text.venture.returned':
+    'Ein Vorhaben ging zurück in eine frühere Stufe, weil der Zielpreis unter den Stückkosten liegt',
+  'event.kind.venture.returned': 'Vorhaben zurückgegeben',
+  'event.text.product.priced': '{actor} hat den Preis des Produkts {subject} freigegeben',
+  'event.kind.product.priced': 'Preis freigegeben',
+  'event.text.product.launched': '{actor} hat das Produkt {subject} in den Markt eingeführt',
+  'event.kind.product.launched': 'Produkt eingeführt',
 } as const;
 
 export type MessageKey = keyof typeof de;

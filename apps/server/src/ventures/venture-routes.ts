@@ -1,6 +1,11 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { eq } from 'drizzle-orm';
-import type { VentureDetailView, VenturesPageView, VentureSummaryView } from '@industryfour/core';
+import type {
+  ProductDetailView,
+  VentureDetailView,
+  VenturesPageView,
+  VentureSummaryView,
+} from '@industryfour/core';
 import type { ActionCatalog } from '../actions/catalog.ts';
 import type { TenantScope } from '../db/database.ts';
 import { marketProductKinds } from '../db/schema.ts';
@@ -8,6 +13,7 @@ import { findVisibleProject } from '../projects/project-repository.ts';
 import {
   loadStageModel,
   PRODUCT_DEVELOPMENT,
+  productDetail,
   ventureDetail,
   ventureSummaries,
   ventureSummaryOfProject,
@@ -88,6 +94,17 @@ export function registerVentureRoutes(app: FastifyInstance, ctx: VentureRouteCon
       return venture
         ? ventureDetail(scope, stageModel, venture, actor, ctx.documentTypesDir)
         : null;
+    });
+    return view ?? ctx.notFound(reply);
+  });
+
+  // Task_24: a product with the documents it rests on, for whoever sees its venture.
+  app.get<{ Params: { id: string } }>('/api/products/:id', anyone, async (request, reply) => {
+    const view = await inRequest(request, async (scope): Promise<ProductDetailView | null> => {
+      const detail = await productDetail(scope, request.params.id, ctx.documentTypesDir);
+      if (!detail) return null;
+      const visible = await visibleVentures(scope, actorOf(request));
+      return visible.some((row) => row.id === detail.product.ventureId) ? detail : null;
     });
     return view ?? ctx.notFound(reply);
   });

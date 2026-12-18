@@ -32,7 +32,9 @@ describe('production in the scenario (Task_21)', () => {
     expect(factory!.faultTaskType.code).toBe('stoermeldung');
     expect(factory!.maintenanceTaskType.code).toBe('wartung');
     expect(factory!.oeeTargetPermille).toBeGreaterThan(0);
-    for (const kind of result.scenario.productKinds) {
+    // Only launched kinds: a new product gets its bill of materials from the
+    // construction of its venture (Task_24, approved by the user, 18.12.2026).
+    for (const kind of result.scenario.productKinds.filter((entry) => entry.launched)) {
       expect(factory!.billOfMaterials.some((bill) => bill.productKind === kind.key)).toBe(true);
     }
     for (const kind of new Set(machines.map((machine) => machine.kind))) {

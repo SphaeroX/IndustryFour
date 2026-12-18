@@ -37,7 +37,9 @@ export type FieldErrorCode =
   // Ventures (Task_23): a requirement of the catalogue that does not apply to
   // the product, a word of a statement in hints on regulations.
   | 'not_applicable'
-  | 'banned_word';
+  | 'banned_word'
+  // Ventures (Task_24): a proposed price that does not cover the costs.
+  | 'below_cost';
 
 export type FieldErrors<Field extends string> = Partial<Record<Field, FieldErrorCode>>;
 

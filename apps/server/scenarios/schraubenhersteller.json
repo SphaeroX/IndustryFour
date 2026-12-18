@@ -167,6 +167,16 @@
       "supervisor": "leitung-produktion",
       "mission": "Du legst für neue Produkte Lastenheft, Stückliste und Fertigungsablauf an: Merkmale aus den vorgegebenen Möglichkeiten, Artikel aus dem Lieferantenkatalog, Maschinen aus der Fertigung.",
       "budgetMinor": 1500
+    },
+    {
+      "key": "marketing-agent",
+      "kind": "agent",
+      "templateCode": "marketing",
+      "displayName": "Marketing-Agent",
+      "unit": "vertrieb",
+      "supervisor": "leitung-vertrieb",
+      "mission": "Du schreibst Produkttexte und Kampagnenpläne für neue Produkte. Aussagen stützt du auf die freigegebenen Unterlagen; über Budget und Veröffentlichung entscheidet die Geschäftsführung.",
+      "budgetMinor": 1500
     }
   ],
   "bank": {
@@ -327,7 +337,8 @@
     "memoryFloorPermille": 200,
     "researchUncertaintyPermille": 200,
     "researchTrendUncertaintyPermille": 30,
-    "researchPeriodDays": 30
+    "researchPeriodDays": 30,
+    "campaignEffectPermillePerThousand": 40
   },
   "productKinds": [
     {
@@ -357,6 +368,21 @@
       "seasonAmplitudePermille": 0,
       "seasonPeakDay": 0,
       "volatilityPermille": 250
+    },
+    {
+      "key": "edelstahlschrauben",
+      "name": "Edelstahlschrauben",
+      "unit": "Stück",
+      "pricePer": 1000,
+      "baseDemandPerDay": 8000,
+      "referencePriceMinor": 11000,
+      "unitCostMinor": 8000,
+      "elasticityPermille": -1100,
+      "trendPermillePerYear": 60,
+      "seasonAmplitudePermille": 150,
+      "seasonPeakDay": 140,
+      "volatilityPermille": 200,
+      "launched": false
     }
   ],
   "customers": [
@@ -553,6 +579,20 @@
         "roleTitle": "Konstruktion",
         "rule": "agent_first",
         "acceptHours": 24
+      },
+      {
+        "code": "kalkulation",
+        "name": "Kalkulation",
+        "roleTitle": "Buchhaltung",
+        "rule": "agent_first",
+        "acceptHours": 24
+      },
+      {
+        "code": "marktauftritt",
+        "name": "Marktauftritt",
+        "roleTitle": "Marketing",
+        "rule": "agent_first",
+        "acceptHours": 24
       }
     ],
     "properties": [
@@ -637,6 +677,14 @@
         "source": "Sim-Katalog Elektro, Nr. 7",
         "productKinds": ["elektroteile"]
       }
-    ]
+    ],
+    "costing": {
+      "overheadPermille": 150,
+      "machineRateMinor": 4800,
+      "machineRates": {
+        "rollmaschine-2": 4200
+      }
+    },
+    "agency": "Werbeagentur Hafenblick (simuliert)"
   }
 }

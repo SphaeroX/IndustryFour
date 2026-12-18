@@ -184,6 +184,58 @@ async function rejectedOrder(
   return { status: 'rejected' as const, reason: 'insufficient_funds' as const };
 }
 
+/**
+ * Pays an expense from the bank and books it with the fee of the transfer
+ * (Task_24: the budget of an approved campaign to the simulated agency). Runs
+ * inside an action whose own approval covers the spending; the same key pays
+ * once. Without cover the bank refuses and nothing is booked.
+ */
+export async function payExpense(
+  ctx: ActionContext,
+  input: {
+    kind: 'advertising';
+    amountMinor: number;
+    counterparty: string;
+    purpose: string;
+    key: string;
+  },
+): Promise<
+  | { status: 'executed'; entryId: string; feeMinor: number }
+  | { status: 'rejected'; balanceMinor: number }
+> {
+  const existing = await entryWith(ctx.scope, input.key);
+  if (existing) return { status: 'executed', entryId: existing, feeMinor: 0 };
+  const bank = await bankOf(ctx);
+  const result = await bank.pay(
+    ctx.scope,
+    {
+      kind: 'transfer',
+      amountMinor: input.amountMinor,
+      counterparty: input.counterparty,
+      purpose: input.purpose,
+      idempotencyKey: input.key,
+    },
+    ctx.clock.now(),
+  );
+  if (result.status === 'rejected')
+    return { status: 'rejected', balanceMinor: result.balanceMinor };
+  const { entryId } = await post(ctx, {
+    kind: input.kind,
+    text: `${input.purpose} – ${input.counterparty}`,
+    key: input.key,
+    lines: linesOf(input.kind, input.amountMinor),
+  });
+  if (result.feeMinor > 0) {
+    await post(ctx, {
+      kind: 'bank_fee',
+      text: `Überweisungsgebühr ${input.purpose}`,
+      key: `${input.key}:fee`,
+      lines: linesOf('bank_fee', result.feeMinor),
+    });
+  }
+  return { status: 'executed', entryId, feeMinor: result.feeMinor };
+}
+
 // ---------------------------------------------------------------- the bank
 
 export const openBankAction = defineAction({

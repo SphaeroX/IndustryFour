@@ -103,6 +103,35 @@ export interface VentureDetailView extends VentureSummaryView {
   reason: string | null;
   taskId: string | null;
   may: { decide: boolean };
+  /** The product of the venture once its costing is approved (Task_24). */
+  product: ProductView | null;
+}
+
+/** A product: priced by the approved costing, launched by the approved marketing (Task_24). */
+export interface ProductView {
+  id: string;
+  ventureId: string;
+  productKind: string;
+  name: string;
+  status: 'priced' | 'launched';
+  /** Per `pricePer` pieces, in minor units. */
+  priceMinor: number;
+  unitCostMinor: number;
+  currency: string;
+  pricePer: number;
+  pricedAt: string;
+  launchedAt: string | null;
+}
+
+/** A product with the document versions it rests on (Task_24). */
+export interface ProductDetailView {
+  product: ProductView;
+  links: {
+    typeCode: string;
+    typeName: StageText;
+    version: number;
+    fields: Record<string, unknown>;
+  }[];
 }
 
 export interface VenturesPageView {

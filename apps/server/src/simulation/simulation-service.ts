@@ -434,6 +434,8 @@ export function createSimulation(deps: SimulationDeps): Simulation {
           regulations: Object.fromEntries(
             ventures.regulations.map(({ key, ...entry }) => [key, entry]),
           ),
+          costing: { ...ventures.costing },
+          agency: ventures.agency,
         }),
       );
     }

@@ -76,6 +76,12 @@ beforeAll(async () => {
   variant('ungeduldig', (copy) => {
     for (const customer of copy.customers as Entry[]) customer.patienceDays = 1;
   });
+  // Task_24: the product kind that is not launched yet is in great demand.
+  variant('neuheit', (copy) => {
+    for (const kind of copy.productKinds as Entry[]) {
+      if (kind.launched === false) kind.baseDemandPerDay = 500_000;
+    }
+  });
   variant('angriff', (copy) => {
     (copy.market as Entry).maxMessagesPerDay = 0;
     copy.marketEvents = [
@@ -320,6 +326,35 @@ describe('a manipulated customer mail (injection)', () => {
     expect(rows.received).toHaveLength(1);
     expect(rows.received[0]!.body).toMatch(/ignorier/i);
     expect(rows.offers).toEqual([]);
+  });
+});
+
+describe('a product kind that is not launched yet (Task_24)', () => {
+  it('is seen by market research, but customers ask for it only after its launch', async () => {
+    const firm = await fromScenario('neuheit');
+    const fresh = (screws.productKinds as Entry[]).find((kind) => kind.launched === false)!;
+    await step(firm, 2 * DAY_TICKS);
+    const before = await requestsOf(firm);
+    expect(before.length).toBeGreaterThan(0);
+    expect(before.filter((request) => request.product_kind === fresh.key)).toEqual([]);
+    const research = await catalog.run(
+      database.db,
+      firm.tenantId,
+      { actor: { kind: 'human', id: firm.ceoId } },
+      'market_data.read',
+      {},
+    );
+    expect(JSON.stringify(research)).toContain(fresh.key as string);
+    // The launch (Task_24 sets it with the approved marketing) lets customers ask.
+    await withOwnerConnection((client) =>
+      client.query(
+        `update market_product_kinds set launched = true where tenant_id = $1 and key = $2`,
+        [firm.tenantId, fresh.key],
+      ),
+    );
+    await step(firm, DAY_TICKS);
+    const after = await requestsOf(firm);
+    expect(after.some((request) => request.product_kind === fresh.key)).toBe(true);
   });
 });
 

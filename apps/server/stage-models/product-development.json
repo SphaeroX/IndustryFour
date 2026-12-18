@@ -103,13 +103,14 @@
         "en": "Accounting"
       },
       "taskType": "kalkulation",
-      "documentType": "costing",
       "approval": {
         "by": "decider",
         "maxRevisions": 2,
-        "onReject": "end"
+        "onReject": "end",
+        "returnTo": "construction",
+        "maxReturns": 2
       },
-      "active": false
+      "documentTypes": ["costing"]
     },
     {
       "key": "marketing",
@@ -123,13 +124,12 @@
         "en": "Marketing"
       },
       "taskType": "marktauftritt",
-      "documentType": "product-copy",
       "approval": {
         "by": "decider",
         "maxRevisions": 2,
         "onReject": "end"
       },
-      "active": false
+      "documentTypes": ["product-copy", "campaign-plan"]
     },
     {
       "key": "sales",

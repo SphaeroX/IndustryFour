@@ -37,6 +37,8 @@ export const LEDGER_ACCOUNTS: readonly LedgerAccount[] = [
   { code: '6000', kind: 'expense', name: { de: 'Löhne und Gehälter', en: 'Wages and salaries' } },
   { code: '6300', kind: 'expense', name: { de: 'Bankgebühren', en: 'Bank charges' } },
   { code: '6400', kind: 'expense', name: { de: 'KI-Agentenkosten', en: 'AI agent costs' } },
+  // Task_24: the budget of approved campaigns (simulated agency).
+  { code: '6500', kind: 'expense', name: { de: 'Werbeaufwand', en: 'Advertising' } },
 ];
 
 export const BANK_ACCOUNT = '1000';
@@ -44,6 +46,7 @@ export const RECEIVABLES_ACCOUNT = '1100';
 export const PAYABLES_ACCOUNT = '3000';
 export const WAGES_PAYABLE_ACCOUNT = '3100';
 export const AGENT_COSTS_ACCOUNT = '6400';
+export const ADVERTISING_ACCOUNT = '6500';
 
 /** Business events and their accounts, debit to credit (research section 2.3). */
 export const BOOKING_RULES = {
@@ -56,6 +59,7 @@ export const BOOKING_RULES = {
   payroll_payment: ['3100', '1000'],
   bank_fee: ['6300', '1000'],
   agent_costs: ['6400', '1000'],
+  advertising: ['6500', '1000'],
 } as const satisfies Record<string, readonly [string, string]>;
 
 export type BookingKind = keyof typeof BOOKING_RULES;

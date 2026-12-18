@@ -152,6 +152,10 @@ export const EVENT_NAMES = [
   'venture.report_submitted',
   'venture.decided',
   'venture.project_started',
+  // Task_24: costing, return by the target price, product and launch.
+  'venture.returned',
+  'product.priced',
+  'product.launched',
 ] as const;
 
 /** Object types this version can name (filter "Objekt"). */
@@ -192,6 +196,7 @@ export const SUBJECT_TYPES = [
   'production_order',
   'venture',
   'venture_settings',
+  'product',
 ] as const;
 
 function isKey(key: string): key is MessageKey {

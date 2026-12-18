@@ -10,6 +10,8 @@ import {
   type MarketCustomer,
   type MarketKnobs,
   type MarketProductKind,
+  type MarketingCampaign,
+  expandCampaign,
   type RequestOutcome,
 } from '@industryfour/core';
 import {
@@ -46,7 +48,8 @@ export interface MarketSetupInput {
   currency: string;
   startAt: string;
   timeZone: string;
-  kinds: (MarketProductKind & { name: string; unit: string })[];
+  /** `launched: false`: known to the market, not asked for until its launch (Task_24). */
+  kinds: (MarketProductKind & { name: string; unit: string; launched?: boolean })[];
   customers: (MarketCustomer & { name: string; email: string })[];
   knobs: MarketKnobs;
   /** Wording per customer, product kind and concern, written by the model in the first step. */
@@ -79,7 +82,8 @@ const setupSchema: InputSchema<MarketSetupInput> = {
           text(kind.name, 200) &&
           text(kind.unit, 20) &&
           whole(kind.pricePer, 1, 1_000_000) &&
-          whole(kind.referencePriceMinor, 1, MAX_AMOUNT_MINOR),
+          whole(kind.referencePriceMinor, 1, MAX_AMOUNT_MINOR) &&
+          (kind.launched === undefined || typeof kind.launched === 'boolean'),
       ) &&
       Array.isArray(value.customers) &&
       value.customers.length >= 1 &&
@@ -109,6 +113,21 @@ const setupSchema: InputSchema<MarketSetupInput> = {
   sensitiveFields: () => [],
 };
 
+/** Approved campaigns of a company as daily contributions to awareness (Task_24). */
+export async function campaignsOf(scope: TenantScope): Promise<MarketingCampaign[]> {
+  const rows = await scope.tx.execute<{ start_day: number; days: number; effect_permille: number }>(
+    sql`select start_day, days, effect_permille from market_campaigns
+        where tenant_id = ${scope.tenantId} order by start_day, created_at`,
+  );
+  return rows.rows.flatMap((row) =>
+    expandCampaign({
+      startDay: row.start_day,
+      days: row.days,
+      effectPermille: row.effect_permille,
+    }),
+  );
+}
+
 export const setupMarketAction = defineAction({
   name: 'market.setup',
   description:
@@ -134,6 +153,7 @@ export const setupMarketAction = defineAction({
         unit: kind.unit,
         pricePer: kind.pricePer,
         createdAt: now,
+        launched: kind.launched !== false,
       });
     }
     for (const customer of input.customers) {
@@ -181,7 +201,9 @@ export interface MarketDue {
   /** Offer price per product kind (cent per price unit). */
   offers: Record<string, number>;
   customers: { id: string; key: string; name: string; email: string }[];
-  kinds: { key: string; name: string; unit: string; pricePer: number }[];
+  kinds: { key: string; name: string; unit: string; pricePer: number; launched: boolean }[];
+  /** Approved campaigns as daily contributions to awareness (Task_24). */
+  campaigns: MarketingCampaign[];
   /** Closed requests per customer key in the order they were closed. */
   outcomes: Record<string, RequestOutcome[]>;
   /** Highest day with a request (-1: none yet). */
@@ -221,8 +243,10 @@ export const marketDueAction = defineAction({
       name: string;
       unit: string;
       price_per: number;
+      launched: boolean;
     }>(
-      sql`select key, name, unit, price_per from market_product_kinds where tenant_id = ${tenantId}`,
+      sql`select key, name, unit, price_per, launched from market_product_kinds
+          where tenant_id = ${tenantId}`,
     );
     const closed = await ctx.scope.tx.execute<{ key: string; status: RequestOutcome }>(
       sql`select c.key, r.status from customer_requests r
@@ -254,7 +278,9 @@ export const marketDueAction = defineAction({
         name: row.name,
         unit: row.unit,
         pricePer: row.price_per,
+        launched: row.launched,
       })),
+      campaigns: await campaignsOf(ctx.scope),
       outcomes,
       lastDay: last.rows[0]?.day ?? -1,
       texts: world.rows[0]?.texts ?? {},

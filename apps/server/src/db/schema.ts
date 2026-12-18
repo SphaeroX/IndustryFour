@@ -16,6 +16,7 @@ import type {
   VentureStatus,
   VentureProperty,
   RegulatoryRequirement,
+  CostRates,
   HelperEndReason,
   ProjectState,
   CostFlag,
@@ -947,6 +948,8 @@ export const marketProductKinds = pgTable('market_product_kinds', {
   unit: text('unit').notNull(),
   pricePer: integer('price_per').notNull(),
   createdAt: ts('created_at').notNull(),
+  // Task_24 (0024_products.sql): known to the market, asked for once launched.
+  launched: boolean('launched').notNull(),
 });
 
 export const customers = pgTable('customers', {
@@ -1117,6 +1120,9 @@ export const ventureSettings = pgTable('venture_settings', {
   properties: jsonb('properties').$type<VentureProperty[]>().notNull(),
   // Task_23 (0023_regulations.sql): the simulated catalogue of requirements.
   regulations: jsonb('regulations').$type<RegulatoryRequirement[]>().notNull(),
+  // Task_24 (0024_products.sql): rates of the costing and the simulated agency.
+  costing: jsonb('costing').$type<Partial<CostRates>>().notNull(),
+  agency: text('agency').notNull(),
   createdAt: ts('created_at').notNull(),
 });
 
@@ -1156,4 +1162,39 @@ export const ventureReports = pgTable('venture_reports', {
   authorId: uuid('author_id').notNull(),
   authorKind: text('author_kind').$type<'human' | 'agent'>().notNull(),
   createdAt: ts('created_at').notNull(),
+});
+
+// Task_24 (0024_products.sql): approved campaigns and the products of ventures.
+export const marketCampaigns = pgTable('market_campaigns', {
+  id: uuid('id').primaryKey(),
+  tenantId: uuid('tenant_id').notNull(),
+  productKind: text('product_kind').notNull(),
+  ventureId: uuid('venture_id').notNull(),
+  startDay: integer('start_day').notNull(),
+  days: integer('days').notNull(),
+  effectPermille: integer('effect_permille').notNull(),
+  budgetMinor: bigint('budget_minor', { mode: 'number' }).notNull(),
+  currency: text('currency').notNull(),
+  createdAt: ts('created_at').notNull(),
+});
+
+export const products = pgTable('products', {
+  id: uuid('id').primaryKey(),
+  tenantId: uuid('tenant_id').notNull(),
+  ventureId: uuid('venture_id').notNull(),
+  productKind: text('product_kind').notNull(),
+  name: text('name').notNull(),
+  status: text('status').$type<'priced' | 'launched'>().notNull(),
+  bomVersion: integer('bom_version').notNull(),
+  routingVersion: integer('routing_version').notNull(),
+  costingVersion: integer('costing_version').notNull(),
+  copyVersion: integer('copy_version'),
+  campaignVersion: integer('campaign_version'),
+  unitCostMinor: bigint('unit_cost_minor', { mode: 'number' }).notNull(),
+  priceMinor: bigint('price_minor', { mode: 'number' }).notNull(),
+  currency: text('currency').notNull(),
+  pricePer: integer('price_per').notNull(),
+  pricedBy: uuid('priced_by').notNull(),
+  pricedAt: ts('priced_at').notNull(),
+  launchedAt: ts('launched_at'),
 });

@@ -1,0 +1,80 @@
+{
+  "$schema": "./document-type.schema.json",
+  "format": 1,
+  "code": "campaign-plan",
+  "name": {
+    "de": "Kampagnenplan",
+    "en": "Campaign plan"
+  },
+  "summary": {
+    "de": "Budget, Zeitraum, Zielgruppe und Botschaft einer Werbekampagne",
+    "en": "Budget, period, audience and message of an advertising campaign"
+  },
+  "dataClass": "internal",
+  "fields": [
+    {
+      "key": "product",
+      "type": "text",
+      "required": true,
+      "label": {
+        "de": "Produkt",
+        "en": "Product"
+      }
+    },
+    {
+      "key": "budget",
+      "type": "money",
+      "required": true,
+      "label": {
+        "de": "Budget",
+        "en": "Budget"
+      }
+    },
+    {
+      "key": "days",
+      "type": "integer",
+      "required": true,
+      "label": {
+        "de": "Zeitraum (Tage)",
+        "en": "Period (days)"
+      }
+    },
+    {
+      "key": "audience",
+      "type": "text",
+      "required": true,
+      "label": {
+        "de": "Zielgruppe",
+        "en": "Audience"
+      }
+    },
+    {
+      "key": "channels",
+      "type": "text",
+      "required": true,
+      "label": {
+        "de": "Kanäle",
+        "en": "Channels"
+      }
+    },
+    {
+      "key": "message",
+      "type": "longtext",
+      "required": true,
+      "label": {
+        "de": "Botschaft",
+        "en": "Message"
+      },
+      "maxLength": 2000
+    },
+    {
+      "key": "notice",
+      "type": "longtext",
+      "required": false,
+      "label": {
+        "de": "Hinweis",
+        "en": "Notice"
+      }
+    }
+  ]
+}

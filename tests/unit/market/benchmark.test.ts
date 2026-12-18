@@ -22,7 +22,12 @@ const parsed = parseScenario(
   'schraubenhersteller.json',
 );
 if (!parsed.ok) throw new Error(parsed.message);
-const scenario: Scenario = parsed.scenario;
+// Only the launched product kinds are sold from the first day; a new one waits
+// for its venture (Task_24, approved by the user, 18.12.2026).
+const scenario: Scenario = {
+  ...parsed.scenario,
+  productKinds: parsed.scenario.productKinds.filter((kind) => kind.launched),
+};
 const knobs = scenario.market as MarketKnobs;
 
 /** Markup of the benchmark strategy: price = unit cost · 1.25. */

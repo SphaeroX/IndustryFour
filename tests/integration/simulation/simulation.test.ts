@@ -162,8 +162,9 @@ describe('a company from a scenario', () => {
     // Task_19 adds the purchasing agent of the scenario (Task_19, assumption: the
     // scenario decides who watches the stock): four agents became five. Task_22
     // adds the market research agent (approved by the user, 17.12.2026): six.
-    // Task_23 adds the design agent (approved by the user, 18.12.2026): seven.
-    expect(list.filter((actor) => actor.kind === 'agent')).toHaveLength(7);
+    // Task_23 adds the design agent, Task_24 the marketing agent (both approved
+    // by the user, 18.12.2026): eight.
+    expect(list.filter((actor) => actor.kind === 'agent')).toHaveLength(8);
     // Human positions stay vacant: only the founder is a person.
     expect(list.filter((actor) => actor.kind === 'human')).toHaveLength(1);
     // An agent whose supervisor position is vacant reports to the top.
@@ -305,7 +306,7 @@ describe('the simulation clock', () => {
 });
 
 describe('repeatability', () => {
-  // Builds three companies, with seven agents each since Task_23 (about 1.7 s
+  // Builds three companies, with eight agents each since Task_24 (about 1.7 s
   // each). Longer limit approved by the user on 18.12.2026; assertions unchanged.
   it(
     'the same seed gives the same outside world; another seed another one',

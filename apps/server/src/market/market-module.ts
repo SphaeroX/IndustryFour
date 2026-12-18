@@ -187,13 +187,17 @@ export const marketModule: SimulationModule = {
       const memories = Object.fromEntries(
         Object.entries(world.outcomes).map(([key, outcomes]) => [key, memoryOf(outcomes, params)]),
       );
+      // Only launched kinds are asked for (Task_24): one not launched yet draws no
+      // number, so the world of the launched kinds stays as it was.
+      const launched = new Set(world.kinds.filter((kind) => kind.launched).map((kind) => kind.key));
       const { requests, capped } = generateDayRequests({
         day,
-        kinds: scenario.productKinds,
+        kinds: scenario.productKinds.filter((kind) => launched.has(kind.key)),
         customers: scenario.customers,
         offers: world.offers,
         memories,
         knobs,
+        campaigns: world.campaigns,
         random: ctx.random,
       });
       let sent = 0;

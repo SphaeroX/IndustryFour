@@ -152,4 +152,7 @@ export const EXPLAINED_DENIALS = [
   'documents_missing',
   'not_project_lead',
   'returns_exhausted',
+  // Task_24: the bank does not cover the campaign; a launch without a price.
+  'insufficient_funds',
+  'not_priced',
 ] as const;

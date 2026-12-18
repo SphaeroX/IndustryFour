@@ -2,6 +2,7 @@ import { ROLE_TEMPLATE_CODES } from '../permissions/role-templates.ts';
 import { CURRENCIES } from '../money/money.ts';
 import { parseSeed } from './random.ts';
 import type { RegulatoryRequirement } from '../ventures/regulations.ts';
+import type { CostRates } from '../ventures/costing.ts';
 import { SUBSCRIBABLE_EVENTS, type SubscribableEvent } from '../agents/agent-runtime.ts';
 import { isValidIban } from '../placeholders/recognizers.ts';
 import { normalizeIban } from '../purchasing/purchasing.ts';
@@ -111,6 +112,10 @@ export interface ScenarioVentures {
   properties: ScenarioVentureProperty[];
   /** Task_23: the simulated catalogue of requirements for the hints on regulations. */
   regulations: RegulatoryRequirement[];
+  /** Task_24: rates of the costing (overhead, hourly rates of the machines). */
+  costing: CostRates;
+  /** Task_24: the simulated agency that is paid the budget of a campaign. */
+  agency: string;
 }
 
 /** Task_23: a property of a product with the options the construction may choose. */
@@ -219,6 +224,11 @@ export interface ScenarioProductKind extends MarketProductKind {
   name: string;
   /** Unit of quantities, e.g. "Stück". */
   unit: string;
+  /**
+   * Task_24: false for a kind the market knows but the company has not launched
+   * yet (market research sees it, customers ask only after its launch).
+   */
+  launched: boolean;
 }
 
 /** Task_20: a simulated customer with its known address. */
@@ -363,6 +373,12 @@ function key(value: unknown, path: string): string {
       'must be a key of lower-case letters, digits or dashes, e.g. "presse-1"',
     );
   }
+  return value;
+}
+
+function flag(value: unknown, path: string, fallback: boolean): boolean {
+  if (value === undefined) return fallback;
+  if (typeof value !== 'boolean') throw new Problem(path, 'must be true or false');
   return value;
 }
 
@@ -844,16 +860,24 @@ function parse(raw: unknown): Scenario {
       suppliers,
       productKinds: market.productKinds,
     }),
-    ventures: venturesOf(raw.ventures),
+    ventures: venturesOf(raw.ventures, machines),
   };
 }
 
 const VENTURE_RULES = ['human_first', 'agent_first', 'by_workload'] as const;
 
-function venturesOf(value: unknown): ScenarioVentures | null {
+function venturesOf(value: unknown, machines: readonly { key: string }[]): ScenarioVentures | null {
   if (value === undefined) return null;
   const entry = record(value, 'ventures');
-  only(entry, 'ventures', ['goal', 'proposalsPerMonth', 'taskTypes', 'properties', 'regulations']);
+  only(entry, 'ventures', [
+    'goal',
+    'proposalsPerMonth',
+    'taskTypes',
+    'properties',
+    'regulations',
+    'costing',
+    'agency',
+  ]);
   const taskTypes = list(entry.taskTypes, 'ventures.taskTypes', 1).map((raw, index) => {
     const path = `ventures.taskTypes[${index}]`;
     const type = record(raw, path);
@@ -945,6 +969,33 @@ function venturesOf(value: unknown): ScenarioVentures | null {
     taskTypes,
     properties,
     regulations,
+    costing: costingOf(entry.costing, machines),
+    agency:
+      entry.agency === undefined
+        ? 'Werbeagentur (simuliert)'
+        : text(entry.agency, 'ventures.agency'),
+  };
+}
+
+/** Task_24: rates of the costing; without them nothing is charged but material. */
+function costingOf(value: unknown, machines: readonly { key: string }[]): CostRates {
+  if (value === undefined) return { overheadPermille: 0, machineRateMinor: 0, machineRates: {} };
+  const entry = record(value, 'ventures.costing');
+  only(entry, 'ventures.costing', ['overheadPermille', 'machineRateMinor', 'machineRates']);
+  const machineRates: Record<string, number> = {};
+  if (entry.machineRates !== undefined) {
+    const rates = record(entry.machineRates, 'ventures.costing.machineRates');
+    for (const [machine, rate] of Object.entries(rates)) {
+      if (!machines.some((known) => known.key === machine)) {
+        throw new Problem(`ventures.costing.machineRates.${machine}`, 'must be a machine');
+      }
+      machineRates[machine] = integer(rate, `ventures.costing.machineRates.${machine}`, 0);
+    }
+  }
+  return {
+    overheadPermille: integer(entry.overheadPermille, 'ventures.costing.overheadPermille', 0, 5000),
+    machineRateMinor: integer(entry.machineRateMinor, 'ventures.costing.machineRateMinor', 0),
+    machineRates,
   };
 }
 
@@ -1110,6 +1161,7 @@ function productKindsOf(value: unknown): ScenarioProductKind[] {
       'seasonAmplitudePermille',
       'seasonPeakDay',
       'volatilityPermille',
+      'launched',
     ]);
     const kindKey = key(entry.key, `${path}.key`);
     unique(keys, kindKey, `${path}.key`);
@@ -1128,6 +1180,7 @@ function productKindsOf(value: unknown): ScenarioProductKind[] {
       seasonAmplitudePermille: field('seasonAmplitudePermille', 0, 999),
       seasonPeakDay: field('seasonPeakDay', 0, 364),
       volatilityPermille: field('volatilityPermille', 0, 1000),
+      launched: flag(entry.launched, `${path}.launched`, true),
     };
   });
 }

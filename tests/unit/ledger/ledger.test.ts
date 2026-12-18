@@ -20,6 +20,7 @@ import {
 
 describe('chart of accounts', () => {
   it('has the accounts of the research, each with a kind and a name in both languages', () => {
+    // 6500 Werbeaufwand added with Task_24 (approved by the user on 18.12.2026).
     expect(LEDGER_ACCOUNTS.map((account) => account.code)).toEqual([
       '1000',
       '1100',
@@ -31,6 +32,7 @@ describe('chart of accounts', () => {
       '6000',
       '6300',
       '6400',
+      '6500',
     ]);
     for (const account of LEDGER_ACCOUNTS) {
       expect(['asset', 'liability', 'equity', 'income', 'expense']).toContain(account.kind);
@@ -51,6 +53,19 @@ describe('journal lines per business event', () => {
     expect(() => bookingLines('opening', 0)).toThrow();
     expect(() => bookingLines('opening', -5)).toThrow();
     expect(() => bookingLines('opening', 1.5)).toThrow();
+  });
+});
+
+describe('advertising (Task_24)', () => {
+  it('books the budget of a campaign as advertising expense paid from the bank', () => {
+    expect(bookingLines('advertising', 500_000)).toEqual([
+      { account: '6500', debitMinor: 500_000, creditMinor: 0 },
+      { account: '1000', debitMinor: 0, creditMinor: 500_000 },
+    ]);
+    expect(LEDGER_ACCOUNTS.find((account) => account.code === '6500')).toMatchObject({
+      kind: 'expense',
+      name: { de: 'Werbeaufwand' },
+    });
   });
 });
 

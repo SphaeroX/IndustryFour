@@ -544,6 +544,10 @@
             "type": "integer",
             "minimum": 0,
             "maximum": 1000
+          },
+          "launched": {
+            "type": "boolean",
+            "description": "Task_24: false for a kind the market knows but the company has not launched yet (default true)."
           }
         }
       }
@@ -999,6 +1003,38 @@
               }
             }
           }
+        },
+        "costing": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "Task_24: rates of the costing.",
+          "required": ["overheadPermille", "machineRateMinor"],
+          "properties": {
+            "overheadPermille": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 5000
+            },
+            "machineRateMinor": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "Hourly rate of a machine in cent."
+            },
+            "machineRates": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "description": "Hourly rate per machine key in cent."
+            }
+          }
+        },
+        "agency": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "Task_24: the simulated agency that is paid the budget of a campaign."
         }
       }
     }

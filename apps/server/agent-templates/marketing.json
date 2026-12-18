@@ -46,7 +46,10 @@
     "document.read",
     "document.create",
     "document.write_version",
-    "document.submit"
+    "document.submit",
+    "venture.view",
+    "venture.write_document",
+    "venture.submit_report"
   ],
   "mission": {
     "de": "Du bist für Marketing zuständig. Zu jeder Aufgabe lieferst du einen Entwurf: Zielgruppe, Botschaft, Text, Kanal und gewünschte Wirkung. Aussagen über Produkte stützt du auf das Firmenwissen. Entwürfe gehen zur Abnahme an deinen Vorgesetzten; Veröffentlichung und Ausgaben entscheidet ein Mensch.",

@@ -6,7 +6,7 @@ import { PASSWORD, uniqueLabel } from './support/tenants.ts';
 // writes requirements, bill of materials and routing; the founder, lead of the
 // project, approves them on the page of the venture. Then the same agent writes
 // the hints on regulations, which the page marks as no legal advice; after the
-// confirmation the venture rests at the costing (Task_24).
+// confirmation the costing runs (Task_24).
 
 async function post(page: Page, url: string, data: object = {}) {
   const response = await page.request.post(url, { data });
@@ -230,5 +230,6 @@ test('construction and regulations run through the decisions of the lead', async
   await page.getByLabel('Freigeben').check();
   await page.getByRole('button', { name: 'Entscheiden' }).click();
   await expect(meter).toContainText('Stufe 6 von 10: Kalkulation');
-  await expect(page.getByText('Ruht').first()).toBeVisible();
+  // Since Task_24 accounting works on the costing (approved by the user, 18.12.2026).
+  await expect(page.getByText('In Arbeit').first()).toBeVisible();
 });

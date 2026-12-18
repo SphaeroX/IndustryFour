@@ -12,6 +12,8 @@ import {
   type ReportFigure,
   type StageModel,
   type VentureActorRef,
+  type ProductDetailView,
+  type ProductView,
   type VentureDetailView,
   type VentureDocumentView,
   type VentureReportView,
@@ -22,6 +24,7 @@ import type { TenantScope } from '../db/database.ts';
 import {
   actors,
   marketProductKinds,
+  products,
   projects,
   tasks,
   ventureReports,
@@ -431,5 +434,73 @@ export async function ventureDetail(
     reason: row.reason,
     taskId: row.taskId,
     may: { decide: mayDecide },
+    product: await productView(scope, row.id),
   };
+}
+
+type ProductRow = typeof products.$inferSelect;
+
+function toProductView(row: ProductRow): ProductView {
+  return {
+    id: row.id,
+    ventureId: row.ventureId,
+    productKind: row.productKind,
+    name: row.name,
+    status: row.status,
+    priceMinor: row.priceMinor,
+    unitCostMinor: row.unitCostMinor,
+    currency: row.currency,
+    pricePer: row.pricePer,
+    pricedAt: row.pricedAt.toISOString(),
+    launchedAt: row.launchedAt?.toISOString() ?? null,
+  };
+}
+
+/** The product of a venture, if its costing was approved (Task_24). */
+export async function productView(
+  scope: TenantScope,
+  ventureId: string,
+): Promise<ProductView | null> {
+  const [row] = await scope.tx
+    .select()
+    .from(products)
+    .where(and(eq(products.tenantId, scope.tenantId), eq(products.ventureId, ventureId)));
+  return row ? toProductView(row) : null;
+}
+
+/** A product with the versions of the documents it rests on; null when unknown. */
+export async function productDetail(
+  scope: TenantScope,
+  productId: string,
+  documentTypesDir?: string,
+): Promise<ProductDetailView | null> {
+  if (!/^[0-9a-f-]{36}$/i.test(productId)) return null;
+  const [row] = await scope.tx
+    .select()
+    .from(products)
+    .where(and(eq(products.tenantId, scope.tenantId), eq(products.id, productId)));
+  if (!row) return null;
+  const versions = [
+    row.bomVersion,
+    row.routingVersion,
+    row.costingVersion,
+    row.copyVersion,
+    row.campaignVersion,
+  ].filter((version): version is number => version !== null);
+  const types = (await loadDocumentTypes(documentTypesDir)).types;
+  const links: ProductDetailView['links'] = [];
+  for (const version of versions) {
+    const doc = await reportVersion(scope, row.ventureId, version);
+    if (!doc) continue;
+    links.push({
+      typeCode: doc.typeCode,
+      typeName: types.find((type) => type.code === doc.typeCode)?.name ?? {
+        de: doc.typeCode,
+        en: doc.typeCode,
+      },
+      version: doc.version,
+      fields: doc.fields as Record<string, unknown>,
+    });
+  }
+  return { product: toProductView(row), links };
 }

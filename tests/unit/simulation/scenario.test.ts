@@ -280,6 +280,31 @@ describe('scenario format', () => {
     expect(problem(text)).toMatch(/^probe\.json: "market\.baseDemandPerDay" /);
   });
 
+  it('Task_24: reads costing rates, the agency and a product kind that is not launched yet', () => {
+    const result = parseScenario(SCREWS, 'schraubenhersteller.json');
+    if (!result.ok) throw new Error(result.message);
+    const { scenario } = result;
+    const kinds = scenario.productKinds.map((kind) => [kind.key, kind.launched]);
+    expect(kinds).toContainEqual(['normschrauben', true]);
+    expect(kinds.filter(([, launched]) => launched === false)).toHaveLength(1);
+    expect(scenario.market.campaignEffectPermillePerThousand).toBeGreaterThan(0);
+    expect(scenario.ventures?.costing).toMatchObject({
+      overheadPermille: expect.any(Number),
+      machineRateMinor: expect.any(Number),
+    });
+    expect(scenario.ventures?.agency).toMatch(/\S/);
+    const broken = structuredClone(SCREWS) as { ventures: Record<string, unknown> };
+    broken.ventures.costing = { overheadPermille: -1, machineRateMinor: 4800 };
+    expect(problem(broken)).toContain('ventures.costing.overheadPermille');
+    const rates = structuredClone(SCREWS) as { ventures: Record<string, unknown> };
+    rates.ventures.costing = {
+      overheadPermille: 100,
+      machineRateMinor: 4800,
+      machineRates: { x: 1 },
+    };
+    expect(problem(rates)).toContain('ventures.costing.machineRates');
+  });
+
   it('reads the first scenario "Schraubenhersteller" with three machines', () => {
     const result = parseScenario(SCREWS, 'schraubenhersteller.json');
     if (!result.ok) throw new Error(result.message);

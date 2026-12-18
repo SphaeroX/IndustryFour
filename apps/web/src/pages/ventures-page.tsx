@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { Link, useParams } from 'react-router';
 import type {
   ActorView,
+  ProductView,
   ReportFigure,
   VentureDecision,
   VentureDetailView,
@@ -34,6 +35,8 @@ const DENIALS = [
   'revisions_exhausted',
   'out_of_order',
   'no_venture_setup',
+  'insufficient_funds',
+  'not_priced',
 ] as const;
 
 function deniedText(t: Translate, reason: string | undefined, fallback: MessageKey): string {
@@ -355,6 +358,13 @@ function StageDocuments({ view }: { view: VentureDetailView }) {
       <h2 className="card-title" id="venture-h-documents">
         {t('ventures.documents.title', { stage: view.stageName[lang] })}
       </h2>
+      {view.documentTypes.includes('campaign-plan') ? (
+        <Alert
+          kind="info"
+          title={t('ventures.campaign.notice')}
+          body={t('ventures.campaign.noticeBody')}
+        />
+      ) : null}
       {view.documentTypes.includes('regulatory-notes') ? (
         <Alert
           kind="info"
@@ -394,6 +404,51 @@ function StageDocuments({ view }: { view: VentureDetailView }) {
           {t('ventures.documents.missing', { types: missing.join(', ') })}
         </p>
       ) : null}
+    </section>
+  );
+}
+
+/**
+ * The product of the venture (Task_24): priced by the approved costing,
+ * sellable once the marketing is approved; the price is per price unit.
+ */
+function ProductCard({ product }: { product: ProductView }) {
+  const { t, language } = useI18n();
+  const { dateTime } = useDateFormats();
+  const locale = language === 'en' ? 'en-GB' : 'de-DE';
+  const money = (minor: number) =>
+    new Intl.NumberFormat(locale, { style: 'currency', currency: product.currency }).format(
+      minor / 100,
+    );
+  const per = new Intl.NumberFormat(locale).format(product.pricePer);
+  return (
+    <section
+      className="card"
+      aria-labelledby="venture-h-product"
+      data-product={product.id}
+      data-status={product.status}
+    >
+      <h2 className="card-title" id="venture-h-product">
+        {t('ventures.product.title', { name: product.name })}{' '}
+        <span className={product.status === 'launched' ? 'badge badge-ok' : 'badge badge-info'}>
+          {t(
+            product.status === 'launched'
+              ? 'ventures.product.status.launched'
+              : 'ventures.product.status.priced',
+          )}
+        </span>
+      </h2>
+      <p style={{ margin: 0 }}>
+        {t('ventures.product.price', { per })} <strong>{money(product.priceMinor)}</strong>
+      </p>
+      <p style={{ margin: 0 }}>
+        {t('ventures.product.unitCost', { per })} {money(product.unitCostMinor)}
+      </p>
+      <p className="muted" style={{ margin: 0, fontSize: 13 }}>
+        {product.launchedAt
+          ? t('ventures.product.launchedAt', { at: dateTime(product.launchedAt) })
+          : t('ventures.product.pricedAt', { at: dateTime(product.pricedAt) })}
+      </p>
     </section>
   );
 }
@@ -570,6 +625,7 @@ export function VenturePage() {
               </Link>
             ) : null}
           </section>
+          {view.product ? <ProductCard product={view.product} /> : null}
           {view.report ? <Report view={view} /> : null}
           {view.documentTypes.some((code) => code !== 'market-report') ? (
             <StageDocuments view={view} />
