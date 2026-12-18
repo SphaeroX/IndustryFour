@@ -16,10 +16,12 @@ import {
   Pause,
   Play,
   RotateCcw,
+  Scale,
   SkipForward,
   TrendingDown,
   TrendingUp,
   TriangleAlert,
+  Users,
   Wallet,
 } from 'lucide-react';
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
@@ -30,6 +32,7 @@ import {
   SIMULATION_MAIL_SUFFIX,
   SIMULATION_TEMPOS,
   type SimulationTempo,
+  type ComparisonView,
   type EventView,
   type MachineState,
   type SimulationView,
@@ -204,7 +207,9 @@ export function ControlRoomPage() {
           {run ? <StockTile run={run} /> : null}
           {run?.machines ? <MachinesTile run={run} /> : null}
           {run?.oee ? <OeeTile run={run} /> : null}
+          {run ? <AgentsTile run={run} /> : null}
           {run && events ? <StreamTile run={run} events={events} /> : null}
+          {run?.comparison ? <ComparisonTile run={run} comparison={run.comparison} /> : null}
           {run ? <ResetTile run={run} /> : null}
         </div>
       )}
@@ -831,6 +836,158 @@ function OeeTile({ run }: { run: Running }) {
   );
 }
 
+/** Task_28: tile "Tätigkeit der Agenten" (agents of the company by status). */
+function AgentsTile({ run }: { run: Running }) {
+  const { t } = useI18n();
+  const agents = run.agents;
+  const rows = [
+    {
+      key: 'working',
+      count: agents.working,
+      dot: { className: 'dot-busy', label: t('controlRoom.agents.dotBusy') },
+    },
+    { key: 'waiting', count: agents.waitingApproval, dot: null },
+    { key: 'resting', count: agents.resting, dot: null },
+    {
+      key: 'stopped',
+      count: agents.stopped,
+      dot: { className: 'dot-paused', label: t('controlRoom.agents.dotPaused') },
+    },
+  ] as const;
+  return (
+    <section className="tile span-3 desk-tile" data-tile="agenten" aria-labelledby="t-agenten">
+      <div className="tile-head">
+        <h2 className="tile-title" id="t-agenten">
+          <Users className="icon" aria-hidden="true" />
+          {t('controlRoom.agents.title')}
+        </h2>
+      </div>
+      {agents.total === 0 ? (
+        <div className="empty">
+          <span className="empty-title">{t('controlRoom.agents.empty')}</span>
+          <span style={{ fontSize: 14 }}>{t('controlRoom.agents.emptyHint')}</span>
+        </div>
+      ) : (
+        <>
+          <ul className="actor-counts" style={{ listStyle: 'none', margin: 0, padding: 0 }}>
+            {rows.map((row) => (
+              <li className="actor-count" key={row.key}>
+                <span className="actor">
+                  <ActorAvatar kind="agent" name={null} dot={row.dot} />
+                  <span>{t(`controlRoom.agents.${row.key}`)}</span>
+                </span>
+                <span className="num">{row.count}</span>
+              </li>
+            ))}
+          </ul>
+          <span className="source-tag">
+            {t('controlRoom.agents.total', { count: agents.total })} ·{' '}
+            <Link className="link" to="/organization">
+              {t('controlRoom.agents.orgChart')}
+            </Link>
+          </span>
+        </>
+      )}
+    </section>
+  );
+}
+
+/** Whole units with the currency ("48.250 €" / "€48,250"). */
+function wholeMoney(amountMinor: number, currency: string, language: string): string {
+  const symbol = currency === 'EUR' ? '€' : currency;
+  const units = wholeUnits(amountMinor, language);
+  return language.startsWith('de') ? `${units} ${symbol}` : `${symbol}${units}`;
+}
+
+/**
+ * Tile "Vergleichsfirma" (Task_28): this company, the rule firm and the firm
+ * where nobody acts on the same day of the same world (same scenario, same
+ * seed, separate companies). The rule firm has no model costs.
+ */
+function ComparisonTile({ run, comparison }: { run: Running; comparison: ComparisonView }) {
+  const { t, language } = useI18n();
+  const percent = (permille: number | null, digits: number) =>
+    permille === null
+      ? '–'
+      : new Intl.NumberFormat(language, {
+          style: 'percent',
+          minimumFractionDigits: digits,
+          maximumFractionDigits: digits,
+        }).format(permille / 1000);
+  const firms = comparison.firms;
+  const best = Math.max(...firms.map((firm) => firm.bankMinor));
+  const leaders = firms.filter((firm) => firm.bankMinor === best);
+  const leader =
+    leaders.length === 1
+      ? t(`controlRoom.comparison.leader.${leaders[0]!.kind}`)
+      : t('controlRoom.comparison.leader.tie');
+  const rows = [
+    {
+      key: 'bank',
+      cell: (firm: ComparisonView['firms'][number]) =>
+        wholeMoney(firm.bankMinor, comparison.currency, language),
+    },
+    {
+      key: 'revenue',
+      cell: (firm: ComparisonView['firms'][number]) =>
+        wholeMoney(firm.revenueMinor, comparison.currency, language),
+    },
+    { key: 'oee', cell: (firm: ComparisonView['firms'][number]) => percent(firm.oeePermille, 1) },
+    {
+      key: 'onTime',
+      cell: (firm: ComparisonView['firms'][number]) => percent(firm.onTimePermille, 0),
+    },
+  ] as const;
+  return (
+    <section className="tile span-6 desk-tile" data-tile="vergleich" aria-labelledby="t-vergleich">
+      <div className="tile-head">
+        <h2 className="tile-title" id="t-vergleich">
+          <Scale className="icon" aria-hidden="true" />
+          {t('controlRoom.comparison.title')}
+        </h2>
+      </div>
+      {run.tick === 0 ? (
+        <div className="kpi">
+          <span className="kpi-empty">{t('controlRoom.comparison.empty')}</span>
+          <span className="kpi-delta delta-flat">{t('controlRoom.comparison.emptyHint')}</span>
+        </div>
+      ) : (
+        <>
+          <div className="table-wrap">
+            <table className="ds-table">
+              <thead>
+                <tr>
+                  <th>{t('controlRoom.comparison.figure', { day: String(comparison.day) })}</th>
+                  {firms.map((firm) => (
+                    <th className="num" key={firm.kind}>
+                      {t(`controlRoom.comparison.firm.${firm.kind}`)}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {rows.map((row) => (
+                  <tr key={row.key}>
+                    <td>{t(`controlRoom.comparison.${row.key}`)}</td>
+                    {firms.map((firm) => (
+                      <td className="num" key={firm.kind}>
+                        {row.cell(firm)}
+                      </td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <span className="source-tag">
+            {t('controlRoom.comparison.seed', { seed: comparison.seed })} {leader}
+          </span>
+        </>
+      )}
+    </section>
+  );
+}
+
 /** Tile "Agentenkosten (echtes Geld)": real model costs of the run against the cap. */
 function CostTile({ run }: { run: Running }) {
   const { t, language } = useI18n();
@@ -1060,6 +1217,8 @@ function NewScenarioCompany() {
       displayName: actor.displayName,
       loginName: actor.email.split('@')[0] ?? '',
       scenario: 'schraubenhersteller',
+      // Task_28: the rule firm and the firm where nobody acts start with it.
+      comparison: true,
     } as Parameters<typeof api.createTenant>[0]);
     setBusy(false);
     if (result.ok) {

@@ -264,6 +264,10 @@
         {
           "item": "draht-2mm",
           "priceMinor": 180
+        },
+        {
+          "item": "verpackung-1000",
+          "priceMinor": 120
         }
       ]
     },

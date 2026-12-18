@@ -1,6 +1,12 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
+import { sql } from 'drizzle-orm';
 import {
+  agentActivityTile,
+  onTimePermille,
   simulationDay,
+  type ComparisonFirmView,
+  type ComparisonView,
+  type FirmKind,
   type ApiError,
   type FieldErrorCode,
   type SessionView,
@@ -12,7 +18,10 @@ import {
   type SalesBookTileView,
   type StockTileView,
 } from '@industryfour/core';
-import type { Database, TenantScope } from '../db/database.ts';
+import { agentStates } from '../agents/agent-repository.ts';
+import { withTenant, type Database, type TenantScope } from '../db/database.ts';
+import { salesBookTile } from '../market/market-repository.ts';
+import { companyOee } from '../production/production-repository.ts';
 import { bankTile, companyCap, companyStop, runCosts, findRun } from './simulation-repository.ts';
 import type { Simulation } from './simulation-service.ts';
 
@@ -54,6 +63,30 @@ export interface SimulationRouteContext {
   ): Promise<{ machines: MachinesTileView | null; oee: OeeTileView | null }>;
 }
 
+/** Task_28: the figures of one firm for the tile "Vergleichsfirma". */
+async function firmFigures(
+  scope: TenantScope,
+  kind: FirmKind,
+  now: Date,
+  timeZone: string,
+): Promise<ComparisonFirmView & { currency: string | null }> {
+  const bank = await bankTile(scope, now, timeZone);
+  const sales = await salesBookTile(scope);
+  const oee = await companyOee(scope);
+  const delivered = await scope.tx.execute<{ deliveries: number; on_time: number }>(sql`
+    select count(*)::int as deliveries, count(*) filter (where late_days = 0)::int as on_time
+    from deliveries where tenant_id = ${scope.tenantId}`);
+  const row = delivered.rows[0] ?? { deliveries: 0, on_time: 0 };
+  return {
+    kind,
+    bankMinor: bank?.balanceMinor ?? 0,
+    revenueMinor: sales?.revenueMinor ?? 0,
+    oeePermille: oee === null ? null : Math.round(oee * 1000),
+    onTimePermille: onTimePermille(row.deliveries, row.on_time),
+    currency: bank?.currency ?? sales?.currency ?? null,
+  };
+}
+
 function body(request: FastifyRequest): Record<string, unknown> {
   const value = request.body;
   return typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -81,13 +114,41 @@ export function registerSimulationRoutes(app: FastifyInstance, ctx: SimulationRo
     const cap = await companyCap(scope, run.simTime);
     const stop = await companyStop(scope);
     const timeZone = entry?.scenario.start.timeZone ?? 'Europe/Berlin';
+    const day = simulationDay(run.startTime, run.simTime, timeZone);
+    const mayReadLedger = await ctx.mayReadLedger(scope, actorId);
+    let comparison: ComparisonView | null = null;
+    if (mayReadLedger && run.rulesTenantId && run.idleTenantId) {
+      const own = await firmFigures(scope, 'agents', run.simTime, timeZone);
+      const other = (tenantId: string, kind: FirmKind) =>
+        withTenant(ctx.db, tenantId, async (sibling) => {
+          const siblingRun = await findRun(sibling);
+          return firmFigures(sibling, kind, siblingRun?.simTime ?? run.simTime, timeZone);
+        });
+      const firms = [
+        own,
+        await other(run.rulesTenantId, 'rules'),
+        await other(run.idleTenantId, 'idle'),
+      ];
+      comparison = {
+        day,
+        seed: run.seed,
+        currency: own.currency ?? entry?.scenario.capital.currency ?? 'EUR',
+        firms: firms.map((firm) => ({
+          kind: firm.kind,
+          bankMinor: firm.bankMinor,
+          revenueMinor: firm.revenueMinor,
+          oeePermille: firm.oeePermille,
+          onTimePermille: firm.onTimePermille,
+        })),
+      };
+    }
     return {
       simulated: true,
       state: run.state as 'paused' | 'running' | 'halted',
       haltReason: run.haltReason as 'budget_exhausted' | 'emergency_stop' | null,
       tick: run.tick,
       simTime: run.simTime.toISOString(),
-      day: simulationDay(run.startTime, run.simTime, timeZone),
+      day,
       timeZone,
       tempo: run.tempo as 'slow' | 'normal' | 'fast',
       seed: run.seed,
@@ -99,13 +160,13 @@ export function registerSimulationRoutes(app: FastifyInstance, ctx: SimulationRo
       emergencyStop: stop ? { since: stop.stoppedAt.toISOString(), byName: stop.byName } : null,
       cap: cap ? { limitMicros: cap.limitMicros, spentMicros: cap.spentMicros } : null,
       costs: await runCosts(scope, run.simTime, timeZone),
-      bank: (await ctx.mayReadLedger(scope, actorId))
-        ? await bankTile(scope, run.simTime, timeZone)
-        : null,
+      bank: mayReadLedger ? await bankTile(scope, run.simTime, timeZone) : null,
       stock: await ctx.stockTile(scope, actorId),
       orderBook: await ctx.orderBookTile(scope, actorId),
       salesBook: await ctx.salesBookTile(scope, actorId),
       ...(await ctx.machineTiles(scope, actorId, run.simTime, timeZone)),
+      agents: agentActivityTile([...(await agentStates(scope)).values()].map((s) => s.status)),
+      comparison,
     };
   }
 

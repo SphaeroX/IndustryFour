@@ -1,7 +1,9 @@
+import type { AgentActivityTileView } from '../agents/agent-runtime.ts';
 import type { BankBalanceTileView } from '../ledger/views.ts';
 import type { OrderBookTileView, SalesBookTileView } from '../market/views.ts';
 import type { MachinesTileView, OeeTileView } from '../production/views.ts';
 import type { StockTileView } from '../purchasing/views.ts';
+import type { ComparisonView } from './comparison.ts';
 import type { ScenarioMoney, ScenarioText } from './scenario.ts';
 import type { SimulationClockState, SimulationHaltReason, SimulationTempo } from './sim-clock.ts';
 
@@ -65,4 +67,11 @@ export type SimulationView =
       /** Task_21: the tiles "Maschinen" and "Gesamtanlageneffektivität"; null without visible machines. */
       machines: MachinesTileView | null;
       oee: OeeTileView | null;
+      /** Task_28: the tile "Tätigkeit der Agenten" (agents of the company by status). */
+      agents: AgentActivityTileView;
+      /**
+       * Task_28: the tile "Vergleichsfirma": this company, the rule firm and the
+       * firm where nobody acts on the same day; null without comparison firms.
+       */
+      comparison: ComparisonView | null;
     };

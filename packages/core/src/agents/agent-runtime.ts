@@ -230,6 +230,26 @@ export function agentStatusOf(state: {
   return 'resting';
 }
 
+/** Task_28: the tile "Tätigkeit der Agenten" (agents of the company by status). */
+export interface AgentActivityTileView {
+  working: number;
+  waitingApproval: number;
+  resting: number;
+  stopped: number;
+  total: number;
+}
+
+export function agentActivityTile(statuses: readonly AgentStatus[]): AgentActivityTileView {
+  const count = (status: AgentStatus) => statuses.filter((value) => value === status).length;
+  return {
+    working: count('working'),
+    waitingApproval: count('waiting_approval'),
+    resting: count('resting'),
+    stopped: count('stopped'),
+    total: statuses.length,
+  };
+}
+
 /** How a run ended (audit trail, UI). */
 export const RUN_END_REASONS = [
   'completed',

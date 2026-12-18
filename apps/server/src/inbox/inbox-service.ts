@@ -18,7 +18,7 @@ import {
 } from '@industryfour/core';
 import type { ActionCatalog, ActionOutcome, RiskRating } from '../actions/catalog.ts';
 import { withTenant, type Database, type TenantScope } from '../db/database.ts';
-import { actors, agentRuns, agentRunSteps, modelCosts, tasks } from '../db/schema.ts';
+import { actors, agentRuns, agentRunSteps, anomalies, modelCosts, tasks } from '../db/schema.ts';
 import type { ModelLayer } from '../models/model-layer.ts';
 import type { ReportAnomalyInput, RouteMessageInput } from './actions/inbox-actions.ts';
 import {
@@ -293,7 +293,7 @@ export function createInboxService(options: {
       for (const id of ids) {
         // Task_17: a simulated company is looked at on its own clock.
         const found = await withTenant(db, id, async (scope) =>
-          findAnomalies(scope, (await simulationTimeOf(scope)) ?? now),
+          unreported(scope, await findAnomalies(scope, (await simulationTimeOf(scope)) ?? now)),
         );
         for (const report of found) {
           const outcome = await catalog.run(db, id, system, 'anomaly.report', report);
@@ -304,6 +304,34 @@ export function createInboxService(options: {
     },
   };
   return service;
+}
+
+/**
+ * Drops anomalies already reported (one per fingerprint), with one query instead
+ * of one refused action each: a task passed on through many hands is found again
+ * every step for as long as nobody accepts it (Task_28, year of the rule firm).
+ * The action keeps its own check.
+ */
+async function unreported(
+  scope: TenantScope,
+  found: ReportAnomalyInput[],
+): Promise<ReportAnomalyInput[]> {
+  const reported = await knownFingerprints(
+    scope,
+    found.map((report) => report.fingerprint),
+  );
+  return found.filter((report) => !reported.has(report.fingerprint));
+}
+
+async function knownFingerprints(scope: TenantScope, fingerprints: string[]): Promise<Set<string>> {
+  if (fingerprints.length === 0) return new Set();
+  const known = await scope.tx
+    .select({ fingerprint: anomalies.fingerprint })
+    .from(anomalies)
+    .where(
+      and(eq(anomalies.tenantId, scope.tenantId), inArray(anomalies.fingerprint, fingerprints)),
+    );
+  return new Set(known.map((row) => row.fingerprint));
 }
 
 /** The anomalies of one company by the fixed rules; reported ones are skipped by the action. */
@@ -405,7 +433,12 @@ async function findAnomalies(scope: TenantScope, now: Date): Promise<ReportAnoma
     .select({ id: tasks.id, askedIds: tasks.askedIds, assigneeId: tasks.assigneeId })
     .from(tasks)
     .where(and(eq(tasks.tenantId, scope.tenantId), eq(tasks.state, 'assigned')));
+  const passedOn = await knownFingerprints(
+    scope,
+    waiting.map((task) => `handoffs:${task.id}`),
+  );
   for (const task of waiting) {
+    if (passedOn.has(`handoffs:${task.id}`)) continue;
     const handoffs = detectHandoffs(
       { asked: task.askedIds.length, accepted: false },
       settings.handoffThreshold,

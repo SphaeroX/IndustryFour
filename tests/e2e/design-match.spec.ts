@@ -579,6 +579,8 @@ async function lindnerFromScenario(page: Page): Promise<string> {
       loginName: 'petra.lang',
       password: PASSWORD,
       scenario: 'schraubenhersteller',
+      // Task_28: the rule firm and the firm where nobody acts run with it.
+      comparison: true,
     },
   });
   expect(response.status()).toBe(201);
@@ -628,7 +630,7 @@ async function produceOneHour(page: Page, how: 'fault' | 'no_material') {
   }
 }
 
-/** Task_17 to 21: clock, balance, agent costs, order book, stock, machines, the figure and the stream are built; the rest comes later. */
+/** Task_17 to 28: every tile of the control room is built (Task_28: agents and the comparison). */
 const CONTROL_ROOM = {
   design: 'leitstand.html',
   // Task_18: the balance and its change differ from the design's run (day 14);
@@ -649,11 +651,16 @@ const CONTROL_ROOM = {
     // and the figure of the first hour is not the design's of day 14.
     '[data-tile="maschinen"] tbody td',
     '[data-tile="oee"] .kpi-value',
+    // Task_28: the counts of the agents are the run's (the scenario has eight, the design seven).
+    '[data-tile="agenten"] .actor-count .num',
+    '[data-tile="agenten"] .source-tag',
+    // Task_28: the figures of the three firms are the run's, not the design's of day 14.
+    '[data-tile="vergleich"] td.num',
   ].join(', '),
   // Built here: clock, balance, agent costs and the event stream. The content of
   // the design's running company (costs, events) has no counterpart in a new run.
   designRemove: [
-    '.tiles > .tile:not([data-tile="uhr"], [data-tile="kontostand"], [data-tile="agentenkosten"], [data-tile="auftragsbestand"], [data-tile="lager"], [data-tile="maschinen"], [data-tile="oee"], [data-tile="ereignisstrom"])',
+    '.tiles > .tile:not([data-tile="uhr"], [data-tile="kontostand"], [data-tile="agentenkosten"], [data-tile="auftragsbestand"], [data-tile="lager"], [data-tile="maschinen"], [data-tile="oee"], [data-tile="agenten"], [data-tile="ereignisstrom"], [data-tile="vergleich"])',
     '[data-tile="agentenkosten"] .mini-facts',
     '[data-tile="agentenkosten"] .source-tag',
     '[data-tile="ereignisstrom"] .stream > li',
@@ -679,6 +686,13 @@ const DESIGN_MACHINES = {
   '[data-tile="maschinen"] .badge > span': 'Störung',
 };
 
+/** Task_28: day and leader of the design's comparison (day 14). */
+const DESIGN_COMPARISON = {
+  '[data-tile="vergleich"] thead th:first-child': 'Kennzahl, Tag 14',
+  '[data-tile="vergleich"] .source-tag':
+    'Alle drei mit Startwert 4711. Regel-Firma liegt beim Kontostand vorn.',
+};
+
 /** The costs of the design's run; the app's new run has spent nothing. */
 const DESIGN_COSTS = {
   '[data-tile="agentenkosten"] .meter-value': '4,82 € von 20,00 €',
@@ -691,6 +705,10 @@ SCREENS.push(
     name: 'control-room-empty',
     state: 'leer',
     prepare: lindnerFromScenario,
+    // Task_28: the scenario company has its agents from the start; the design's
+    // empty company none. Only the head of the tile "Tätigkeit der Agenten" is compared.
+    designRemove: `${CONTROL_ROOM.designRemove}, [data-tile="agenten"] > :not(.tile-head)`,
+    remove: `${CONTROL_ROOM.remove}, [data-tile="agenten"] > :not(.tile-head)`,
     freeze: {
       '[data-tile="agentenkosten"] .meter-value': '0,00 € von 20,00 €',
       ...MACHINE_NAMES,
@@ -714,7 +732,12 @@ SCREENS.push(
       ).toBe(true);
       return url;
     },
-    freeze: { '.clock-value': 'Tag 14 · Di 10:26', ...DESIGN_COSTS, ...DESIGN_MACHINES },
+    freeze: {
+      '.clock-value': 'Tag 14 · Di 10:26',
+      ...DESIGN_COSTS,
+      ...DESIGN_MACHINES,
+      ...DESIGN_COMPARISON,
+    },
   },
   {
     ...CONTROL_ROOM,
@@ -734,6 +757,7 @@ SCREENS.push(
       '.alert-title': 'Not-Aus aktiv seit 10:31',
       ...DESIGN_COSTS,
       ...DESIGN_MACHINES,
+      ...DESIGN_COMPARISON,
     },
   },
 );

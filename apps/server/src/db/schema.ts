@@ -12,6 +12,7 @@ import {
 } from 'drizzle-orm/pg-core';
 import type {
   ActorStatus,
+  FirmKind,
   MachineState,
   VentureStatus,
   VentureProperty,
@@ -755,6 +756,11 @@ export const simulationRuns = pgTable('simulation_runs', {
   tempo: text('tempo').$type<'slow' | 'normal' | 'fast'>().notNull(),
   createdAt: ts('created_at').notNull(),
   updatedAt: ts('updated_at').notNull(),
+  // Task_28 (0028_comparison.sql): comparison firms of the simulation.
+  firmKind: text('firm_kind').$type<FirmKind>().notNull(),
+  comparisonOf: uuid('comparison_of'),
+  rulesTenantId: uuid('rules_tenant_id'),
+  idleTenantId: uuid('idle_tenant_id'),
 });
 
 /** Journal entries of the ledger, append-only (0017_ledger_bank.sql, Task_18). */

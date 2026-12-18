@@ -401,7 +401,7 @@ export async function buildApp(options: AppOptions): Promise<App> {
       return sendValidationError(reply, { mailDomainLabel: 'taken' });
     }
     // Task_17: a company may start from a scenario of the simulation.
-    const { scenario, seed, ...signUpInput } = bodyObject(request.body);
+    const { scenario, seed, comparison, ...signUpInput } = bodyObject(request.body);
     const outcome =
       scenario === undefined || scenario === null || scenario === ''
         ? await signUp(db, catalog, clock, request.body)
@@ -409,6 +409,8 @@ export async function buildApp(options: AppOptions): Promise<App> {
             scenarioCode: String(scenario),
             account: signUpInput,
             ...(typeof seed === 'string' && seed !== '' ? { seed } : {}),
+            // Task_28: the comparison firms start with it.
+            ...(comparison === true ? { comparison: true } : {}),
           });
     if (outcome.status === 'invalid') return sendValidationError(reply, outcome.errors);
     if (outcome.status !== 'done') return sendError(reply, 403, { error: 'forbidden' });

@@ -1,5 +1,6 @@
 import { eq } from 'drizzle-orm';
 import {
+  FIRM_KINDS,
   s,
   SCENARIO_CODE,
   SIMULATION_HALT_REASONS,
@@ -42,6 +43,9 @@ export const createRunAction = defineAction({
     runNumber: s.integer({ min: 1, max: 100_000 }),
     previousTenantId: s.optional(s.uuid()),
     startTime: s.string({ maxLength: 40 }),
+    // Task_28: a comparison firm and the company of the agents it belongs to.
+    firmKind: s.optional(s.string({ oneOf: FIRM_KINDS })),
+    comparisonOf: s.optional(s.uuid()),
   }),
   permission: 'simulation.dispatch',
   events: ['simulation_run.created'],
@@ -52,6 +56,10 @@ export const createRunAction = defineAction({
     const start = new Date(input.startTime);
     if (Number.isNaN(start.getTime())) throw new InvalidInputError({ startTime: 'invalid_format' });
     if (await findRun(ctx.scope)) throw new ActionDeniedError('run_exists');
+    const firmKind = input.firmKind ?? 'agents';
+    if ((firmKind === 'agents') !== (input.comparisonOf === undefined)) {
+      throw new InvalidInputError({ comparisonOf: 'not_allowed' });
+    }
     const now = ctx.clock.now();
     await ctx.scope.tx.insert(simulationRuns).values({
       tenantId: ctx.scope.tenantId,
@@ -69,6 +77,10 @@ export const createRunAction = defineAction({
       tempo: 'normal',
       createdAt: now,
       updatedAt: now,
+      firmKind,
+      comparisonOf: input.comparisonOf ?? null,
+      rulesTenantId: null,
+      idleTenantId: null,
     });
     await ctx.record({
       subject: SUBJECT(ctx.scope.tenantId),
@@ -80,9 +92,48 @@ export const createRunAction = defineAction({
         runNumber: input.runNumber,
         previousTenantId: input.previousTenantId ?? null,
         startTime: start.toISOString(),
+        firmKind,
+        comparisonOf: input.comparisonOf ?? null,
       },
     });
     return { tenantId: ctx.scope.tenantId };
+  },
+});
+
+/**
+ * Task_28: links the company of the agents with its two comparison firms (same
+ * scenario, same seed, own companies). Once; system only.
+ */
+export const linkComparisonAction = defineAction({
+  name: 'simulation_run.link_comparison',
+  description:
+    'Links the company of the agents with its comparison firms (rules, nobody acts). System only.',
+  input: s.object({ rulesTenantId: s.uuid(), idleTenantId: s.uuid() }),
+  permission: 'simulation.dispatch',
+  events: ['simulation_run.comparison_linked'],
+  effect: 'write',
+  external: false,
+  approval: 'none',
+  async handler(ctx, input) {
+    const run = await findRun(ctx.scope);
+    if (!run) throw new ActionDeniedError('no_simulation_run');
+    if (run.firmKind !== 'agents' || run.rulesTenantId !== null) {
+      throw new ActionDeniedError('already_linked');
+    }
+    await ctx.scope.tx
+      .update(simulationRuns)
+      .set({
+        rulesTenantId: input.rulesTenantId,
+        idleTenantId: input.idleTenantId,
+        updatedAt: ctx.clock.now(),
+      })
+      .where(eq(simulationRuns.tenantId, ctx.scope.tenantId));
+    await ctx.record({
+      subject: SUBJECT(ctx.scope.tenantId),
+      dataClass: 'internal',
+      payload: { rulesTenantId: input.rulesTenantId, idleTenantId: input.idleTenantId },
+    });
+    return { linked: true };
   },
 });
 
@@ -329,6 +380,7 @@ async function lockedRun(scope: Parameters<typeof findRun>[0]) {
 /** Registers the simulation actions (generic per action, so no shared list type). */
 export function registerSimulationActions(catalog: ActionCatalog): void {
   catalog.register(createRunAction);
+  catalog.register(linkComparisonAction);
   catalog.register(startClockAction);
   catalog.register(pauseClockAction);
   catalog.register(setTempoAction);

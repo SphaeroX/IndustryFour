@@ -80,6 +80,8 @@ export const EVENT_NAMES = [
   'simulation_clock.ticked',
   'simulation_clock.halted',
   'simulation_run.reset',
+  // Task_28: comparison firms.
+  'simulation_run.comparison_linked',
   // Task_18: ledger and simulated bank.
   'bank.account_opened',
   'bank.fee_charged',

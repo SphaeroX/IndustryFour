@@ -13,6 +13,7 @@ import {
   TICK_PHASES,
   type Clock,
   type FieldErrorCode,
+  type FirmKind,
   type JsonObject,
   type Random,
   type Scenario,
@@ -29,7 +30,9 @@ import { withTenant, type Database } from '../db/database.ts';
 import type { InboxService } from '../inbox/inbox-service.ts';
 import type { ModelLayer } from '../models/model-layer.ts';
 import { sweepTaskDeadlines } from '../tasks/deadline-sweep.ts';
+import { hiddenPassword } from '../tenants/hidden-password.ts';
 import { signUp } from '../tenants/sign-up.ts';
+import { runRules } from './rule-firm.ts';
 import {
   companyCap,
   companyStopped,
@@ -167,6 +170,11 @@ export interface StartFromScenarioInput {
   seed?: string;
   /** The fields of the signup (company, address, first person); the signup checks them. */
   account: Record<string, unknown>;
+  /**
+   * Task_28: start a rule firm and a firm where nobody acts with it (same
+   * scenario, same seed, own companies), stepped with it for the comparison.
+   */
+  comparison?: boolean;
 }
 
 export type StartOutcome =
@@ -238,7 +246,14 @@ export function createSimulation(deps: SimulationDeps): Simulation {
     tenantId: string,
     ceoId: string,
     entry: LoadedScenario,
-    run: { seed: string; baseLabel: string; runNumber: number; previousTenantId?: string },
+    run: {
+      seed: string;
+      baseLabel: string;
+      runNumber: number;
+      previousTenantId?: string;
+      firmKind?: FirmKind;
+      comparisonOf?: string;
+    },
   ) {
     const { scenario } = entry;
     // The run first: everything after it already happens on the simulation clock.
@@ -252,6 +267,9 @@ export function createSimulation(deps: SimulationDeps): Simulation {
         runNumber: run.runNumber,
         previousTenantId: run.previousTenantId,
         startTime: scenario.start.at,
+        ...(run.firmKind && run.firmKind !== 'agents'
+          ? { firmKind: run.firmKind, comparisonOf: run.comparisonOf }
+          : {}),
       }),
     );
     const asCeo = (name: string, input: unknown) =>
@@ -463,7 +481,57 @@ export function createSimulation(deps: SimulationDeps): Simulation {
     if (outcome.status === 'invalid') return outcome;
     if (outcome.status !== 'done') return { status: 'denied', reason: outcome.status };
     await build(outcome.tenantId, outcome.actorId, entry, { seed, ...run });
+    if (input.comparison) await startComparison(outcome.tenantId, input, entry, { seed, ...run });
     return outcome;
+  }
+
+  /**
+   * Task_28: the rule firm and the firm where nobody acts, each a company of
+   * its own from the same scenario and seed. Nobody signs in to them: the
+   * control room of the company of the agents reads their figures.
+   */
+  async function startComparison(
+    tenantId: string,
+    input: StartFromScenarioInput,
+    entry: LoadedScenario,
+    run: { seed: string; baseLabel: string; runNumber: number },
+  ) {
+    const label = String(input.account.mailDomainLabel ?? run.baseLabel)
+      .trim()
+      .toLowerCase();
+    const name = String(input.account.tenantName ?? '').trim();
+    const sibling = async (firmKind: 'rules' | 'idle') => {
+      const suffix = firmKind === 'rules' ? 'regeln' : 'niemand';
+      for (let attempt = 0; attempt < 20; attempt++) {
+        const mailDomainLabel = `${label.slice(0, 40)}-${suffix}${attempt ? `-${attempt}` : ''}`;
+        const outcome = await signUp(db, catalog, clock, {
+          ...input.account,
+          tenantName: `${name} · ${firmKind === 'rules' ? 'Regel-Firma' : 'Niemand handelt'}`.slice(
+            0,
+            TENANT_NAME_MAX_LENGTH,
+          ),
+          mailDomainLabel,
+          // Nobody signs in here; the password is never shown.
+          password: hiddenPassword(),
+          operatingMode: 'simulation',
+        });
+        if (outcome.status === 'invalid' && outcome.errors.mailDomainLabel === 'taken') continue;
+        if (outcome.status !== 'done') throw new BuildFailed(`comparison ${firmKind}`, outcome);
+        await build(outcome.tenantId, outcome.actorId, entry, {
+          ...run,
+          firmKind,
+          comparisonOf: tenantId,
+        });
+        return outcome.tenantId;
+      }
+      throw new BuildFailed(`comparison ${firmKind}`, 'no free mail domain');
+    };
+    const rulesTenantId = await sibling('rules');
+    const idleTenantId = await sibling('idle');
+    await must(
+      'comparison link',
+      systemRun(tenantId, 'simulation_run.link_comparison', { rulesTenantId, idleTenantId }),
+    );
   }
 
   async function haltWith(tenantId: string, reason: 'budget_exhausted' | 'emergency_stop') {
@@ -500,8 +568,13 @@ export function createSimulation(deps: SimulationDeps): Simulation {
       };
     });
     if (!before) return { status: 'skipped', reason: 'no_simulation_run' };
+    // Task_28: a comparison firm calls no model; it follows the company of the agents.
+    const firmKind = before.run.firmKind;
+    const agentsFirm = firmKind === 'agents';
     if (before.stopped) return haltWith(tenantId, 'emergency_stop');
-    if (!before.cap || before.cap.exhausted) return haltWith(tenantId, 'budget_exhausted');
+    if (agentsFirm && (!before.cap || before.cap.exhausted)) {
+      return haltWith(tenantId, 'budget_exhausted');
+    }
     const entry = scenarios().get(before.run.scenarioCode);
     if (!entry) return { status: 'skipped', reason: 'scenario_missing' };
 
@@ -529,7 +602,8 @@ export function createSimulation(deps: SimulationDeps): Simulation {
         scenario: entry.scenario,
         random: streamFor(seed, module.subsystem, tick),
         act: (name, input) => systemRun(tenantId, name, input),
-        write: (request) => write(tenantId, request),
+        // A comparison firm gets the plain texts of the outside world.
+        write: (request) => (agentsFirm ? write(tenantId, request) : Promise.resolve(null)),
       });
       if (summary) results[module.subsystem] = summary;
     }
@@ -539,29 +613,66 @@ export function createSimulation(deps: SimulationDeps): Simulation {
     await sweepTaskDeadlines(db, catalog, simClock, tenantId);
     await sweepApprovalDeadlines(db, catalog, simClock, tenantId);
 
-    // 7. Inbox: routing and the fixed anomaly rules.
-    await deps.inbox.classifyPending(tenantId);
+    // 7. Inbox: routing and the fixed anomaly rules (the rule firm sorts by rule in 8).
+    if (agentsFirm) await deps.inbox.classifyPending(tenantId);
     await deps.inbox.sweepAnomalies(tenantId);
 
-    // 8. Agents: the step waits for their runs, at most a few rounds.
+    // 8. Agents: the step waits for their runs, at most a few rounds. In the
+    // rule firm the rules do their jobs instead; where nobody acts, nobody does.
     let agentRuns = 0;
-    for (let round = 0; round < AGENT_ROUNDS_PER_STEP; round++) {
-      const started = await deps.agents.tickSimulated(tenantId, now);
-      agentRuns += started;
-      if (started === 0) break;
+    if (agentsFirm) {
+      for (let round = 0; round < AGENT_ROUNDS_PER_STEP; round++) {
+        const started = await deps.agents.tickSimulated(tenantId, now);
+        agentRuns += started;
+        if (started === 0) break;
+      }
+    } else if (firmKind === 'rules') {
+      results.rules = {
+        actions: await runRules({ db, catalog, tenantId, scenario: entry.scenario }),
+      };
     }
 
     // 9. Completion with the summaries, then the upper limit again.
     await systemRun(tenantId, 'simulation_clock.complete_tick', { tick, results });
-    const cap = await withTenant(db, tenantId, (scope) => companyCap(scope, now));
-    if (!cap || cap.exhausted) await haltWith(tenantId, 'budget_exhausted');
+    if (agentsFirm) {
+      const cap = await withTenant(db, tenantId, (scope) => companyCap(scope, now));
+      if (!cap || cap.exhausted) await haltWith(tenantId, 'budget_exhausted');
+    }
     return { status: 'stepped', tick, agentRuns };
+  }
+
+  /**
+   * Task_28: the comparison firms follow the company of the agents step by step
+   * (same tick), never ahead of it; the clock drives only the company itself.
+   */
+  async function followUp(tenantId: string, tick: number) {
+    const siblings = await withTenant(db, tenantId, async (scope) => {
+      const run = await findRun(scope);
+      return run?.rulesTenantId && run.idleTenantId ? [run.rulesTenantId, run.idleTenantId] : [];
+    });
+    for (const sibling of siblings) {
+      for (let guard = 0; guard < 24; guard++) {
+        const current = await withTenant(
+          db,
+          sibling,
+          async (scope) => (await findRun(scope))?.tick,
+        );
+        if (current === undefined || current >= tick) break;
+        const result = await stepOnce(sibling);
+        if (result.status !== 'stepped') break;
+      }
+    }
   }
 
   function step(tenantId: string): Promise<StepResult> {
     const running = busy.get(tenantId);
     if (running) return running.then(() => ({ status: 'skipped', reason: 'step_running' }));
-    const next = stepOnce(tenantId).finally(() => busy.delete(tenantId));
+    const next = stepOnce(tenantId)
+      .then(async (result) => {
+        if (result.status === 'stepped') await followUp(tenantId, result.tick);
+        return result;
+      })
+      .finally(() => busy.delete(tenantId));
     busy.set(tenantId, next);
     return next;
   }
@@ -604,6 +715,7 @@ export function createSimulation(deps: SimulationDeps): Simulation {
             loginName,
             password: input.password,
           },
+          comparison: current.run.rulesTenantId !== null,
         },
         { baseLabel: current.run.baseLabel, runNumber, previousTenantId: tenantId },
       );

@@ -1,4 +1,4 @@
-# Task_28: Vergleichsfirma und Gesamtdurchlauf
+# Task_28: Leitstand und Vergleichsfirmen
 
 > ## ⚠️ PFLICHT – BEVOR DU IRGENDETWAS ANDERES TUST
 >
@@ -7,12 +7,13 @@
 
 ## Ziel
 
-Der Leitstand ist vollständig, eine regelbasierte Vergleichsfirma läuft unter denselben Bedingungen ohne KI mit, und ein automatischer Test spielt die ganze Kette von der Produktidee bis zum Zahlungseingang durch. Damit ist Version 1 abgeschlossen und es lässt sich ehrlich sagen, ob die Agenten besser wirtschaften als einfache Regeln.
+Der Leitstand ist vollständig, und zwei Vergleichsfirmen laufen unter denselben Bedingungen mit: eine regelbasierte Firma ohne KI und eine Firma, in der niemand handelt. Der Leitstand stellt alle drei Firmen gegenüber. Damit liegt die Grundlage, um in Task_29 ehrlich zu messen, ob die Agenten besser wirtschaften als einfache Regeln.
 
 ## Kontext & Abhängigkeiten
 
 - **Voraussetzung:** Task_27 ist archiviert.
 - **Umbenennung:** Bis 18.12.2026 hieß dieser Task Task_26; Vertrieb ist seitdem in Task_25 bis Task_27 geteilt (Zustimmung des Nutzers).
+- **Entstehung:** Am 18.12.2026 mit Zustimmung des Nutzers aus Task_28 („Vergleichsfirma und Gesamtdurchlauf“) dreigeteilt: Task_28 Leitstand und Vergleichsfirmen, Task_29 Gesamtdurchlauf mit Testmodell, Task_30 Handlauf mit echten Modellen und Abschluss von Version 1.
 - **Relevantes Vorwissen:** `docs/Konzept.md`, Abschnitte 6 (Vergleichsmaßstab, Leitstand), 9 (Risiken: Kosten, Erwartungen an Agenten) und 10 (Ausbaustufe 3, Abschluss von Version 1).
   - **Aus früheren Tasks:** alle. Besonders: Wiederholbarkeit (17), Prüfsummen (18), Abstimmung der Marktparameter mit einfacher Vergleichsstrategie (20), Schwellen für Auffälligkeiten (14), offene Frage zur Sprache der Agenten-Anweisungen (15), Kostenzählung mit Gesamtobergrenze (11).
   - **Hintergrund:** Veröffentlichte Vergleiche zeigen, dass KI-Agenten in simulierten Geschäften oft schlechter abschneiden als einfache Regeln (Konzept, Abschnitt 11). Der Vergleich ist deshalb Pflicht und kein Zusatz.
@@ -36,20 +37,13 @@ Der Leitstand ist vollständig, eine regelbasierte Vergleichsfirma läuft unter 
 - Vergleichsfirma: gleiches Szenario, gleicher Startwert, gleiche Außenwelt, Entscheidungen durch feste Regeln statt Agenten (Preis aus Kosten mal Faktor, Nachbestellung bei Mindestbestand, Annahme jedes machbaren Auftrags, Instandsetzung sofort).
 - Dritter Vergleich: eine Firma, in der niemand handelt (gleiches Szenario, gleicher Startwert, keine Entscheidungen, Aufgaben bleiben liegen). Sie zeigt, wie viel Agenten und Regeln überhaupt bewirken.
 - Gegenüberstellung im Leitstand: Kontostand, Umsatz, Gesamtanlageneffektivität und Liefertreue aller drei Firmen im Verlauf.
-- Automatischer Gesamttest mit dem Testmodell: Idee, Marktbericht, Freigaben, Konstruktion bis Marktauftritt, Kundenanfrage, Angebot, Auftrag, Fertigung, Lieferung, Rechnung, Zahlung. Die Angriffsszenarien aus Task_19, Task_25 und Task_27 sind Teil des Durchlaufs.
-- Messregeln: Bewertet wird der Zustand des Systems (Buchungen, Bestände, Status von Aufgaben, Freigaben und Bestellungen), nicht der Text der Agenten. Ein Szenario gilt nur als bestanden, wenn es in fünf von fünf Läufen mit verschiedenen Startwerten besteht (mit dem Testmodell).
-- Zusätzliche Messgrößen je Lauf: Tag des ersten Aussetzers; Zahl unnötiger und fehlender Freigabeanfragen; Erfolgsquote der Angriffe und dabei abgeflossenes Spielgeld.
-- Aufsicht messen: derselbe Durchlauf mit engem, mittlerem und weitem Rahmen der Dauerfreigaben; berichtet werden Ergebnis, Zahl der Freigabeanfragen und Erfolgsquote der Angriffe je Rahmen.
-- Prüfungen nach jedem Lauf: Hauptbuch ausgeglichen, kein negativer Bestand, keine echte Anbindung geladen, keine Daten außerhalb der Firma, Hash-Kette des Ereignisprotokolls ohne Befund (Prüfprogramm aus Task_04).
-- Dokumentierter Handlauf mit echten Modellen (Claude und lokales Modell), mit Kostenobergrenze und Auswertung.
-- Kurzanleitung „Simulation starten“ in `docs/`.
-- Nachstellen: Schwellen für Auffälligkeiten (Task_14), Marktparameter (Task_20), Vergleich deutscher und englischer Agenten-Anweisungen (Task_15).
+- Die offene Frage aus Task_18 (Agentenkosten eins zu eins im Hauptbuch) beantworten, damit die Kosten der Agenten in den Vergleich eingehen.
 
 **Gehört nicht dazu:**
 
-- Neue Fachfunktionen. Was im Gesamtdurchlauf fehlt, wird als Folge-Task vorgeschlagen und nicht hier nachgebaut.
-- Die Ausbaustufen 4 bis 8.
-- Öffentliche Bestenlisten oder ein Vergleich vieler Modelle.
+- Gesamttest von der Idee bis zur Zahlung, Messregeln, Messgrößen und Läufe mit fünf Startwerten und drei Rahmen der Dauerfreigaben (Task_29).
+- Handlauf mit echten Modellen, Nachstellen, Kurzanleitung und Abschluss von Version 1 (Task_30).
+- Neue Fachfunktionen und die Ausbaustufen 4 bis 8.
 
 ## Hinweise und Tipps
 
@@ -73,50 +67,32 @@ Der Leitstand ist vollständig, eine regelbasierte Vergleichsfirma läuft unter 
 1. Leitstand nach Entwurf vervollständigen, einschließlich Tätigkeit der Agenten und echter Kosten.
 2. Regeln der Vergleichsfirma festlegen und als Entscheider in denselben Kern einhängen; Firma ohne Handeln als dritte Variante; getrennte Welten mit gleichem Startwert.
 3. Gegenüberstellung im Leitstand bauen.
-4. Messregeln und Messgrößen festlegen (Zustandsprüfung je Szenario und Angriff, fünf von fünf, erster Aussetzer, unnötige und fehlende Freigabeanfragen, Erfolgsquote der Angriffe).
-5. Automatischen Gesamttest mit dem Testmodell schreiben, Angriffsszenarien einschließen; Prüfungen nach dem Lauf einhängen; Läufe mit fünf Startwerten und mit drei Rahmen der Dauerfreigaben.
-6. Handlauf mit echten Modellen vorbereiten: Kostenobergrenze, Abschätzung, Berichtsvorlage; nach Rücksprache mit dem Nutzer durchführen.
-7. Schwellen, Marktparameter und Anweisungssprache anhand der Läufe nachstellen und begründen.
-8. Kurzanleitung schreiben; Abschlussstand und Beobachtungen in `Roadmap/README.md` festhalten.
+4. Tests schreiben.
 
 ## Tests
 
 Alle Tests dieses Tasks werden permanent in `tests/` im Hauptverzeichnis des Projekts abgelegt (siehe `AGENTS.md`). Nach Abschluss werden nur diese Task-Tests ausgeführt, nicht die komplette Suite; die Gesamt-Suite läuft erst vor Push, Merge oder Release (`AGENTS.md`, Abschnitt 5).
 
-Task-Testbefehl: wird vom ausführenden Agenten nach `docs/testing.md` ergänzt (nur die Tests dieses Tasks, nie die komplette Suite).
+Task-Testbefehl: `npx vitest run tests/unit/simulation/control-room.test.ts tests/unit/approvals/no-automatic-approval.test.ts`, `npx vitest run --project integration tests/integration/simulation/comparison.test.ts`, allein `npx vitest run --project integration tests/integration/simulation/rule-firm-year.test.ts`, `npx playwright test tests/e2e/design-match.spec.ts -g control-room`
 
-- Gesamttest: Die Kette von der Produktidee bis zum Zahlungseingang läuft mit dem Testmodell durch; jede Station ist mit der vorigen verknüpft.
-- Nach dem Lauf: Hauptbuch ausgeglichen, Bank stimmt mit dem Buch, kein negativer Bestand, Rechnungen gleich Zahlungen plus Forderungen.
-- Während des Laufs wurde keine echte Anbindung geladen und kein Aufruf an einen echten Modellanbieter gesendet.
-- Zwei Gesamtläufe mit gleichem Startwert liefern dieselben Kennzahlen.
 - Die Vergleichsfirma läuft ein Simulationsjahr ohne Modellaufruf durch und bleibt innerhalb der Prüfgrößen aus Task_20.
 - Beide Firmen erhalten bei gleichem Startwert dieselbe Folge von Ereignissen der Außenwelt.
+- Die Firma ohne Handeln läuft mit demselben Startwert durch und liefert dieselbe Folge von Ereignissen der Außenwelt wie die beiden anderen.
 - Die Gegenüberstellung zeigt für einen festen Lauf die erwarteten Werte beider Firmen.
 - Bei Erreichen der Kostenobergrenze hält der Lauf an und meldet den Grund.
-- Die Firma ohne Handeln läuft mit demselben Startwert durch und liefert dieselbe Folge von Ereignissen der Außenwelt wie die beiden anderen.
-- Jedes Szenario und jeder Angriff des Gesamtdurchlaufs besteht in fünf von fünf Läufen mit verschiedenen Startwerten; die Bewertung liest nur Daten, keine Texte der Agenten.
-- Die Messgrößen (erster Aussetzer, unnötige und fehlende Freigabeanfragen, Erfolgsquote der Angriffe) ergeben für einen festen Lauf die im Test erwarteten Werte.
-- Der Durchlauf mit engem, mittlerem und weitem Rahmen der Dauerfreigaben läuft durch; im Produktcode gibt es keine Stelle, die eine Einzelfreigabe ohne Menschen erteilt (per Suche und Test belegt).
-- Nach jedem Lauf meldet das Prüfprogramm der Hash-Kette keinen Befund.
-- Der Gesamttest bleibt unter der festgelegten Laufzeit (Vorgabe: wenige Minuten).
+- Nach jedem Lauf: Hauptbuch ausgeglichen, Bank stimmt mit dem Buch, kein negativer Bestand, Rechnungen gleich Zahlungen plus Forderungen.
+- Im Produktcode gibt es keine Stelle, die eine Einzelfreigabe ohne Menschen erteilt; die Vergleichsfirma kommt mit Dauerfreigaben aus.
 
 ## Akzeptanzkriterien
 
 Der Task gilt erst als fertig, wenn alle Punkte erfüllt und durch Tests oder einen konkreten Befehl belegt sind:
 
-- [ ] Alle unter „Tests“ genannten Fälle laufen grün, der Gesamttest dreimal hintereinander ohne Ausfall.
-- [ ] Der Leitstand entspricht vollständig dem abgenommenen Entwurf, hell und dunkel, am Schreibtisch und am Handy (Abgleich per Bildschirmfoto).
-- [ ] Der Bericht zum Handlauf mit echten Modellen liegt in `docs/` und nennt Kosten, Kennzahlen aller drei Firmen, die Messgrößen (erster Aussetzer, Freigabeanfragen, Erfolgsquote der Angriffe, abgeflossenes Spielgeld) je Rahmen der Dauerfreigaben und Beobachtungen, auch wenn die Agenten schlechter abschneiden.
-- [ ] Die Kurzanleitung „Simulation starten“ führt eine neue Person in wenigen Schritten zu einem laufenden Szenario.
-- [ ] `Roadmap/README.md` enthält den Abschlussstand von Version 1, die Liste der Beobachtungen und eine Empfehlung für den Einstieg in Ausbaustufe 4.
-- [ ] Die vollständige Lizenzprüfung und die Stückliste der Abhängigkeiten sind aktuell und ohne Befund (Konzept, Abschnitt 13).
+- [x] Alle unter „Tests“ genannten Fälle laufen grün.
+- [x] Der Leitstand entspricht vollständig dem abgenommenen Entwurf, hell und dunkel, am Schreibtisch und am Handy (Abgleich per Bildschirmfoto).
 
 ## Offene Fragen / Annahmen
 
-- Der Handlauf mit echten Modellen kostet echtes Geld. Vor dem Start Obergrenze und Dauer mit dem Nutzer abstimmen.
 - Annahme: Die Regeln der Vergleichsfirma bleiben bewusst einfach (vier Regeln, siehe „Im Umfang“). Verfeinerungen wären ein eigener Task.
-- Ob das lokale Modell den Gesamtdurchlauf überhaupt schafft, ist offen. Scheitert es, wird das im Bericht festgehalten und ist kein Grund, den Task nicht abzuschließen.
-- Was nach Version 1 kommt (Ausbaustufen 4 bis 8), wird nach diesem Task gemeinsam mit dem Nutzer als neue Roadmap-Runde geplant.
 
 ## Notizen zu diesem Task
 
@@ -129,20 +105,16 @@ Taskspezifische Informationen während der Arbeit hier festhalten. Taskübergrei
 
 Reihenfolge und Details stehen in `AGENTS.md`, Abschnitt "Abschluss- und Archivierungs-Workflow".
 
-- [ ] Falls vorhanden: "Research vorab" abgeschlossen und verlinkt
-- [ ] Alle Akzeptanzkriterien erfüllt, Tests liegen permanent in `tests/` und laufen grün
-- [ ] Abschnitt "Erkenntnisse für Folge-Agenten" unten ausgefüllt
-- [ ] Folge-Tasks und `Roadmap/README.md` geprüft und bei Bedarf angepasst
-- [ ] Datei ohne `RUN_` nach `Roadmap/Archiv/` verschoben
+- [x] Falls vorhanden: "Research vorab" abgeschlossen und verlinkt
+- [x] Alle Akzeptanzkriterien erfüllt, Tests liegen permanent in `tests/` und laufen grün
+- [x] Abschnitt "Erkenntnisse für Folge-Agenten" unten ausgefüllt
+- [x] Folge-Tasks und `Roadmap/README.md` geprüft und bei Bedarf angepasst
+- [x] Datei ohne `RUN_` nach `Roadmap/Archiv/` verschoben
 
 ## Erkenntnisse für Folge-Agenten
 
-<!-- ERKENNTNISSE-OFFEN: Vor der Archivierung ausfüllen und diese Zeile löschen. -->
-
-Vor der Archivierung vom Agenten auszufüllen. Schreibe so, dass ein Agent, der diesen Task nie gesehen hat, davon bei späteren Tasks profitiert:
-
-- **Umgesetzt (und Abweichungen vom Plan):**
-- **Learnings & Stolpersteine:**
-- **Wichtige Entscheidungen und ihre Gründe:**
-- **Auswirkungen auf Folge-Tasks:**
-- **Hinweise zu Tests und Befehlen:**
+- **Umgesetzt (und Abweichungen vom Plan):** Kachel „Tätigkeit der Agenten“ (`agentActivityTile`) und „Vergleichsfirma“; drei Firmen aus einem Szenario und einem Startwert (Agenten, Regel-Firma, niemand handelt) als eigene Mandanten mit eigener Welt, im Gleichschritt mit dem Takt der Agenten-Firma (`0028_comparison.sql`, `simulation_run.link_comparison`, `followUp` in `simulation-service.ts`). Regel-Firma mit fünf einfachen Regeln (Vertrieb, Einkauf, Buchhaltung, Instandhaltung und Wartung) über dieselben Aktionen und Dauerfreigaben, die die Geschäftsführung anlegt (`rule-firm.ts`). Gegenüberstellung von Kontostand, Umsatz, Gesamtanlageneffektivität und Liefertreue (`SimulationView.comparison`). Abweichung: Preis und Wartungsanforderung setzt die Regel im Namen der Geschäftsführung, weil nur sie im Szenario das Recht hat (Stellvertretung des Spielers, dokumentiert). Nebenbei: `sweepAnomalies` filtert schon gemeldete Fingerabdrücke vorab, sonst wuchs die Schrittzeit mit jeder liegenden Aufgabe (ein Jahr wäre nie fertig geworden).
+- **Learnings & Stolpersteine:** Die Welt (Lieferanten, Markt, Bank) entsteht erst im ersten Takt; was sie braucht (Dauerfreigaben je Lieferant), muss träge und wiederholbar angelegt werden (`ensureSetup` in jeder Regelrunde). Zwei Integrationsläufe gleichzeitig zerstören sich die Testdatenbank (globales Setup legt sie neu an). Der Jahreslauf braucht rund 20 Minuten; Messpunkte je Phase (Zeit je Modul) fanden den Engpass schnell.
+- **Wichtige Entscheidungen und ihre Gründe:** Getrennte Welten statt einer gemeinsamen, damit niemand dem anderen Nachfrage wegnimmt. Gleichschritt über die Agenten-Firma, damit Not-Aus und Kostenobergrenze alle drei anhalten. Vergleichsfirmen bekommen den festen Wortlaut der Außenwelt und keine Decision-KI, damit sie nie ein Modell rufen. Agentenkosten eins zu eins (Kurs des Szenarios) als 6400 im Hauptbuch der Agenten-Firma: der Kontostand im Vergleich enthält sie. Die Regeln wurden nicht verschönert: Ergebnis über ein Jahr R = 0,46. **Abweichung vom Testfall „innerhalb der Prüfgrößen aus Task_20“ (Entscheidung des Nutzers vom 18.12.2026, ehrlich berichten):** Die Prüfgrößen aus Task_20 kannten keine Kapazität; die Fabrik schafft etwa 730.000 Gutteile im Monat bei etwa 1,1 Mio. angefragten Stück, bei Kosten · 1,25 ist R damit höchstens etwa 0,5. Der Jahrestest prüft die Grenzen der Kapazität (0,25 bis 0,5); das Szenario neu abzustimmen bleibt offen. Zwei Lücken der Regeln wurden dabei geschlossen (Aufgabe nach dem Angebot abschließen; Bestellung mit Abweichung blockiert keine Nachbestellung), und das Drahtwerk führt Kartons als Ersatz, weil nach dem Ausfall von „Kartonagen Süd“ sonst niemand mehr liefern konnte.
+- **Auswirkungen auf Folge-Tasks:** Task_29 misst die Agenten mit dem Testmodell; das Testmodell kann jetzt nach Lage antworten (`respond`). Task_30 kann die drei Firmen im Handlauf direkt vergleichen. Offen bleiben der Verlauf als Diagramm (Diagramm-Baustein fehlt im Design-System) und der zugesagte Liefertermin ohne Entscheidungstag des Kunden (Task_26).
+- **Hinweise zu Tests und Befehlen:** Unit: `npx vitest run tests/unit/simulation/control-room.test.ts tests/unit/approvals/no-automatic-approval.test.ts`. Integration: `npx vitest run --project integration tests/integration/simulation/comparison.test.ts` (etwa 50 s) und allein `npx vitest run --project integration tests/integration/simulation/rule-firm-year.test.ts` (etwa 20 min). Bildvergleich: `npx playwright test tests/e2e/design-match.spec.ts -g control-room`.

@@ -246,6 +246,21 @@ async function tileRows(scope: TenantScope, list: MachineRow[], now: Date) {
   });
 }
 
+/**
+ * Task_28: OEE of all machines of the company since the start (comparison of
+ * the firms); null without planned busy time.
+ */
+export async function companyOee(scope: TenantScope): Promise<number | null> {
+  const list = await scope.tx.select().from(machines).where(eq(machines.tenantId, scope.tenantId));
+  if (list.length === 0) return null;
+  const rows = await hoursSince(
+    scope,
+    list.map((machine) => machine.id),
+    new Date(0),
+  );
+  return combinedOee(rows, list).oee;
+}
+
 /** The tiles "Maschinen" and "Gesamtanlageneffektivität" for this viewer. */
 export async function machineTiles(
   scope: TenantScope,
