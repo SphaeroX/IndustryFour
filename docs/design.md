@@ -232,11 +232,11 @@ Pflege und Nutzung:
 | `lager` | Lager | Task_19 | Bestand und Reichweite je Artikel |
 | `maschinen` | Maschinen | Task_21 | drei Maschinen mit Status und Leistung |
 | `oee` | Gesamtanlageneffektivität | Task_21 | Wert, Ziel, Definition als Hilfetext |
-| `agenten` | Tätigkeit der Agenten | Task_25 | Agenten nach Zustand: arbeiten, warten, ruhen, angehalten |
+| `agenten` | Tätigkeit der Agenten | Task_26 | Agenten nach Zustand: arbeiten, warten, ruhen, angehalten |
 | `ereignisstrom` | Ereignisstrom | Task_17 | jüngste Ereignisse mit Verursacher |
-| `vergleich` | Vergleichsfirma | Task_25 | Agenten-Firma, Regel-Firma, Firma ohne Handeln |
+| `vergleich` | Vergleichsfirma | Task_26 | Agenten-Firma, Regel-Firma, Firma ohne Handeln |
 
-Noch nicht entworfen: ein Diagramm-Baustein für Verläufe (Kontostand, Kosten über die Zeit). Er wird vor Task_18 (Verlauf des Kontostands) im Design-System ergänzt und abgenommen, bevor er gebaut wird; Task_21 und Task_25 nutzen ihn mit.
+Noch nicht entworfen: ein Diagramm-Baustein für Verläufe (Kontostand, Kosten über die Zeit). Er wird vor Task_18 (Verlauf des Kontostands) im Design-System ergänzt und abgenommen, bevor er gebaut wird; Task_21 und Task_26 nutzen ihn mit.
 
 ### Ergänzungen am Design-System aus Task_02 (mit abgenommen)
 
@@ -422,6 +422,30 @@ Aufgenommen am 17.12.2026, nur mit vorhandenen Bausteinen (Kachel, `kpi`, Karte,
 
 - **Kachel „Lager“** (`data-tile="lager"` aus `leitstand.html`, nur breite Bildschirme wie im Entwurf): Zustände wie im Entwurf (`#leer`: „Leer“ / „Anfangsbestand kommt mit dem Szenario“; sonst Tabelle Artikel, Bestand mit Einheit, Reichweite als Plakette „n Tage“, unter dem Mindestbestand Warnung mit `TriangleAlert`). Ergänzt: Artikel ohne Tagesverbrauch zeigen statt der Plakette den gedämpften Text „kein Tagesverbrauch“ (Draht und Verpackung verbraucht erst die Fertigung aus Task_21).
 - **Seite „Lager und Einkauf“** (`/purchasing`, ohne Designbild, im Kontomenü mit `stock.read`, Symbol `Package`): Karten „Lager“ (Bestand, bestellt, Mindestbestand, Reichweite; sekundäre Schaltfläche „Bestellen“ öffnet Lieferant mit Preis und Lieferzeit aus dem Katalog, Menge und „Bestellung auslösen“; Ergebnis als Hinweis: bestellt oder wartet auf Freigabe), „Bestellungen“ (Stand als Plakette offen/geliefert/verloren, falsche Ware als Fehler-Plakette; Geister-Schaltfläche „Wareneingang buchen“ mit `PackageCheck`), „Lieferantenrechnungen“ (gebucht, bezahlt, zur Klärung mit den Befunden der Prüfung als Zeilen; „Buchen“ und „Ablehnen“ nur mit `supplier_invoice.resolve`) und „Lieferanten“ (bekannter Kanal, Bankverbindung, Lieferzeit, Zustand; Satz, dass eine neue Bankverbindung erst nach Freigabe und Rückfrage gilt).
+
+### Ergänzungen aus Task_20 (zur Abnahme durch die koordinierende Sitzung)
+
+Aufgenommen am 17.12.2026, nur mit vorhandenen Bausteinen (Kachel, `kpi`, `mini-facts`) und Lucide-Symbolen. **Noch nicht abgenommen.**
+
+- **Kachel „Auftragsbestand“** (`data-tile="auftragsbestand"` aus `leitstand.html`, nur breite Bildschirme wie im Entwurf, Symbol `ListChecks`): leerer Zustand wie im Entwurf (`#leer`: „Noch keiner“ / „Erste Anfragen kommen nach dem Start“). Sonst Kennzahl offene Stück mit Einheit „Stk.“; statt der Veränderung zum Vortag steht vorerst gedämpft „offen angefragt“ (Verlauf kommt mit Task_25). Die Kurzfakten zeigen bis Task_25 nur „Anfragen“ und „Bestellwünsche“ (offene Anfragen und Bestellungen der Kunden); „Angebote offen“, „Aufträge“ und „Umsatz bisher“ des Entwurfs folgen mit Task_22 und Task_25.
+
+### Ergänzungen aus Task_21 (zur Abnahme durch die koordinierende Sitzung)
+
+Aufgenommen am 17.12.2026, nur mit vorhandenen Bausteinen (Kachel, `kpi`, `ds-table`, Karte, Felder, Plaketten, `mini-facts`, `source-tag`) und Lucide-Symbolen. **Noch nicht abgenommen.**
+
+- **Kacheln „Maschinen“ und „Gesamtanlageneffektivität“** (`data-tile="maschinen"`/`"oee"` aus `leitstand.html`, Symbole `Factory` und `Gauge`): Aufbau und Zustände wie im Entwurf (`#leer`: alle „Aus“ mit „–“, „Noch keine Daten“ / „Ab der ersten Schicht“; sonst Zustand als Plakette, gestörte Maschine mit „seit HH:MM · Zuständige(r)“ und Fehlerrahmen der Kachel, Kennzahl mit „Ziel n %“ und Plakette „Unter Ziel“/„Ziel erreicht“). Ergänzt: Zustände „Kein Material“ (Warnung) und „Wartung“ (Info) als Plaketten; die Überschrift und das Quellenschild der Kennzahl tragen die Definition als Hilfetext (`title`), der Wert die drei Faktoren.
+- **Seite „Maschinen“** (`/machines`, ohne Designbild, im Kontomenü mit `machine.read`, Symbol `Factory`): Karten „Maschinen“ (Tabelle wie die Kachel, Name als Link), „Gesamtanlageneffektivität“ (heute mit den drei Faktoren als Kurzfakten, Definition und Ziel als Satz), „Fertigungsauftrag anlegen“ (Maschine, Produkt, Gutteile) und „Fertigungsaufträge“.
+- **Seite je Maschine** (`/machines/:id`, Zurück-Link wie bei anderen Detailseiten): Zustand als Plakette und Alter seit der letzten Wartung; Karten Kennzahl (heute und letzte 7 Tage), „Störung melden“ (nur ohne offene Störung; darüber die letzten gelösten Störungen mit Lösung), „Wartung anfordern“, „Störungen“ (Zeit, Art, Aufgabe als Link, Stand), „Logbuch“ (Zeit, Anlass, Verfasser mit Herkunft „Agent“/„Mensch“), „Stunden“ und „Fertigungsaufträge“.
+
+### Ergänzungen aus Task_22 (zur Abnahme durch die koordinierende Sitzung)
+
+Aufgenommen am 17.12.2026, nur mit vorhandenen Bausteinen (`meter`, Karte, `ds-table`, Felder, Plaketten, Hinweise) und Lucide-Symbolen. **Noch nicht abgenommen.**
+
+- **Stufenanzeige im Projektraum** (`projektraum#normal`): die Leiste „Produktentstehung“ mit „Stufe n von 10: <Stufe>“ wie im Entwurf zwischen Kopf und Teilnehmern, nur bei Projekten aus einem Vorhaben. Ergänzt: darunter eine gedämpfte Zeile „Als Nächstes: …“ und „am Zug: <Name>“ (Task-Vorgabe: was fehlt, wer ist am Zug). Füllung: erledigte Stufen durch alle Stufen.
+- **Seite „Produktentstehung“** (`/ventures`, ohne Designbild, im Kontomenü mit `venture.read` oder `venture.create`, Symbol `Lightbulb`): Karte „Vorhaben“ (Tabelle Idee mit Produktart und Herkunft, Stufe n von 10, Stand als Plakette, Datum) und Karte „Produktidee einbringen“ (Name, Beschreibung, Produktart).
+- **Seite je Vorhaben** (`/ventures/:id`, Zurück-Link): Karte „Stand“ mit Plakette, Stufenanzeige, Begründung, Hinweis bei geänderter Vorlage, Liste der zehn Stufen (aktuelle fett, offene gedämpft, „folgt später“ bei inaktiven) und Link „Zum Projektraum“; Karte „Marktbericht, Fassung n“ mit oben Kernaussagen und Empfehlung (Plakette), Warnhinweis „Zahlen im Text ohne Beleg“ mit den markierten Zahlen, Tabelle der Kennzahlen mit Quelle, dann die Abschnitte; Karte „Entscheidung über Fassung n“ (Runden, Auswahl Freigeben/Ablehnen/Überarbeitung, bei Freigabe Wahl der Projektleitung, sonst Begründung).
+- **Unterlagen einer Stufe** (Task_23, ohne Designbild, aus vorhandenen Bausteinen): auf der Seite je Vorhaben nach dem Marktbericht eine Karte „Unterlagen der Stufe <Stufe>“ mit je Dokument einer Überschrift „<Typ>, Fassung n“, gedämpfter Zeile „von <Name>, <Zeit>“ und dem Text des Dokuments; darunter gedämpft „Noch nicht geschrieben: …“. In der Stufe „Vorschriften“ steht oben ein Hinweis (`Alert` info) „Hinweise, keine Rechtsberatung“ mit dem Satz, dass ein Mensch prüft und bestätigt. In der Entscheidung kommt „Zurückschicken an die frühere Stufe“ dazu (mit Begründung); nach dem Projektstart entfällt die Wahl der Projektleitung. Die Zeile „Als Nächstes“ heißt ab der Konstruktion „Unterlagen der Stufe schreiben und vorlegen“ bzw. „Entscheidung über die Unterlagen der Stufe“. Wartet wie die Ergänzungen aus Task_22 auf die Abnahme.
+- **Vorschlag im Chat:** dieselbe Vorschlagskarte wie bei Aufgaben, Titel „Vorschlag: Produktidee“, ohne Zielauswahl, Knopf „Vorhaben anlegen“; nach der Bestätigung „Vorhaben öffnen“.
 
 ## Kontraste (gemessen, WCAG 2.1)
 

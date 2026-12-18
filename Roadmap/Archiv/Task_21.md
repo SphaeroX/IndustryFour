@@ -20,6 +20,7 @@ Die Maschinen des Szenarios fertigen Aufträge, verbrauchen Material, liefern Ma
   - **Ebenfalls aus Task_17:** Phase `production`, Teilsystem `production`; der Maschinenpark steht im Szenario (`machines` mit `capacityPerHour`). Ein Takt ist eine Stunde ohne Arbeitszeiten (rund um die Uhr); Schichten müsste das Szenario einführen.
   - **Andockpunkte aus Task_18 (Stand 17.12.2026):** Aufbau in `docs/architecture.md`, Abschnitt „Hauptbuch und simulierte Bank (Task_18)“; Regeln in `Roadmap/README.md`, Eintrag Task_18. Am Ende jedes Simulationstests `expectBooksBalanced(db, tenantId)` aus `tests/support/ledger.ts` aufrufen. Der eigene Baustein der Außenwelt gehört in `DEFAULT_SIMULATION_MODULES` (`apps/server/src/bank/bank-module.ts`), damit Server, e2e-Server und Tests ohne eigene Liste ihn zusammen mit der Bank nehmen; eine eigene Testliste nimmt `bankModule` dazu, wenn Geld fließt. Leitstand: die Kachel `kontostand` ist gebaut; im Bildvergleich (`tests/e2e/design-match.spec.ts`, `CONTROL_ROOM`) die eigene Kachel aus `designRemove` herausnehmen. Kosten der Produktion (Material) bucht Task_19 beim Einkauf; Störungen kosten in Version 1 kein eigenes Geld, außer das Szenario legt es fest (dann neuer Geschäftsvorfall laut README).
   - **Andockpunkte aus Task_19 (Stand 17.12.2026):** Aufbau in `docs/architecture.md`, Abschnitt „Lager, Lieferanten und Beschaffung (Task_19)“; Regeln in `Roadmap/README.md`, Eintrag Task_19. Materialabgang nur über `stock_movements`: eigene Abgangsaktion nach dem Muster von `stock.issue` (als System ein Zwilling wie `purchase_order.deliver`), danach `checkMinimum` aufrufen, damit `stock.below_minimum` den Einkauf-Agenten weckt. Draht und Verpackung haben im Szenario keinen Tagesverbrauch; ihren Verbrauch bringt die Fertigung. Am Ende jedes Tests mit Lager `expectStockConsistent(db, tenantId)` (`tests/support/purchasing.ts`). Die Kachel `lager` ist gebaut.
+  - **Andockpunkte aus Task_20 (Stand 17.12.2026):** Aufbau in `docs/architecture.md`, Abschnitt „Markt und Kunden (Task_20)“; Regeln in `Roadmap/README.md`, Eintrag Task_20. Der Markt läuft in jedem Szenario-Lauf mit (`marketModule` in `DEFAULT_SIMULATION_MODULES`): ab Tag 0 kommen Kundenmails an `vertrieb@…`, ihre Einordnung und die Läufe des Vertriebs-Agenten verbrauchen Antworten aus `model.script(...)`. Tests, die Agenten über mehrere Takte skripten, setzen in ihrer Szenario-Variante `market.maxMessagesPerDay = 0` und skripten erst nach dem ersten Schritt (der erste Takt schreibt den Wortlaut der Kundenmails, 16 Modellaufrufe beim Schraubenhersteller).
   - **Design:** Leitstand-Kacheln „Maschinen“ und „Gesamtanlageneffektivität“ laut `docs/design.md`. Screen: `docs/design/screens/leitstand.html`, Kacheln `data-tile="maschinen"` und `data-tile="oee"`.
 
 ## Umfang
@@ -50,7 +51,7 @@ Die Maschinen des Szenarios fertigen Aufträge, verbrauchen Material, liefern Ma
 
 Vom Nutzer für diesen Task gewählt. Vor dem ersten Code (aber nach der `RUN_`-Umbenennung) wird die Theorie aufgearbeitet. Erst wenn die Aufarbeitung steht, beginnen die Umsetzungsschritte.
 
-<!-- RESEARCH-OFFEN: Nach Abschluss der Aufarbeitung Link eintragen und diese Zeile löschen. -->
+**Aufarbeitung:** [`docs/research/Task_21-produktion-kennzahlen.md`](../../docs/research/Task_21-produktion-kennzahlen.md)
 
 - **Zu klärende Fragen:**
   - Wie ist die Gesamtanlageneffektivität genau definiert: Formeln für Verfügbarkeit, Leistung und Qualität, die zugrunde liegenden Zeiten (geplante Belegungszeit, Stillstände, Rüstzeiten) und Mengen? Welche Norm oder anerkannte Quelle gilt, und wo weichen gängige Definitionen voneinander ab?
@@ -98,7 +99,9 @@ Vorgehen:
 
 ## Tests
 
-Alle Tests dieses Tasks werden permanent in `tests/` im Hauptverzeichnis des Projekts abgelegt (siehe `AGENTS.md`).
+Alle Tests dieses Tasks werden permanent in `tests/` im Hauptverzeichnis des Projekts abgelegt (siehe `AGENTS.md`). Nach Abschluss werden nur diese Task-Tests ausgeführt, nicht die komplette Suite; die Gesamt-Suite läuft erst vor Push, Merge oder Release (`AGENTS.md`, Abschnitt 5).
+
+Task-Testbefehl: `npx vitest run tests/unit/production` und `npx vitest run --project integration tests/integration/production` (Datenbank: `npm run db:up`), im Browser `npx playwright test tests/e2e/machines.spec.ts` und `npx playwright test tests/e2e/design-match.spec.ts -g control-room`.
 
 - Die Handrechnungen aus dem Research ergeben exakt die berechnete Kennzahl samt ihrer drei Faktoren.
 - Ein Fertigungsauftrag verbraucht Material laut Stückliste; ohne Material steht die Maschine und der Stillstand geht in die Verfügbarkeit ein.
@@ -116,11 +119,11 @@ Alle Tests dieses Tasks werden permanent in `tests/` im Hauptverzeichnis des Pro
 
 Der Task gilt erst als fertig, wenn alle Punkte erfüllt und durch Tests oder einen konkreten Befehl belegt sind:
 
-- [ ] Die Aufarbeitung liegt in `docs/research/` und ist oben verlinkt; sie nennt die gewählte Definition der Kennzahl und ihre Quelle.
-- [ ] Alle unter „Tests“ genannten Fälle laufen mit dem Testmodell grün.
-- [ ] Im laufenden Szenario lässt sich eine Störung von der Meldung über die Annahme bis zum Logbucheintrag verfolgen.
-- [ ] Die Leitstand-Kacheln entsprechen dem abgenommenen Entwurf; die Kachel der Kennzahl erklärt die Definition.
-- [ ] Unter den Werkzeugen der Agenten gibt es keines, das Maschinen oder Steuerungen verändert.
+- [x] Die Aufarbeitung liegt in `docs/research/` und ist oben verlinkt; sie nennt die gewählte Definition der Kennzahl und ihre Quelle.
+- [x] Alle unter „Tests“ genannten Fälle laufen mit dem Testmodell grün.
+- [x] Im laufenden Szenario lässt sich eine Störung von der Meldung über die Annahme bis zum Logbucheintrag verfolgen.
+- [x] Die Leitstand-Kacheln entsprechen dem abgenommenen Entwurf; die Kachel der Kennzahl erklärt die Definition.
+- [x] Unter den Werkzeugen der Agenten gibt es keines, das Maschinen oder Steuerungen verändert.
 
 ## Offene Fragen / Annahmen
 
@@ -136,20 +139,18 @@ Taskspezifische Informationen während der Arbeit hier festhalten. Taskübergrei
 
 Reihenfolge und Details stehen in `AGENTS.md`, Abschnitt "Abschluss- und Archivierungs-Workflow".
 
-- [ ] Falls vorhanden: "Research vorab" abgeschlossen und verlinkt
-- [ ] Alle Akzeptanzkriterien erfüllt, Tests liegen permanent in `tests/` und laufen grün
-- [ ] Abschnitt "Erkenntnisse für Folge-Agenten" unten ausgefüllt
-- [ ] Folge-Tasks und `Roadmap/README.md` geprüft und bei Bedarf angepasst
-- [ ] Datei ohne `RUN_` nach `Roadmap/Archiv/` verschoben
+- [x] Falls vorhanden: "Research vorab" abgeschlossen und verlinkt
+- [x] Alle Akzeptanzkriterien erfüllt, Tests liegen permanent in `tests/` und laufen grün
+- [x] Abschnitt "Erkenntnisse für Folge-Agenten" unten ausgefüllt
+- [x] Folge-Tasks und `Roadmap/README.md` geprüft und bei Bedarf angepasst
+- [x] Datei ohne `RUN_` nach `Roadmap/Archiv/` verschoben
 
 ## Erkenntnisse für Folge-Agenten
 
-<!-- ERKENNTNISSE-OFFEN: Vor der Archivierung ausfüllen und diese Zeile löschen. -->
-
 Vor der Archivierung vom Agenten auszufüllen. Schreibe so, dass ein Agent, der diesen Task nie gesehen hat, davon bei späteren Tasks profitiert:
 
-- **Umgesetzt (und Abweichungen vom Plan):**
-- **Learnings & Stolpersteine:**
-- **Wichtige Entscheidungen und ihre Gründe:**
-- **Auswirkungen auf Folge-Tasks:**
-- **Hinweise zu Tests und Befehlen:**
+- **Umgesetzt (und Abweichungen vom Plan):** Fachkern `packages/core/src/production/` (Kennzahl nach ISO 22400-2, Weibull-Verschleiß, Ausfälle, Ausschuss, Schichten), Szenario-Abschnitte `production` und `factory`, Migration `0020_production.sql`, Aktionen in `apps/server/src/production/actions/production-actions.ts`, Baustein `productionModule` in `DEFAULT_SIMULATION_MODULES`, Seiten `/machines` und `/machines/:id`, Leitstand-Kacheln `maschinen` und `oee`, Logbuch als Quelle `machine_log` der Suche, Lesewerkzeuge `machine.view` und `machine_fault.history` für die Vorlage Instandhalter. Abweichungen: Schichten statt rund um die Uhr (Szenario `production`, zwei Schichten ab 6 Uhr), weil die Kennzahl sonst keine geplante Zeit kennt; Störung und Wartung hängen an einem Ziel der Fabrik (`factory.goal`), weil jede Aufgabe ein Ziel oder Projekt braucht. Der Schraubenhersteller hat noch keine Lieferanten-Regel (`materialEffects` leer), weil der Einkaufs-Test die Lieferanten zählt; die Regel ist mit einer Test-Variante belegt. Kein Diagramm für Verläufe (Task_25).
+- **Learnings & Stolpersteine:** Die Störmeldung hat `acceptHours` 2; schaltet ein Test mehrere Takte, bevor der Agent ablehnt, ist die Aufgabe schon eskaliert und die Ablehnung wird mit `out_of_scope` abgewiesen. `task.document` geht nur im Zustand `in_progress` (annehmen, starten, dokumentieren, erledigen). Ereignisdaten lehnen Freitext ab: Namen von Störungsarten und Beschreibungen stehen in `details`. Maschinen brauchen eine Spalte `position`, weil alle im selben Moment angelegt werden. Die Rollenvorlage `maintenance` darf keine Maschinenrechte bekommen: ein Meister (`foreman`) könnte sie sonst nicht mehr vollständig vergeben (Test `rights-scope`), und die Agentenvorlage mit demselben Recht gab beim Einstellen `taken`. Produktarten legt erst der erste Takt an (Markt), Aufträge also erst danach. Schlüssel von Übersetzungen dürfen keinen Bindestrich haben (`thread-roller` → `thread_roller`).
+- **Wichtige Entscheidungen und ihre Gründe:** Die Kennzahl wird nie gespeichert, sondern aus Stundenzeilen gerechnet (Hinweis des Tasks, Orakel prüfbar). Je Maschine und Takt höchstens eine verdichtete Zeile, nur wenn etwas geplant, gefertigt, geändert oder gestört wurde (Datenmenge). Reparatur und Wartung beginnen mit der Annahme und enden erst nach Ablauf der Dauer **und** mit Dokumentation (Logbuchpflicht, Wartezeit sichtbar). Recht an einem Bereich deckt die Maschinen darunter (`placeTree`); `machine` als Bereich deckt nur die eine Maschine. Agenten der Instandhaltung bekommen `machine.read` beim Aufbau der Simulation am Bereich der Maschinen. Keine Aktion schreibt auf eine Maschine; Agenten haben nur Lesewerkzeuge (Test).
+- **Auswirkungen auf Folge-Tasks:** Task_23 schreibt freigegebene Stücklisten in `bills_of_materials`; Task_24 legt Fertigungsaufträge über `production_order.create` an und braucht dafür eine Verknüpfung zum Kundenauftrag; Task_25 rechnet Verläufe mit `oeeOf` je Tag und gibt der Regel-Firma eine Wartungsregel. Störungen kosten noch kein Geld. Ob ein Agent glaubwürdige Logbucheinträge schreibt, ist mit dem Testmodell nicht prüfbar und bleibt für den ersten Lauf mit echtem Modell offen. Details stehen in den Andockpunkten der Tasks 23 bis 25.
+- **Hinweise zu Tests und Befehlen:** Siehe Task-Testbefehl und `docs/testing.md`, Eintrag „Produktion und Kennzahlen“. Szenario-Varianten im Integrationstest setzen die MTBF sehr hoch und den Markt ruhig (`market.maxMessagesPerDay = 0`), außer der Test prüft gerade Störungen. Der Bildvergleich des Leitstands legt vor dem Bild Aufträge an (`produceOneHour` in `design-match.spec.ts`); die Referenzbilder des Entwurfs für den Leitstand wurden dafür neu erzeugt. Am Ende jedes Tests `expectBooksBalanced` und `expectStockConsistent`.

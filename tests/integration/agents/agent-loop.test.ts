@@ -92,6 +92,37 @@ describe('an agent works on a task', () => {
     expect(first.tools?.map((item) => item.name)).toContain('task.accept');
   });
 
+  // Bugfix (found in the first run with a real model, Task_22): a sentence the
+  // model writes next to a tool call had no class and counted as confidential,
+  // so with a ceiling of "internal" the next step was refused.
+  it('carries the class of the call on the text of the model; an internal run goes on', async () => {
+    const firm = await firmWithTestModel(app, api);
+    const ceiling = await api.post(firm.cookie, '/api/model-settings', {
+      claudeCeiling: 'none',
+      localCeiling: 'none',
+      testCeiling: 'internal',
+      claudeDecisionModel: 'cloud-small',
+      claudeWorkModel: 'cloud-strong',
+      localDecisionModel: 'local-small',
+      localWorkModel: 'local-strong',
+    });
+    expect(ceiling.status, JSON.stringify(ceiling.body)).toBe(200);
+    const agent = await createAgent(api, firm);
+    const taskId = await taskFor(api, firm, agent.id);
+    model.script(
+      { text: 'Ich nehme die Aufgabe an.', ...tool('task.accept', { taskId }) },
+      tool('task.start', { taskId }),
+      tool('task.document', { taskId, documentation: DOC }),
+      tool('task.complete', { taskId }),
+      { text: 'Erledigt.' },
+    );
+    await app.agents.tick(firm.session.tenant.id);
+
+    const runs = await runsOf(firm.cookie, agent.id);
+    expect(runs[0]).toMatchObject({ endReason: 'completed', steps: 5 });
+    expect((await taskState(firm.session.tenant.id, taskId)).state).toBe('completed');
+  });
+
   it('starts exactly one run for ten triggers (O-02)', async () => {
     const firm = await firmWithTestModel(app, api);
     const agent = await createAgent(api, firm);

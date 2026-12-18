@@ -1,4 +1,7 @@
 import { PURCHASING_ACTIONS } from '../purchasing/actions/purchasing-actions.ts';
+import { MARKET_ACTIONS } from '../market/actions/market-actions.ts';
+import { PRODUCTION_ACTIONS } from '../production/actions/production-actions.ts';
+import { ventureActions } from '../ventures/actions/venture-actions.ts';
 import { LEDGER_ACTIONS } from '../ledger/actions/ledger-actions.ts';
 import { SYSTEM_PERMISSIONS } from '@industryfour/core';
 import {
@@ -108,6 +111,9 @@ export function buildActionCatalog(
   // Task_18: ledger and the simulated bank.
   for (const action of LEDGER_ACTIONS) catalog.register(action);
   for (const action of PURCHASING_ACTIONS) catalog.register(action);
+  for (const action of MARKET_ACTIONS) catalog.register(action);
+  for (const action of PRODUCTION_ACTIONS) catalog.register(action);
+  for (const action of ventureActions({ documentTypesDir })) catalog.register(action);
   catalog.register(createActorAction);
   catalog.register(moveActorAction);
   catalog.register(deactivateActorAction);

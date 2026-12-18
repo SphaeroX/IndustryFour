@@ -278,7 +278,7 @@ export const chargeAccountFeeAction = defineAction({
 
 /**
  * Books an invoice with its open item (Task_18). Exported for the actions that
- * take in invoices (Task_19 purchasing, Task_24 sales): they declare the events
+ * take in invoices (Task_19 purchasing, Task_25 sales): they declare the events
  * `invoice.recorded` and `ledger.entry_posted` and book in their own transaction.
  */
 export async function recordInvoice(

@@ -1,3 +1,4 @@
+import type { MarketResearchReport } from '../market/market.ts';
 import type { OperatingMode } from '../tenants/operating-mode.ts';
 
 /**
@@ -19,7 +20,15 @@ export interface Connector<K extends ConnectorKind = ConnectorKind> {
 }
 
 export type MachineConnector = Connector<'machines'>;
-export type MarketConnector = Connector<'market'>;
+/**
+ * The market of a company (Task_20): estimates of market research. The
+ * simulated variant answers from the rule set of the scenario, within the
+ * uncertainty of the scenario; it never shows the true parameters. Null: no
+ * market known for this company.
+ */
+export interface MarketConnector<S = unknown> extends Connector<'market'> {
+  research(session: S, at: Date): Promise<MarketResearchReport | null>;
+}
 
 /** The company as the registry sees it: only its operating mode counts. */
 export interface ConnectorCompany {
@@ -101,7 +110,7 @@ export interface SupplierConnector<S = unknown> extends Connector<'suppliers'> {
   placeOrder(session: S, order: SupplierOrder, at: Date): Promise<SupplierOrderResult>;
 }
 
-/** A message to someone outside the company (Task_19: suppliers; Task_24: customers). */
+/** A message to someone outside the company (Task_19: suppliers; Task_25: customers). */
 export interface OutboundMessage {
   to: string;
   body: string;

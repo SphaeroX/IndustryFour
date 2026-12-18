@@ -31,20 +31,31 @@ export async function confirmProposal(
   entryId: string,
   body: Record<string, unknown>,
 ): Promise<ConfirmOutcome> {
-  const confirmation = chatProposalConfirmSchema.parse(body);
-  if (!confirmation.ok) return { status: 'invalid', errors: confirmation.errors };
   const invocation = { actor: { kind: 'human' as const, id: askerId } };
   try {
     return await withTenant(db, tenantId, async (scope) => {
       const entry = await findOwnEntry(scope, askerId, entryId, { lock: true });
       if (!entry?.proposal || entry.proposal.state !== 'open') return { status: 'not_found' };
       const { proposal } = entry;
-      const created = await catalog.execute(scope, invocation, proposal.action, {
-        title: proposal.title,
-        goalId: confirmation.value.goalId,
-        ...(proposal.description ? { description: proposal.description } : {}),
-        ...(proposal.assigneeId ? { assigneeId: proposal.assigneeId } : {}),
-      });
+      let input: Record<string, unknown>;
+      if (proposal.action === 'venture.create') {
+        // Task_22: a product idea needs no goal; the venture has its own.
+        input = {
+          title: proposal.title,
+          description: proposal.description,
+          productKind: proposal.productKind,
+        };
+      } else {
+        const confirmation = chatProposalConfirmSchema.parse(body);
+        if (!confirmation.ok) return { status: 'invalid', errors: confirmation.errors };
+        input = {
+          title: proposal.title,
+          goalId: confirmation.value.goalId,
+          ...(proposal.description ? { description: proposal.description } : {}),
+          ...(proposal.assigneeId ? { assigneeId: proposal.assigneeId } : {}),
+        };
+      }
+      const created = await catalog.execute(scope, invocation, proposal.action, input);
       if (created.status === 'invalid') return { status: 'invalid', errors: created.errors };
       if (created.status === 'denied' || created.status === 'approval_required') {
         return { status: 'denied' };
@@ -52,8 +63,11 @@ export async function confirmProposal(
       const settled = await catalog.execute(scope, invocation, 'chat_proposal.settle', {
         entryId,
         decision: 'confirmed',
-        ...(created.status === 'done'
+        ...(created.status === 'done' && proposal.action === 'task.create'
           ? { taskId: (created.result as { taskId: string }).taskId }
+          : {}),
+        ...(created.status === 'done' && proposal.action === 'venture.create'
+          ? { ventureId: (created.result as { ventureId: string }).ventureId }
           : {}),
       });
       if (settled.status !== 'done') throw new Rollback({ status: 'denied' });

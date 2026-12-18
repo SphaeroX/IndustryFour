@@ -18,14 +18,20 @@ Alle Tests liegen in `tests/` im Hauptverzeichnis. Das ist verbindlich (Roadmap-
 ## Befehle
 
 ```bash
-# Vitest: alle Tests / nur ein Bereich
-npm test
+# Task-Tests (nach jeder Aufgabe / jedem Task): eine Datei, ein Ordner, ein einzelner Test
+npx vitest run tests/unit/<bereich>/<thema>.test.ts
+npx vitest run tests/integration/<bereich>
+npx vitest run tests/unit/<bereich>/<thema>.test.ts -t "<Name des Tests>"
+npx eslint <geänderte Dateien> && npx prettier --check <geänderte Dateien>
+
+# Gesamt-Suite (nur vor Push, Merge, Release, Roadmap-Ende; automatisch per .githooks/pre-push)
+npm run lint && npm run format:check && npm run typecheck
+npm test                    # alle Vitest-Projekte (unit, integration; live übersprungen)
+npm run test:e2e
+
+# Ganze Projekte (zählen zur Gesamt-Suite, nicht zu den Task-Tests)
 npm run test:unit
 npm run test:integration
-
-# Vitest: eine Datei / ein einzelner Test
-npx vitest run tests/unit/<bereich>/<thema>.test.ts
-npx vitest run tests/unit/<bereich>/<thema>.test.ts -t "<Name des Tests>"
 
 # Echte Modell-Tests (kosten Geld, nur mit dem Nutzer; ohne LIVE_MODEL_TESTS=1 übersprungen)
 LIVE_MODEL_TESTS=1 npm run test:live
@@ -94,6 +100,10 @@ Das Prüfprogramm meldet je Firma `OK` mit der Zahl der Ereignisse oder `BROKEN`
 
 - **Simulation (seit Task_17):** Testorakel aus `docs/research/Task_17-simulationsuhr-wiederholbarkeit.md`. `tests/unit/simulation/` (SplitMix64-Referenzwerte, unabhängige Folgen, Takt und Tag, Szenario-Prüfung mit Stelle, alle Szenariodateien), `tests/unit/connectors/connector-registry.test.ts` (bauliche Sperre), `tests/unit/architecture/simulation-randomness.test.ts` (Gegenprobe der ESLint-Regel), `tests/integration/simulation/simulation.test.ts` (Aufbau aus dem Szenario, Steuerung, Reihenfolge im Takt, Wiederholbarkeit, Fristen, Dauerfreigabe und Budgetmonat in Simulationszeit, Halt bei Budget und Not-Aus, Agenten nur im Takt, Zurücksetzen mit zweiter Firma, Zeilenschutz) und `connector-lock.test.ts`. Einen Takt schaltet ein Test direkt mit `app.simulation.step(tenantId)` weiter (der Treiber ist in `createTestApp()` aus); eigene Bausteine der Außenwelt übergibt er mit `createTestApp({ simulationModules: [...] })`, eigene Szenarien mit `scenariosDir`. Agenten einer Simulationsfirma brauchen erst Modell-Einstellungen (`POST /api/model-settings`, Testmodell), sonst `no_model_available`. Im Browser `tests/e2e/control-room.spec.ts` und die Zustände `leitstand#leer`, `#normal`, `#notaus` im Bildvergleich (nicht gebaute Kacheln über `designRemove` aus dem Designbild).
 - **Lager und Beschaffung (seit Task_19):** Testdaten in `tests/fixtures/purchasing/purchasing.ts` (Handschuhe, IBANs bekannt/gefälscht). `tests/unit/purchasing/purchasing.test.ts` (Fachkern), `tests/integration/purchasing/purchasing.test.ts` (eigene Szenario-Varianten in einem temporären Ordner: Leittest Bestellung in der Dauerfreigabe bis zur Zahlung, Antrag ohne passenden Rahmen, Doppelbestellung, Aufrufkennung, Teil- und Falschlieferung, gleicher Startwert, gefälschte Rechnung, Bankverbindung nur mit Freigabe, KI-Hinweis, Ausfall, Platzhalter-Quelle, 401 und zweite Firma). Weil ein Agent mit offenem Antrag nicht läuft, hat jeder Test seine eigene Firma; `model.reset()` in `beforeEach`. **Bestandsprüfung:** `expectStockConsistent(db, tenantId)` aus `tests/support/purchasing.ts` (Bestand gleich Summe der Bewegungen und letzter Stand, nie negativ, keine Bestellung überliefert, keine gebuchte Rechnung ohne offenen Posten) läuft wie `expectBooksBalanced` im `afterAll`; Folge-Tasks mit Lagerbewegungen rufen sie ebenso auf. Im Browser `tests/e2e/purchasing.spec.ts` (Bestand, Bestellung, Lieferung, Zahlung) und die Kachel `lager` im Bildvergleich des Leitstands (Tabellenzeilen auf beiden Seiten verdeckt).
+- **Markt und Kunden (seit Task_20):** Testorakel in `tests/fixtures/market/oracle.ts` (Rechenbeispiele M-1 bis M-13 aus `docs/research/Task_20-markt-nachfrage.md`). `tests/unit/market/market.test.ts` (Orakel und Eigenschaften: höherer Preis nie mehr Nachfrage, mehr Bekanntheit nie weniger, gleicher Startwert gleiche Anfragen, Marktforschung innerhalb der Unschärfe), `tests/unit/market/scenario-market.test.ts` (Szenario-Format), `tests/unit/market/benchmark.test.ts` (Vergleichsstrategie über ein Jahr innerhalb der Prüfgrößen). `tests/integration/market/market.test.ts` (eigene Szenario-Varianten: Leittest Anfrage im Vertrieb mit Aufgabe `kundenanfrage` und abweichendem Modelltext, Modellaufrufe nur im ersten Takt, gleicher Startwert, Verfall nach der Geduld, eingeschleuste Anweisung, Marktforschung mit Recht, Kachel, Platzhalter-Quelle, zweite Firma). **Achtung bei Szenario-Firmen:** Ab Tag 1 schreiben Kunden an den Vertrieb; ihre Einordnung und die Läufe des Vertriebs-Agenten verbrauchen Antworten aus `model.script(...)`. Wer Agenten über Tage hinweg skriptet, setzt in seiner Szenario-Variante `market.maxMessagesPerDay = 0` (ruhiger Markt; der Wortlaut des ersten Takts entsteht trotzdem, deshalb erst nach dem ersten Schritt skripten). Im Browser `tests/e2e/control-room.spec.ts` (Kachel „Auftragsbestand“ nach dem ersten Schritt) und die Kachel im Bildvergleich des Leitstands.
+- **Produktion und Kennzahlen (seit Task_21):** Testorakel in `tests/fixtures/production/oracle.ts` (Handrechnungen P-, W-, R-, S-, L-, M- aus `docs/research/Task_21-produktion-kennzahlen.md`). `tests/unit/production/production.test.ts` (Kennzahl samt Faktoren, Verschleiß und Ausfälle mit und ohne Wartung, gleicher Startwert, Ausschuss, Schichten, Maschinen im Rechtebaum), `tests/unit/production/scenario-production.test.ts` (Szenario-Format). `tests/integration/production/production.test.ts` (eigene Szenario-Varianten: `fabrik` mit sehr hoher MTBF und ruhigem Markt, `drahtarm` ohne Draht, `stoeranfaellig` mit einer Störungsart, `lieferantenwechsel` mit Lieferanten-Regel; Material laut Stückliste, Stillstand ohne Material, gleicher Startwert, Störmeldung mit Ablehnung und Logbuch, Suche, frühere Störungen, Wartung, Rechte je Maschine, keine schreibende Aktion unter den Werkzeugen; `expectBooksBalanced` und `expectStockConsistent` im `afterAll`). **Stolpersteine:** Varianten, die nicht gerade Störungen prüfen, setzen die MTBF sehr hoch, sonst fällt im Lauf zufällig eine Maschine aus. Die Störmeldung hat `acceptHours`; wer über mehrere Takte schaltet, bevor der Agent ablehnt, findet die Aufgabe schon beim nächsten Kandidaten (Eskalation). Produktarten legt erst der erste Schritt an (Markt), Aufträge also erst danach. Im Browser `tests/e2e/machines.spec.ts` (Auftrag, Lauf, manuelle Störung, Kachel) und die Kacheln `maschinen` und `oee` im Bildvergleich des Leitstands (Zellen verdeckt; „normal“ mit einer gestörten Presse, „notaus“ mit einer Stunde ohne Draht).
+- **Produktentstehung (seit Task_22):** `tests/unit/ventures/stage-model.test.ts` (Stufenmodell aus Daten, Fehler mit Pfad, Übergänge, Grenze der Überarbeitungen, Reihenfolge, Ungültigkeit nach Änderung, weitere Stufe ohne Code, Ruhen an inaktiver Stufe) und `tests/unit/ventures/market-report.test.ts` (Kennzahlen aus einem Abruf, Abweichungen deutsch und englisch, Rundung). `tests/integration/ventures/ventures.test.ts` mit eigener ruhiger Szenario-Variante `vorhaben` (keine Kundenmails, Lieferanten pünktlich, Maschinen ohne Ausfall): voller Ablauf mit skriptiertem Marktforschungs-Agenten (ein Schritt der Simulation führt den Lauf aus; die Hilfe `researchRun` zeigt bei Fehlern die Schritte des Laufs), Abweichung markiert, kein Projekt ohne Freigabe, Ablehnung auffindbar, zwei Runden, eingefrorene Fassung, Weitergabe der Projektleitung, Reihenfolge, Vorschlag der Marktforschung, Chat mit Bestätigung, Prüfpfad. **Stolpersteine:** Im Spiellauf sind die menschlichen Stellen unbesetzt; Projektleitung und nächster Kandidat ist der Geschäftsführer. Aufgaben derselben Simulationszeit nach Zustand auswählen, nicht nach Reihenfolge. Werte in gehashten Ereignisdaten sind Verweise ohne `#`/`@`. Im Browser `tests/e2e/ventures.spec.ts` mit der ruhigen Variante `schraubenhersteller-ruhig`, die `scripts/e2e-server.ts` beim Start neben die Szenarien legt (nur dort, damit kein anderer Modellaufruf einen Skriptschritt nimmt), unter `withScriptLock`. Jeder neue Objekttyp in `SUBJECT_TYPES` braucht den Filtertext `auditTrail.filter.object.<typ>` in beiden Sprachen, sonst bricht die Seite Prüfpfad (`tests/unit/web/audit-filter-texts.test.ts`). Eine Firma aus dem Szenario aufzubauen dauert rund 1,5 Sekunden (vor allem das Einstellen der Agenten, rund 195 ms je Agent); ein Test, der mehrere Firmen baut, braucht ein eigenes Zeitlimit (der Reset-Test in `simulation.test.ts` hat 20 Sekunden). Läufe mit echtem Modell: `tests/live/market-report.live.test.ts` (nur nach Absprache, gedeckelt über das Agentenbudget; Vitest zeigt die Messzahlen bei grünem Test nicht an, sie stehen in `model_costs` der Testdatenbank `industryfour_test`).
+- **Konstruktion und Vorschriften (seit Task_23):** `tests/unit/ventures/stage-model.test.ts` (Block „stages of construction to marketing“: mehrere Dokumente, Rücksprung mit Grenze, Fortsetzen), `tests/unit/ventures/construction.test.ts` (Stückzeit, Merkmale, Einheiten, Prüfwert eines Pakets), `tests/unit/ventures/regulations.test.ts` (Auswahl aus dem Katalog, gesperrte Wörter deutsch und englisch, Hinweistext) und `tests/integration/ventures/construction.test.ts` mit eigener ruhiger Variante `konstruktion`: Hilfe `atConstruction` führt Idee, Marktbericht (skriptiert), Freigabe und Annahme der Projektleitung durch den Geschäftsführer aus; danach ruft der Test die Aktionen des Konstruktions-Agenten direkt über den Katalog auf (`act`/`done`), ohne Modell. Stufe Vorschriften mit Hilfe `atRegulations` (Katalog, Fallen, gesperrte Wörter, Bestätigung, Rücksprung). Im Browser `tests/e2e/ventures-construction.spec.ts` (skriptierter Konstruktions-Agent, Freigaben auf der Seite je Vorhaben). **Stolpersteine:** Aufgaben derselben Simulationszeit über die Kennung unterscheiden, nicht über die Reihenfolge. Tests, die drei Firmen bauen, brauchen ein eigenes Zeitlimit (Wiederholbarkeitstest 20 Sekunden). Gezielt: `npx vitest run --project integration tests/integration/ventures/construction.test.ts`.
 - **Hauptbuch und Bank (seit Task_18):** Testorakel aus `docs/research/Task_18-hauptbuch-bank.md` als Daten in `tests/fixtures/ledger/bookings.ts` (Buchungssätze T-01 bis T-08, Teilzahlung, Agentenkosten). `tests/unit/ledger/ledger.test.ts` (Fachkern gegen das Orakel, Rundung, `allocateMinor`), `tests/integration/ledger/ledger.test.ts` (erster Takt, Gehaltslauf je Monat mit eigenem Szenario kurz vor Monatsende, ohne Deckung, Teilzahlung und Teileingang, Freigabe und genau einmal, Unveränderlichkeit und Gegenbuchung, Agentenkosten gegen die Kostenzählung, gleicher Startwert gleicher Verlauf, 401/403, zweite Firma). **Prüfsummen-Hilfe:** `expectBooksBalanced(db, tenantId, { usdRatePpm? })` aus `tests/support/ledger.ts` prüft Soll gleich Haben je Buchung, Summe aller Salden null, Bank im Buch gleich Bank, Bank nie negativ, offene Posten zwischen null und Betrag und gleich ihren Konten (mit Kurs: Agentenkosten im Buch nie über der Kostenzählung). Sie läuft am Ende jedes Simulationstests (in `simulation.test.ts` im `afterAll` für alle Firmen der Datei); Folge-Tasks rufen sie ebenso auf. Systemaktionen ruft ein Test über einen eigenen Katalog mit simulierter Bank auf (`buildActionCatalog({ connectors: createConnectorRegistry({ simulated: { bank: simulatedBank } }) })`). Im Browser `tests/e2e/ledger.spec.ts` und die Kachel `kontostand` im Bildvergleich des Leitstands (Beträge auf beiden Seiten verdeckt).
 
 ## Welche Tests wann ausführen
@@ -103,17 +113,34 @@ Das Prüfprogramm meldet je Firma `OK` mit der Zahl der Ereignisse oder `BROKEN`
 | `packages/core` | `npm run test:unit`, gezielt die Datei des geänderten Bereichs zuerst |
 | `apps/server` | zugehörige Dateien in `tests/integration`, dazu betroffene in `tests/unit` |
 | `apps/web` | zugehörige Dateien in `tests/e2e`, dazu betroffene in `tests/unit` |
-| gemeinsam genutzter Code, Konfiguration, Abhängigkeiten | alles: `npm test` und `npm run test:e2e` |
+| gemeinsam genutzter Code, Konfiguration, Abhängigkeiten | gezielt die Testdateien bzw. -ordner der direkt betroffenen Bereiche; die komplette Suite läuft erst vor dem Push |
 
-Vor dem Archivieren eines Roadmap-Tasks läuft immer alles.
+Nach einem Task wird immer der engste Befehl gewählt (Datei vor Ordner vor Projekt). Vor dem Archivieren eines Roadmap-Tasks laufen nur seine Task-Tests, nicht alles.
+
+## Teststufen (verbindlich)
+
+- **Task-Tests:** Nach jeder Aufgabe bzw. jedem Roadmap-Task laufen nur die Tests, die zur Änderung gehören (Datei, Ordner oder Testname), dazu Lint/Format für die geänderten Dateien. Die komplette Suite wird dafür nicht gestartet.
+- **Gesamt-Suite:** Läuft nur vor `git push`, vor einem Merge in `main`, vor einem Release und am Ende der Roadmap. Der Hook `.githooks/pre-push` führt sie automatisch aus und bricht den Push bei Fehlern ab. Aktiviert wird er über das npm-Skript `prepare` bei `npm install`/`npm ci` (`git config core.hooksPath .githooks`); von Hand: `git config core.hooksPath .githooks`. Den Hook nie mit `--no-verify` umgehen, außer der Nutzer verlangt es ausdrücklich.
+- **Gesamt-Suite rot:** Nicht pushen. Regression mit einem reproduzierenden Test belegen, Implementierung korrigieren; komplexe Korrekturen als Roadmap-Task anlegen.
+- Der Hook startet vorher `npm run db:up` (Docker Desktop muss laufen); `npm run test:live` gehört nie dazu.
 
 ## Fertig-Kriterien
 
-Eine Aufgabe ist fertig, wenn mechanisch prüfbar gilt:
+Eine Aufgabe bzw. ein Task ist fertig, wenn mechanisch prüfbar gilt:
 
-1. Die Tests des betroffenen Bereichs laufen grün (Befehle oben).
-2. `npm run typecheck`, `npm run lint` und `npm run format:check` enden ohne Fehler.
+1. Die Task-Tests der Änderung laufen grün (gezielter Befehl oben).
+2. `npx eslint` und `npx prettier --check` für die geänderten Dateien ohne Fehler; bei Änderungen an Typen oder Schnittstellen zusätzlich `npm run typecheck`.
 3. Kein bestehender Test wurde geändert, gelöscht oder abgeschwächt (außer ausdrücklich beauftragt).
+
+## Vor dem Push
+
+Ein Push (bzw. Merge in `main`, Release) ist erlaubt, wenn gilt:
+
+1. `npm run lint`, `npm run format:check` und `npm run typecheck` ohne Fehler.
+2. `npm test` grün (Datenbank mit `npm run db:up`).
+3. `npm run test:e2e` grün.
+
+Der Hook `.githooks/pre-push` prüft 1–3 automatisch.
 
 ## Harte Regeln
 

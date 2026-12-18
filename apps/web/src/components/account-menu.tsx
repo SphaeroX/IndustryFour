@@ -1,12 +1,14 @@
 import {
   BookOpen,
-  Package,
   Bot,
   ChevronDown,
   CircleDollarSign,
+  Factory,
+  Lightbulb,
   LogOut,
   Mail,
   MailCheck,
+  Package,
   TriangleAlert,
 } from 'lucide-react';
 import { useEffect, useId, useRef, useState } from 'react';
@@ -41,6 +43,8 @@ export function AccountMenu({ actor, onLogout }: AccountMenuProps) {
   const [mayInbox, setMayInbox] = useState(false);
   const [mayLedger, setMayLedger] = useState(false);
   const [mayPurchasing, setMayPurchasing] = useState(false);
+  const [mayMachines, setMayMachines] = useState(false);
+  const [mayVentures, setMayVentures] = useState(false);
 
   useEffect(() => {
     if (!open) return;
@@ -53,6 +57,12 @@ export function AccountMenu({ actor, onLogout }: AccountMenuProps) {
         setMayCosts(result.data.grants.some((grant) => grant.permission === 'cost.read'));
         setMayLedger(result.data.grants.some((grant) => grant.permission === 'ledger.read'));
         setMayPurchasing(result.data.grants.some((grant) => grant.permission === 'stock.read'));
+        setMayMachines(result.data.grants.some((grant) => grant.permission === 'machine.read'));
+        setMayVentures(
+          result.data.grants.some(
+            (grant) => grant.permission === 'venture.read' || grant.permission === 'venture.create',
+          ),
+        );
         setMayInbox(
           result.data.grants.some(
             (grant) =>
@@ -194,6 +204,28 @@ export function AccountMenu({ actor, onLogout }: AccountMenuProps) {
             >
               <Package className="icon" aria-hidden="true" />
               {t('account.purchasing')}
+            </Link>
+          ) : null}
+          {mayMachines ? (
+            <Link
+              className="btn btn-ghost"
+              style={{ textDecoration: 'none' }}
+              to="/machines"
+              onClick={() => setOpen(false)}
+            >
+              <Factory className="icon" aria-hidden="true" />
+              {t('account.machines')}
+            </Link>
+          ) : null}
+          {mayVentures ? (
+            <Link
+              className="btn btn-ghost"
+              style={{ textDecoration: 'none' }}
+              to="/ventures"
+              onClick={() => setOpen(false)}
+            >
+              <Lightbulb className="icon" aria-hidden="true" />
+              {t('account.ventures')}
             </Link>
           ) : null}
           <button type="button" className="btn btn-secondary" onClick={onLogout}>

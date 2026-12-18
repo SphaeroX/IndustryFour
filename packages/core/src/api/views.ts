@@ -137,4 +137,19 @@ export const EXPLAINED_DENIALS = [
   'not_open',
   'bank_details_changed',
   'unchanged',
+  // Task_21: why a fault report, a maintenance request or an order of production does not run.
+  'already_faulted',
+  'already_requested',
+  'no_factory',
+  // Task_22: ventures.
+  'report_changed',
+  'revisions_exhausted',
+  'out_of_order',
+  'proposal_limit',
+  'no_venture_setup',
+  'no_market_data',
+  // Task_23: stages construction to marketing.
+  'documents_missing',
+  'not_project_lead',
+  'returns_exhausted',
 ] as const;

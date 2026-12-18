@@ -330,7 +330,11 @@ export function createAgentRuntime(options: AgentRuntimeOptions): AgentRuntime {
         messages.push({ role: 'user', content: content.parts as UserPart[] });
       } else if (step.kind === 'model') {
         flush();
-        const parts = content.parts as AssistantPart[];
+        // The model's own text is as sensitive as what the call saw (its class);
+        // without a label it would count as confidential (Task_22 bugfix).
+        const parts = (content.parts as AssistantPart[]).map((part) =>
+          part.type === 'text' && !part.dataClass ? { ...part, dataClass: step.dataClass } : part,
+        );
         messages.push({ role: 'assistant', content: parts });
         pending = parts.filter((part): part is ToolCallPart => part.type === 'tool_call');
         lastStop = (content.stopReason as string) ?? null;

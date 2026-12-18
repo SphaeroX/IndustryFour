@@ -18,7 +18,8 @@ export const AGENT_LIMITS = {
   defaultMaxConcurrentRuns: 2,
   maxConcurrentRunsCeiling: 20,
   coreMemoryChars: 2000,
-  stepMaxOutputTokens: 1024,
+  /** Raised from 1024 in Task_22: thinking counts against it, and a stage document is one tool call. */
+  stepMaxOutputTokens: 8192,
   /** A run's lock expires after this long without a step. */
   leaseMinutes: 10,
 } as const;
@@ -99,6 +100,18 @@ export const SELECTABLE_AGENT_TOOLS = [
   'supplier_invoice.record',
   'supplier.change_bank_details',
   'supplier_message.send',
+  // Task_20: estimates of market research (never the true parameters).
+  'market_data.read',
+  // Task_21: read a machine and its earlier faults; no tool changes a machine.
+  'machine.view',
+  'machine_fault.history',
+  // Task_22: market analysis of a venture.
+  'venture.view',
+  'venture.write_report',
+  'venture.submit_report',
+  'venture.propose',
+  // Task_23: documents of the stages construction to marketing.
+  'venture.write_document',
   // Task_15: create a time-limited helper (co-worker) for a part of a task.
   'helper.create',
   // Task_16: the project room and its handoff documents (rights come from taking part).

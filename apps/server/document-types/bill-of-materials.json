@@ -22,6 +22,15 @@
       }
     },
     {
+      "key": "per",
+      "type": "integer",
+      "required": false,
+      "label": {
+        "de": "Bezugsmenge (Stück)",
+        "en": "Quantities per (pieces)"
+      }
+    },
+    {
       "key": "items",
       "type": "rows",
       "required": true,

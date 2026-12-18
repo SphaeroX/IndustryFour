@@ -108,38 +108,66 @@ export const createProjectAction = defineAction({
     }
     if (Object.keys(errors).length > 0) throw new InvalidInputError(errors);
     if (ctx.actor.kind === 'system') throw new ActionDeniedError('system_only');
-    const id = randomUUID();
-    const now = ctx.clock.now();
-    await ctx.scope.tx.insert(projects).values({
-      tenantId: ctx.scope.tenantId,
-      id,
-      name: input.name,
-      objective: input.objective,
+    return { projectId: await insertProject(ctx, input, ctx.actor.id) };
+  },
+});
+
+/**
+ * Writes a checked project with its lead as first participant and records
+ * `project.created`. Task_22: a venture starts its project through this, with
+ * the human who approved the venture as creator.
+ */
+export async function insertProject(
+  ctx: ActionContext,
+  input: {
+    name: string;
+    objective: string;
+    goalId: string;
+    leadId: string;
+    orgUnitId?: string;
+    agentReplyLimit?: number;
+  },
+  createdBy: string,
+): Promise<string> {
+  const id = randomUUID();
+  const now = ctx.clock.now();
+  await ctx.scope.tx.insert(projects).values({
+    tenantId: ctx.scope.tenantId,
+    id,
+    name: input.name,
+    objective: input.objective,
+    goalId: input.goalId,
+    leadId: input.leadId,
+    orgUnitId: input.orgUnitId ?? null,
+    state: 'active',
+    agentReplyLimit: input.agentReplyLimit ?? AGENT_REPLY_LIMIT.default,
+    agentStreak: 0,
+    createdBy,
+    createdAt: now,
+    updatedAt: now,
+  });
+  await ctx.record({
+    name: 'project.created',
+    subject: { type: 'project', id },
+    dataClass: 'internal',
+    payload: {
+      projectId: id,
       goalId: input.goalId,
       leadId: input.leadId,
       orgUnitId: input.orgUnitId ?? null,
-      state: 'active',
-      agentReplyLimit: input.agentReplyLimit ?? AGENT_REPLY_LIMIT.default,
-      agentStreak: 0,
-      createdBy: ctx.actor.id,
-      createdAt: now,
-      updatedAt: now,
-    });
-    await ctx.record({
-      subject: { type: 'project', id },
-      dataClass: 'internal',
-      payload: {
-        projectId: id,
-        goalId: input.goalId,
-        leadId: input.leadId,
-        orgUnitId: input.orgUnitId ?? null,
-      },
-      details: { name: input.name, objective: input.objective },
-    });
-    await addParticipantRow(ctx, id, input.leadId);
-    return { projectId: id };
-  },
-});
+    },
+    details: { name: input.name, objective: input.objective },
+  });
+  await addParticipantRow(ctx, id, input.leadId);
+  return id;
+}
+
+/** Task_22: adds a participant (once) when a stage brings someone into the project. */
+export async function ensureParticipant(ctx: ActionContext, projectId: string, actorId: string) {
+  if (!(await activeParticipant(ctx, projectId, actorId))) {
+    await addParticipantRow(ctx, projectId, actorId);
+  }
+}
 
 export const addParticipantAction = defineAction({
   name: 'project.add_participant',

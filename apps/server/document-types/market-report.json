@@ -7,8 +7,8 @@
     "en": "Market report"
   },
   "summary": {
-    "de": "Zielgruppe, Wettbewerb und Preisrahmen eines Produkts",
-    "en": "Target group, competition and price range of a product"
+    "de": "Kernaussagen, Nachfrage, Preisniveau, Trend, Risiken und Empfehlung zu einer Produktidee; die Kennzahlen stammen aus der Marktforschung",
+    "en": "Key points, demand, price level, trend, risks and recommendation on a product idea; the figures come from market research"
   },
   "dataClass": "internal",
   "fields": [
@@ -22,23 +22,115 @@
       }
     },
     {
-      "key": "targetGroup",
+      "key": "keyPoints",
       "type": "longtext",
       "required": true,
       "label": {
-        "de": "Zielgruppe",
-        "en": "Target group"
+        "de": "Kernaussagen",
+        "en": "Key points"
       }
     },
     {
-      "key": "marketVolume",
-      "type": "quantity",
-      "required": false,
+      "key": "demand",
+      "type": "longtext",
+      "required": true,
       "label": {
-        "de": "Marktvolumen pro Jahr",
-        "en": "Market volume per year"
+        "de": "Nachfrage",
+        "en": "Demand"
+      }
+    },
+    {
+      "key": "priceLevel",
+      "type": "longtext",
+      "required": true,
+      "label": {
+        "de": "Preisniveau",
+        "en": "Price level"
+      }
+    },
+    {
+      "key": "trend",
+      "type": "longtext",
+      "required": true,
+      "label": {
+        "de": "Trend",
+        "en": "Trend"
+      }
+    },
+    {
+      "key": "risks",
+      "type": "longtext",
+      "required": true,
+      "label": {
+        "de": "Risiken",
+        "en": "Risks"
+      }
+    },
+    {
+      "key": "recommendation",
+      "type": "choice",
+      "required": true,
+      "label": {
+        "de": "Empfehlung",
+        "en": "Recommendation"
       },
-      "units": ["Stk", "kg", "t"]
+      "options": ["go", "no_go"]
+    },
+    {
+      "key": "recommendationText",
+      "type": "longtext",
+      "required": true,
+      "label": {
+        "de": "Begründung der Empfehlung",
+        "en": "Reasons for the recommendation"
+      }
+    },
+    {
+      "key": "figures",
+      "type": "rows",
+      "required": true,
+      "label": {
+        "de": "Kennzahlen aus der Marktforschung",
+        "en": "Figures from market research"
+      },
+      "columns": [
+        {
+          "key": "metric",
+          "type": "text",
+          "required": true,
+          "label": {
+            "de": "Kennzahl",
+            "en": "Figure"
+          }
+        },
+        {
+          "key": "value",
+          "type": "integer",
+          "required": true,
+          "label": {
+            "de": "Wert",
+            "en": "Value"
+          }
+        },
+        {
+          "key": "unit",
+          "type": "text",
+          "required": true,
+          "label": {
+            "de": "Einheit",
+            "en": "Unit"
+          }
+        },
+        {
+          "key": "source",
+          "type": "text",
+          "required": true,
+          "label": {
+            "de": "Quelle (Werkzeugaufruf)",
+            "en": "Source (tool call)"
+          }
+        }
+      ]
     },
     {
       "key": "competitors",
@@ -59,15 +151,6 @@
           }
         },
         {
-          "key": "price",
-          "type": "money",
-          "required": false,
-          "label": {
-            "de": "Preis",
-            "en": "Price"
-          }
-        },
-        {
           "key": "note",
           "type": "text",
           "required": false,
@@ -77,33 +160,6 @@
           }
         }
       ]
-    },
-    {
-      "key": "priceLow",
-      "type": "money",
-      "required": false,
-      "label": {
-        "de": "Preis von",
-        "en": "Price from"
-      }
-    },
-    {
-      "key": "priceHigh",
-      "type": "money",
-      "required": false,
-      "label": {
-        "de": "Preis bis",
-        "en": "Price up to"
-      }
-    },
-    {
-      "key": "recommendation",
-      "type": "longtext",
-      "required": true,
-      "label": {
-        "de": "Empfehlung",
-        "en": "Recommendation"
-      }
     }
   ]
 }

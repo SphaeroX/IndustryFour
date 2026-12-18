@@ -6,6 +6,9 @@ import {
   type SessionView,
   type SimulationScenarioView,
   type SimulationView,
+  type MachinesTileView,
+  type OeeTileView,
+  type OrderBookTileView,
   type StockTileView,
 } from '@industryfour/core';
 import type { Database, TenantScope } from '../db/database.ts';
@@ -38,6 +41,15 @@ export interface SimulationRouteContext {
   mayReadLedger(scope: TenantScope, actorId: string): Promise<boolean>;
   /** Task_19: the tile "Lager" for this viewer (null: nothing yet or no `stock.read`). */
   stockTile(scope: TenantScope, actorId: string): Promise<StockTileView | null>;
+  /** Task_20: the tile "Auftragsbestand" (null: no market yet or no `customer_request.read`). */
+  orderBookTile(scope: TenantScope, actorId: string): Promise<OrderBookTileView | null>;
+  /** Task_21: the tiles "Maschinen" and OEE (null: no machine the viewer may read). */
+  machineTiles(
+    scope: TenantScope,
+    actorId: string,
+    now: Date,
+    timeZone: string,
+  ): Promise<{ machines: MachinesTileView | null; oee: OeeTileView | null }>;
 }
 
 function body(request: FastifyRequest): Record<string, unknown> {
@@ -89,6 +101,8 @@ export function registerSimulationRoutes(app: FastifyInstance, ctx: SimulationRo
         ? await bankTile(scope, run.simTime, timeZone)
         : null,
       stock: await ctx.stockTile(scope, actorId),
+      orderBook: await ctx.orderBookTile(scope, actorId),
+      ...(await ctx.machineTiles(scope, actorId, run.simTime, timeZone)),
     };
   }
 

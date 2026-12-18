@@ -67,6 +67,33 @@ test('the founder starts, pauses and steps the clock and starts a new run', asyn
   );
 });
 
+// Task_20: the first step brings the customers' requests of day 0; the tile
+// "Auftragsbestand" shows the pieces they asked for and how many inquiries.
+test('after the first step the order book shows the requests of the customers', async ({
+  page,
+}) => {
+  const created = await page.request.post('/api/tenants', {
+    data: {
+      tenantName: 'Schraubenwerk Markt',
+      mailDomainLabel: uniqueLabel(),
+      operatingMode: 'simulation',
+      displayName: 'Petra Lang',
+      loginName: 'petra.lang',
+      password: PASSWORD,
+      scenario: 'schraubenhersteller',
+    },
+  });
+  expect(created.status()).toBe(201);
+  await page.goto('/control-room');
+  const book = page.locator('[data-tile="auftragsbestand"]');
+  await expect(book).toContainText('Noch keiner');
+  expect((await page.request.post('/api/simulation/step')).ok()).toBe(true);
+  await page.reload();
+  await expect(book.locator('.kpi-value')).toHaveText(/^[\d.]+\s*Stk\.$/);
+  await expect(book.locator('.mini-facts')).toContainText('Anfragen');
+  await expect(book.locator('.mini-facts')).toContainText('Bestellwünsche');
+});
+
 test('a company without a scenario has no clock', async ({ page }) => {
   const created = await page.request.post('/api/tenants', {
     data: {

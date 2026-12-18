@@ -68,6 +68,9 @@ beforeAll(async () => {
     // Calm world by default: everything on time, no planned events.
     for (const supplier of copy.suppliers as Entry[]) supplier.reliabilityPermille = 1000;
     copy.supplierEvents = [];
+    // Task_20 (approved by the user, 17.12.2026): no customer mails, whose classification
+    // and sales runs would use the answers scripted for the purchasing agent.
+    (copy.market as Entry).maxMessagesPerDay = 0;
     change(copy);
     writeFileSync(join(scenariosDir, `${code}.json`), JSON.stringify(copy));
   };

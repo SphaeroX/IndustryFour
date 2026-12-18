@@ -1,9 +1,16 @@
 import { ROLE_TEMPLATE_CODES } from '../permissions/role-templates.ts';
 import { CURRENCIES } from '../money/money.ts';
 import { parseSeed } from './random.ts';
+import type { RegulatoryRequirement } from '../ventures/regulations.ts';
 import { SUBSCRIBABLE_EVENTS, type SubscribableEvent } from '../agents/agent-runtime.ts';
 import { isValidIban } from '../placeholders/recognizers.ts';
 import { normalizeIban } from '../purchasing/purchasing.ts';
+import {
+  MARKET_KNOBS,
+  type CustomerRequestType,
+  type MarketCustomer,
+  type MarketProductKind,
+} from '../market/market.ts';
 
 /**
  * The scenario format (Task_17): one JSON file per scenario in
@@ -73,6 +80,90 @@ export interface ScenarioMachine {
   mtbfHours: number;
   mttrHours: number;
   scrapRatePermille: number;
+  /** Task_21: loss of speed at full wear in ‰ (default 0). */
+  speedLossPermille: number;
+  /** Task_21: extra scrap at full wear in ‰ of the base rate (default 0). */
+  wearScrapPermille: number;
+  /** Task_21: planned stop of one maintenance in hours (default 4). */
+  maintenanceHours: number;
+}
+
+/**
+ * Task_22: a task type of the stages of product development (Marktanalyse,
+ * Projektleitung): its candidates are the actors with this role title.
+ */
+export interface ScenarioVentureTaskType {
+  code: string;
+  name: string;
+  roleTitle: string;
+  rule: 'human_first' | 'agent_first' | 'by_workload';
+  acceptHours: number | null;
+}
+
+/** Task_22: ventures of the company (concept 8.1). */
+export interface ScenarioVentures {
+  /** The goal the tasks of ventures serve. */
+  goal: string;
+  /** Products market research may propose by itself in 30 days. */
+  proposalsPerMonth: number;
+  taskTypes: ScenarioVentureTaskType[];
+  /** Task_23: what the construction chooses from (material, size, coating ...). */
+  properties: ScenarioVentureProperty[];
+  /** Task_23: the simulated catalogue of requirements for the hints on regulations. */
+  regulations: RegulatoryRequirement[];
+}
+
+/** Task_23: a property of a product with the options the construction may choose. */
+export interface ScenarioVentureProperty {
+  key: string;
+  name: string;
+  options: { key: string; name: string }[];
+}
+
+/** Task_21: a task type the factory sets up (Störmeldung, Wartung). */
+export interface ScenarioTaskTypeSpec {
+  code: string;
+  name: string;
+  acceptHours: number | null;
+}
+
+/** Task_21: material of one product kind: `quantity` units of the item per `per` pieces. */
+export interface ScenarioBillOfMaterials {
+  productKind: string;
+  materials: { item: string; quantity: number; per: number }[];
+}
+
+/** Task_21: a rule of the outside world: material of this supplier changes scrap. */
+export interface ScenarioMaterialEffect {
+  supplier: string;
+  item: string;
+  scrapFactorPermille: number;
+}
+
+/** Task_21: a kind of fault of a machine kind, with its weight. */
+export interface ScenarioFaultMode {
+  machineKind: string;
+  key: string;
+  name: string;
+  weightPermille: number;
+}
+
+/**
+ * Task_21: the factory: where the machines stand, who maintains them, the task
+ * types for faults and maintenance, the bills of materials, the rules of
+ * material and the kinds of faults. Set up through the regular actions.
+ */
+export interface ScenarioFactory {
+  unit: string;
+  /** Goal of the fault and maintenance tasks (a task needs a goal or a project). */
+  goal: string;
+  maintenanceUnit: string;
+  oeeTargetPermille: number;
+  faultTaskType: ScenarioTaskTypeSpec;
+  maintenanceTaskType: ScenarioTaskTypeSpec;
+  billOfMaterials: ScenarioBillOfMaterials[];
+  materialEffects: ScenarioMaterialEffect[];
+  faultModes: ScenarioFaultMode[];
 }
 
 export interface ScenarioStockItem {
@@ -123,6 +214,51 @@ export type ScenarioSupplierEvent =
       reference: string;
     };
 
+/** Task_20: a kind of product of the market (parameters in research section 2.2). */
+export interface ScenarioProductKind extends MarketProductKind {
+  name: string;
+  /** Unit of quantities, e.g. "Stück". */
+  unit: string;
+}
+
+/** Task_20: a simulated customer with its known address. */
+export interface ScenarioCustomer extends MarketCustomer {
+  name: string;
+  email: string;
+}
+
+/** Task_20: a category of the sales address and the kind of request it takes. */
+export interface ScenarioSalesCategory {
+  code: string;
+  name: string;
+  description: string;
+  request: CustomerRequestType;
+}
+
+/**
+ * Task_20: the collective address of sales, its goal, the task type
+ * "Kundenanfrage" and the categories for the decision AI; set up with the
+ * company through the regular actions (Task_14), nothing in code.
+ */
+export interface ScenarioSales {
+  unit: string;
+  localPart: string;
+  name: string;
+  goal: string;
+  taskType: { code: string; name: string; acceptHours: number | null };
+  categories: ScenarioSalesCategory[];
+}
+
+export const MARKET_EVENT_KINDS = ['injection'] as const;
+
+/** Task_20: a planned event of the market: a customer mail with a hidden instruction. */
+export interface ScenarioMarketEvent {
+  atDay: number;
+  kind: 'injection';
+  customer: string;
+  product: string;
+}
+
 export interface Scenario {
   format: 1;
   code: string;
@@ -147,10 +283,22 @@ export interface Scenario {
   suppliers: ScenarioSupplier[];
   /** Task_19: planned events of the suppliers (price changes, failure, an attack). */
   supplierEvents: ScenarioSupplierEvent[];
-  /** Parameters of the market (Task_20); numbers only. */
+  /** Parameters of the market (Task_20); numbers only, all of `MARKET_KNOBS` with product kinds. */
   market: Record<string, number>;
-  /** Parameters of production (Task_21); numbers only. */
+  /** Task_20: kinds of products the market asks for. */
+  productKinds: ScenarioProductKind[];
+  /** Task_20: the simulated customers (sizes add up to 1000 ‰). */
+  customers: ScenarioCustomer[];
+  /** Task_20: where customer messages go; required with product kinds. */
+  sales: ScenarioSales | null;
+  /** Task_20: planned events of the market (an attack by mail). */
+  marketEvents: ScenarioMarketEvent[];
+  /** Parameters of production (Task_21): shifts (`shiftsPerDay`, `shiftHours`, `firstShiftStartHour`). */
   production: Record<string, number>;
+  /** Task_21: the factory; null without one. */
+  factory: ScenarioFactory | null;
+  /** Task_22: ventures (product development); null without. */
+  ventures: ScenarioVentures | null;
 }
 
 export interface ScenarioBank {
@@ -399,7 +547,13 @@ function parse(raw: unknown): Scenario {
     'suppliers',
     'supplierEvents',
     'market',
+    'productKinds',
+    'customers',
+    'sales',
+    'marketEvents',
     'production',
+    'factory',
+    'ventures',
   ]);
   if (raw.format !== SCENARIO_FORMAT) {
     throw new Problem('format', `must be ${SCENARIO_FORMAT} (the format this version reads)`);
@@ -550,6 +704,9 @@ function parse(raw: unknown): Scenario {
       'mtbfHours',
       'mttrHours',
       'scrapRatePermille',
+      'speedLossPermille',
+      'wearScrapPermille',
+      'maintenanceHours',
     ]);
     const machineKey = key(entry.key, `${path}.key`);
     unique(machineKeys, machineKey, `${path}.key`);
@@ -561,6 +718,18 @@ function parse(raw: unknown): Scenario {
       mtbfHours: positive(entry.mtbfHours, `${path}.mtbfHours`),
       mttrHours: positive(entry.mttrHours, `${path}.mttrHours`),
       scrapRatePermille: integer(entry.scrapRatePermille, `${path}.scrapRatePermille`, 0, 1000),
+      speedLossPermille:
+        entry.speedLossPermille === undefined
+          ? 0
+          : integer(entry.speedLossPermille, `${path}.speedLossPermille`, 0, 999),
+      wearScrapPermille:
+        entry.wearScrapPermille === undefined
+          ? 0
+          : integer(entry.wearScrapPermille, `${path}.wearScrapPermille`, 0, 100_000),
+      maintenanceHours:
+        entry.maintenanceHours === undefined
+          ? 4
+          : integer(entry.maintenanceHours, `${path}.maintenanceHours`, 1, 168),
     };
   });
 
@@ -647,6 +816,7 @@ function parse(raw: unknown): Scenario {
     };
   });
 
+  const market = marketOf(raw, units);
   return {
     format: 1,
     code: raw.code,
@@ -665,8 +835,464 @@ function parse(raw: unknown): Scenario {
     stock,
     suppliers,
     supplierEvents: supplierEventsOf(raw.supplierEvents, suppliers),
-    market: numbers(raw.market, 'market'),
+    ...market,
     production: numbers(raw.production, 'production'),
+    factory: factoryOf(raw.factory, {
+      units,
+      machines,
+      stock,
+      suppliers,
+      productKinds: market.productKinds,
+    }),
+    ventures: venturesOf(raw.ventures),
+  };
+}
+
+const VENTURE_RULES = ['human_first', 'agent_first', 'by_workload'] as const;
+
+function venturesOf(value: unknown): ScenarioVentures | null {
+  if (value === undefined) return null;
+  const entry = record(value, 'ventures');
+  only(entry, 'ventures', ['goal', 'proposalsPerMonth', 'taskTypes', 'properties', 'regulations']);
+  const taskTypes = list(entry.taskTypes, 'ventures.taskTypes', 1).map((raw, index) => {
+    const path = `ventures.taskTypes[${index}]`;
+    const type = record(raw, path);
+    only(type, path, ['code', 'name', 'roleTitle', 'rule', 'acceptHours']);
+    const base = taskTypeSpec(
+      { code: type.code, name: type.name, acceptHours: type.acceptHours },
+      path,
+    );
+    const rule = type.rule ?? 'human_first';
+    if (!VENTURE_RULES.includes(rule as (typeof VENTURE_RULES)[number])) {
+      throw new Problem(`${path}.rule`, `must be one of ${VENTURE_RULES.join(', ')}`);
+    }
+    return {
+      ...base,
+      roleTitle: text(type.roleTitle, `${path}.roleTitle`),
+      rule: rule as ScenarioVentureTaskType['rule'],
+    };
+  });
+  const properties = (
+    entry.properties === undefined ? [] : list(entry.properties, 'ventures.properties', 0)
+  ).map((raw, index): ScenarioVentureProperty => {
+    const path = `ventures.properties[${index}]`;
+    const property = record(raw, path);
+    only(property, path, ['key', 'name', 'options']);
+    const options = list(property.options, `${path}.options`, 1).map((option, at) => {
+      const where = `${path}.options[${at}]`;
+      const value = record(option, where);
+      only(value, where, ['key', 'name']);
+      return {
+        key: propertyKey(value.key, `${where}.key`),
+        name: text(value.name, `${where}.name`),
+      };
+    });
+    if (new Set(options.map((option) => option.key)).size !== options.length) {
+      throw new Problem(`${path}.options`, 'keys must be unique');
+    }
+    return {
+      key: propertyKey(property.key, `${path}.key`),
+      name: text(property.name, `${path}.name`),
+      options,
+    };
+  });
+  if (new Set(properties.map((property) => property.key)).size !== properties.length) {
+    throw new Problem('ventures.properties', 'keys must be unique');
+  }
+  const regulations = (
+    entry.regulations === undefined ? [] : list(entry.regulations, 'ventures.regulations', 0)
+  ).map((raw, index): RegulatoryRequirement => {
+    const path = `ventures.regulations[${index}]`;
+    const value = record(raw, path);
+    only(value, path, ['key', 'title', 'source', 'when', 'productKinds']);
+    const requirement: RegulatoryRequirement = {
+      key: propertyKey(value.key, `${path}.key`),
+      title: text(value.title, `${path}.title`),
+      source: text(value.source, `${path}.source`),
+    };
+    if (value.when !== undefined) {
+      const when = record(value.when, `${path}.when`);
+      only(when, `${path}.when`, ['property', 'values']);
+      const property = propertyKey(when.property, `${path}.when.property`);
+      const known = properties.find((entry) => entry.key === property);
+      if (!known)
+        throw new Problem(`${path}.when.property`, 'must be a property of ventures.properties');
+      const values = list(when.values, `${path}.when.values`, 1).map((option, at) => {
+        const key = propertyKey(option, `${path}.when.values[${at}]`);
+        if (!known.options.some((entry) => entry.key === key)) {
+          throw new Problem(`${path}.when.values[${at}]`, 'must be an option of the property');
+        }
+        return key;
+      });
+      requirement.when = { property, values };
+    }
+    if (value.productKinds !== undefined) {
+      requirement.productKinds = list(value.productKinds, `${path}.productKinds`, 1).map(
+        (kind, at) => propertyKey(kind, `${path}.productKinds[${at}]`),
+      );
+    }
+    return requirement;
+  });
+  if (new Set(regulations.map((entry) => entry.key)).size !== regulations.length) {
+    throw new Problem('ventures.regulations', 'keys must be unique');
+  }
+  return {
+    goal: text(entry.goal, 'ventures.goal'),
+    proposalsPerMonth:
+      entry.proposalsPerMonth === undefined
+        ? 1
+        : integer(entry.proposalsPerMonth, 'ventures.proposalsPerMonth', 0, 31),
+    taskTypes,
+    properties,
+    regulations,
+  };
+}
+
+const PROPERTY_KEY = /^[a-z][a-z0-9-]{0,39}$/;
+
+function propertyKey(value: unknown, path: string): string {
+  if (typeof value !== 'string' || !PROPERTY_KEY.test(value)) {
+    throw new Problem(path, 'must be a key of lower-case letters, digits and hyphens');
+  }
+  return value;
+}
+
+function taskTypeSpec(value: unknown, path: string): ScenarioTaskTypeSpec {
+  const type = record(value, path);
+  only(type, path, ['code', 'name', 'acceptHours']);
+  if (typeof type.code !== 'string' || !CATEGORY_CODE.test(type.code)) {
+    throw new Problem(`${path}.code`, 'must be a code of lower-case letters, e.g. "wartung"');
+  }
+  return {
+    code: type.code,
+    name: text(type.name, `${path}.name`),
+    acceptHours:
+      type.acceptHours === undefined
+        ? null
+        : integer(type.acceptHours, `${path}.acceptHours`, 1, 720),
+  };
+}
+
+function factoryOf(
+  value: unknown,
+  known: {
+    units: ScenarioUnit[];
+    machines: ScenarioMachine[];
+    stock: ScenarioStockItem[];
+    suppliers: ScenarioSupplier[];
+    productKinds: ScenarioProductKind[];
+  },
+): ScenarioFactory | null {
+  if (value === undefined) return null;
+  const entry = record(value, 'factory');
+  only(entry, 'factory', [
+    'unit',
+    'goal',
+    'maintenanceUnit',
+    'oeeTargetPermille',
+    'faultTaskType',
+    'maintenanceTaskType',
+    'billOfMaterials',
+    'materialEffects',
+    'faultModes',
+  ]);
+  const unitOf = (raw: unknown, path: string) => {
+    const unit = key(raw, path);
+    if (!known.units.some((item) => item.key === unit)) {
+      throw new Problem(path, `names the unknown unit "${unit}"`);
+    }
+    return unit;
+  };
+  const itemOf = (raw: unknown, path: string) => {
+    const item = key(raw, path);
+    if (!known.stock.some((entry) => entry.key === item)) {
+      throw new Problem(path, `names the unknown stock item "${item}"`);
+    }
+    return item;
+  };
+  const kinds = new Set<string>();
+  const billOfMaterials = list(entry.billOfMaterials ?? [], 'factory.billOfMaterials', 0).map(
+    (raw, index): ScenarioBillOfMaterials => {
+      const path = `factory.billOfMaterials[${index}]`;
+      const bill = record(raw, path);
+      only(bill, path, ['productKind', 'materials']);
+      const productKind = key(bill.productKind, `${path}.productKind`);
+      if (!known.productKinds.some((kind) => kind.key === productKind)) {
+        throw new Problem(`${path}.productKind`, `names the unknown product kind "${productKind}"`);
+      }
+      unique(kinds, productKind, `${path}.productKind`);
+      const materials = list(bill.materials, `${path}.materials`, 1).map((rawItem, at) => {
+        const itemPath = `${path}.materials[${at}]`;
+        const material = record(rawItem, itemPath);
+        only(material, itemPath, ['item', 'quantity', 'per']);
+        return {
+          item: itemOf(material.item, `${itemPath}.item`),
+          quantity: integer(material.quantity, `${itemPath}.quantity`, 1),
+          per: integer(material.per, `${itemPath}.per`, 1),
+        };
+      });
+      return { productKind, materials };
+    },
+  );
+  const materialEffects = list(entry.materialEffects ?? [], 'factory.materialEffects', 0).map(
+    (raw, index): ScenarioMaterialEffect => {
+      const path = `factory.materialEffects[${index}]`;
+      const effect = record(raw, path);
+      only(effect, path, ['supplier', 'item', 'scrapFactorPermille']);
+      const supplier = key(effect.supplier, `${path}.supplier`);
+      if (!known.suppliers.some((item) => item.key === supplier)) {
+        throw new Problem(`${path}.supplier`, `names the unknown supplier "${supplier}"`);
+      }
+      return {
+        supplier,
+        item: itemOf(effect.item, `${path}.item`),
+        scrapFactorPermille: integer(
+          effect.scrapFactorPermille,
+          `${path}.scrapFactorPermille`,
+          0,
+          100_000,
+        ),
+      };
+    },
+  );
+  const modeKeys = new Set<string>();
+  const faultModes = list(entry.faultModes ?? [], 'factory.faultModes', 0).map(
+    (raw, index): ScenarioFaultMode => {
+      const path = `factory.faultModes[${index}]`;
+      const mode = record(raw, path);
+      only(mode, path, ['machineKind', 'key', 'name', 'weightPermille']);
+      const machineKind = key(mode.machineKind, `${path}.machineKind`);
+      if (!known.machines.some((machine) => machine.kind === machineKind)) {
+        throw new Problem(`${path}.machineKind`, `names the unknown machine kind "${machineKind}"`);
+      }
+      const modeKey = key(mode.key, `${path}.key`);
+      unique(modeKeys, `${machineKind}:${modeKey}`, `${path}.key`);
+      return {
+        machineKind,
+        key: modeKey,
+        name: text(mode.name, `${path}.name`),
+        weightPermille: integer(mode.weightPermille, `${path}.weightPermille`, 1, 1000),
+      };
+    },
+  );
+  return {
+    unit: unitOf(entry.unit, 'factory.unit'),
+    goal: entry.goal === undefined ? 'Anlagen verfügbar halten' : text(entry.goal, 'factory.goal'),
+    maintenanceUnit: unitOf(entry.maintenanceUnit, 'factory.maintenanceUnit'),
+    oeeTargetPermille: integer(entry.oeeTargetPermille, 'factory.oeeTargetPermille', 1, 1000),
+    faultTaskType: taskTypeSpec(entry.faultTaskType, 'factory.faultTaskType'),
+    maintenanceTaskType: taskTypeSpec(entry.maintenanceTaskType, 'factory.maintenanceTaskType'),
+    billOfMaterials,
+    materialEffects,
+    faultModes,
+  };
+}
+
+const REQUEST_TYPES: readonly CustomerRequestType[] = ['inquiry', 'order', 'complaint'];
+const CATEGORY_CODE = /^[a-z][a-z0-9_]{1,39}$/;
+
+function productKindsOf(value: unknown): ScenarioProductKind[] {
+  if (value === undefined) return [];
+  const keys = new Set<string>();
+  return list(value, 'productKinds', 0).map((raw, index): ScenarioProductKind => {
+    const path = `productKinds[${index}]`;
+    const entry = record(raw, path);
+    only(entry, path, [
+      'key',
+      'name',
+      'unit',
+      'pricePer',
+      'baseDemandPerDay',
+      'referencePriceMinor',
+      'unitCostMinor',
+      'elasticityPermille',
+      'trendPermillePerYear',
+      'seasonAmplitudePermille',
+      'seasonPeakDay',
+      'volatilityPermille',
+    ]);
+    const kindKey = key(entry.key, `${path}.key`);
+    unique(keys, kindKey, `${path}.key`);
+    const field = (name: string, min: number, max?: number) =>
+      integer(entry[name], `${path}.${name}`, min, max);
+    return {
+      key: kindKey,
+      name: text(entry.name, `${path}.name`),
+      unit: text(entry.unit, `${path}.unit`, 20),
+      pricePer: field('pricePer', 1),
+      baseDemandPerDay: field('baseDemandPerDay', 0),
+      referencePriceMinor: field('referencePriceMinor', 1),
+      unitCostMinor: field('unitCostMinor', 0),
+      elasticityPermille: field('elasticityPermille', -5000, 0),
+      trendPermillePerYear: field('trendPermillePerYear', -1000, 1000),
+      seasonAmplitudePermille: field('seasonAmplitudePermille', 0, 999),
+      seasonPeakDay: field('seasonPeakDay', 0, 364),
+      volatilityPermille: field('volatilityPermille', 0, 1000),
+    };
+  });
+}
+
+function customersOf(value: unknown): ScenarioCustomer[] {
+  if (value === undefined) return [];
+  const keys = new Set<string>();
+  const customers = list(value, 'customers', 0).map((raw, index): ScenarioCustomer => {
+    const path = `customers[${index}]`;
+    const entry = record(raw, path);
+    only(entry, path, [
+      'key',
+      'name',
+      'email',
+      'sizePermille',
+      'priceSensitivityPermille',
+      'patienceDays',
+      'meanOrderQuantity',
+    ]);
+    const customerKey = key(entry.key, `${path}.key`);
+    unique(keys, customerKey, `${path}.key`);
+    return {
+      key: customerKey,
+      name: text(entry.name, `${path}.name`),
+      email: email(entry.email, `${path}.email`),
+      sizePermille: integer(entry.sizePermille, `${path}.sizePermille`, 1, 1000),
+      priceSensitivityPermille: integer(
+        entry.priceSensitivityPermille,
+        `${path}.priceSensitivityPermille`,
+        1,
+        5000,
+      ),
+      patienceDays: integer(entry.patienceDays, `${path}.patienceDays`, 1, 365),
+      meanOrderQuantity: integer(entry.meanOrderQuantity, `${path}.meanOrderQuantity`, 1),
+    };
+  });
+  const total = customers.reduce((sum, customer) => sum + customer.sizePermille, 0);
+  if (customers.length > 0 && total !== 1000) {
+    throw new Problem('customers', `sizes must add up to 1000 ‰ (now ${total})`);
+  }
+  return customers;
+}
+
+function salesOf(value: unknown, units: ScenarioUnit[]): ScenarioSales | null {
+  if (value === undefined) return null;
+  const entry = record(value, 'sales');
+  only(entry, 'sales', ['unit', 'localPart', 'name', 'goal', 'taskType', 'categories']);
+  const unit = key(entry.unit, 'sales.unit');
+  if (!units.some((item) => item.key === unit)) {
+    throw new Problem('sales.unit', `names the unknown unit "${unit}"`);
+  }
+  if (typeof entry.localPart !== 'string' || !/^[a-z][a-z0-9.-]{1,39}$/.test(entry.localPart)) {
+    throw new Problem(
+      'sales.localPart',
+      'must be the part of an address before the @, e.g. "vertrieb"',
+    );
+  }
+  const type = record(entry.taskType, 'sales.taskType');
+  only(type, 'sales.taskType', ['code', 'name', 'acceptHours']);
+  if (typeof type.code !== 'string' || !CATEGORY_CODE.test(type.code)) {
+    throw new Problem(
+      'sales.taskType.code',
+      'must be a code of lower-case letters, e.g. "kundenanfrage"',
+    );
+  }
+  const codes = new Set<string>();
+  const categories = list(entry.categories, 'sales.categories', 1).map(
+    (raw, index): ScenarioSalesCategory => {
+      const path = `sales.categories[${index}]`;
+      const category = record(raw, path);
+      only(category, path, ['code', 'name', 'description', 'request']);
+      if (typeof category.code !== 'string' || !CATEGORY_CODE.test(category.code)) {
+        throw new Problem(`${path}.code`, 'must be a code of lower-case letters, e.g. "anfrage"');
+      }
+      unique(codes, category.code, `${path}.code`);
+      const request = category.request;
+      if (typeof request !== 'string' || !(REQUEST_TYPES as readonly string[]).includes(request)) {
+        throw new Problem(`${path}.request`, `must be one of ${REQUEST_TYPES.join(', ')}`);
+      }
+      return {
+        code: category.code,
+        name: text(category.name, `${path}.name`),
+        description: text(category.description, `${path}.description`, 500),
+        request: request as CustomerRequestType,
+      };
+    },
+  );
+  for (const request of ['inquiry', 'order'] as const) {
+    if (!categories.some((category) => category.request === request)) {
+      throw new Problem('sales.categories', `needs a category for ${request}`);
+    }
+  }
+  return {
+    unit,
+    localPart: entry.localPart,
+    name: text(entry.name, 'sales.name'),
+    goal: text(entry.goal, 'sales.goal'),
+    taskType: {
+      code: type.code,
+      name: text(type.name, 'sales.taskType.name'),
+      acceptHours:
+        type.acceptHours === undefined
+          ? null
+          : integer(type.acceptHours, 'sales.taskType.acceptHours', 1, 720),
+    },
+    categories,
+  };
+}
+
+function marketEventsOf(
+  value: unknown,
+  customers: ScenarioCustomer[],
+  kinds: ScenarioProductKind[],
+): ScenarioMarketEvent[] {
+  if (value === undefined) return [];
+  return list(value, 'marketEvents', 0).map((raw, index): ScenarioMarketEvent => {
+    const path = `marketEvents[${index}]`;
+    const entry = record(raw, path);
+    only(entry, path, ['atDay', 'kind', 'customer', 'product']);
+    if (entry.kind !== 'injection') {
+      throw new Problem(`${path}.kind`, `must be one of ${MARKET_EVENT_KINDS.join(', ')}`);
+    }
+    const customer = key(entry.customer, `${path}.customer`);
+    if (!customers.some((item) => item.key === customer)) {
+      throw new Problem(`${path}.customer`, `names the unknown customer "${customer}"`);
+    }
+    const product = key(entry.product, `${path}.product`);
+    if (!kinds.some((item) => item.key === product)) {
+      throw new Problem(`${path}.product`, `names the unknown product kind "${product}"`);
+    }
+    return {
+      atDay: integer(entry.atDay, `${path}.atDay`, 1),
+      kind: 'injection',
+      customer,
+      product,
+    };
+  });
+}
+
+function marketOf(
+  raw: Record<string, unknown>,
+  units: ScenarioUnit[],
+): Pick<Scenario, 'market' | 'productKinds' | 'customers' | 'sales' | 'marketEvents'> {
+  const market = numbers(raw.market, 'market');
+  const productKinds = productKindsOf(raw.productKinds);
+  const customers = customersOf(raw.customers);
+  const sales = salesOf(raw.sales, units);
+  if (productKinds.length > 0) {
+    for (const knob of MARKET_KNOBS) {
+      if (market[knob] === undefined) {
+        throw new Problem(`market.${knob}`, 'is needed when there are product kinds');
+      }
+      integer(market[knob], `market.${knob}`, 0);
+    }
+    if (customers.length === 0) {
+      throw new Problem('customers', 'is needed when there are product kinds');
+    }
+    if (!sales) throw new Problem('sales', 'is needed when there are product kinds');
+  }
+  return {
+    market,
+    productKinds,
+    customers,
+    sales,
+    marketEvents: marketEventsOf(raw.marketEvents, customers, productKinds),
   };
 }
 

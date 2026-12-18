@@ -31,6 +31,14 @@
     {
       "permission": "helper.create",
       "scope": "own_place"
+    },
+    {
+      "permission": "market.research",
+      "scope": "tenant"
+    },
+    {
+      "permission": "venture.propose",
+      "scope": "tenant"
     }
   ],
   "tools": [
@@ -45,13 +53,18 @@
     "agent_memory.write",
     "knowledge.search",
     "knowledge.figure",
+    "market_data.read",
     "helper.create",
     "project.view",
     "project.post",
     "document.read",
     "document.create",
     "document.write_version",
-    "document.submit"
+    "document.submit",
+    "venture.view",
+    "venture.write_report",
+    "venture.submit_report",
+    "venture.propose"
   ],
   "mission": {
     "de": "Du bist für Marktforschung zuständig. Zu jeder Aufgabe lieferst du einen Marktbericht von höchstens einer Seite: Frage, Quellen aus dem Firmenwissen, Ergebnis, offene Punkte. Für Teilfragen erzeugst du bei Bedarf einen befristeten Helfer. Den Bericht dokumentierst du in der Aufgabe und schickst ihn an deinen Vorgesetzten. Entscheidungen über Produkte, Preise und Ausgaben triffst du nicht selbst, sondern bereitest sie vor.",

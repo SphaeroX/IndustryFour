@@ -13,6 +13,9 @@ import {
   documents,
   documentVersions,
   events,
+  machineFaults,
+  machineLogEntries,
+  machines,
   messages,
   orgUnits,
   projectMessages,
@@ -22,6 +25,7 @@ import {
 import { eventVisibilityFilter } from '../events/event-repository.ts';
 import { memberGroupIds } from '../inbox/inbox-repository.ts';
 import { auditVisibility } from '../permissions/permission-views.ts';
+import { visibleMachines } from '../production/production-repository.ts';
 import { visibleProjectIds } from '../projects/project-repository.ts';
 import { actorRefs, taskVisibility, taskVisibilityFilter } from '../tasks/task-repository.ts';
 
@@ -359,6 +363,83 @@ ${body}`,
   }));
 };
 
+/**
+ * Task_21: logbook entries of machines the asker may read (`machine.read`):
+ * what was found and done, by a person or an agent, and on which machine.
+ */
+export const machineLogKnowledge: KnowledgeSource = async (scope, actorId, match, limit) => {
+  const visible = await visibleMachines(scope, await knowledgeActor(scope, actorId));
+  if (visible.length === 0) return [];
+  const document = sql`${machineLogEntries.text} || ' ' || ${machines.name} || ' ' || coalesce(${machineFaults.modeName}, '')`;
+  const rank = match.rank(document);
+  const rows = await scope.tx
+    .select({
+      entry: machineLogEntries,
+      machine: machines.name,
+      fault: machineFaults.modeName,
+      rank,
+    })
+    .from(machineLogEntries)
+    .innerJoin(
+      machines,
+      and(
+        eq(machines.tenantId, machineLogEntries.tenantId),
+        eq(machines.id, machineLogEntries.machineId),
+      ),
+    )
+    .leftJoin(
+      machineFaults,
+      and(
+        eq(machineFaults.tenantId, machineLogEntries.tenantId),
+        eq(machineFaults.id, machineLogEntries.faultId),
+      ),
+    )
+    .where(
+      and(
+        eq(machineLogEntries.tenantId, scope.tenantId),
+        inArray(
+          machineLogEntries.machineId,
+          visible.map((machine) => machine.id),
+        ),
+        match.where(document),
+      ),
+    )
+    .orderBy(desc(rank))
+    .limit(limit);
+  if (rows.length === 0) return [];
+  const names = await actorRefs(scope);
+  return rows.map(({ entry, machine, fault, rank }) => {
+    const author = names.get(entry.authorId)?.displayName ?? entry.authorId;
+    const origin = entry.authorKind === 'agent' ? 'Agent' : 'Mensch';
+    const about = fault ? `Störung: ${fault}` : 'Wartung';
+    return {
+      kind: 'machine_log' as const,
+      id: entry.id,
+      title: `Logbuch ${machine}: ${about}`,
+      meta: `${author} (${origin})`,
+      at: entry.createdAt.toISOString(),
+      text: [
+        `Maschine: ${machine}`,
+        about,
+        `Eingetragen von: ${author} (${origin})`,
+        entry.text,
+      ].join('\n'),
+      dataClass: 'internal' as DataClass,
+      rank: Number(rank),
+      about: `machine:${entry.machineId}`,
+    };
+  });
+};
+
+/** The asker as actor reference (human or agent) for the checks of rights. */
+async function knowledgeActor(scope: TenantScope, actorId: string) {
+  const [row] = await scope.tx
+    .select({ kind: actors.kind })
+    .from(actors)
+    .where(and(eq(actors.tenantId, scope.tenantId), eq(actors.id, actorId)));
+  return { kind: row?.kind === 'agent' ? ('agent' as const) : ('human' as const), id: actorId };
+}
+
 export const DEFAULT_KNOWLEDGE_SOURCES: KnowledgeSource[] = [
   taskKnowledge,
   eventKnowledge,
@@ -367,6 +448,7 @@ export const DEFAULT_KNOWLEDGE_SOURCES: KnowledgeSource[] = [
   messageKnowledge,
   projectMessageKnowledge,
   documentKnowledge,
+  machineLogKnowledge,
 ];
 
 /** V1: PostgreSQL full-text search over the sources, best hits first. */

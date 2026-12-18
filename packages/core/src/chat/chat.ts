@@ -18,6 +18,8 @@ export const KNOWLEDGE_KINDS = [
   // Task_16: messages of project rooms and handoff documents.
   'project_message',
   'document',
+  // Task_21: logbook entries of machines (cause and measure of a fault or maintenance).
+  'machine_log',
 ] as const;
 export type KnowledgeKind = (typeof KNOWLEDGE_KINDS)[number];
 
@@ -25,7 +27,7 @@ export type KnowledgeKind = (typeof KNOWLEDGE_KINDS)[number];
 export const KNOWLEDGE_HIT_LIMIT = 5;
 
 /** Actions the chat may propose; it runs them only after the asker confirmed. */
-export const CHAT_ACTIONS = ['task.create'] as const;
+export const CHAT_ACTIONS = ['task.create', 'venture.create'] as const;
 export type ChatAction = (typeof CHAT_ACTIONS)[number];
 
 /** Figures the system reads from the data for the model (tool `knowledge.figure`). */
@@ -70,6 +72,17 @@ export const chatTaskProposalSchema = s.object({
   ),
 });
 export type ChatTaskProposal = Infer<typeof chatTaskProposalSchema>;
+
+/** Task_22: a product idea the chat proposes; the asker confirms it as a venture. */
+export const chatVentureProposalSchema = s.object({
+  title: s.string({ maxLength: 200, description: 'Short name of the product idea.' }),
+  description: s.string({ maxLength: 4000, description: 'What the product is and for whom.' }),
+  productKind: s.string({
+    maxLength: 60,
+    description: 'Key of the product kind of the market the idea belongs to.',
+  }),
+});
+export type ChatVentureProposal = Infer<typeof chatVentureProposalSchema>;
 
 /** Confirming a proposal: the asker picks the goal (no work without purpose). */
 export const chatProposalConfirmSchema = s.object({
@@ -142,6 +155,10 @@ export interface ChatProposalView {
   assignee: { id: string; displayName: string } | null;
   state: 'open' | 'confirmed' | 'dismissed';
   taskId: string | null;
+  /** Task_22: product kind of a proposed venture; null for a task. */
+  productKind: string | null;
+  /** Task_22: the venture a confirmed proposal created. */
+  ventureId: string | null;
 }
 
 export interface ChatEntryView {

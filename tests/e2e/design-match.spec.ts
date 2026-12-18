@@ -585,7 +585,50 @@ async function lindnerFromScenario(page: Page): Promise<string> {
   return '/control-room';
 }
 
-/** Task_17/18/19: clock, balance, agent costs, stock and stream are built; the rest comes with Tasks 20 and 21. */
+/**
+ * Task_21: the machines of the run make one hour of an order, like the
+ * design's running day: two machines run, the third stands with a fault (state
+ * "normal"), or all stand without wire (state "notaus"); both put the figure below
+ * its target like the design.
+ */
+async function produceOneHour(page: Page, how: 'fault' | 'no_material') {
+  const machines = await (await page.request.get('/api/machines')).json();
+  let wireBefore = 0;
+  if (how === 'no_material') {
+    const purchasing = await (await page.request.get('/api/purchasing')).json();
+    const wire = purchasing.stock.find((item: { key: string }) => item.key === 'draht-2mm');
+    wireBefore = wire.quantity;
+    const issued = await page.request.post(`/api/stock/${wire.id}/movements`, {
+      data: { quantity: wire.quantity },
+    });
+    expect(issued.ok(), await issued.text()).toBe(true);
+  }
+  for (const machine of machines.machines) {
+    const placed = await page.request.post('/api/production-orders', {
+      data: { machineId: machine.id, productKind: 'normschrauben', quantity: 100_000 },
+    });
+    expect(placed.ok(), await placed.text()).toBe(true);
+  }
+  if (how === 'fault') {
+    const third = machines.machines.find((machine: { key: string }) => machine.key === 'presse-3');
+    const reported = await page.request.post('/api/machine-faults', {
+      data: { machineId: third.id, description: 'Stempel gebrochen, Maschine steht.' },
+    });
+    expect(reported.ok(), await reported.text()).toBe(true);
+  }
+  expect((await page.request.post('/api/simulation/step')).ok()).toBe(true);
+  if (how === 'no_material') {
+    // The wire comes back by an inventory count: the stock tile looks like the design's again.
+    const after = await (await page.request.get('/api/purchasing')).json();
+    const wire = after.stock.find((item: { key: string }) => item.key === 'draht-2mm');
+    const counted = await page.request.post(`/api/stock/${wire.id}/movements`, {
+      data: { kind: 'correction', quantity: wireBefore, reason: 'Inventur: Draht im Nebenlager' },
+    });
+    expect(counted.ok(), await counted.text()).toBe(true);
+  }
+}
+
+/** Task_17 to 21: clock, balance, agent costs, order book, stock, machines, the figure and the stream are built; the rest comes later. */
 const CONTROL_ROOM = {
   design: 'leitstand.html',
   // Task_18: the balance and its change differ from the design's run (day 14);
@@ -597,17 +640,42 @@ const CONTROL_ROOM = {
     '[data-tile="kontostand"] .kpi-delta',
     // Task_19: the design's stock is of day 14; the app's run is at its first step.
     '[data-tile="lager"] tbody td',
+    // Task_20: the customers of the app's run asked on day 0, the design's on day 14.
+    '[data-tile="auftragsbestand"] .kpi-value',
+    '[data-tile="auftragsbestand"] .kpi-delta',
+    // Task_21: the machines of the scenario have other names than the design's,
+    // and the figure of the first hour is not the design's of day 14.
+    '[data-tile="maschinen"] tbody td',
+    '[data-tile="oee"] .kpi-value',
   ].join(', '),
   // Built here: clock, balance, agent costs and the event stream. The content of
   // the design's running company (costs, events) has no counterpart in a new run.
   designRemove: [
-    '.tiles > .tile:not([data-tile="uhr"], [data-tile="kontostand"], [data-tile="agentenkosten"], [data-tile="lager"], [data-tile="ereignisstrom"])',
+    '.tiles > .tile:not([data-tile="uhr"], [data-tile="kontostand"], [data-tile="agentenkosten"], [data-tile="auftragsbestand"], [data-tile="lager"], [data-tile="maschinen"], [data-tile="oee"], [data-tile="ereignisstrom"])',
+    // Task_20: offers, orders and turnover come with Tasks 22 and 24.
+    '[data-tile="auftragsbestand"] .mini-facts',
     '[data-tile="agentenkosten"] .mini-facts',
     '[data-tile="agentenkosten"] .source-tag',
     '[data-tile="ereignisstrom"] .stream > li',
   ].join(', '),
   // Addition (docs/design.md): the tile for a new run.
-  remove: '[data-tile="lauf"], [data-tile="ereignisstrom"] .stream > li',
+  // Task_20 (addition, docs/design.md): inquiries and order requests of the order book.
+  remove:
+    '[data-tile="lauf"], [data-tile="ereignisstrom"] .stream > li, [data-tile="auftragsbestand"] .mini-facts',
+};
+
+/**
+ * Task_21: the texts of the design's machine table (the scenario names its
+ * machines differently); the cells are hidden, but their width sets the columns.
+ */
+const MACHINE_NAMES = {
+  '[data-tile="maschinen"] tbody td:first-child .stack > span:first-child': 'Gewindewalze 2',
+};
+const DESIGN_MACHINES = {
+  ...MACHINE_NAMES,
+  '[data-tile="maschinen"] .actor-role': 'seit 09:42 · Jonas Krüger',
+  '[data-tile="maschinen"] td.num': '412 Stk./h',
+  '[data-tile="maschinen"] .badge > span': 'Störung',
 };
 
 /** The costs of the design's run; the app's new run has spent nothing. */
@@ -622,7 +690,10 @@ SCREENS.push(
     name: 'control-room-empty',
     state: 'leer',
     prepare: lindnerFromScenario,
-    freeze: { '[data-tile="agentenkosten"] .meter-value': '0,00 € von 20,00 €' },
+    freeze: {
+      '[data-tile="agentenkosten"] .meter-value': '0,00 € von 20,00 €',
+      ...MACHINE_NAMES,
+    },
   },
   {
     ...CONTROL_ROOM,
@@ -632,6 +703,7 @@ SCREENS.push(
       const url = await lindnerFromScenario(page);
       // Task_18: one step opens the bank account (the tile shows a balance).
       expect((await page.request.post('/api/simulation/step')).ok()).toBe(true);
+      await produceOneHour(page, 'fault');
       // Slow tempo, then back to the tempo of the design: no step before the picture.
       expect(
         (await page.request.post('/api/simulation/start', { data: { tempo: 'slow' } })).ok(),
@@ -641,7 +713,7 @@ SCREENS.push(
       ).toBe(true);
       return url;
     },
-    freeze: { '.clock-value': 'Tag 14 · Di 10:26', ...DESIGN_COSTS },
+    freeze: { '.clock-value': 'Tag 14 · Di 10:26', ...DESIGN_COSTS, ...DESIGN_MACHINES },
   },
   {
     ...CONTROL_ROOM,
@@ -650,6 +722,7 @@ SCREENS.push(
     prepare: async (page) => {
       const url = await lindnerFromScenario(page);
       expect((await page.request.post('/api/simulation/step')).ok()).toBe(true);
+      await produceOneHour(page, 'no_material');
       expect(
         (await page.request.post('/api/agent-stops', { data: { targetType: 'tenant' } })).ok(),
       ).toBe(true);
@@ -659,6 +732,7 @@ SCREENS.push(
       '.clock-value': 'Tag 14 · 10:31',
       '.alert-title': 'Not-Aus aktiv seit 10:31',
       ...DESIGN_COSTS,
+      ...DESIGN_MACHINES,
     },
   },
 );

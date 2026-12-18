@@ -2,6 +2,7 @@ import {
   bigint,
   boolean,
   date,
+  doublePrecision,
   integer,
   jsonb,
   pgTable,
@@ -11,6 +12,10 @@ import {
 } from 'drizzle-orm/pg-core';
 import type {
   ActorStatus,
+  MachineState,
+  VentureStatus,
+  VentureProperty,
+  RegulatoryRequirement,
   HelperEndReason,
   ProjectState,
   CostFlag,
@@ -40,6 +45,8 @@ import type {
   ChatSourceView,
   AnomalyKind,
   ClassificationFields,
+  CustomerRequestStatus,
+  CustomerRequestType,
 } from '@industryfour/core';
 
 // TypeScript view of the tables created by the SQL files in ./migrations.
@@ -538,12 +545,15 @@ export const chatEntries = pgTable('chat_entries', {
 
 /** A proposal as stored; the view adds the name of the assignee. */
 export interface StoredChatProposal {
-  action: 'task.create';
+  action: 'task.create' | 'venture.create';
   title: string;
   description: string | null;
   assigneeId: string | null;
   state: 'open' | 'confirmed' | 'dismissed';
   taskId: string | null;
+  /** Task_22: a proposed venture (absent in proposals of tasks). */
+  productKind?: string;
+  ventureId?: string | null;
 }
 
 // Task_14: mailbox and decision AI (0012_inbox_decision.sql).
@@ -926,4 +936,224 @@ export const outboundMessages = pgTable('outbound_messages', {
   aiNotice: boolean('ai_notice').notNull(),
   sentAt: ts('sent_at').notNull(),
   answered: boolean('answered').notNull(),
+});
+
+// Task_20 (0019_market.sql): product kinds, customers, offer prices and the
+// requests the market made (numbers of the rule set).
+export const marketProductKinds = pgTable('market_product_kinds', {
+  tenantId: uuid('tenant_id').notNull(),
+  key: text('key').notNull(),
+  name: text('name').notNull(),
+  unit: text('unit').notNull(),
+  pricePer: integer('price_per').notNull(),
+  createdAt: ts('created_at').notNull(),
+});
+
+export const customers = pgTable('customers', {
+  id: uuid('id').primaryKey(),
+  tenantId: uuid('tenant_id').notNull(),
+  key: text('key').notNull(),
+  name: text('name').notNull(),
+  email: text('email').notNull(),
+  createdAt: ts('created_at').notNull(),
+});
+
+export const marketOffers = pgTable('market_offers', {
+  tenantId: uuid('tenant_id').notNull(),
+  productKind: text('product_kind').notNull(),
+  priceMinor: bigint('price_minor', { mode: 'number' }).notNull(),
+  currency: text('currency').notNull(),
+  setBy: uuid('set_by').notNull(),
+  setAt: ts('set_at').notNull(),
+});
+
+export const customerRequests = pgTable('customer_requests', {
+  id: uuid('id').primaryKey(),
+  tenantId: uuid('tenant_id').notNull(),
+  number: integer('number').notNull(),
+  customerId: uuid('customer_id').notNull(),
+  productKind: text('product_kind').notNull(),
+  requestType: text('request_type').$type<CustomerRequestType>().notNull(),
+  quantity: integer('quantity').notNull(),
+  priceMinor: bigint('price_minor', { mode: 'number' }).notNull(),
+  currency: text('currency').notNull(),
+  day: integer('day').notNull(),
+  patienceDays: integer('patience_days').notNull(),
+  messageId: uuid('message_id').notNull(),
+  status: text('status').$type<CustomerRequestStatus>().notNull(),
+  settledDay: integer('settled_day'),
+  createdAt: ts('created_at').notNull(),
+});
+
+/** Task_20: the true market of the scenario; read only by the simulated market connector. */
+export const marketWorlds = pgTable('market_worlds', {
+  tenantId: uuid('tenant_id').primaryKey(),
+  seed: text('seed').notNull(),
+  model: jsonb('model').$type<JsonObject>().notNull(),
+  createdAt: ts('created_at').notNull(),
+});
+
+// Task_21 (0020_production.sql): machines, production orders, condensed machine
+// data, faults, maintenance and the logbook. The OEE is computed, never stored.
+export const factories = pgTable('factories', {
+  tenantId: uuid('tenant_id').primaryKey(),
+  faultTaskType: text('fault_task_type').notNull(),
+  maintenanceTaskType: text('maintenance_task_type').notNull(),
+  oeeTargetPermille: integer('oee_target_permille').notNull(),
+  goalId: uuid('goal_id').notNull(),
+  createdAt: ts('created_at').notNull(),
+});
+
+export const machines = pgTable('machines', {
+  id: uuid('id').primaryKey(),
+  tenantId: uuid('tenant_id').notNull(),
+  key: text('key').notNull(),
+  position: integer('position').notNull(),
+  name: text('name').notNull(),
+  kind: text('kind').notNull(),
+  orgUnitId: uuid('org_unit_id').notNull(),
+  capacityPerHour: integer('capacity_per_hour').notNull(),
+  mtbfHours: doublePrecision('mtbf_hours').notNull(),
+  mttrHours: doublePrecision('mttr_hours').notNull(),
+  scrapRatePermille: integer('scrap_rate_permille').notNull(),
+  speedLossPermille: integer('speed_loss_permille').notNull(),
+  wearScrapPermille: integer('wear_scrap_permille').notNull(),
+  maintenanceHours: integer('maintenance_hours').notNull(),
+  ageHours: doublePrecision('age_hours').notNull(),
+  state: text('state').$type<MachineState>().notNull(),
+  createdAt: ts('created_at').notNull(),
+});
+
+export const billOfMaterials = pgTable('bill_of_materials', {
+  tenantId: uuid('tenant_id').notNull(),
+  productKind: text('product_kind').notNull(),
+  itemKey: text('item_key').notNull(),
+  quantity: integer('quantity').notNull(),
+  per: integer('per').notNull(),
+});
+
+export const productionOrders = pgTable('production_orders', {
+  id: uuid('id').primaryKey(),
+  tenantId: uuid('tenant_id').notNull(),
+  number: integer('number').notNull(),
+  machineId: uuid('machine_id').notNull(),
+  productKind: text('product_kind').notNull(),
+  quantity: integer('quantity').notNull(),
+  produced: integer('produced').notNull(),
+  good: integer('good').notNull(),
+  scrap: integer('scrap').notNull(),
+  state: text('state').$type<'open' | 'done'>().notNull(),
+  createdBy: uuid('created_by').notNull(),
+  createdAt: ts('created_at').notNull(),
+  doneAt: ts('done_at'),
+});
+
+export const machineHours = pgTable('machine_hours', {
+  tenantId: uuid('tenant_id').notNull(),
+  machineId: uuid('machine_id').notNull(),
+  tick: integer('tick').notNull(),
+  hourStart: ts('hour_start').notNull(),
+  state: text('state').$type<MachineState>().notNull(),
+  plannedMinutes: integer('planned_minutes').notNull(),
+  plannedDownMinutes: integer('planned_down_minutes').notNull(),
+  unplannedDownMinutes: integer('unplanned_down_minutes').notNull(),
+  productionMinutes: integer('production_minutes').notNull(),
+  produced: integer('produced').notNull(),
+  good: integer('good').notNull(),
+  scrap: integer('scrap').notNull(),
+  orderId: uuid('order_id'),
+});
+
+export const machineFaults = pgTable('machine_faults', {
+  id: uuid('id').primaryKey(),
+  tenantId: uuid('tenant_id').notNull(),
+  machineId: uuid('machine_id').notNull(),
+  taskId: uuid('task_id').notNull(),
+  modeKey: text('mode_key'),
+  modeName: text('mode_name').notNull(),
+  source: text('source').$type<'rule' | 'manual'>().notNull(),
+  description: text('description'),
+  repairHours: integer('repair_hours').notNull(),
+  occurredAt: ts('occurred_at').notNull(),
+  occurredTick: integer('occurred_tick'),
+  repairStartedTick: integer('repair_started_tick'),
+  state: text('state').$type<'open' | 'resolved'>().notNull(),
+  resolvedAt: ts('resolved_at'),
+  reportedBy: uuid('reported_by'),
+});
+
+export const machineMaintenances = pgTable('machine_maintenances', {
+  id: uuid('id').primaryKey(),
+  tenantId: uuid('tenant_id').notNull(),
+  machineId: uuid('machine_id').notNull(),
+  taskId: uuid('task_id').notNull(),
+  hours: integer('hours').notNull(),
+  requestedBy: uuid('requested_by').notNull(),
+  requestedAt: ts('requested_at').notNull(),
+  startedTick: integer('started_tick'),
+  state: text('state').$type<'requested' | 'running' | 'done'>().notNull(),
+  finishedAt: ts('finished_at'),
+});
+
+export const machineLogEntries = pgTable('machine_log_entries', {
+  id: uuid('id').primaryKey(),
+  tenantId: uuid('tenant_id').notNull(),
+  machineId: uuid('machine_id').notNull(),
+  faultId: uuid('fault_id'),
+  maintenanceId: uuid('maintenance_id'),
+  taskId: uuid('task_id').notNull(),
+  text: text('text').notNull(),
+  authorId: uuid('author_id').notNull(),
+  authorKind: text('author_kind').$type<'human' | 'agent'>().notNull(),
+  createdAt: ts('created_at').notNull(),
+});
+
+// Task_22: ventures through a stage model (0021_ventures.sql).
+export const ventureSettings = pgTable('venture_settings', {
+  tenantId: uuid('tenant_id').primaryKey(),
+  goalId: uuid('goal_id').notNull(),
+  proposalsPerMonth: integer('proposals_per_month').notNull(),
+  // Task_23 (0022_construction.sql): properties of a product and their options.
+  properties: jsonb('properties').$type<VentureProperty[]>().notNull(),
+  // Task_23 (0023_regulations.sql): the simulated catalogue of requirements.
+  regulations: jsonb('regulations').$type<RegulatoryRequirement[]>().notNull(),
+  createdAt: ts('created_at').notNull(),
+});
+
+export const ventures = pgTable('ventures', {
+  tenantId: uuid('tenant_id').notNull(),
+  id: uuid('id').primaryKey(),
+  modelCode: text('model_code').notNull(),
+  title: text('title').notNull(),
+  description: text('description').notNull(),
+  productKind: text('product_kind').notNull(),
+  origin: text('origin').$type<'human' | 'agent'>().notNull(),
+  createdBy: uuid('created_by').notNull(),
+  stageKey: text('stage_key').notNull(),
+  status: text('status').$type<VentureStatus>().notNull(),
+  revisions: integer('revisions').notNull(),
+  returns: integer('returns').notNull(),
+  submittedVersion: integer('submitted_version'),
+  submittedHash: text('submitted_hash'),
+  taskId: uuid('task_id'),
+  decidedBy: uuid('decided_by'),
+  reason: text('reason'),
+  projectId: uuid('project_id'),
+  createdAt: ts('created_at').notNull(),
+  updatedAt: ts('updated_at').notNull(),
+  createdSeq: bigint('created_seq', { mode: 'number' }).generatedAlwaysAsIdentity(),
+});
+
+export const ventureReports = pgTable('venture_reports', {
+  tenantId: uuid('tenant_id').notNull(),
+  ventureId: uuid('venture_id').notNull(),
+  version: integer('version').notNull(),
+  stageKey: text('stage_key').notNull(),
+  typeCode: text('type_code').notNull(),
+  fields: jsonb('fields').$type<JsonObject>().notNull(),
+  body: text('body').notNull(),
+  contentHash: text('content_hash').notNull(),
+  authorId: uuid('author_id').notNull(),
+  authorKind: text('author_kind').$type<'human' | 'agent'>().notNull(),
+  createdAt: ts('created_at').notNull(),
 });

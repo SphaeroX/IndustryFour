@@ -110,8 +110,9 @@ describe('searchTermsOf', () => {
 });
 
 describe('chat rules', () => {
-  it('offers only task.create as an action of the chat', () => {
-    expect(CHAT_ACTIONS).toEqual(['task.create']);
+  // Task_22 (approved by the user, 17.12.2026): ventures from the chat as well.
+  it('offers only task.create and venture.create as actions of the chat', () => {
+    expect(CHAT_ACTIONS).toEqual(['task.create', 'venture.create']);
   });
 
   it('reads figures only by a fixed list of metrics', () => {

@@ -88,7 +88,7 @@ const MINIMUM_EVENTS = ['stock.below_minimum', 'stock.recovered'] as const;
  * open orders) falls below it, and again only after it recovered. A report
  * wakes the agents that watch the item's unit.
  */
-async function checkMinimum(ctx: ActionContext, itemId: string): Promise<void> {
+export async function checkMinimum(ctx: ActionContext, itemId: string): Promise<void> {
   const item = (await stockItems(ctx.scope, { id: itemId }))[0];
   if (!item) return;
   const available = availableQuantity(item);
@@ -118,7 +118,7 @@ async function checkMinimum(ctx: ActionContext, itemId: string): Promise<void> {
 }
 
 /** One movement of an item; the stock never goes below zero, a key moves once. */
-async function moveStock(
+export async function moveStock(
   ctx: ActionContext,
   item: StockItemRow,
   move: {

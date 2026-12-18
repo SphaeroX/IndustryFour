@@ -367,3 +367,70 @@ export function documentActions(typesDir?: string) {
     readDocumentAction,
   };
 }
+
+/**
+ * Task_22: a document a stage of a venture files into its project (the approved
+ * market report, the drafted project charter). The author is the human or agent
+ * the content comes from; `approved` marks version 1 approved at once, because
+ * the decision of the stage was its approval. Records `document.created`.
+ */
+export async function fileStageDocument(
+  ctx: ActionContext,
+  input: {
+    projectId: string;
+    type: DocumentType;
+    title: string;
+    fields: DocumentFields;
+    author: { id: string; kind: 'human' | 'agent' };
+    approved: boolean;
+  },
+): Promise<string> {
+  const fields = checked(input.type, input.fields);
+  const id = randomUUID();
+  const now = ctx.clock.now();
+  const dataClass = input.type.dataClass;
+  await ctx.scope.tx.insert(documents).values({
+    tenantId: ctx.scope.tenantId,
+    id,
+    projectId: input.projectId,
+    typeCode: input.type.code,
+    title: input.title,
+    dataClass,
+    createdBy: input.author.id,
+    currentVersion: 1,
+    approvedVersion: input.approved ? 1 : null,
+    createdAt: now,
+    updatedAt: now,
+  });
+  const contentHash = contentHashOf(input.type.code, fields);
+  await ctx.scope.tx.insert(documentVersions).values({
+    tenantId: ctx.scope.tenantId,
+    documentId: id,
+    version: 1,
+    fields: fields as JsonObject,
+    body: documentText(input.type, fields, 'de'),
+    contentHash,
+    authorId: input.author.id,
+    authorKind: input.author.kind,
+    createdAt: now,
+  });
+  await ctx.record({
+    name: 'document.created',
+    subject: { type: 'document', id },
+    dataClass,
+    payload: {
+      documentId: id,
+      projectId: input.projectId,
+      typeCode: input.type.code,
+      version: 1,
+      contentHash,
+      dataClass,
+      approved: input.approved,
+    },
+    details: { title: input.title },
+  });
+  return id;
+}
+
+/** The checked document type of a code (422 `typeCode: not_found` otherwise). */
+export const documentTypeOf = typeOf;

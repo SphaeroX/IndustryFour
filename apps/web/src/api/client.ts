@@ -49,6 +49,12 @@ import type {
   LedgerView,
   PurchasingView,
   BankStatementView,
+  MachinesPageView,
+  MachineView,
+  VentureDecision,
+  VentureDetailView,
+  VenturesPageView,
+  VentureSummaryView,
 } from '@industryfour/core';
 
 export type ApiResult<T> = { ok: true; data: T } | { ok: false; status: number; error: ApiError };
@@ -200,11 +206,12 @@ export const api = {
     request<DirectConversationView>('GET', `/api/chat/with/${encodeURIComponent(actorId)}`),
   sendMessage: (recipientId: string, body: string) =>
     request<{ messageId: string }>('POST', '/api/messages', { recipientId, body }),
-  confirmProposal: (entryId: string, goalId: string) =>
+  /** A task needs its goal; a venture (Task_22) none. */
+  confirmProposal: (entryId: string, goalId?: string) =>
     request<KnowledgeConversationView>(
       'POST',
       `/api/chat/proposals/${encodeURIComponent(entryId)}/confirm`,
-      { goalId },
+      goalId ? { goalId } : {},
     ),
   dismissProposal: (entryId: string) =>
     request<KnowledgeConversationView>(
@@ -235,6 +242,54 @@ export const api = {
     request<LedgerView>('POST', `/api/ledger/entries/${encodeURIComponent(entryId)}/reverse`, {
       reason,
     }),
+  /** Task_21: machines, production orders, faults and maintenance. */
+  getMachines: () => request<MachinesPageView>('GET', '/api/machines'),
+  // Task_22: ventures of product development.
+  getVentures: () => request<VenturesPageView>('GET', '/api/ventures'),
+  getVenture: (id: string) =>
+    request<VentureDetailView>('GET', `/api/ventures/${encodeURIComponent(id)}`),
+  createVenture: (input: { title: string; description: string; productKind: string }) =>
+    request<{ venture: { ventureId: string; taskId: string | null } }>(
+      'POST',
+      '/api/ventures',
+      input,
+    ),
+  decideVenture: (
+    id: string,
+    input: {
+      decision: VentureDecision;
+      version: number;
+      contentHash: string;
+      reason?: string;
+      leadId?: string;
+    },
+  ) =>
+    request<{ decision: { status: string; taskId: string | null } }>(
+      'POST',
+      `/api/ventures/${encodeURIComponent(id)}/decision`,
+      input,
+    ),
+  getProjectVenture: (projectId: string) =>
+    request<{ venture: VentureSummaryView | null }>(
+      'GET',
+      `/api/projects/${encodeURIComponent(projectId)}/venture`,
+    ),
+  getMachine: (id: string) =>
+    request<MachineView>('GET', `/api/machines/${encodeURIComponent(id)}`),
+  createProductionOrder: (input: { machineId: string; productKind: string; quantity: number }) =>
+    request<{ order: { orderId: string; number: string } }>(
+      'POST',
+      '/api/production-orders',
+      input,
+    ),
+  reportMachineFault: (input: { machineId: string; description: string }) =>
+    request<{ fault: { faultId: string; taskId: string } }>('POST', '/api/machine-faults', input),
+  requestMachineMaintenance: (input: { machineId: string; note?: string }) =>
+    request<{ maintenance: { maintenanceId: string; taskId: string } }>(
+      'POST',
+      '/api/machine-maintenances',
+      input,
+    ),
   /** Task_19: stock, orders, supplier invoices and suppliers. */
   getPurchasing: () => request<PurchasingView>('GET', '/api/purchasing'),
   placePurchaseOrder: (input: { supplierId: string; itemId: string; quantity: number }) =>

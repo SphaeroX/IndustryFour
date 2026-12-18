@@ -23,6 +23,7 @@ import {
   type ProjectMessageView,
   type ProjectRoomView,
   type ProjectSummaryView,
+  type VentureSummaryView,
 } from '@industryfour/core';
 import { api } from '../api/client.ts';
 import { textOr } from '../lib/text-or.ts';
@@ -38,6 +39,7 @@ import { useI18n } from '../i18n/i18n.tsx';
 import { documentStateBadge } from '../lib/documents.ts';
 import { mentionParts } from '../lib/projects.ts';
 import { useDates } from './tasks-page.tsx';
+import { StageMeter } from '../components/stage-meter.tsx';
 
 /**
  * Project rooms (Task_16, screen "projektraum"): the list of visible projects
@@ -357,6 +359,8 @@ export function ProjectRoomPage() {
   const [messages, setMessages] = useState<ProjectMessageView[]>([]);
   const [documents, setDocuments] = useState<DocumentSummaryView[]>([]);
   const [actors, setActors] = useState<ActorView[]>([]);
+  // Task_22: the stage of the venture this project belongs to, if any.
+  const [venture, setVenture] = useState<VentureSummaryView | null>(null);
   const [draft, setDraft] = useState('');
   const [sendError, setSendError] = useState<string | null>(null);
   const [inviting, setInviting] = useState(false);
@@ -392,9 +396,12 @@ export function ProjectRoomPage() {
     void loadMessages();
     void loadDocuments();
     void api.listActors().then((result) => result.ok && setActors(result.data));
+    void api.getProjectVenture(projectId).then((result) => {
+      if (result.ok) setVenture(result.data.venture);
+    });
     const timer = window.setInterval(() => void loadMessages(), POLL_MS);
     return () => window.clearInterval(timer);
-  }, [loadRoom, loadBoard, loadMessages, loadDocuments]);
+  }, [loadRoom, loadBoard, loadMessages, loadDocuments, projectId]);
 
   const names = useMemo(
     () =>
@@ -511,6 +518,7 @@ export function ProjectRoomPage() {
             </div>
           ) : null}
         </div>
+        {venture ? <StageMeter venture={venture} /> : null}
         <div className="participants" aria-label={t('projects.participants')}>
           {project.participants.map((person) => (
             <span className="actor" key={person.id}>

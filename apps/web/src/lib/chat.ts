@@ -55,6 +55,8 @@ export function sourceHref(source: Pick<ChatSourceView, 'kind' | 'id'>): string 
       return '/project-rooms';
     case 'document':
       return `/project-rooms/documents/${id}`;
+    case 'machine_log':
+      return '/machines';
     case 'figure':
       return null;
   }

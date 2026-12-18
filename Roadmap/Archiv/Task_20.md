@@ -47,7 +47,7 @@ Ein Regelwerk erzeugt für die simulierte Firma Nachfrage, Kundenanfragen und Be
 
 Vom Nutzer für diesen Task gewählt. Vor dem ersten Code (aber nach der `RUN_`-Umbenennung) wird die Theorie aufgearbeitet. Erst wenn die Aufarbeitung steht, beginnen die Umsetzungsschritte.
 
-<!-- RESEARCH-OFFEN: Nach Abschluss der Aufarbeitung Link eintragen und diese Zeile löschen. -->
+**Aufarbeitung:** [`docs/research/Task_20-markt-nachfrage.md`](../../docs/research/Task_20-markt-nachfrage.md)
 
 - **Zu klärende Fragen:**
   - Welches einfache, anerkannte Modell beschreibt Nachfrage in Abhängigkeit vom Preis (Preisempfindlichkeit)? Formel, Einheiten, sinnvolle Wertebereiche.
@@ -93,7 +93,9 @@ Vorgehen:
 
 ## Tests
 
-Alle Tests dieses Tasks werden permanent in `tests/` im Hauptverzeichnis des Projekts abgelegt (siehe `AGENTS.md`).
+Alle Tests dieses Tasks werden permanent in `tests/` im Hauptverzeichnis des Projekts abgelegt (siehe `AGENTS.md`). Nach Abschluss werden nur diese Task-Tests ausgeführt, nicht die komplette Suite; die Gesamt-Suite läuft erst vor Push, Merge oder Release (`AGENTS.md`, Abschnitt 5).
+
+Task-Testbefehl: `npx vitest run tests/unit/market tests/unit/agents/agent-catalog.test.ts tests/unit/web/event-text.test.ts tests/unit/web/rights.test.ts && npx vitest run --project integration tests/integration/market tests/integration/purchasing && npx playwright test tests/e2e/control-room.spec.ts && npx playwright test tests/e2e/design-match.spec.ts -g control-room` (Datenbank mit `npm run db:up`).
 
 - Die Rechenbeispiele aus dem Research ergeben exakt die erwarteten Nachfragemengen.
 - Eigenschaften: höherer Preis nie mehr Nachfrage; mehr Bekanntheit nie weniger; gleicher Startwert gleiche Bestellungen.
@@ -108,11 +110,11 @@ Alle Tests dieses Tasks werden permanent in `tests/` im Hauptverzeichnis des Pro
 
 Der Task gilt erst als fertig, wenn alle Punkte erfüllt und durch Tests oder einen konkreten Befehl belegt sind:
 
-- [ ] Die Aufarbeitung liegt in `docs/research/` und ist oben verlinkt; die Rechenbeispiele liegen als Testdaten in `tests/`.
-- [ ] Alle unter „Tests“ genannten Fälle laufen mit dem Testmodell grün.
-- [ ] Im laufenden Szenario treffen Kundenanfragen im Postfach des Vertriebs ein und erscheinen als Aufgaben.
-- [ ] Die Leitstand-Kachel „Auftragsbestand“ entspricht dem abgenommenen Entwurf.
-- [ ] Alle Marktparameter stehen im Szenario; im Code gibt es keine fest eingetragenen Marktwerte (per Suche belegt).
+- [x] Die Aufarbeitung liegt in `docs/research/` und ist oben verlinkt; die Rechenbeispiele liegen als Testdaten in `tests/`.
+- [x] Alle unter „Tests“ genannten Fälle laufen mit dem Testmodell grün.
+- [x] Im laufenden Szenario treffen Kundenanfragen im Postfach des Vertriebs ein und erscheinen als Aufgaben.
+- [x] Die Leitstand-Kachel „Auftragsbestand“ entspricht dem abgenommenen Entwurf.
+- [x] Alle Marktparameter stehen im Szenario; im Code gibt es keine fest eingetragenen Marktwerte (per Suche belegt).
 
 ## Offene Fragen / Annahmen
 
@@ -130,20 +132,18 @@ Taskspezifische Informationen während der Arbeit hier festhalten. Taskübergrei
 
 Reihenfolge und Details stehen in `AGENTS.md`, Abschnitt "Abschluss- und Archivierungs-Workflow".
 
-- [ ] Falls vorhanden: "Research vorab" abgeschlossen und verlinkt
-- [ ] Alle Akzeptanzkriterien erfüllt, Tests liegen permanent in `tests/` und laufen grün
-- [ ] Abschnitt "Erkenntnisse für Folge-Agenten" unten ausgefüllt
-- [ ] Folge-Tasks und `Roadmap/README.md` geprüft und bei Bedarf angepasst
-- [ ] Datei ohne `RUN_` nach `Roadmap/Archiv/` verschoben
+- [x] Falls vorhanden: "Research vorab" abgeschlossen und verlinkt
+- [x] Alle Akzeptanzkriterien erfüllt, Tests liegen permanent in `tests/` und laufen grün
+- [x] Abschnitt "Erkenntnisse für Folge-Agenten" unten ausgefüllt
+- [x] Folge-Tasks und `Roadmap/README.md` geprüft und bei Bedarf angepasst
+- [x] Datei ohne `RUN_` nach `Roadmap/Archiv/` verschoben
 
 ## Erkenntnisse für Folge-Agenten
 
-<!-- ERKENNTNISSE-OFFEN: Vor der Archivierung ausfüllen und diese Zeile löschen. -->
-
 Vor der Archivierung vom Agenten auszufüllen. Schreibe so, dass ein Agent, der diesen Task nie gesehen hat, davon bei späteren Tasks profitiert:
 
-- **Umgesetzt (und Abweichungen vom Plan):**
-- **Learnings & Stolpersteine:**
-- **Wichtige Entscheidungen und ihre Gründe:**
-- **Auswirkungen auf Folge-Tasks:**
-- **Hinweise zu Tests und Befehlen:**
+- **Umgesetzt (und Abweichungen vom Plan):** Marktmodell als reine Funktionen in `packages/core/src/market/market.ts` (Preis, Trend, Saison, Bekanntheit, Gedächtnis, Schock, Poisson, Tagesanfragen, Marktforschung, Vergleichsstrategie), Szenario-Format um `market` (alle Stellgrößen), `productKinds`, `customers`, `sales`, `marketEvents` erweitert; Tabellen `0019_market.sql`; Aktionen in `apps/server/src/market/actions/market-actions.ts`; Baustein `marketModule`; Anbindung `MarketConnector.research`; Aufbau von Ziel, Aufgabentyp `kundenanfrage`, Sammeladresse `vertrieb@…` und Kategorien Anfrage/Bestellung/Reklamation in `build()` aus dem Szenario; Werkzeug `market_data.read` in der Vorlage `market-research`; Kachel „Auftragsbestand“ (Stück, Anfragen, Bestellwünsche). **Abweichung:** Der Wortlaut entsteht nicht je Mail, sondern einmal im ersten Takt je Kunde, Produktart und Anliegen (16 Aufrufe je Lauf); „Lieferfähigkeit“ wirkt über das Kundengedächtnis (Antwort in der Geduld), weil Lieferungen erst mit Task_24 kommen.
+- **Learnings & Stolpersteine:** Ein Modellaufruf der Außenwelt in jedem Takt verbraucht in Integrationstests die Skript-Antworten der Agenten. Kundenmails an den Vertrieb lösen außerdem Einordnung und Läufe des Vertriebs-Agenten aus – auch das verbraucht Skript-Antworten. Der Einkaufs-Test „gefälschte Rechnung“ fiel deshalb; mit Freigabe des Nutzers setzt seine ruhige Welt jetzt `market.maxMessagesPerDay = 0`. Marktereignisse im Szenario beginnen wie Lieferantenereignisse frühestens an Tag 1 (Parser). Der Firmentag wechselt beim Schraubenhersteller nach Takt 16 (Start 08:00), nicht nach 24 Takten. `ledger_accounts` hat keine Währung; die Währung des Markts liegt in `market_worlds.model`.
+- **Wichtige Entscheidungen und ihre Gründe:** Die Zahlen stehen in `customer_requests` und im festen Datenblock der Mail; der Modelltext zählt nicht (Test mit „999 Stück“). Die wahren Parameter liegen in `market_worlds` (nur die simulierte Anbindung liest sie), die Marktforschung bekommt Schätzwerte je 30-Tage-Zeitraum aus einer eigenen Zufallsfolge. Der Prompt für den Wortlaut nennt keinen Kundennamen. Kunden sind Platzhalter-Stammdaten nur mit vollem Namen (Teile wie „Anlagen“, „Werkstatt“ sind gewöhnliche Wörter). Eingeschleuste Mails sind normale Mails ohne Anfrage-Zeile und ohne Modellaufruf.
+- **Auswirkungen auf Folge-Tasks:** Andockpunkte in Task_21 bis Task_25 eingetragen (Testskripte und ruhiger Markt, Werkzeugausgabe für den Marktbericht, Kampagnen und Angebotspreis, Abschluss einer Anfrage und Kachel, Vergleichsstrategie und Angriff). `market_offer.set` ist der Weg für Preise; Kampagnen brauchen in Task_23 einen Speicherort.
+- **Hinweise zu Tests und Befehlen:** Task-Testbefehl oben. Integrationstests brauchen Docker Desktop und `npm run db:up`. Für den Bildvergleich erst die Entwurfsbilder mit `npx playwright test tests/e2e/design-match.spec.ts -g "design reference: control-room" --update-snapshots` erneuern, dann die App-Seite ohne `--update-snapshots` prüfen.

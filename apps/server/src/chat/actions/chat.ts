@@ -199,6 +199,7 @@ export const settleProposalAction = defineAction({
     entryId: s.uuid(),
     decision: s.string({ oneOf: ['confirmed', 'dismissed'] as const }),
     taskId: s.optional(s.uuid()),
+    ventureId: s.optional(s.uuid()),
   }),
   permission: 'knowledge.search',
   locate: (scope, _input, actor) => ownPlace(scope, actor),
@@ -215,6 +216,7 @@ export const settleProposalAction = defineAction({
       ...entry.proposal,
       state: input.decision,
       taskId: input.taskId ?? null,
+      ...(entry.proposal.action === 'venture.create' ? { ventureId: input.ventureId ?? null } : {}),
     };
     await ctx.scope.tx
       .update(chatEntries)
@@ -224,7 +226,12 @@ export const settleProposalAction = defineAction({
       name: `chat_proposal.${input.decision}`,
       subject: { type: 'chat_entry', id: entry.id },
       dataClass: 'internal',
-      payload: { entryId: entry.id, action: proposal.action, taskId: proposal.taskId },
+      payload: {
+        entryId: entry.id,
+        action: proposal.action,
+        taskId: proposal.taskId,
+        ventureId: proposal.ventureId ?? null,
+      },
     });
     return { entryId: entry.id };
   },

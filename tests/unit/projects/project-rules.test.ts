@@ -87,15 +87,23 @@ describe('project input', () => {
         scopeType: 'project',
       }),
     ).toEqual({ ok: false, errors: { scopeId: 'required' } });
-    // Machines stay unselectable until Task_21.
+    // Task_21 made machines selectable, with their id (test adjusted with the
+    // approval of the user, 18.12.2026; before: not selectable until Task_21).
     expect(
       permissionChangeInputSchema.parse({
         actorId,
         permission: 'project.read',
         scopeType: 'machine',
         scopeId: PROJECT,
+      }).ok,
+    ).toBe(true);
+    expect(
+      permissionChangeInputSchema.parse({
+        actorId,
+        permission: 'project.read',
+        scopeType: 'machine',
       }),
-    ).toEqual({ ok: false, errors: { scopeType: 'not_selectable' } });
+    ).toEqual({ ok: false, errors: { scopeId: 'required' } });
   });
 });
 

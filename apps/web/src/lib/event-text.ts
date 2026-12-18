@@ -118,6 +118,40 @@ export const EVENT_NAMES = [
   'supplier_message.answered',
   'supplier_price.changed',
   'supplier.failed',
+  // Task_20: market and customers.
+  'market.opened',
+  'market.viewed',
+  'customer_request.received',
+  'customer_request.answered',
+  'customer_request.expired',
+  'customer_request.viewed',
+  'market_offer.set',
+  'market_data.viewed',
+  // Task_21: production, faults and maintenance.
+  'machine.registered',
+  'machine.data_recorded',
+  'machine.viewed',
+  'production.viewed',
+  'production_order.created',
+  'production_order.completed',
+  'machine_fault.raised',
+  'machine_fault.reported',
+  'machine_fault.repair_started',
+  'machine_fault.resolved',
+  'machine_fault.history_viewed',
+  'machine_maintenance.requested',
+  'machine_maintenance.started',
+  'machine_maintenance.finished',
+  // Task_22: ventures of product development.
+  'venture.set_up',
+  'venture.created',
+  'venture.viewed',
+  'venture.report_written',
+  // Task_23: documents of the stages construction to marketing.
+  'venture.document_written',
+  'venture.report_submitted',
+  'venture.decided',
+  'venture.project_started',
 ] as const;
 
 /** Object types this version can name (filter "Objekt"). */
@@ -152,6 +186,12 @@ export const SUBJECT_TYPES = [
   'purchase_order',
   'supplier_invoice',
   'bank_account',
+  'market',
+  'customer_request',
+  'machine',
+  'production_order',
+  'venture',
+  'venture_settings',
 ] as const;
 
 function isKey(key: string): key is MessageKey {

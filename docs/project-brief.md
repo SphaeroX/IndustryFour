@@ -39,7 +39,7 @@ IndustryFour ist eine quelloffene Plattform für kleine und mittlere Fertigungsb
 
 - Hosting und Betrieb: noch nicht festgelegt, für Version 1 nicht nötig.
 - Datei `LICENSE` mit dem vollen Lizenztext: noch nicht angelegt.
-- Zuschnitt der Ausbaustufen 4 bis 8: wird nach Task_25 gemeinsam geplant.
+- Zuschnitt der Ausbaustufen 4 bis 8: wird nach Task_26 gemeinsam geplant.
 - Technische Einzelentscheidungen: siehe [`architecture.md`](architecture.md), Abschnitt „Offene Entscheidungen“.
 
 ---

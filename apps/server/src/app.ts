@@ -86,6 +86,12 @@ import {
   defaultGlossarySources,
 } from './placeholders/placeholder-filter.ts';
 import { supplierGlossary } from './purchasing/purchasing-glossary.ts';
+import { customerGlossary } from './market/market-glossary.ts';
+import { orderBookTile } from './market/market-repository.ts';
+import { machineTiles } from './production/production-repository.ts';
+import { findRun } from './simulation/simulation-repository.ts';
+import { registerProductionRoutes } from './production/production-routes.ts';
+import { registerVentureRoutes } from './ventures/venture-routes.ts';
 import {
   auditVisibility,
   ownPermissionsView,
@@ -238,7 +244,7 @@ export async function buildApp(options: AppOptions): Promise<App> {
       createPlaceholderFilter({
         db,
         catalog,
-        glossary: [...defaultGlossarySources, supplierGlossary],
+        glossary: [...defaultGlossarySources, supplierGlossary, customerGlossary],
       }),
     ],
     // Task_11: price, budgets and reservation before the call, booking after it.
@@ -286,6 +292,7 @@ export async function buildApp(options: AppOptions): Promise<App> {
     hiring,
     inbox,
     agents,
+    models,
     modules: options.simulationModules ?? DEFAULT_SIMULATION_MODULES,
     scenariosDir: options.scenariosDir,
     agentTemplatesDir: options.agentTemplatesDir,
@@ -637,7 +644,8 @@ export async function buildApp(options: AppOptions): Promise<App> {
 
   app.post<{ Params: { id: string } }>(
     '/api/chat/proposals/:id/confirm',
-    action('task.create'),
+    // The proposed action itself checks the rights of the asker (task or venture).
+    action('chat_proposal.settle'),
     async (request, reply) => {
       const auth = authOf(request);
       if (!isUuid(request.params.id)) return sendError(reply, 404, { error: 'not_found' });
@@ -1006,6 +1014,18 @@ export async function buildApp(options: AppOptions): Promise<App> {
       (await catalog.check(scope, { actor: { kind: 'human', id: actorId } }, 'stock.view')).allowed
         ? stockTile(scope)
         : null,
+    orderBookTile: async (scope, actorId) =>
+      (
+        await catalog.check(
+          scope,
+          { actor: { kind: 'human', id: actorId } },
+          'customer_request.view',
+        )
+      ).allowed
+        ? orderBookTile(scope)
+        : null,
+    machineTiles: (scope, actorId, now, timeZone) =>
+      machineTiles(scope, { kind: 'human', id: actorId }, now, timeZone),
   });
 
   // Task_18: ledger, open items, payments and the statement of the simulated bank.
@@ -1024,6 +1044,28 @@ export async function buildApp(options: AppOptions): Promise<App> {
     inRequest: (request, fn) => inTenant(db, request, fn),
     identityOf: authOf,
     runAction: (request, reply, name, input) => runAction(catalog, request, reply, name, input),
+  });
+
+  // Task_21: machines, production orders, faults and maintenance.
+  registerProductionRoutes(app, {
+    catalog,
+    anyone,
+    inRequest: (request, fn) => inTenant(db, request, fn),
+    identityOf: authOf,
+    now: async (scope) => (await findRun(scope))?.simTime ?? clock.now(),
+    runAction: (request, reply, name, input) => runAction(catalog, request, reply, name, input),
+    notFound: (reply) => sendError(reply, 404, { error: 'not_found' }),
+  });
+
+  // Task_22: ventures through the stages of product development.
+  registerVentureRoutes(app, {
+    catalog,
+    anyone,
+    inRequest: (request, fn) => inTenant(db, request, fn),
+    identityOf: authOf,
+    runAction: (request, reply, name, input) => runAction(catalog, request, reply, name, input),
+    notFound: (reply) => sendError(reply, 404, { error: 'not_found' }),
+    documentTypesDir: options.documentTypesDir,
   });
 
   // Task_16: project rooms, their boards and handoff documents.

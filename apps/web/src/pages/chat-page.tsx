@@ -7,7 +7,9 @@ import {
   Folder,
   Info,
   ListChecks,
+  type LucideIcon,
   Mail,
+  MessageSquare,
   Network,
   OctagonX,
   Package,
@@ -16,8 +18,7 @@ import {
   Send,
   TriangleAlert,
   UserRound,
-  MessageSquare,
-  type LucideIcon,
+  Wrench,
 } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
@@ -330,6 +331,7 @@ const SOURCE_ICONS: Record<ChatSourceView['kind'], LucideIcon> = {
   message: Mail,
   project_message: Folder,
   document: FileText,
+  machine_log: Wrench,
   figure: Package,
 };
 
@@ -382,6 +384,8 @@ function Proposal({
 }) {
   const { t } = useI18n();
   const proposal = entry.proposal!;
+  // Task_22: a proposed venture needs no goal; it has its own.
+  const venture = proposal.action === 'venture.create';
   const [goalId, setGoalId] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<MessageKey | null>(null);
@@ -389,7 +393,11 @@ function Proposal({
     return (
       <span className="row" style={{ gap: 'var(--space-2)' }}>
         <span className="badge badge-ok">{t('chat.proposal.confirmed')}</span>
-        {proposal.taskId ? (
+        {proposal.ventureId ? (
+          <Link to={`/ventures/${proposal.ventureId}`} className="btn btn-ghost btn-sm">
+            {t('chat.proposal.ventureOpen')}
+          </Link>
+        ) : proposal.taskId ? (
           <Link to={`/tasks/${proposal.taskId}`} className="btn btn-ghost btn-sm">
             {t('chat.proposal.open')}
           </Link>
@@ -411,7 +419,7 @@ function Proposal({
     setBusy(true);
     setError(null);
     const result = confirm
-      ? await api.confirmProposal(entry.id, goalId)
+      ? await api.confirmProposal(entry.id, venture ? undefined : goalId)
       : await api.dismissProposal(entry.id);
     setBusy(false);
     if (result.ok) {
@@ -421,14 +429,21 @@ function Proposal({
     }
     setError(result.status === 403 ? 'chat.proposal.forbidden' : 'chat.proposal.failed');
   }
-  const body = proposal.assignee
-    ? t('chat.proposal.bodyFor', { title: proposal.title, name: proposal.assignee.displayName })
-    : t('chat.proposal.body', { title: proposal.title });
+  const body = venture
+    ? t('chat.proposal.ventureBody', {
+        title: proposal.title,
+        product: proposal.productKind ?? '',
+      })
+    : proposal.assignee
+      ? t('chat.proposal.bodyFor', { title: proposal.title, name: proposal.assignee.displayName })
+      : t('chat.proposal.body', { title: proposal.title });
   return (
     <div className="msg-action">
       <div className="alert alert-warning" role="status">
         <TriangleAlert className="icon" aria-hidden="true" />
-        <span className="alert-title">{t('chat.proposal.title')}</span>
+        <span className="alert-title">
+          {t(venture ? 'chat.proposal.ventureTitle' : 'chat.proposal.title')}
+        </span>
         <span className="alert-body">
           {body}
           {proposal.description ? (
@@ -439,7 +454,7 @@ function Proposal({
           ) : null}
         </span>
         <span className="alert-actions" style={{ flexWrap: 'wrap' }}>
-          {goals && goals.length === 0 ? (
+          {venture ? null : goals && goals.length === 0 ? (
             <span className="muted">{t('chat.proposal.noGoal')}</span>
           ) : (
             <span className="control control-select" style={{ minWidth: 180 }}>
@@ -462,10 +477,10 @@ function Proposal({
           <button
             type="button"
             className="btn btn-primary btn-sm"
-            disabled={busy || goalId === ''}
+            disabled={busy || (!venture && goalId === '')}
             onClick={() => void decide(true)}
           >
-            {t('chat.proposal.confirm')}
+            {t(venture ? 'chat.proposal.ventureConfirm' : 'chat.proposal.confirm')}
           </button>
           <button
             type="button"

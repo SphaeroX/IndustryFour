@@ -2,7 +2,9 @@
 // industryfour_e2e on every run, then the normal server on E2E_API_PORT.
 // With E2E_DEMO=1 (Nacharbeit Demo-Firma): database industryfour_e2e_demo and the
 // demo company switched on, for tests/e2e/demo.spec.ts only.
-import { existsSync } from 'node:fs';
+import { existsSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { buildApp } from '../apps/server/src/app.ts';
 import { DEMO_DEV_PASSWORD } from '../apps/server/src/demo/demo-config.ts';
 import { requireEnv } from '../apps/server/src/config.ts';
@@ -19,9 +21,35 @@ const appUrl = withDatabaseName(requireEnv('APP_DATABASE_URL'), DATABASE);
 await recreateDatabase(requireEnv('DATABASE_URL'), DATABASE);
 await migrate(ownerUrl, appUrl, withDatabaseName(requireEnv('AUDIT_DATABASE_URL'), DATABASE));
 
+// Task_22: the scenarios of the server plus a quiet variant (no customer mails,
+// suppliers on time, machines without faults) for tests whose agents run on the
+// scripted test model: there only the scripted agent takes model calls.
+const source = new URL('../apps/server/scenarios/', import.meta.url);
+const scenariosDir = mkdtempSync(join(tmpdir(), 'e2e-scenarios-'));
+for (const file of readdirSync(source)) {
+  if (file.endsWith('.json')) {
+    writeFileSync(join(scenariosDir, file), readFileSync(new URL(file, source)));
+  }
+}
+const quiet = JSON.parse(
+  readFileSync(new URL('schraubenhersteller.json', source), 'utf8'),
+) as Record<string, unknown> & {
+  market: Record<string, unknown>;
+  suppliers: Record<string, unknown>[];
+  machines: Record<string, unknown>[];
+};
+delete quiet.$schema;
+quiet.code = 'schraubenhersteller-ruhig';
+quiet.market.maxMessagesPerDay = 0;
+quiet.supplierEvents = [];
+for (const supplier of quiet.suppliers) supplier.reliabilityPermille = 1000;
+for (const machine of quiet.machines) machine.mtbfHours = 1_000_000;
+writeFileSync(join(scenariosDir, 'schraubenhersteller-ruhig.json'), JSON.stringify(quiet));
+
 // Task_09: the browser tests never reach a real model, whatever .env says.
 const app = await buildApp({
   appDatabaseUrl: appUrl,
+  scenariosDir,
   ...(DEMO ? { demoTenant: { password: DEMO_DEV_PASSWORD, testModelOnly: false } } : {}),
   secureCookies: false,
   logger: false,

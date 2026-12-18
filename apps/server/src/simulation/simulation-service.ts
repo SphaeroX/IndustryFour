@@ -27,6 +27,7 @@ import type { AgentRuntime } from '../agents/agent-runtime.ts';
 import { sweepApprovalDeadlines } from '../approvals/approval-sweep.ts';
 import { withTenant, type Database } from '../db/database.ts';
 import type { InboxService } from '../inbox/inbox-service.ts';
+import type { ModelLayer } from '../models/model-layer.ts';
 import { sweepTaskDeadlines } from '../tasks/deadline-sweep.ts';
 import { signUp } from '../tenants/sign-up.ts';
 import {
@@ -127,6 +128,21 @@ export interface SimulationModuleContext {
   random: Random;
   /** Runs an action of the catalog as the system (the only write path). */
   act(name: string, input: unknown): Promise<ActionOutcome>;
+  /**
+   * Task_20: the wording of a text of the outside world (a customer mail) from
+   * the small model of the company, through the model layer (placeholders,
+   * budgets, log). Null when no model answered: the module writes its own
+   * plain text then. Never a number the rule set relies on.
+   */
+  write(request: ModuleWriteRequest): Promise<string | null>;
+}
+
+export interface ModuleWriteRequest {
+  /** Code of the reason in the log of model calls, e.g. `market.customer_mail`. */
+  reason: string;
+  instructions: string;
+  prompt: string;
+  maxOutputTokens: number;
 }
 
 /**
@@ -184,6 +200,8 @@ export interface SimulationDeps {
   hiring: HiringService;
   inbox: InboxService;
   agents: AgentRuntime;
+  /** Task_20: the model layer for the wording of texts of the outside world. */
+  models?: ModelLayer;
   modules?: readonly SimulationModule[];
   scenariosDir?: string;
   agentTemplatesDir?: string;
@@ -281,6 +299,144 @@ export function createSimulation(deps: SimulationDeps): Simulation {
       }
       ids.set(position.key, result.hiring.actorId);
     }
+    // Task_20: the sales address with its goal, task type and categories (Task_14).
+    if (scenario.sales) {
+      const sales = scenario.sales;
+      const orgUnitId = ids.get(`unit:${sales.unit}`);
+      const { goalId } = await must<{ goalId: string }>(
+        'sales goal',
+        asCeo('goal.create', { title: sales.goal }),
+      );
+      await must(
+        'sales task type',
+        asCeo('task_type.create', {
+          code: sales.taskType.code,
+          name: sales.taskType.name,
+          orgUnitId,
+          ...(sales.taskType.acceptHours ? { acceptHours: sales.taskType.acceptHours } : {}),
+        }),
+      );
+      const { groupId } = await must<{ groupId: string }>(
+        'sales address',
+        asCeo('mail_group.create', {
+          name: sales.name,
+          localPart: sales.localPart,
+          orgUnitId,
+          goalId,
+        }),
+      );
+      for (const category of sales.categories) {
+        await must(
+          `sales category ${category.code}`,
+          asCeo('message_category.create', {
+            groupId,
+            code: category.code,
+            name: category.name,
+            description: category.description,
+            typeCode: sales.taskType.code,
+          }),
+        );
+      }
+    }
+    // Task_21: machines, bills of materials, the task types of faults and
+    // maintenance (by workload in the maintenance unit) and the right to read
+    // the machines for the staff of maintenance. No right changes a machine.
+    if (scenario.factory) {
+      const factory = scenario.factory;
+      const unitId = ids.get(`unit:${factory.unit}`);
+      const maintenanceUnitId = ids.get(`unit:${factory.maintenanceUnit}`);
+      const { goalId } = await must<{ goalId: string }>(
+        'factory goal',
+        asCeo('goal.create', { title: factory.goal }),
+      );
+      for (const spec of [factory.faultTaskType, factory.maintenanceTaskType]) {
+        await must(
+          `task type ${spec.code}`,
+          asCeo('task_type.create', {
+            code: spec.code,
+            name: spec.name,
+            orgUnitId: maintenanceUnitId,
+            rule: 'by_workload',
+            ...(spec.acceptHours ? { acceptHours: spec.acceptHours } : {}),
+          }),
+        );
+      }
+      await must(
+        'production setup',
+        systemRun(tenantId, 'production.setup', {
+          orgUnitId: unitId,
+          goalId,
+          faultTaskType: factory.faultTaskType.code,
+          maintenanceTaskType: factory.maintenanceTaskType.code,
+          oeeTargetPermille: factory.oeeTargetPermille,
+          machines: scenario.machines.map((machine) => ({
+            key: machine.key,
+            name: machine.name,
+            kind: machine.kind,
+            capacityPerHour: machine.capacityPerHour,
+            mtbfHours: machine.mtbfHours,
+            mttrHours: machine.mttrHours,
+            scrapRatePermille: machine.scrapRatePermille,
+            speedLossPermille: machine.speedLossPermille,
+            wearScrapPermille: machine.wearScrapPermille,
+            maintenanceHours: machine.maintenanceHours,
+          })),
+          bills: factory.billOfMaterials.map((bill) => ({
+            productKind: bill.productKind,
+            materials: bill.materials,
+          })),
+        }),
+      );
+      for (const position of scenario.staff) {
+        if (position.kind !== 'agent' || position.unit !== factory.maintenanceUnit) continue;
+        await must(
+          `machine rights ${position.key}`,
+          asCeo('permission.grant', {
+            actorId: ids.get(position.key),
+            permission: 'machine.read',
+            scopeType: 'org_unit',
+            scopeId: unitId,
+          }),
+        );
+      }
+    }
+    // Task_22: ventures of product development: their goal, the task types of
+    // the stages (candidates by role title) and the settings.
+    if (scenario.ventures) {
+      const ventures = scenario.ventures;
+      const { goalId } = await must<{ goalId: string }>(
+        'venture goal',
+        asCeo('goal.create', { title: ventures.goal }),
+      );
+      for (const spec of ventures.taskTypes) {
+        await must(
+          `task type ${spec.code}`,
+          asCeo('task_type.create', {
+            code: spec.code,
+            name: spec.name,
+            roleTitle: spec.roleTitle,
+            rule: spec.rule,
+            ...(spec.acceptHours ? { acceptHours: spec.acceptHours } : {}),
+          }),
+        );
+      }
+      await must(
+        'venture setup',
+        systemRun(tenantId, 'venture.setup', {
+          goalId,
+          proposalsPerMonth: ventures.proposalsPerMonth,
+          properties: Object.fromEntries(
+            ventures.properties.map((property) => [
+              property.key,
+              { name: property.name, options: property.options },
+            ]),
+          ),
+          regulations: Object.fromEntries(
+            ventures.regulations.map(({ key, ...entry }) => [key, entry]),
+          ),
+        }),
+      );
+    }
   }
 
   async function toolsOf(templateCode: string): Promise<string[]> {
@@ -311,6 +467,23 @@ export function createSimulation(deps: SimulationDeps): Simulation {
   async function haltWith(tenantId: string, reason: 'budget_exhausted' | 'emergency_stop') {
     await systemRun(tenantId, 'simulation_clock.halt', { reason });
     return { status: 'halted' as const, reason };
+  }
+
+  async function write(tenantId: string, request: ModuleWriteRequest): Promise<string | null> {
+    if (!deps.models) return null;
+    const result = await deps.models.call(tenantId, {
+      purpose: 'decision',
+      caller: { kind: 'system' },
+      reason: { code: request.reason },
+      instructions: { type: 'text', text: request.instructions, dataClass: 'internal' },
+      messages: [
+        { role: 'user', content: [{ type: 'text', text: request.prompt, dataClass: 'internal' }] },
+      ],
+      maxOutputTokens: request.maxOutputTokens,
+    });
+    if (result.status !== 'completed') return null;
+    const text = result.text.trim();
+    return text.length > 0 ? text : null;
   }
 
   async function stepOnce(tenantId: string): Promise<StepResult> {
@@ -354,6 +527,7 @@ export function createSimulation(deps: SimulationDeps): Simulation {
         scenario: entry.scenario,
         random: streamFor(seed, module.subsystem, tick),
         act: (name, input) => systemRun(tenantId, name, input),
+        write: (request) => write(tenantId, request),
       });
       if (summary) results[module.subsystem] = summary;
     }

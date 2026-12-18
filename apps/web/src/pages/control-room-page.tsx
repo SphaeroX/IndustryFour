@@ -4,9 +4,13 @@ import {
   CircleCheck,
   CircleMinus,
   Clock,
+  Factory,
+  Gauge,
   History,
   Info,
+  ListChecks,
   Lock,
+  Minus,
   Package,
   OctagonX,
   Pause,
@@ -26,6 +30,7 @@ import {
   SIMULATION_TEMPOS,
   type SimulationTempo,
   type EventView,
+  type MachineState,
   type SimulationView,
 } from '@industryfour/core';
 import { api } from '../api/client.ts';
@@ -37,6 +42,7 @@ import { SubmitButton } from '../components/submit-button.tsx';
 import { useI18n } from '../i18n/i18n.tsx';
 import type { MessageKey } from '../i18n/messages.de.ts';
 import { eventLabelKey } from '../lib/event-text.ts';
+import { kindText } from '../lib/machines.ts';
 import { useSession } from '../session/session.tsx';
 import { fieldErrorText } from './field-errors.ts';
 
@@ -193,7 +199,10 @@ export function ControlRoomPage() {
           ) : null}
           {run ? <BalanceTile run={run} /> : null}
           {run ? <CostTile run={run} /> : null}
+          {run ? <OrderBookTile run={run} /> : null}
           {run ? <StockTile run={run} /> : null}
+          {run?.machines ? <MachinesTile run={run} /> : null}
+          {run?.oee ? <OeeTile run={run} /> : null}
           {run && events ? <StreamTile run={run} events={events} /> : null}
           {run ? <ResetTile run={run} /> : null}
         </div>
@@ -500,6 +509,62 @@ function BalanceTile({ run }: { run: Running }) {
 }
 
 /**
+ * Tile "Auftragsbestand" (Task_20, design "leitstand"): the pieces customers
+ * asked for that are still open, with the open inquiries and order requests.
+ * Offers, orders and turnover of the design follow with Tasks 22 and 24.
+ */
+function OrderBookTile({ run }: { run: Running }) {
+  const { t, language } = useI18n();
+  const book = run.orderBook;
+  const head = (
+    <div className="tile-head">
+      <h2 className="tile-title" id="t-auftragsbestand">
+        <ListChecks className="icon" aria-hidden="true" />
+        {t('controlRoom.orderBook.title')}
+      </h2>
+    </div>
+  );
+  if (!book) {
+    return (
+      <section
+        className="tile span-4 desk-tile"
+        data-tile="auftragsbestand"
+        aria-labelledby="t-auftragsbestand"
+      >
+        {head}
+        <div className="kpi">
+          <span className="kpi-empty">{t('controlRoom.orderBook.empty')}</span>
+          <span className="kpi-delta delta-flat">{t('controlRoom.orderBook.emptyHint')}</span>
+        </div>
+      </section>
+    );
+  }
+  const number = new Intl.NumberFormat(language, { maximumFractionDigits: 0 });
+  return (
+    <section
+      className="tile span-4 desk-tile"
+      data-tile="auftragsbestand"
+      aria-labelledby="t-auftragsbestand"
+    >
+      {head}
+      <div className="kpi">
+        <span className="kpi-value">
+          {number.format(book.openPieces)}
+          <span className="kpi-unit">{t('controlRoom.orderBook.unit')}</span>
+        </span>
+        <span className="kpi-delta delta-flat">{t('controlRoom.orderBook.open')}</span>
+      </div>
+      <dl className="mini-facts">
+        <dt>{t('controlRoom.orderBook.inquiries')}</dt>
+        <dd>{number.format(book.openInquiries)}</dd>
+        <dt>{t('controlRoom.orderBook.orders')}</dt>
+        <dd>{number.format(book.openOrders)}</dd>
+      </dl>
+    </section>
+  );
+}
+
+/**
  * Tile "Lager" (Task_19, design "leitstand"): every item with its stock and how
  * many days it lasts at its daily use; below the minimum the reach is a warning.
  * Only on wide screens (desk tile), like the design.
@@ -572,6 +637,183 @@ function StockTile({ run }: { run: Running }) {
           </tbody>
         </table>
       </div>
+    </section>
+  );
+}
+
+const MACHINE_BADGES: Record<MachineState, string> = {
+  running: 'badge-ok',
+  // The design's "Aus": a neutral badge.
+  idle: '',
+  no_material: 'badge-warning',
+  fault: 'badge-error',
+  maintenance: 'badge-info',
+};
+
+function MachineStateBadge({ state }: { state: MachineState }) {
+  const { t } = useI18n();
+  const Icon =
+    state === 'running'
+      ? CircleCheck
+      : state === 'fault'
+        ? OctagonX
+        : state === 'no_material'
+          ? TriangleAlert
+          : CircleMinus;
+  return (
+    <span className={`badge${MACHINE_BADGES[state] ? ` ${MACHINE_BADGES[state]}` : ''}`}>
+      <Icon className="icon" aria-hidden="true" />
+      <span>{t(`machines.state.${state}` as MessageKey)}</span>
+    </span>
+  );
+}
+
+/**
+ * Tile "Maschinen" (Task_21, design "leitstand"): every machine the viewer may
+ * read with its state and the pieces of the last hour; a fault names since when
+ * and who has its task. Only shown with machines the viewer may read.
+ */
+function MachinesTile({ run }: { run: Running }) {
+  const i18n = useI18n();
+  const { t, language } = i18n;
+  const rows = run.machines!.machines;
+  const number = new Intl.NumberFormat(language, { maximumFractionDigits: 0 });
+  const time = new Intl.DateTimeFormat(language === 'en' ? 'en-GB' : 'de-DE', {
+    timeZone: run.timeZone,
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+  });
+  const faulted = rows.some((row) => row.state === 'fault');
+  return (
+    <section
+      className={`tile span-4 desk-tile${faulted ? ' is-error' : ''}`}
+      data-tile="maschinen"
+      aria-labelledby="t-maschinen"
+    >
+      <div className="tile-head">
+        <h2 className="tile-title" id="t-maschinen">
+          <Factory className="icon" aria-hidden="true" />
+          {t('controlRoom.machines.title')}
+        </h2>
+      </div>
+      <div className="table-wrap">
+        <table className="ds-table">
+          <thead>
+            <tr>
+              <th>{t('controlRoom.machines.machine')}</th>
+              <th>{t('controlRoom.machines.state')}</th>
+              <th className="num">{t('controlRoom.machines.output')}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((row) => (
+              <tr key={row.id} data-machine={row.key}>
+                <td>
+                  <span className="stack" style={{ gap: 0 }}>
+                    <span>{row.name}</span>
+                    <span className="actor-role" style={{ fontSize: 12 }}>
+                      {row.faultSince
+                        ? [
+                            t('controlRoom.machines.since', {
+                              time: time.format(new Date(row.faultSince)),
+                            }),
+                            row.faultAssignee,
+                          ]
+                            .filter(Boolean)
+                            .join(' · ')
+                        : kindText(i18n, row.kind)}
+                    </span>
+                  </span>
+                </td>
+                <td>
+                  <MachineStateBadge state={row.state} />
+                </td>
+                <td className="num">
+                  {row.state === 'idle' || row.state === 'maintenance'
+                    ? '–'
+                    : t('controlRoom.machines.perHour', {
+                        pieces: number.format(row.piecesPerHour),
+                      })}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  );
+}
+
+/**
+ * Tile "Gesamtanlageneffektivität" (Task_21, design "leitstand"): availability ×
+ * performance × quality of the visible machines today (ISO 22400-2), against the
+ * target of the scenario; the source line says the definition.
+ */
+function OeeTile({ run }: { run: Running }) {
+  const { t, language } = useI18n();
+  const oee = run.oee!;
+  const percent = (value: number) =>
+    new Intl.NumberFormat(language, { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(
+      value * 100,
+    );
+  const target = new Intl.NumberFormat(language, { maximumFractionDigits: 1 }).format(
+    oee.targetPermille / 10,
+  );
+  const below = oee.oee !== null && oee.oee * 1000 < oee.targetPermille;
+  const factors =
+    oee.oee === null
+      ? ''
+      : t('controlRoom.oee.factors', {
+          availability: percent(oee.availability ?? 0),
+          performance: percent(oee.performance ?? 0),
+          quality: percent(oee.quality ?? 0),
+        });
+  return (
+    <section
+      className={`tile span-3 desk-tile${below ? ' is-warning' : ''}`}
+      data-tile="oee"
+      aria-labelledby="t-oee"
+    >
+      <div className="tile-head">
+        <h2 className="tile-title" id="t-oee" title={t('controlRoom.oee.definition')}>
+          <Gauge className="icon" aria-hidden="true" />
+          {t('controlRoom.oee.title')}
+        </h2>
+      </div>
+      {oee.oee === null ? (
+        <div className="kpi">
+          <span className="kpi-empty">{t('controlRoom.oee.empty')}</span>
+          <span className="kpi-delta delta-flat">{t('controlRoom.oee.emptyHint')}</span>
+        </div>
+      ) : (
+        <div className="kpi">
+          <span className="kpi-value" title={factors}>
+            {percent(oee.oee)}
+            <span className="kpi-unit">%</span>
+          </span>
+          <span className="kpi-delta delta-flat">
+            <Minus className="icon icon-sm" aria-hidden="true" />
+            {t('controlRoom.oee.target', { target })}
+          </span>
+        </div>
+      )}
+      {oee.oee === null ? null : below ? (
+        <span className="badge badge-warning">
+          <TriangleAlert className="icon" aria-hidden="true" />
+          {t('controlRoom.oee.below')}
+        </span>
+      ) : (
+        <span className="badge badge-ok">
+          <CircleCheck className="icon" aria-hidden="true" />
+          {t('controlRoom.oee.reached')}
+        </span>
+      )}
+      {oee.oee === null ? null : (
+        <span className="source-tag" title={t('controlRoom.oee.definition')}>
+          {t('controlRoom.oee.source')}
+        </span>
+      )}
     </section>
   );
 }

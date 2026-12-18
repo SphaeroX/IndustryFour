@@ -5,8 +5,8 @@ import { SCOPE_TYPES, type Scope } from './scope.ts';
 
 /**
  * Input of the actions `permission.grant` and `permission.revoke`
- * (POST /api/actors/:id/permissions and .../permissions/revoke). Machines are
- * not selectable until they exist (Task_21); projects since Task_16.
+ * (POST /api/actors/:id/permissions and .../permissions/revoke). Projects since
+ * Task_16, machines since Task_21.
  */
 export const permissionChangeInputSchema = s.object(
   {
@@ -14,12 +14,13 @@ export const permissionChangeInputSchema = s.object(
     permission: s.string({ oneOf: PERMISSIONS, description: 'Single permission' }),
     scopeType: s.string({
       oneOf: SCOPE_TYPES,
-      selectable: ['tenant', 'org_unit', 'project'],
+      selectable: ['tenant', 'org_unit', 'project', 'machine'],
       description:
-        'tenant: whole company; org_unit: the unit and everything below it; project: one project',
+        'tenant: whole company; org_unit: the unit and everything below it; project: one ' +
+        'project; machine: one machine',
     }),
     scopeId: s.optional(
-      s.uuid({ description: 'The org unit or project; not with scopeType tenant' }),
+      s.uuid({ description: 'The org unit, project or machine; not with scopeType tenant' }),
     ),
     // Task_08: "with_approval": the holder may start the action, a human approves each run.
     level: s.optional(

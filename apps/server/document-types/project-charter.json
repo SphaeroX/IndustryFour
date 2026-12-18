@@ -22,6 +22,42 @@
       }
     },
     {
+      "key": "product",
+      "type": "text",
+      "required": false,
+      "label": {
+        "de": "Produkt",
+        "en": "Product"
+      }
+    },
+    {
+      "key": "targetMarket",
+      "type": "text",
+      "required": false,
+      "label": {
+        "de": "Zielmarkt",
+        "en": "Target market"
+      }
+    },
+    {
+      "key": "priceLow",
+      "type": "money",
+      "required": false,
+      "label": {
+        "de": "Zielpreis von (je Preiseinheit)",
+        "en": "Target price from (per price unit)"
+      }
+    },
+    {
+      "key": "priceHigh",
+      "type": "money",
+      "required": false,
+      "label": {
+        "de": "Zielpreis bis (je Preiseinheit)",
+        "en": "Target price up to (per price unit)"
+      }
+    },
+    {
       "key": "scope",
       "type": "longtext",
       "required": true,

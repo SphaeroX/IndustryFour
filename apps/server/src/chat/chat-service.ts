@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import {
   chatTaskProposalSchema,
+  chatVentureProposalSchema,
   composeAnswer,
   knowledgeBlock,
   type ChatAnswerCode,
@@ -59,7 +60,8 @@ const CHAT_RULES = [
   'For every number use the tool knowledge.figure and write {{F1}} for the first figure you read,',
   '{{F2}} for the second; never count or compute yourself. If the knowledge does not answer the',
   'question, say in one sentence that nothing is on record. If the asker wants a task, call',
-  'task.create: it only proposes the task, the asker confirms it. Answer briefly, in the',
+  'task.create: it only proposes the task, the asker confirms it. If the asker wants a product',
+  'idea pursued, call venture.create the same way: it only proposes. Answer briefly, in the',
   'language of the question.',
 ].join(' ');
 
@@ -101,6 +103,14 @@ export function createChatService(options: {
           'Proposes a new task to the asker, who reviews and confirms it. Nothing is created ' +
           'by this call.',
         inputSchema: chatTaskProposalSchema.toJsonSchema() as unknown as JsonObject,
+      },
+      {
+        name: 'venture.create',
+        description:
+          'Proposes a product idea to the asker, who reviews and confirms it; it then runs ' +
+          'through the stages of product development, starting with a market analysis. ' +
+          'Nothing is created by this call.',
+        inputSchema: chatVentureProposalSchema.toJsonSchema() as unknown as JsonObject,
       },
     ];
   }
@@ -169,6 +179,26 @@ export function createChatService(options: {
             note: 'Shown to the asker, who decides. Nothing was created yet.',
           });
         }
+        if (call.name === 'venture.create') {
+          const parsed = chatVentureProposalSchema.parse(call.input);
+          if (!parsed.ok) return result({ status: 'invalid', errors: parsed.errors }, true);
+          if (proposal)
+            return result({ status: 'refused', reason: 'one_proposal_per_answer' }, true);
+          proposal = {
+            action: 'venture.create',
+            title: parsed.value.title,
+            description: parsed.value.description,
+            assigneeId: null,
+            state: 'open',
+            taskId: null,
+            productKind: parsed.value.productKind,
+            ventureId: null,
+          };
+          return result({
+            status: 'proposed',
+            note: 'Shown to the asker, who decides. Nothing was created yet.',
+          });
+        }
         // Every other call is refused: the chat runs no action by itself.
         return result({ status: 'refused', reason: 'not_a_chat_tool' }, true);
       }
@@ -208,7 +238,15 @@ export function createChatService(options: {
         }
         modelText = result.text;
         if (result.toolCalls.length === 0 || round === MAX_ROUNDS - 1) break;
-        messages.push({ role: 'assistant', content: result.content });
+        // The model's own text is as sensitive as what the round saw (Task_22 bugfix).
+        messages.push({
+          role: 'assistant',
+          content: result.content.map((part) =>
+            part.type === 'text' && !part.dataClass
+              ? { ...part, dataClass: result.dataClass }
+              : part,
+          ),
+        });
         const results: ToolResultPart[] = [];
         for (const call of result.toolCalls) results.push(await runTool(call));
         messages.push({ role: 'user', content: results });

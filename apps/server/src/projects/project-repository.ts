@@ -4,6 +4,7 @@ import {
   checkPermissionLevel,
   participationGrants,
   projectScope,
+  withMachines,
   withProjects,
   type EventActor,
   type Holder,
@@ -14,7 +15,14 @@ import {
 } from '@industryfour/core';
 import { findHelper } from '../agents/helper-repository.ts';
 import type { TenantScope } from '../db/database.ts';
-import { actors, projectMessages, projectParticipants, projects, tasks } from '../db/schema.ts';
+import {
+  actors,
+  machines,
+  projectMessages,
+  projectParticipants,
+  projects,
+  tasks,
+} from '../db/schema.ts';
 import { findActorPlace, listUnitNodes, loadHolder } from '../permissions/permission-repository.ts';
 
 /**
@@ -52,9 +60,19 @@ export async function listProjectPlaces(scope: TenantScope): Promise<ProjectPlac
     .where(eq(projects.tenantId, scope.tenantId));
 }
 
-/** The unit tree with the projects below their units: what the permission check walks. */
+/**
+ * The unit tree with the projects and machines below their units: what the
+ * permission check walks (Task_16, Task_21).
+ */
 export async function placeTree(scope: TenantScope): Promise<UnitNode[]> {
-  return withProjects(await listUnitNodes(scope), await listProjectPlaces(scope));
+  const places = await scope.tx
+    .select({ id: machines.id, orgUnitId: machines.orgUnitId })
+    .from(machines)
+    .where(eq(machines.tenantId, scope.tenantId));
+  return withMachines(
+    withProjects(await listUnitNodes(scope), await listProjectPlaces(scope)),
+    places,
+  );
 }
 
 /** Location of a project for the permission check (an unknown id still names only itself). */

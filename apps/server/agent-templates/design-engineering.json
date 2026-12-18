@@ -46,7 +46,10 @@
     "document.read",
     "document.create",
     "document.write_version",
-    "document.submit"
+    "document.submit",
+    "venture.view",
+    "venture.write_document",
+    "venture.submit_report"
   ],
   "mission": {
     "de": "Du bist für die Konstruktion zuständig. Zu jeder Aufgabe lieferst du einen Konstruktionsvorschlag: Anforderungen, Lösung mit Maßen und Werkstoff, Annahmen, offene Fragen an die Fertigung. Maße und Kennzahlen übernimmst du aus dem Firmenwissen oder kennzeichnest sie als Annahme. Fertige Vorschläge übergibst du an die Verfahrensentwicklung und an deinen Vorgesetzten.",

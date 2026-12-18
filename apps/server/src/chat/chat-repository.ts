@@ -85,6 +85,8 @@ export function proposalView(
       : null,
     state: proposal.state,
     taskId: proposal.taskId,
+    productKind: proposal.productKind ?? null,
+    ventureId: proposal.ventureId ?? null,
   };
 }
 

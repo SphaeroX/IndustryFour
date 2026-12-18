@@ -230,7 +230,9 @@
                 "description": "Task_19: events in the agent's own area that wake it.",
                 "type": "array",
                 "uniqueItems": true,
-                "items": { "enum": ["stock.below_minimum", "supplier_invoice.booked"] }
+                "items": {
+                  "enum": ["stock.below_minimum", "supplier_invoice.booked"]
+                }
               }
             },
             "additionalProperties": false
@@ -299,6 +301,24 @@
             "type": "integer",
             "minimum": 0,
             "maximum": 1000
+          },
+          "speedLossPermille": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 999,
+            "description": "Task_21: loss of speed at full wear in ‰ (default 0)"
+          },
+          "wearScrapPermille": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100000,
+            "description": "Task_21: extra scrap at full wear in ‰ of the base rate (default 0)"
+          },
+          "maintenanceHours": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 168,
+            "description": "Task_21: planned stop of one maintenance in hours (default 4)"
           }
         },
         "additionalProperties": false
@@ -445,14 +465,541 @@
     },
     "market": {
       "type": "object",
+      "description": "Task_20: knobs of the market (all of them once there are product kinds; research docs/research/Task_20-markt-nachfrage.md).",
       "additionalProperties": {
         "type": "number"
+      }
+    },
+    "productKinds": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "key",
+          "name",
+          "unit",
+          "pricePer",
+          "baseDemandPerDay",
+          "referencePriceMinor",
+          "unitCostMinor",
+          "elasticityPermille",
+          "trendPermillePerYear",
+          "seasonAmplitudePermille",
+          "seasonPeakDay",
+          "volatilityPermille"
+        ],
+        "properties": {
+          "key": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]{0,40}$"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "unit": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 20
+          },
+          "pricePer": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "baseDemandPerDay": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "referencePriceMinor": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "unitCostMinor": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "elasticityPermille": {
+            "type": "integer",
+            "minimum": -5000,
+            "maximum": 0
+          },
+          "trendPermillePerYear": {
+            "type": "integer",
+            "minimum": -1000,
+            "maximum": 1000
+          },
+          "seasonAmplitudePermille": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 999
+          },
+          "seasonPeakDay": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 364
+          },
+          "volatilityPermille": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1000
+          }
+        }
+      }
+    },
+    "customers": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "key",
+          "name",
+          "email",
+          "sizePermille",
+          "priceSensitivityPermille",
+          "patienceDays",
+          "meanOrderQuantity"
+        ],
+        "properties": {
+          "key": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]{0,40}$"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "email": {
+            "type": "string",
+            "format": "email"
+          },
+          "sizePermille": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1000
+          },
+          "priceSensitivityPermille": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 5000
+          },
+          "patienceDays": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 365
+          },
+          "meanOrderQuantity": {
+            "type": "integer",
+            "minimum": 1
+          }
+        }
+      }
+    },
+    "sales": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["unit", "localPart", "name", "goal", "taskType", "categories"],
+      "properties": {
+        "unit": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9-]{0,40}$"
+        },
+        "localPart": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9.-]{1,39}$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "goal": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "taskType": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["code", "name"],
+          "properties": {
+            "code": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_]{1,39}$"
+            },
+            "name": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 120
+            },
+            "acceptHours": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 720
+            }
+          }
+        },
+        "categories": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["code", "name", "description", "request"],
+            "properties": {
+              "code": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_]{1,39}$"
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 120
+              },
+              "description": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 500
+              },
+              "request": {
+                "enum": ["inquiry", "order", "complaint"]
+              }
+            }
+          }
+        }
+      }
+    },
+    "marketEvents": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["atDay", "kind", "customer", "product"],
+        "properties": {
+          "atDay": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "kind": {
+            "enum": ["injection"]
+          },
+          "customer": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]{0,40}$"
+          },
+          "product": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]{0,40}$"
+          }
+        }
       }
     },
     "production": {
       "type": "object",
       "additionalProperties": {
         "type": "number"
+      }
+    },
+    "factory": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Task_21: the factory (units, task types, bills of materials, rules of material, kinds of faults)",
+      "required": [
+        "unit",
+        "maintenanceUnit",
+        "oeeTargetPermille",
+        "faultTaskType",
+        "maintenanceTaskType"
+      ],
+      "properties": {
+        "unit": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9-]{0,40}$"
+        },
+        "goal": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Goal of the fault and maintenance tasks; default \"Anlagen verfügbar halten\"."
+        },
+        "maintenanceUnit": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9-]{0,40}$"
+        },
+        "oeeTargetPermille": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1000
+        },
+        "faultTaskType": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["code", "name"],
+          "properties": {
+            "code": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_]{1,39}$"
+            },
+            "name": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 120
+            },
+            "acceptHours": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 720
+            }
+          }
+        },
+        "maintenanceTaskType": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["code", "name"],
+          "properties": {
+            "code": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_]{1,39}$"
+            },
+            "name": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 120
+            },
+            "acceptHours": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 720
+            }
+          }
+        },
+        "billOfMaterials": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["productKind", "materials"],
+            "properties": {
+              "productKind": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9-]{0,40}$"
+              },
+              "materials": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["item", "quantity", "per"],
+                  "properties": {
+                    "item": {
+                      "type": "string",
+                      "pattern": "^[a-z][a-z0-9-]{0,40}$"
+                    },
+                    "quantity": {
+                      "type": "integer",
+                      "minimum": 1
+                    },
+                    "per": {
+                      "type": "integer",
+                      "minimum": 1
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "materialEffects": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["supplier", "item", "scrapFactorPermille"],
+            "properties": {
+              "supplier": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9-]{0,40}$"
+              },
+              "item": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9-]{0,40}$"
+              },
+              "scrapFactorPermille": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 100000
+              }
+            }
+          }
+        },
+        "faultModes": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["machineKind", "key", "name", "weightPermille"],
+            "properties": {
+              "machineKind": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9-]{0,40}$"
+              },
+              "key": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9-]{0,40}$"
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 120
+              },
+              "weightPermille": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 1000
+              }
+            }
+          }
+        }
+      }
+    },
+    "ventures": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Task_22/23: ventures of product development (goal, proposals of market research, task types of the stages, product properties)",
+      "required": ["goal", "taskTypes"],
+      "properties": {
+        "goal": {
+          "type": "string",
+          "minLength": 1
+        },
+        "proposalsPerMonth": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 31
+        },
+        "taskTypes": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["code", "name", "roleTitle"],
+            "properties": {
+              "code": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_]*$"
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1
+              },
+              "roleTitle": {
+                "type": "string",
+                "minLength": 1
+              },
+              "rule": {
+                "enum": ["human_first", "agent_first", "by_workload"]
+              },
+              "acceptHours": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 720
+              }
+            }
+          }
+        },
+        "properties": {
+          "type": "array",
+          "description": "Task_23: properties of a product and the options the construction chooses from",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["key", "name", "options"],
+            "properties": {
+              "key": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9-]{0,39}$"
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1
+              },
+              "options": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["key", "name"],
+                  "properties": {
+                    "key": {
+                      "type": "string",
+                      "pattern": "^[a-z][a-z0-9-]{0,39}$"
+                    },
+                    "name": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "regulations": {
+          "type": "array",
+          "description": "Task_23: simulated catalogue of requirements for the hints on regulations (never a statement)",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["key", "title", "source"],
+            "properties": {
+              "key": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9-]{0,39}$"
+              },
+              "title": {
+                "type": "string",
+                "minLength": 1
+              },
+              "source": {
+                "type": "string",
+                "minLength": 1
+              },
+              "when": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["property", "values"],
+                "properties": {
+                  "property": {
+                    "type": "string",
+                    "pattern": "^[a-z][a-z0-9-]{0,39}$"
+                  },
+                  "values": {
+                    "type": "array",
+                    "minItems": 1,
+                    "items": {
+                      "type": "string",
+                      "pattern": "^[a-z][a-z0-9-]{0,39}$"
+                    }
+                  }
+                }
+              },
+              "productKinds": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "type": "string",
+                  "pattern": "^[a-z][a-z0-9-]{0,39}$"
+                }
+              }
+            }
+          }
+        }
       }
     }
   }

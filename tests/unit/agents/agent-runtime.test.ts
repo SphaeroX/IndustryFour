@@ -25,7 +25,9 @@ describe('limits of the agent runtime', () => {
       defaultMaxConcurrentRuns: 2,
       maxConcurrentRunsCeiling: 20,
       coreMemoryChars: 2000,
-      stepMaxOutputTokens: 1024,
+      // Raised from 1024 in Task_22 (approved by the user, 17.12.2026): with
+      // thinking always on, a report in one tool call did not fit.
+      stepMaxOutputTokens: 8192,
       leaseMinutes: 10,
     });
   });

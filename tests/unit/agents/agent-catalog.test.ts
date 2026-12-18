@@ -95,6 +95,13 @@ describe('the template files of the catalog', () => {
       'message.read',
     ]);
   });
+
+  it('give market research the tool "Marktdaten abrufen" with its right (Task_20)', async () => {
+    const { templates } = await loadAgentCatalog();
+    const research = templates.find((template) => template.code === 'market-research')!;
+    expect(research.tools).toContain('market_data.read');
+    expect(research.permissions).toContainEqual({ permission: 'market.research', scope: 'tenant' });
+  });
 });
 
 describe('a template file', () => {

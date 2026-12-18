@@ -17,6 +17,7 @@ import { tasks } from '../../db/schema.ts';
 import { actorLocation } from '../../permissions/permission-repository.ts';
 import type { TenantScope } from '../../db/database.ts';
 import { findTaskRow, type TaskRow } from '../task-repository.ts';
+import { awaitsLead } from '../../ventures/venture-repository.ts';
 
 /**
  * Shared steps of the task actions (Task_07). Every transition locks the row
@@ -102,6 +103,10 @@ function assigneeStep(options: {
       const to = nextState(task, options.action);
       await writeTask(ctx, task, { state: to, acceptDeadline: null });
       await recordStep(ctx, task, to);
+      // Task_22: accepting the lead of a venture's project starts the project.
+      if (options.action === 'task.accept' && (await awaitsLead(ctx.scope, task.id))) {
+        ctx.followUp('venture.start_project', { taskId: task.id });
+      }
       return { taskId: task.id, state: to };
     },
   });

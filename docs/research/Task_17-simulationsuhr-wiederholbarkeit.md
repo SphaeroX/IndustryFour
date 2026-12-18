@@ -101,7 +101,7 @@ Ein Zeitschritt wartet auf die Agenten. Ablauf: Außenwelt rechnen → zeitabhä
   - *Aufwand:* eine Ablage je Lauf, Schlüssel = Hash über Anweisungen, Nachrichten, Werkzeuge; Anschluss als weiterer Modellanschluss hinter der Modell-Schicht.
   - *Grenzen:* Sobald eine Eingabe abweicht (anderer Zeitpunkt im Text, andere Kennung, ein Mensch entscheidet anders), gibt es keine Aufnahme mehr und der Lauf weicht ab. Kennungen (UUID) und Zeitstempel stehen in den Eingaben der Agenten; sie müssten für den Schlüssel normalisiert werden. Platzhalter (Task_10) machen die gespeicherte Antwort von der Zuordnung des alten Laufs abhängig.
   - *Speicherbedarf:* je Aufruf Antworttext und Werkzeugaufrufe, höchstens 1024 Ausgabe-Tokens (Task_12) ≈ 4 kB; bei 12 Schritten je Lauf und rund 100 Läufen je simuliertem Tag etwa 1 200 Aufrufe ≈ 5 MB je simuliertem Tag, ohne die Eingaben.
-- **Entscheidung für Version 1:** keine Aufzeichnung. Exakt wiederholbar sind Läufe mit dem Testmodell (Drehbuch) und der regelbasierte Teil immer. Mit echten Modellen schwanken die Entscheidungen der Agenten; der Leitstand sagt das in einem Hinweis („Wiederholbar sind die Zahlen der Außenwelt; Entscheidungen echter Modelle schwanken“). Aufzeichnen bleibt eine Option für Task_25 (Messregeln mit fünf Startwerten brauchen sie nicht, weil dort verschiedene Startwerte verglichen werden).
+- **Entscheidung für Version 1:** keine Aufzeichnung. Exakt wiederholbar sind Läufe mit dem Testmodell (Drehbuch) und der regelbasierte Teil immer. Mit echten Modellen schwanken die Entscheidungen der Agenten; der Leitstand sagt das in einem Hinweis („Wiederholbar sind die Zahlen der Außenwelt; Entscheidungen echter Modelle schwanken“). Aufzeichnen bleibt eine Option für Task_26 (Messregeln mit fünf Startwerten brauchen sie nicht, weil dort verschiedene Startwerte verglichen werden).
 
 ## 7. Ablauf eines Zeitschritts
 
@@ -130,7 +130,7 @@ Ein Baustein der Außenwelt ist ein Objekt `{ subsystem, phase, run(ctx) }`; `ct
 |---|---|---|
 | A: vollständige Kopie des Zustands | Schnappschuss aller Tabellen der Firma; Zurücksetzen spielt ihn zurück | Unmöglich ohne Löschen: Ereignisse sind unveränderlich (Datenbank-Trigger, Hash-Kette), Akteure und Aufgaben werden nie gelöscht |
 | B: Neuaufbau aus dem Protokoll (Q8) | Zustand bis Schritt k aus den Ereignissen neu berechnen | Verlangt, dass jede Tabelle aus Ereignissen rekonstruierbar ist (ist sie nicht: `details` und personenbezogene Teile liegen bewusst außerhalb); Zurück zu einem früheren Stand hieße wieder Löschen |
-| C: neuer Lauf als neue Firma | Zurücksetzen baut aus demselben Szenario mit demselben (oder einem neuen) Startwert eine neue Simulationsfirma auf; der alte Lauf bleibt unverändert zum Nachlesen | Verträgt sich mit Hash-Kette und Mandantentrennung; berührt garantiert keine fremde Firma; derselbe Mechanismus trägt später die Vergleichsfirmen (Task_25) |
+| C: neuer Lauf als neue Firma | Zurücksetzen baut aus demselben Szenario mit demselben (oder einem neuen) Startwert eine neue Simulationsfirma auf; der alte Lauf bleibt unverändert zum Nachlesen | Verträgt sich mit Hash-Kette und Mandantentrennung; berührt garantiert keine fremde Firma; derselbe Mechanismus trägt später die Vergleichsfirmen (Task_26) |
 
 ### Entscheidung: Variante C, „Speichern“ ist eingebaut
 

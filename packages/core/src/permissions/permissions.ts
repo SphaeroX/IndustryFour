@@ -140,6 +140,28 @@ export const PERMISSIONS = [
   'supplier.manage',
   /** Task_19: write to a supplier over the known channel (agents with an approval). */
   'supplier_message.send',
+  /** Task_20: estimates of market research (demand, price level, trend; never the truth). */
+  'market.research',
+  /** Task_20: set the price the company offers a product kind for. */
+  'market_offer.set',
+  /** Task_20: see the requests of customers (control room tile "order book"). */
+  'customer_request.read',
+  /** Task_21: machine data, OEE, faults and logbook of a machine (scope machine or unit). */
+  'machine.read',
+  /** Task_21: put a production order on a machine. */
+  'production_order.create',
+  /** Task_21: report a fault of a machine by hand (the machine stops until repaired). */
+  'machine_fault.report',
+  /** Task_21: ask for a maintenance of a machine (a task "Wartung"; planned stop). */
+  'machine_maintenance.request',
+  /** Task_22: hand in a product idea (a venture through the stages of product development). */
+  'venture.create',
+  /** Task_22: market research proposes a product by itself (a venture of origin "agent"). */
+  'venture.propose',
+  /** Task_22: see ventures, their stage and their reports. */
+  'venture.read',
+  /** Task_22: decide on a submitted report (approve, reject, ask for a revision). Humans only. */
+  'venture.decide',
 ] as const;
 
 export type PermissionName = (typeof PERMISSIONS)[number];
@@ -201,6 +223,12 @@ export const SYSTEM_PERMISSIONS = [
   'ledger.post',
   /** Task_19: the simulated suppliers (setup, daily use, deliveries, invoices, events). */
   'purchasing.post',
+  /** Task_20: the simulated market (setup, customer requests, their settlement). */
+  'market.post',
+  /** Task_21: the simulated machines (setup, machine data, faults, repair, maintenance). */
+  'production.post',
+  /** Task_22: the system moves ventures on (setup, start of the project after the lead accepted). */
+  'venture.post',
 ] as const;
 
 /**

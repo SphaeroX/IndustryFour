@@ -160,8 +160,10 @@ describe('a company from a scenario', () => {
     expect(view.cap).toEqual({ limitMicros: 20_000_000, spentMicros: 0 });
     const list = (await get<ActorView[]>(firm.cookie, '/api/actors')).body;
     // Task_19 adds the purchasing agent of the scenario (Task_19, assumption: the
-    // scenario decides who watches the stock): four agents became five.
-    expect(list.filter((actor) => actor.kind === 'agent')).toHaveLength(5);
+    // scenario decides who watches the stock): four agents became five. Task_22
+    // adds the market research agent (approved by the user, 17.12.2026): six.
+    // Task_23 adds the design agent (approved by the user, 18.12.2026): seven.
+    expect(list.filter((actor) => actor.kind === 'agent')).toHaveLength(7);
     // Human positions stay vacant: only the founder is a person.
     expect(list.filter((actor) => actor.kind === 'human')).toHaveLength(1);
     // An agent whose supervisor position is vacant reports to the top.
@@ -303,18 +305,24 @@ describe('the simulation clock', () => {
 });
 
 describe('repeatability', () => {
-  it('the same seed gives the same outside world; another seed another one', async () => {
-    const a = await fromScenario();
-    const b = await fromScenario();
-    const c = await fromScenario({ seed: '4712' });
-    for (let i = 0; i < 3; i++) {
-      for (const firm of [a, b, c]) await app.simulation.step(tenantOf(firm));
-    }
-    expect(draws.get(tenantOf(a))).toHaveLength(3);
-    expect(draws.get(tenantOf(b))).toEqual(draws.get(tenantOf(a)));
-    expect(draws.get(tenantOf(c))).not.toEqual(draws.get(tenantOf(a)));
-    expect((await clockOf(c)).seed).toBe('4712');
-  });
+  // Builds three companies, with seven agents each since Task_23 (about 1.7 s
+  // each). Longer limit approved by the user on 18.12.2026; assertions unchanged.
+  it(
+    'the same seed gives the same outside world; another seed another one',
+    { timeout: 20_000 },
+    async () => {
+      const a = await fromScenario();
+      const b = await fromScenario();
+      const c = await fromScenario({ seed: '4712' });
+      for (let i = 0; i < 3; i++) {
+        for (const firm of [a, b, c]) await app.simulation.step(tenantOf(firm));
+      }
+      expect(draws.get(tenantOf(a))).toHaveLength(3);
+      expect(draws.get(tenantOf(b))).toEqual(draws.get(tenantOf(a)));
+      expect(draws.get(tenantOf(c))).not.toEqual(draws.get(tenantOf(a)));
+      expect((await clockOf(c)).seed).toBe('4712');
+    },
+  );
 
   it('a subsystem that draws more numbers leaves the others unchanged', async () => {
     const a = await fromScenario();
@@ -644,46 +652,53 @@ describe('agents of a simulated company', () => {
 });
 
 describe('reset', () => {
-  it('starts the next run as a new company; the old run stays readable and paused', async () => {
-    const firm = await fromScenario();
-    const other = await fromScenario();
-    await app.simulation.step(tenantOf(other));
-    await app.simulation.step(tenantOf(firm));
-    await post(firm.cookie, '/api/simulation/start');
-    const missing = await post<{ fields: object }>(firm.cookie, '/api/simulation/reset', {});
-    expect(missing.status).toBe(422);
-    const reply = await post<SessionView>(firm.cookie, '/api/simulation/reset', {
-      password: TEST_PASSWORD,
-    });
-    expect(reply.status, JSON.stringify(reply.body)).toBe(201);
-    const next: Firm = {
-      cookie: sessionCookieOf(reply.setCookie),
-      session: reply.body,
-      label: `${firm.label}-2`,
-    };
-    expect(tenantOf(next)).not.toBe(tenantOf(firm));
-    expect(next.session.tenant.mailDomain).toBe(`${firm.label}-2.sim`);
-    expect(next.session.actor.displayName).toBe(firm.session.actor.displayName);
-    expect(await clockOf(next)).toMatchObject({
-      tick: 0,
-      state: 'paused',
-      seed: '4711',
-      runNumber: 2,
-      previousTenantId: tenantOf(firm),
-    });
-    // The old run: paused at its tick, with the reset recorded.
-    expect(await clockOf(firm)).toMatchObject({ tick: 1, state: 'paused' });
-    expect(await names(firm)).toContain('simulation_run.reset');
-    // Another company is untouched.
-    expect(await clockOf(other)).toMatchObject({ tick: 1, runNumber: 1 });
-    // A reset of the new run with another seed counts on.
-    const third = await post<SessionView>(next.cookie, '/api/simulation/reset', {
-      password: TEST_PASSWORD,
-      seed: '99',
-    });
-    expect(third.status, JSON.stringify(third.body)).toBe(201);
-    expect(third.body.tenant.mailDomain).toBe(`${firm.label}-3.sim`);
-  });
+  // Builds four companies from the scenario (about 1.5 s each, mostly hiring the
+  // agents); with the sixth agent of Task_22 this passed the default 5 s.
+  // Longer limit approved by the user on 18.12.2026; the assertions are unchanged.
+  it(
+    'starts the next run as a new company; the old run stays readable and paused',
+    { timeout: 20_000 },
+    async () => {
+      const firm = await fromScenario();
+      const other = await fromScenario();
+      await app.simulation.step(tenantOf(other));
+      await app.simulation.step(tenantOf(firm));
+      await post(firm.cookie, '/api/simulation/start');
+      const missing = await post<{ fields: object }>(firm.cookie, '/api/simulation/reset', {});
+      expect(missing.status).toBe(422);
+      const reply = await post<SessionView>(firm.cookie, '/api/simulation/reset', {
+        password: TEST_PASSWORD,
+      });
+      expect(reply.status, JSON.stringify(reply.body)).toBe(201);
+      const next: Firm = {
+        cookie: sessionCookieOf(reply.setCookie),
+        session: reply.body,
+        label: `${firm.label}-2`,
+      };
+      expect(tenantOf(next)).not.toBe(tenantOf(firm));
+      expect(next.session.tenant.mailDomain).toBe(`${firm.label}-2.sim`);
+      expect(next.session.actor.displayName).toBe(firm.session.actor.displayName);
+      expect(await clockOf(next)).toMatchObject({
+        tick: 0,
+        state: 'paused',
+        seed: '4711',
+        runNumber: 2,
+        previousTenantId: tenantOf(firm),
+      });
+      // The old run: paused at its tick, with the reset recorded.
+      expect(await clockOf(firm)).toMatchObject({ tick: 1, state: 'paused' });
+      expect(await names(firm)).toContain('simulation_run.reset');
+      // Another company is untouched.
+      expect(await clockOf(other)).toMatchObject({ tick: 1, runNumber: 1 });
+      // A reset of the new run with another seed counts on.
+      const third = await post<SessionView>(next.cookie, '/api/simulation/reset', {
+        password: TEST_PASSWORD,
+        seed: '99',
+      });
+      expect(third.status, JSON.stringify(third.body)).toBe(201);
+      expect(third.body.tenant.mailDomain).toBe(`${firm.label}-3.sim`);
+    },
+  );
 });
 
 describe('tenant separation', () => {

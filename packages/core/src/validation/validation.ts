@@ -33,7 +33,11 @@ export type FieldErrorCode =
   | 'exceeds_stock'
   | 'exceeds_open'
   | 'not_in_catalog'
-  | 'too_large';
+  | 'too_large'
+  // Ventures (Task_23): a requirement of the catalogue that does not apply to
+  // the product, a word of a statement in hints on regulations.
+  | 'not_applicable'
+  | 'banned_word';
 
 export type FieldErrors<Field extends string> = Partial<Record<Field, FieldErrorCode>>;
 

@@ -70,6 +70,35 @@
       ]
     },
     {
+      "key": "properties",
+      "type": "rows",
+      "required": false,
+      "label": {
+        "de": "Merkmale",
+        "en": "Properties"
+      },
+      "columns": [
+        {
+          "key": "property",
+          "type": "text",
+          "required": true,
+          "label": {
+            "de": "Merkmal",
+            "en": "Property"
+          }
+        },
+        {
+          "key": "value",
+          "type": "text",
+          "required": true,
+          "label": {
+            "de": "Ausprägung",
+            "en": "Value"
+          }
+        }
+      ]
+    },
+    {
       "key": "quantityPerYear",
       "type": "quantity",
       "required": false,

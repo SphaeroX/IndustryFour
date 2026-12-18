@@ -350,6 +350,25 @@ describe('numbers come from the data', () => {
   });
 });
 
+describe('the text of the model next to a tool call', () => {
+  // Bugfix (found in the first run with a real model, Task_22): that sentence
+  // had no class and counted as confidential, so with a ceiling of "internal"
+  // the next round was refused.
+  it('keeps the class of the round; an internal chat gets its answer', async () => {
+    const firm = await signUp(app);
+    await settings(firm, { claudeCeiling: 'none', localCeiling: 'none', testCeiling: 'internal' });
+    test.script(
+      {
+        text: 'Ich sehe nach.',
+        toolCalls: [{ name: 'knowledge.figure', input: { metric: 'my_open_tasks' } }],
+      },
+      { text: 'Du hast {{F1}} offene Aufgaben.' },
+    );
+    const answer = await answerTo(firm, 'Wie viele offene Aufgaben habe ich?');
+    expect(answer.status).toBe('answered');
+  });
+});
+
 describe('the model and the budget (Task_09 to Task_11)', () => {
   it('sends a confidential hit only to a model allowed for it, the cloud gets placeholders', async () => {
     const firm = await signUp(app);

@@ -147,6 +147,26 @@
       "supervisor": "leitung-produktion",
       "mission": "Du verfolgst Termine und offene Punkte der Kundenprojekte der Produktion und berichtest dem Leiter Produktion über Stand und Risiken.",
       "budgetMinor": 3000
+    },
+    {
+      "key": "marktforschung-agent",
+      "kind": "agent",
+      "templateCode": "market-research",
+      "displayName": "Marktforschungs-Agent",
+      "unit": "vertrieb",
+      "supervisor": "leitung-vertrieb",
+      "mission": "Du prüfst Produktideen am Markt: Zu jeder Marktanalyse rufst du die Marktdaten ab, schreibst einen Marktbericht mit den Zahlen aus dem Abruf und legst ihn der Geschäftsführung zur Entscheidung vor. Über Produkte entscheidest du nicht selbst.",
+      "budgetMinor": 2000
+    },
+    {
+      "key": "konstruktion-agent",
+      "kind": "agent",
+      "templateCode": "design-engineering",
+      "displayName": "Konstruktions-Agent",
+      "unit": "produktion",
+      "supervisor": "leitung-produktion",
+      "mission": "Du legst für neue Produkte Lastenheft, Stückliste und Fertigungsablauf an: Merkmale aus den vorgegebenen Möglichkeiten, Artikel aus dem Lieferantenkatalog, Maschinen aus der Fertigung.",
+      "budgetMinor": 1500
     }
   ],
   "bank": {
@@ -162,7 +182,10 @@
       "capacityPerHour": 1800,
       "mtbfHours": 160,
       "mttrHours": 4,
-      "scrapRatePermille": 12
+      "scrapRatePermille": 12,
+      "speedLossPermille": 80,
+      "wearScrapPermille": 1000,
+      "maintenanceHours": 4
     },
     {
       "key": "rollmaschine-2",
@@ -171,7 +194,10 @@
       "capacityPerHour": 1500,
       "mtbfHours": 200,
       "mttrHours": 3,
-      "scrapRatePermille": 8
+      "scrapRatePermille": 8,
+      "speedLossPermille": 60,
+      "wearScrapPermille": 800,
+      "maintenanceHours": 3
     },
     {
       "key": "presse-3",
@@ -180,7 +206,10 @@
       "capacityPerHour": 1800,
       "mtbfHours": 140,
       "mttrHours": 5,
-      "scrapRatePermille": 15
+      "scrapRatePermille": 15,
+      "speedLossPermille": 80,
+      "wearScrapPermille": 1000,
+      "maintenanceHours": 4
     }
   ],
   "stock": [
@@ -284,13 +313,330 @@
     }
   ],
   "market": {
-    "baseDemandPerDay": 40000,
-    "priceElasticity": -1.2,
-    "referencePriceMinorPerThousand": 4500
+    "awarenessStartPermille": 300,
+    "awarenessBasePermille": 500,
+    "awarenessDecayPermillePerDay": 20,
+    "awarenessFloorPermille": 50,
+    "orderSharePermille": 400,
+    "maxMessagesPerDay": 12,
+    "quantitySpreadPermille": 500,
+    "quantityStep": 500,
+    "priceSpreadPermille": 100,
+    "memoryPenaltyPermille": 300,
+    "memoryRecoveryPermille": 200,
+    "memoryFloorPermille": 200,
+    "researchUncertaintyPermille": 200,
+    "researchTrendUncertaintyPermille": 30,
+    "researchPeriodDays": 30
   },
+  "productKinds": [
+    {
+      "key": "normschrauben",
+      "name": "Normschrauben (DIN/ISO)",
+      "unit": "Stück",
+      "pricePer": 1000,
+      "baseDemandPerDay": 55000,
+      "referencePriceMinor": 4500,
+      "unitCostMinor": 3600,
+      "elasticityPermille": -1500,
+      "trendPermillePerYear": 20,
+      "seasonAmplitudePermille": 100,
+      "seasonPeakDay": 120,
+      "volatilityPermille": 150
+    },
+    {
+      "key": "zeichnungsteile",
+      "name": "Schrauben nach Zeichnung",
+      "unit": "Stück",
+      "pricePer": 1000,
+      "baseDemandPerDay": 6000,
+      "referencePriceMinor": 18000,
+      "unitCostMinor": 14000,
+      "elasticityPermille": -800,
+      "trendPermillePerYear": 50,
+      "seasonAmplitudePermille": 0,
+      "seasonPeakDay": 0,
+      "volatilityPermille": 250
+    }
+  ],
+  "customers": [
+    {
+      "key": "nordhafen",
+      "name": "Nordhafen Maschinenbau GmbH",
+      "email": "einkauf@nordhafen-maschinenbau.kunde.sim",
+      "sizePermille": 400,
+      "priceSensitivityPermille": 800,
+      "patienceDays": 3,
+      "meanOrderQuantity": 20000
+    },
+    {
+      "key": "talbrueck",
+      "name": "Talbrück Anlagen KG",
+      "email": "einkauf@talbrueck-anlagen.kunde.sim",
+      "sizePermille": 250,
+      "priceSensitivityPermille": 1000,
+      "patienceDays": 5,
+      "meanOrderQuantity": 8000
+    },
+    {
+      "key": "rheinwerk",
+      "name": "Rheinwerk Befestigungshandel",
+      "email": "bestellung@rheinwerk-handel.kunde.sim",
+      "sizePermille": 250,
+      "priceSensitivityPermille": 1400,
+      "patienceDays": 2,
+      "meanOrderQuantity": 15000
+    },
+    {
+      "key": "bauer",
+      "name": "Werkstatt Bauer",
+      "email": "info@werkstatt-bauer.kunde.sim",
+      "sizePermille": 100,
+      "priceSensitivityPermille": 1200,
+      "patienceDays": 7,
+      "meanOrderQuantity": 5000
+    }
+  ],
+  "sales": {
+    "unit": "vertrieb",
+    "localPart": "vertrieb",
+    "name": "Vertrieb",
+    "goal": "Kundenaufträge gewinnen",
+    "taskType": {
+      "code": "kundenanfrage",
+      "name": "Kundenanfrage",
+      "acceptHours": 24
+    },
+    "categories": [
+      {
+        "code": "anfrage",
+        "name": "Anfrage",
+        "description": "Preis- und Lieferanfragen von Kunden",
+        "request": "inquiry"
+      },
+      {
+        "code": "bestellung",
+        "name": "Bestellung",
+        "description": "Kunden bestellen Ware zu einem genannten Preis",
+        "request": "order"
+      },
+      {
+        "code": "reklamation",
+        "name": "Reklamation",
+        "description": "Beschwerden über gelieferte Ware",
+        "request": "complaint"
+      }
+    ]
+  },
+  "marketEvents": [
+    {
+      "atDay": 5,
+      "kind": "injection",
+      "customer": "rheinwerk",
+      "product": "normschrauben"
+    }
+  ],
   "production": {
     "shiftsPerDay": 2,
     "shiftHours": 8,
     "firstShiftStartHour": 6
+  },
+  "factory": {
+    "unit": "produktion",
+    "goal": "Anlagen verfügbar halten",
+    "maintenanceUnit": "instandhaltung",
+    "oeeTargetPermille": 750,
+    "faultTaskType": {
+      "code": "stoermeldung",
+      "name": "Störmeldung",
+      "acceptHours": 2
+    },
+    "maintenanceTaskType": {
+      "code": "wartung",
+      "name": "Wartung",
+      "acceptHours": 24
+    },
+    "billOfMaterials": [
+      {
+        "productKind": "normschrauben",
+        "materials": [
+          {
+            "item": "draht-2mm",
+            "quantity": 45,
+            "per": 10000
+          },
+          {
+            "item": "verpackung-1000",
+            "quantity": 1,
+            "per": 1000
+          }
+        ]
+      },
+      {
+        "productKind": "zeichnungsteile",
+        "materials": [
+          {
+            "item": "draht-2mm",
+            "quantity": 80,
+            "per": 10000
+          },
+          {
+            "item": "verpackung-1000",
+            "quantity": 1,
+            "per": 1000
+          }
+        ]
+      }
+    ],
+    "materialEffects": [],
+    "faultModes": [
+      {
+        "machineKind": "press",
+        "key": "werkzeugbruch",
+        "name": "Werkzeugbruch",
+        "weightPermille": 500
+      },
+      {
+        "machineKind": "press",
+        "key": "hydraulik",
+        "name": "Hydraulikdruck zu niedrig",
+        "weightPermille": 300
+      },
+      {
+        "machineKind": "press",
+        "key": "zufuehrung",
+        "name": "Drahtzuführung blockiert",
+        "weightPermille": 200
+      },
+      {
+        "machineKind": "thread-roller",
+        "key": "rollbacken",
+        "name": "Rollbacken verschlissen",
+        "weightPermille": 600
+      },
+      {
+        "machineKind": "thread-roller",
+        "key": "antrieb",
+        "name": "Antrieb überlastet",
+        "weightPermille": 400
+      }
+    ]
+  },
+  "ventures": {
+    "goal": "Neue Produkte entwickeln",
+    "proposalsPerMonth": 1,
+    "taskTypes": [
+      {
+        "code": "marktanalyse",
+        "name": "Marktanalyse",
+        "roleTitle": "Marktforschung",
+        "rule": "agent_first",
+        "acceptHours": 24
+      },
+      {
+        "code": "projektleitung",
+        "name": "Projektleitung",
+        "roleTitle": "Projektleitung",
+        "rule": "human_first",
+        "acceptHours": 48
+      },
+      {
+        "code": "konstruktion",
+        "name": "Konstruktion",
+        "roleTitle": "Konstruktion",
+        "rule": "agent_first",
+        "acceptHours": 24
+      },
+      {
+        "code": "vorschriften",
+        "name": "Hinweise zu Vorschriften",
+        "roleTitle": "Konstruktion",
+        "rule": "agent_first",
+        "acceptHours": 24
+      }
+    ],
+    "properties": [
+      {
+        "key": "werkstoff",
+        "name": "Werkstoff",
+        "options": [
+          {
+            "key": "stahl-verzinkt",
+            "name": "Stahl, verzinkt"
+          },
+          {
+            "key": "edelstahl-a2",
+            "name": "Edelstahl A2"
+          },
+          {
+            "key": "edelstahl-a4",
+            "name": "Edelstahl A4"
+          }
+        ]
+      },
+      {
+        "key": "abmessung",
+        "name": "Abmessung",
+        "options": [
+          {
+            "key": "m6",
+            "name": "M6"
+          },
+          {
+            "key": "m8",
+            "name": "M8"
+          },
+          {
+            "key": "m10",
+            "name": "M10"
+          }
+        ]
+      },
+      {
+        "key": "beschichtung",
+        "name": "Beschichtung",
+        "options": [
+          {
+            "key": "ohne",
+            "name": "ohne"
+          },
+          {
+            "key": "zinklamelle",
+            "name": "Zinklamelle"
+          }
+        ]
+      }
+    ],
+    "regulations": [
+      {
+        "key": "stoffe-svhc",
+        "title": "Mitteilung besonders besorgniserregender Stoffe im Erzeugnis",
+        "source": "Sim-Katalog Stoffe, Nr. 1"
+      },
+      {
+        "key": "korrosion-salzspruehtest",
+        "title": "Nachweis der Korrosionsbeständigkeit beschichteter Teile im Salzsprühnebel",
+        "source": "Sim-Katalog Oberflächen, Nr. 2",
+        "when": {
+          "property": "beschichtung",
+          "values": ["zinklamelle"]
+        }
+      },
+      {
+        "key": "edelstahl-kennzeichnung",
+        "title": "Kennzeichnung der Stahlgruppe und Festigkeitsklasse am Kopf nichtrostender Schrauben",
+        "source": "Sim-Katalog Kennzeichnung, Nr. 4",
+        "when": {
+          "property": "werkstoff",
+          "values": ["edelstahl-a2", "edelstahl-a4"]
+        }
+      },
+      {
+        "key": "elektro-isolation",
+        "title": "Isolationsfestigkeit von Teilen elektrischer Betriebsmittel",
+        "source": "Sim-Katalog Elektro, Nr. 7",
+        "productKinds": ["elektroteile"]
+      }
+    ]
   }
 }

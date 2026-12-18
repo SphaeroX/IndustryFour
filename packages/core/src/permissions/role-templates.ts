@@ -73,6 +73,21 @@ export const ROLE_TEMPLATES = {
     'supplier_invoice.resolve',
     'supplier.manage',
     'supplier_message.send',
+    // Task_20: market and customers.
+    'market.research',
+    'market_offer.set',
+    'customer_request.read',
+    // Task_21: machines and production.
+    'machine.read',
+    'production_order.create',
+    'machine_fault.report',
+    'machine_maintenance.request',
+    // Task_22: product ventures.
+    'venture.create',
+    // Granted on to market research (hiring needs it at the top).
+    'venture.propose',
+    'venture.read',
+    'venture.decide',
     'model_settings.update',
     'cost.read',
     'operating_budget.set',
@@ -113,6 +128,11 @@ export const ROLE_TEMPLATES = {
     // Task_16: heads of a unit start projects there and read the projects of the unit.
     'project.create',
     'project.read',
+    // Task_21: the machines of the unit hang below it.
+    'machine.read',
+    'production_order.create',
+    'machine_fault.report',
+    'machine_maintenance.request',
   ).concat(HUMAN_MESSAGES),
   teamLead: inOwnUnit(
     'actor.create',
@@ -134,6 +154,8 @@ export const ROLE_TEMPLATES = {
     'task.work',
     'knowledge.search',
   ).concat(HUMAN_MESSAGES),
+  // Task_21: rights on machines come by a grant (the simulation gives them at the
+  // unit of the machines); a foreman must stay able to give this template.
   maintenance: inOwnUnit('task.work', 'knowledge.search').concat(HUMAN_MESSAGES),
   // Own tasks at the own place; an employee may sit on the company level.
   employee: [

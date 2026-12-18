@@ -1,0 +1,180 @@
+{
+  "format": 1,
+  "code": "product-development",
+  "name": {
+    "de": "Produktentstehung",
+    "en": "Product development"
+  },
+  "stages": [
+    {
+      "key": "idea",
+      "kind": "input",
+      "name": {
+        "de": "Idee",
+        "en": "Idea"
+      },
+      "role": {
+        "de": "Geschäftsführung",
+        "en": "Management"
+      }
+    },
+    {
+      "key": "market-analysis",
+      "kind": "document",
+      "name": {
+        "de": "Marktanalyse",
+        "en": "Market analysis"
+      },
+      "role": {
+        "de": "Marktforschung",
+        "en": "Market research"
+      },
+      "taskType": "marktanalyse",
+      "documentType": "market-report",
+      "approval": {
+        "by": "decider",
+        "maxRevisions": 2,
+        "onReject": "end"
+      }
+    },
+    {
+      "key": "project-start",
+      "kind": "project",
+      "name": {
+        "de": "Projektstart",
+        "en": "Project start"
+      },
+      "role": {
+        "de": "Projektleitung",
+        "en": "Project lead"
+      },
+      "taskType": "projektleitung",
+      "documentType": "project-charter"
+    },
+    {
+      "key": "construction",
+      "kind": "document",
+      "name": {
+        "de": "Konstruktion",
+        "en": "Design"
+      },
+      "role": {
+        "de": "Konstruktion, Verfahrensentwicklung",
+        "en": "Design, process engineering"
+      },
+      "taskType": "konstruktion",
+      "approval": {
+        "by": "project_lead",
+        "maxRevisions": 2,
+        "onReject": "end"
+      },
+      "documentTypes": ["requirements-spec", "bill-of-materials", "routing"]
+    },
+    {
+      "key": "regulations",
+      "kind": "document",
+      "name": {
+        "de": "Vorschriften",
+        "en": "Regulations"
+      },
+      "role": {
+        "de": "Compliance",
+        "en": "Compliance"
+      },
+      "taskType": "vorschriften",
+      "approval": {
+        "by": "decider",
+        "maxRevisions": 2,
+        "onReject": "end",
+        "returnTo": "construction",
+        "maxReturns": 2
+      },
+      "documentTypes": ["regulatory-notes"]
+    },
+    {
+      "key": "costing",
+      "kind": "document",
+      "name": {
+        "de": "Kalkulation",
+        "en": "Costing"
+      },
+      "role": {
+        "de": "Buchhaltung",
+        "en": "Accounting"
+      },
+      "taskType": "kalkulation",
+      "documentType": "costing",
+      "approval": {
+        "by": "decider",
+        "maxRevisions": 2,
+        "onReject": "end"
+      },
+      "active": false
+    },
+    {
+      "key": "marketing",
+      "kind": "document",
+      "name": {
+        "de": "Marktauftritt",
+        "en": "Marketing"
+      },
+      "role": {
+        "de": "Marketing",
+        "en": "Marketing"
+      },
+      "taskType": "marktauftritt",
+      "documentType": "product-copy",
+      "approval": {
+        "by": "decider",
+        "maxRevisions": 2,
+        "onReject": "end"
+      },
+      "active": false
+    },
+    {
+      "key": "sales",
+      "kind": "document",
+      "name": {
+        "de": "Verkauf",
+        "en": "Sales"
+      },
+      "role": {
+        "de": "Vertrieb",
+        "en": "Sales"
+      },
+      "taskType": "verkauf",
+      "documentType": "product-copy",
+      "active": false
+    },
+    {
+      "key": "manufacturing",
+      "kind": "document",
+      "name": {
+        "de": "Fertigung",
+        "en": "Manufacturing"
+      },
+      "role": {
+        "de": "Produktion",
+        "en": "Production"
+      },
+      "taskType": "fertigung",
+      "documentType": "routing",
+      "active": false
+    },
+    {
+      "key": "closing",
+      "kind": "document",
+      "name": {
+        "de": "Abschluss",
+        "en": "Closing"
+      },
+      "role": {
+        "de": "Buchhaltung",
+        "en": "Accounting"
+      },
+      "taskType": "abschluss",
+      "documentType": "costing",
+      "active": false
+    }
+  ]
+}

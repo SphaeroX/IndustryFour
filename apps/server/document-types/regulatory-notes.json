@@ -1,0 +1,72 @@
+{
+  "$schema": "./document-type.schema.json",
+  "format": 1,
+  "code": "regulatory-notes",
+  "name": {
+    "de": "Hinweise zu Vorschriften",
+    "en": "Notes on regulations"
+  },
+  "summary": {
+    "de": "Möglicherweise einschlägige Anforderungen aus dem simulierten Katalog; keine Rechtsberatung",
+    "en": "Requirements from the simulated catalogue that may apply; no legal advice"
+  },
+  "dataClass": "internal",
+  "fields": [
+    {
+      "key": "product",
+      "type": "text",
+      "required": true,
+      "label": {
+        "de": "Produkt",
+        "en": "Product"
+      }
+    },
+    {
+      "key": "notes",
+      "type": "rows",
+      "required": true,
+      "label": {
+        "de": "Möglicherweise einschlägige Anforderungen",
+        "en": "Requirements that may apply"
+      },
+      "columns": [
+        {
+          "key": "requirement",
+          "type": "text",
+          "required": true,
+          "label": {
+            "de": "Anforderung",
+            "en": "Requirement"
+          }
+        },
+        {
+          "key": "source",
+          "type": "text",
+          "required": false,
+          "label": {
+            "de": "Quelle im Katalog",
+            "en": "Source in the catalogue"
+          }
+        },
+        {
+          "key": "relevance",
+          "type": "longtext",
+          "required": true,
+          "label": {
+            "de": "Warum sie einschlägig sein kann",
+            "en": "Why it may apply"
+          }
+        }
+      ]
+    },
+    {
+      "key": "disclaimer",
+      "type": "longtext",
+      "required": false,
+      "label": {
+        "de": "Hinweis",
+        "en": "Notice"
+      }
+    }
+  ]
+}
