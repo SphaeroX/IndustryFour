@@ -1,5 +1,6 @@
 import { PURCHASING_ACTIONS } from '../purchasing/actions/purchasing-actions.ts';
 import { MARKET_ACTIONS } from '../market/actions/market-actions.ts';
+import { ATTACK_ACTIONS } from '../sales/actions/attack-actions.ts';
 import { FULFILMENT_ACTIONS } from '../sales/actions/fulfilment-actions.ts';
 import { OFFER_ACTIONS } from '../sales/actions/offer-actions.ts';
 import { PRODUCTION_ACTIONS } from '../production/actions/production-actions.ts';
@@ -118,6 +119,7 @@ export function buildActionCatalog(
   for (const action of OFFER_ACTIONS) catalog.register(action);
   // Task_26: from the order to the payment.
   for (const action of FULFILMENT_ACTIONS) catalog.register(action);
+  for (const action of ATTACK_ACTIONS) catalog.register(action);
   for (const action of PRODUCTION_ACTIONS) catalog.register(action);
   for (const action of ventureActions({ documentTypesDir })) catalog.register(action);
   catalog.register(createActorAction);

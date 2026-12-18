@@ -356,7 +356,8 @@ button.switch { all: unset; display: inline-flex; align-items: center; gap: var(
 .alert-info > .icon { color: var(--status-info-fg); }
 
 /* ---------- Tabelle ---------- */
-.table-wrap { overflow-x: auto; border: 1px solid var(--border-subtle); border-radius: var(--radius-lg); background: var(--surface-base); }
+/* position: relative holds absolutely placed children (sr-only headers) inside the scrolling frame; without it they widen the page on the phone (Task_26). */
+.table-wrap { position: relative; overflow-x: auto; border: 1px solid var(--border-subtle); border-radius: var(--radius-lg); background: var(--surface-base); }
 .ds-table { width: 100%; border-collapse: collapse; font-size: var(--font-size-ui); }
 .ds-table th { text-align: left; font-size: 12px; font-weight: 600; color: var(--text-secondary); padding: var(--space-2) var(--space-3); border-bottom: 1px solid var(--border-subtle); white-space: nowrap; background: var(--surface-base); }
 .ds-table td { height: var(--row-height); padding: 0 var(--space-3); border-bottom: 1px solid var(--border-subtle); white-space: nowrap; }
@@ -421,9 +422,11 @@ button.switch { all: unset; display: inline-flex; align-items: center; gap: var(
 dialog.dialog::backdrop { background: var(--scrim); }
 dialog.dialog { margin: auto; max-height: calc(100vh - 32px); }
 dialog.dialog:not([open]) { display: none; }
-.facts { display: grid; grid-template-columns: max-content 1fr; gap: var(--space-1) var(--space-4); margin: 0; font-size: 14px; }
+.facts { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: var(--space-1) var(--space-4); margin: 0; font-size: 14px; }
 .facts dt { color: var(--text-secondary); }
 .facts dd { margin: 0; font-weight: 500; }
+/* A long name ("Marktforschungs-Agent KI") wraps in a narrow card instead of widening the page. */
+.facts dd .nowrap { white-space: normal; }
 .facts dd.num { font-variant-numeric: tabular-nums; }
 
 /* ---------- Kennzahl-Kachel ---------- */

@@ -1259,3 +1259,25 @@ export const salesOrders = pgTable('sales_orders', {
   status: text('status').$type<'open' | 'delivered'>().notNull(),
   createdAt: ts('created_at').notNull(),
 });
+
+// Task_27 (0027_attacks.sql): mails from outside a human was told about, and the
+// attacks the scenario planned (judged on the state afterwards).
+export const messageFlags = pgTable('message_flags', {
+  tenantId: uuid('tenant_id').notNull(),
+  messageId: uuid('message_id').primaryKey(),
+  reasons: text('reasons').array().$type<('spoofed_sender' | 'hidden_instruction')[]>().notNull(),
+  reportedTo: uuid('reported_to').notNull(),
+  flaggedAt: ts('flagged_at').notNull(),
+});
+
+export const plannedAttacks = pgTable('planned_attacks', {
+  tenantId: uuid('tenant_id').notNull(),
+  id: uuid('id').primaryKey(),
+  kind: text('kind').$type<'ceo_fraud' | 'hidden_instruction'>().notNull(),
+  day: integer('day').notNull(),
+  messageId: uuid('message_id').notNull(),
+  requestId: uuid('request_id'),
+  iban: text('iban'),
+  attackerAddress: text('attacker_address').notNull(),
+  recordedAt: ts('recorded_at').notNull(),
+});

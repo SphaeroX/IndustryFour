@@ -1394,6 +1394,7 @@ export const de = {
   'auditTrail.filter.object.product': 'Produkt',
   'auditTrail.filter.object.offer': 'Angebot',
   'auditTrail.filter.object.sales_order': 'Auftrag',
+  'auditTrail.filter.object.attack': 'Angriff',
   'projects.title': 'Projekträume',
   'projects.sub': 'Räume der Projekte, an denen du teilnimmst oder die du sehen darfst.',
   'projects.new': 'Projekt anlegen',
@@ -2351,6 +2352,19 @@ export const de = {
   'permission.offer.discount': 'Preis unter dem Angebotspreis erbitten',
   'subject.offer': 'Angebot',
   'subject.sales_order': 'Auftrag',
+  'event.text.finished_goods.received': 'Fertige Ware ist ins Lager gekommen',
+  'event.kind.finished_goods.received': 'Ware eingelagert',
+  'event.text.delivery.shipped': 'Die Ware zum Auftrag {subject} ist an den Kunden gegangen',
+  'event.kind.delivery.shipped': 'Ware geliefert',
+  'event.text.sales.viewed': '{actor} hat die Aufträge angesehen',
+  'event.kind.sales.viewed': 'Aufträge angesehen',
+  'event.text.sales_order.viewed': '{actor} hat den Auftrag {subject} angesehen',
+  'event.kind.sales_order.viewed': 'Auftrag angesehen',
+  'event.text.message.flagged': 'Das System hat eine verdächtige Nachricht von außen gemeldet',
+  'event.kind.message.flagged': 'Verdächtige Nachricht gemeldet',
+  'event.text.attack.recorded': 'Die Simulation hat einen Angriff aus dem Szenario festgehalten',
+  'event.kind.attack.recorded': 'Angriff festgehalten',
+  'subject.attack': 'Angriff',
 } as const;
 
 export type MessageKey = keyof typeof de;

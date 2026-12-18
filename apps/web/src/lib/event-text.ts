@@ -209,6 +209,7 @@ export const SUBJECT_TYPES = [
   'product',
   'offer',
   'sales_order',
+  'attack',
 ] as const;
 
 function isKey(key: string): key is MessageKey {

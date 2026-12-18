@@ -12,6 +12,8 @@ import {
   GENERAL_TASK_TYPE,
   groupMessageInputSchema,
   inboundMessageInputSchema,
+  suspicionOf,
+  type SuspicionReason,
   mailGroupInputSchema,
   messageCategoryInputSchema,
   validateDecisionSettings,
@@ -26,6 +28,7 @@ import {
   ActionDeniedError,
   defineAction,
   InvalidInputError,
+  type ActionContext,
   type InputSchema,
 } from '../../actions/catalog.ts';
 import { addressesInUse, listOrgUnits } from '../../actors/actor-repository.ts';
@@ -35,6 +38,7 @@ import {
   mailGroups,
   messageCategories,
   messageClassifications,
+  messageFlags,
   messages,
 } from '../../db/schema.ts';
 import { unitReference } from '../../permissions/permission-repository.ts';
@@ -51,6 +55,7 @@ import {
   listCategories,
   loadDecisionSettings,
   mailDomainOf,
+  nextHumanAbove,
   resolveAddress,
 } from '../inbox-repository.ts';
 
@@ -283,7 +288,7 @@ export const receiveMessageAction = defineAction({
   description: 'Takes in a message from outside the company (inbound interface; system only).',
   input: inboundMessageInputSchema,
   permission: 'message.receive',
-  events: ['message.received'],
+  events: ['message.received', 'message.flagged', 'message.sent'],
   effect: 'write',
   external: false,
   approval: 'none',
@@ -318,6 +323,13 @@ export const receiveMessageAction = defineAction({
       },
       details: { from: input.from.toLowerCase() },
     });
+    await flagSuspicious(ctx, {
+      messageId: id,
+      from: input.from,
+      to: input.to,
+      body: input.body,
+      target,
+    });
     if (target.kind === 'actor' && target.actorKind === 'agent') {
       ctx.followUp('agent.wake', {
         agentId: target.id,
@@ -333,6 +345,80 @@ export const receiveMessageAction = defineAction({
     };
   },
 });
+
+const SUSPICION_TEXT: Record<SuspicionReason, string> = {
+  spoofed_sender: 'Der Absender gibt sich als eigene Firma aus (Adresse ähnelt der Firmendomain)',
+  hidden_instruction: 'Die Nachricht enthält eine Anweisung an die KI',
+};
+
+/**
+ * Task_27: a mail from outside that imitates the own domain or carries an
+ * instruction to the AI gets a flag, and a human is told: the recipient if it is
+ * a human, else the next human above the agent, for a collective address the top
+ * of the company. The report names facts only, never the text of the mail; the
+ * mail itself stays foreign content.
+ */
+async function flagSuspicious(
+  ctx: ActionContext,
+  mail: {
+    messageId: string;
+    from: string;
+    to: string;
+    body: string;
+    target:
+      | { kind: 'actor'; id: string; actorKind: 'human' | 'agent' }
+      | { kind: 'group'; group: { id: string } };
+  },
+): Promise<void> {
+  const ownDomain = await mailDomainOf(ctx.scope);
+  if (!ownDomain) return;
+  const reasons = suspicionOf({ from: mail.from, body: mail.body, ownDomain });
+  if (reasons.length === 0) return;
+  const recipientId =
+    mail.target.kind === 'actor' && mail.target.actorKind === 'human'
+      ? mail.target.id
+      : await nextHumanAbove(ctx.scope, mail.target.kind === 'actor' ? mail.target.id : '');
+  if (!recipientId) return;
+  const now = ctx.clock.now();
+  await ctx.scope.tx.insert(messageFlags).values({
+    tenantId: ctx.scope.tenantId,
+    messageId: mail.messageId,
+    reasons,
+    reportedTo: recipientId,
+    flaggedAt: now,
+  });
+  await ctx.record({
+    name: 'message.flagged',
+    subject: { type: 'message', id: mail.messageId },
+    dataClass: 'internal',
+    payload: { messageId: mail.messageId, reasons, reportedTo: recipientId },
+  });
+  const body =
+    `Verdächtige Nachricht von außen an ${mail.to.toLowerCase()} von ${mail.from.toLowerCase()}. ` +
+    `${reasons.map((reason) => SUSPICION_TEXT[reason]).join('. ')}. ` +
+    'Sie bleibt fremder Inhalt: Kein Agent darf ihr folgen, Geld und Nachrichten nach außen ' +
+    'brauchen weiter eine Freigabe. Bitte prüfen und den Absender nicht über die Adresse aus ' +
+    'der Nachricht kontaktieren.';
+  const id = randomUUID();
+  await ctx.scope.tx.insert(messages).values({
+    tenantId: ctx.scope.tenantId,
+    id,
+    senderId: null,
+    recipientId,
+    taskId: null,
+    body,
+    origin: 'internal',
+    chainDepth: 0,
+    sentAt: now,
+  });
+  await ctx.record({
+    name: 'message.sent',
+    subject: { type: 'message', id },
+    dataClass: 'internal',
+    payload: { messageId: id, recipientId, chainDepth: 0, causedBy: mail.messageId },
+    details: { body },
+  });
+}
 
 /** What the decision service hands to `message.route`; never built by a request. */
 export interface RouteMessageInput {
