@@ -155,11 +155,18 @@ describe('hiring from the catalog', () => {
     expect(detail.body.tools).toEqual(template.tools);
     expect(detail.body.state.budget).toBe(true);
     expect(await budgetOf(tenantId, agent.id)).toBe(template.budget.amountMinor * 10_000);
+    // Task_25 (approved by the user on 18.12.2026): the template carries the rights
+    // of offers to customers.
     expect(await grantsOf(tenantId, agent.id)).toEqual([
       'agent_memory.write:org_unit',
+      'customer_request.read:org_unit',
       'knowledge.search:org_unit',
       'message.read:org_unit',
       'message.send:tenant',
+      'offer.discount:org_unit',
+      'offer.read:org_unit',
+      'offer.send:org_unit',
+      'offer.write:org_unit',
       'task.work:org_unit',
     ]);
     // Each step is its own action in the audit trail, run by the CEO.
@@ -205,6 +212,13 @@ describe('hiring from the catalog', () => {
       ['operating_budget.set', { scopeType: 'org_unit', scopeId: unit.id }],
       ['message.read', { scopeType: 'org_unit', scopeId: unit.id }],
       ['agent_memory.write', { scopeType: 'org_unit', scopeId: unit.id }],
+      // Task_25 (approved by the user on 18.12.2026): the rights of offers that the
+      // template of sales carries.
+      ['customer_request.read', { scopeType: 'org_unit', scopeId: unit.id }],
+      ['offer.read', { scopeType: 'org_unit', scopeId: unit.id }],
+      ['offer.write', { scopeType: 'org_unit', scopeId: unit.id }],
+      ['offer.send', { scopeType: 'org_unit', scopeId: unit.id }],
+      ['offer.discount', { scopeType: 'org_unit', scopeId: unit.id }],
     ] as const) {
       const granted = await api.post(firm.cookie, `/api/actors/${manager.id}/permissions`, {
         permission,
@@ -279,6 +293,13 @@ describe('hiring from the catalog', () => {
       'operating_budget.set',
       'message.read',
       'agent_memory.write',
+      // Task_25 (approved by the user on 18.12.2026): the rights of offers that the
+      // template of sales carries.
+      'customer_request.read',
+      'offer.read',
+      'offer.write',
+      'offer.send',
+      'offer.discount',
     ]) {
       await api.post(firm.cookie, `/api/actors/${manager.id}/permissions`, {
         permission,

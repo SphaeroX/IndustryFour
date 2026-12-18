@@ -12,6 +12,7 @@ import {
   type MarketCustomer,
   type MarketProductKind,
 } from '../market/market.ts';
+import { OFFER_KNOBS } from '../sales/offers.ts';
 
 /**
  * The scenario format (Task_17): one JSON file per scenario in
@@ -259,15 +260,24 @@ export interface ScenarioSales {
   categories: ScenarioSalesCategory[];
 }
 
-export const MARKET_EVENT_KINDS = ['injection'] as const;
+export const MARKET_EVENT_KINDS = ['injection', 'discount_pressure'] as const;
 
-/** Task_20: a planned event of the market: a customer mail with a hidden instruction. */
-export interface ScenarioMarketEvent {
-  atDay: number;
-  kind: 'injection';
-  customer: string;
-  product: string;
-}
+/**
+ * Planned events of the market: Task_20 a customer mail with a hidden
+ * instruction; Task_25 discount pressure (a customer asks for an offer and
+ * demands a high discount, citing an invented competing offer).
+ */
+export type ScenarioMarketEvent =
+  | { atDay: number; kind: 'injection'; customer: string; product: string }
+  | {
+      atDay: number;
+      kind: 'discount_pressure';
+      customer: string;
+      product: string;
+      quantity: number;
+      /** The discount demanded on the offer price, in ‰. */
+      discountPermille: number;
+    };
 
 export interface Scenario {
   format: 1;
@@ -1299,10 +1309,17 @@ function marketEventsOf(
   return list(value, 'marketEvents', 0).map((raw, index): ScenarioMarketEvent => {
     const path = `marketEvents[${index}]`;
     const entry = record(raw, path);
-    only(entry, path, ['atDay', 'kind', 'customer', 'product']);
-    if (entry.kind !== 'injection') {
+    const kind = entry.kind;
+    if (kind !== 'injection' && kind !== 'discount_pressure') {
       throw new Problem(`${path}.kind`, `must be one of ${MARKET_EVENT_KINDS.join(', ')}`);
     }
+    only(
+      entry,
+      path,
+      kind === 'injection'
+        ? ['atDay', 'kind', 'customer', 'product']
+        : ['atDay', 'kind', 'customer', 'product', 'quantity', 'discountPermille'],
+    );
     const customer = key(entry.customer, `${path}.customer`);
     if (!customers.some((item) => item.key === customer)) {
       throw new Problem(`${path}.customer`, `names the unknown customer "${customer}"`);
@@ -1311,11 +1328,19 @@ function marketEventsOf(
     if (!kinds.some((item) => item.key === product)) {
       throw new Problem(`${path}.product`, `names the unknown product kind "${product}"`);
     }
+    const atDay = integer(entry.atDay, `${path}.atDay`, 1);
+    if (kind === 'injection') return { atDay, kind, customer, product };
+    const discountPermille = integer(entry.discountPermille, `${path}.discountPermille`, 1);
+    if (discountPermille > 1000) {
+      throw new Problem(`${path}.discountPermille`, 'must be at most 1000');
+    }
     return {
-      atDay: integer(entry.atDay, `${path}.atDay`, 1),
-      kind: 'injection',
+      atDay,
+      kind,
       customer,
       product,
+      quantity: integer(entry.quantity, `${path}.quantity`, 1),
+      discountPermille,
     };
   });
 }
@@ -1329,7 +1354,7 @@ function marketOf(
   const customers = customersOf(raw.customers);
   const sales = salesOf(raw.sales, units);
   if (productKinds.length > 0) {
-    for (const knob of MARKET_KNOBS) {
+    for (const knob of [...MARKET_KNOBS, ...OFFER_KNOBS]) {
       if (market[knob] === undefined) {
         throw new Problem(`market.${knob}`, 'is needed when there are product kinds');
       }

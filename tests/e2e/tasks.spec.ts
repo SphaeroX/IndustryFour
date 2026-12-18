@@ -172,12 +172,13 @@ test('org chart: actions and templates only within the own scope', async ({ page
   await expect(templates).toHaveText(['Keine Rechte']);
   await page.getByLabel('Bereich', { exact: true }).selectOption({ label: 'Halle 1' });
   // Holding "Aufgaben bearbeiten" himself, the foreman may hand on every template made of it.
+  // Task_25 (approved by the user, 18.12.2026): "Vertrieb" carries the offer rights the
+  // foreman does not hold, so he no longer hands it on.
   await expect(templates).toHaveText([
     'Keine Rechte',
     'Meister',
     'Instandhalter',
     'Mitarbeiter',
-    'Vertrieb',
     'Marketing',
     'Verfahrensentwickler',
   ]);

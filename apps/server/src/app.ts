@@ -58,6 +58,7 @@ import type { ModelConnectors } from './models/connector.ts';
 import { connectorsFromEnv } from './models/connectors/connector-config.ts';
 import { SIMULATED_CONNECTORS } from './connectors/simulated.ts';
 import { registerPurchasingRoutes, stockTile } from './purchasing/purchasing-routes.ts';
+import { registerSalesRoutes } from './sales/sales-routes.ts';
 import { DEFAULT_SIMULATION_MODULES } from './bank/bank-module.ts';
 import { registerLedgerRoutes } from './ledger/ledger-routes.ts';
 import { createModelLayer, type ModelLayer } from './models/model-layer.ts';
@@ -1044,6 +1045,16 @@ export async function buildApp(options: AppOptions): Promise<App> {
     inRequest: (request, fn) => inTenant(db, request, fn),
     identityOf: authOf,
     runAction: (request, reply, name, input) => runAction(catalog, request, reply, name, input),
+  });
+
+  // Task_25: offers to customers.
+  registerSalesRoutes(app, {
+    catalog,
+    action,
+    inRequest: (request, fn) => inTenant(db, request, fn),
+    identityOf: authOf,
+    runAction: (request, reply, name, input) => runAction(catalog, request, reply, name, input),
+    notFound: (reply) => sendError(reply, 404, { error: 'not_found' }),
   });
 
   // Task_21: machines, production orders, faults and maintenance.

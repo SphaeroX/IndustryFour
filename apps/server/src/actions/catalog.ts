@@ -46,6 +46,11 @@ export interface Spending {
   currency: string;
   counterparty: string;
   purpose: string;
+  /**
+   * Task_25: false when no standing approval may cover this run (an offer below
+   * the offer price of its product kind); it then needs a single approval.
+   */
+  coverable?: boolean;
 }
 
 export interface InputSchema<Input> {

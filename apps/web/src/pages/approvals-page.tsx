@@ -37,7 +37,11 @@ import {
 } from '../lib/approval-facts.ts';
 import { announceApprovalsChanged } from '../lib/task-count.ts';
 import { fieldErrorText } from './field-errors.ts';
+import { OfferCard } from './offer-card.tsx';
 import { ActorName, useDates, useSave } from './tasks-page.tsx';
+
+/** Task_25: actions about an offer; the card shows its terms beside the facts. */
+const OFFER_ACTIONS = new Set(['offer.send', 'offer.discount']);
 
 /**
  * Approvals of the inbox (design "eingang", states normal, liste, ohne-recht,
@@ -403,6 +407,10 @@ function ApprovalDetail({
           ))}
         </dl>
       </div>
+      {/* Task_25: what the decision approves, the current terms of the offer. */}
+      {OFFER_ACTIONS.has(approval.actionName) && typeof approval.input.taskId === 'string' ? (
+        <OfferCard taskId={approval.input.taskId} readOnly />
+      ) : null}
       <Alert
         kind="info"
         title={t('approvals.why.title')}

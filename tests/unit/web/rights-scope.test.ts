@@ -63,11 +63,12 @@ describe('grantableTemplates', () => {
     // The foreman holds exactly the foreman template in Halle 1 (and below).
     // Task_08: with task.work the foreman may also give the templates that hold
     // only task.work in the own unit (consequence of the approved template change).
+    // Task_25 (template change approved by the user on 18.12.2026): sales carries
+    // the rights of offers, which the foreman does not hold; he cannot give it.
     expect(grantableTemplates(foreman, 'me', LINIE_A, units)).toEqual([
       'foreman',
       'maintenance',
       'employee',
-      'sales',
       'marketing',
       'processEngineer',
     ]);

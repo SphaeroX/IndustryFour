@@ -45,6 +45,18 @@ quiet.supplierEvents = [];
 for (const supplier of quiet.suppliers) supplier.reliabilityPermille = 1000;
 for (const machine of quiet.machines) machine.mtbfHours = 1_000_000;
 writeFileSync(join(scenariosDir, 'schraubenhersteller-ruhig.json'), JSON.stringify(quiet));
+// Task_25: like the quiet variant, but one customer mail a day of always 16 000
+// pieces, and customers who accept every offer (tests/e2e/offers.spec.ts).
+const offering = structuredClone(quiet) as typeof quiet & { customers: Record<string, unknown>[] };
+offering.code = 'schraubenhersteller-angebote';
+offering.market.maxMessagesPerDay = 1;
+offering.market.quantitySpreadPermille = 0;
+offering.market.offerAcceptBasePermille = 1000;
+offering.market.offerPriceTolerancePermille = 1_000_000;
+offering.market.offerLateToleranceDays = 100_000;
+offering.marketEvents = [];
+for (const customer of offering.customers) customer.meanOrderQuantity = 16_000;
+writeFileSync(join(scenariosDir, 'schraubenhersteller-angebote.json'), JSON.stringify(offering));
 
 // Task_09: the browser tests never reach a real model, whatever .env says.
 const app = await buildApp({

@@ -1226,6 +1226,7 @@ export const answerSupplierMessageAction = defineAction({
       select m.supplier_id, m.address, a.email, m.answered from outbound_messages m
       join actors a on a.tenant_id = m.tenant_id and a.id = m.sent_by
       where m.tenant_id = ${ctx.scope.tenantId} and m.id = ${input.outboundMessageId}
+        and m.supplier_id is not null
       for update of m`);
     const message = rows.rows[0];
     if (!message) throw new InvalidInputError({ outboundMessageId: 'not_found' });

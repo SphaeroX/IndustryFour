@@ -146,6 +146,14 @@ export const PERMISSIONS = [
   'market_offer.set',
   /** Task_20: see the requests of customers (control room tile "order book"). */
   'customer_request.read',
+  /** Task_25: see offers and orders. */
+  'offer.read',
+  /** Task_25: draft the offer for a customer request (the system sets price and date). */
+  'offer.write',
+  /** Task_25: send an offer to the customer (agents with an approval or a standing approval). */
+  'offer.send',
+  /** Task_25: ask for a price below the offer price (always the decision of a human). */
+  'offer.discount',
   /** Task_21: machine data, OEE, faults and logbook of a machine (scope machine or unit). */
   'machine.read',
   /** Task_21: put a production order on a machine. */

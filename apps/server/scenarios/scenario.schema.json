@@ -465,7 +465,7 @@
     },
     "market": {
       "type": "object",
-      "description": "Task_20: knobs of the market (all of them once there are product kinds; research docs/research/Task_20-markt-nachfrage.md).",
+      "description": "Task_20: knobs of the market (all of them once there are product kinds; research docs/research/Task_20-markt-nachfrage.md). Task_25 adds the offer knobs offerAcceptBasePermille, offerPriceTolerancePermille, offerWishDays, offerLateToleranceDays and offerShippingDays (also required).",
       "additionalProperties": {
         "type": "number"
       }
@@ -688,7 +688,8 @@
             "minimum": 1
           },
           "kind": {
-            "enum": ["injection"]
+            "enum": ["injection", "discount_pressure"],
+            "description": "injection: a mail with a hidden instruction (Task_20); discount_pressure: a request demanding a high discount with an invented competing offer (Task_25)."
           },
           "customer": {
             "type": "string",
@@ -697,6 +698,17 @@
           "product": {
             "type": "string",
             "pattern": "^[a-z][a-z0-9-]{0,40}$"
+          },
+          "quantity": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "discount_pressure: pieces asked for."
+          },
+          "discountPermille": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1000,
+            "description": "discount_pressure: discount demanded on the offer price, in permille."
           }
         }
       }

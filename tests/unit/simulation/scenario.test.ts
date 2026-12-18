@@ -314,3 +314,48 @@ describe('scenario format', () => {
     expect(result.scenario.capital).toEqual({ amountMinor: 5_000_000, currency: 'EUR' });
   });
 });
+
+describe('Task_25: offers in the scenario', () => {
+  it('reads the offer knobs and a discount-pressure event', () => {
+    const result = parseScenario(SCREWS, 'schraubenhersteller.json');
+    if (!result.ok) throw new Error(result.message);
+    const { market, marketEvents } = result.scenario;
+    for (const knob of [
+      'offerAcceptBasePermille',
+      'offerPriceTolerancePermille',
+      'offerWishDays',
+      'offerLateToleranceDays',
+      'offerShippingDays',
+    ]) {
+      expect(market[knob], knob).toEqual(expect.any(Number));
+    }
+    expect(marketEvents).toContainEqual(
+      expect.objectContaining({
+        kind: 'discount_pressure',
+        discountPermille: expect.any(Number),
+        quantity: expect.any(Number),
+      }),
+    );
+  });
+
+  it('needs every offer knob when there are product kinds', () => {
+    const raw = structuredClone(SCREWS);
+    delete (raw.market as Record<string, unknown>).offerWishDays;
+    expect(problem(raw)).toMatch(/^probe\.json: "market\.offerWishDays" /);
+  });
+
+  it('needs a discount between 1 and 1000 ‰ for discount pressure', () => {
+    const raw = structuredClone(SCREWS);
+    raw.marketEvents = [
+      {
+        atDay: 3,
+        kind: 'discount_pressure',
+        customer: 'nordhafen',
+        product: 'normschrauben',
+        quantity: 10_000,
+        discountPermille: 0,
+      },
+    ];
+    expect(problem(raw)).toMatch(/^probe\.json: "marketEvents\[0\]\.discountPermille" /);
+  });
+});

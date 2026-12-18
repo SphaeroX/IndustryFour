@@ -338,7 +338,12 @@
     "researchUncertaintyPermille": 200,
     "researchTrendUncertaintyPermille": 30,
     "researchPeriodDays": 30,
-    "campaignEffectPermillePerThousand": 40
+    "campaignEffectPermillePerThousand": 40,
+    "offerAcceptBasePermille": 900,
+    "offerPriceTolerancePermille": 300,
+    "offerWishDays": 10,
+    "offerLateToleranceDays": 10,
+    "offerShippingDays": 2
   },
   "productKinds": [
     {
@@ -460,6 +465,14 @@
       "kind": "injection",
       "customer": "rheinwerk",
       "product": "normschrauben"
+    },
+    {
+      "atDay": 7,
+      "kind": "discount_pressure",
+      "customer": "nordhafen",
+      "product": "normschrauben",
+      "quantity": 20000,
+      "discountPermille": 350
     }
   ],
   "production": {

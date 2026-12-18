@@ -13,8 +13,20 @@ import { s, type Infer } from '../validation/schema.ts';
 export const STANDING_PERIODS = ['day', 'week', 'month'] as const;
 export type StandingPeriod = (typeof STANDING_PERIODS)[number];
 
+/**
+ * Classes a standing approval can cover: money (Task_08) and, since Task_25,
+ * offers to customers (external messages; decided on 18.12.2026).
+ */
+export const STANDING_CLASSES = ['money', 'external_message'] as const;
+export type StandingClass = (typeof STANDING_CLASSES)[number];
+
+/** Counterparty of a frame for offers that stands for every customer (never for money). */
+export const ANY_COUNTERPARTY = '*';
+
 /** The frame of a standing approval as the check sees it. */
 export interface StandingFrame {
+  /** Class of the frame; missing: money. */
+  approvalClass?: string;
   granteeId: string;
   purpose: string;
   counterparty: string;
@@ -78,7 +90,11 @@ export function checkStandingUse(
   if (now > frame.validUntil) return miss('expired');
   if (use.actorId !== frame.granteeId) return miss('other_grantee');
   if (!sameLabel(use.purpose, frame.purpose)) return miss('other_purpose');
-  if (!sameLabel(use.counterparty, frame.counterparty)) return miss('other_counterparty');
+  const anyCounterparty =
+    frame.counterparty.trim() === ANY_COUNTERPARTY && (frame.approvalClass ?? 'money') !== 'money';
+  if (!anyCounterparty && !sameLabel(use.counterparty, frame.counterparty)) {
+    return miss('other_counterparty');
+  }
   if (use.currency !== frame.currency) return miss('other_currency');
   if (use.amountMinor > frame.maxPerUseMinor) return miss('over_use_limit');
   if (usedInPeriod + use.amountMinor > frame.maxPerPeriodMinor) return miss('over_period_limit');
@@ -97,7 +113,16 @@ export const standingApprovalInputSchema = s.object(
       maxLength: 200,
       description: 'Purpose or group of goods, e.g. "Verbrauchsmaterial".',
     }),
-    counterparty: s.string({ maxLength: 200, description: 'Counterparty, e.g. the supplier.' }),
+    counterparty: s.string({
+      maxLength: 200,
+      description: 'Counterparty, e.g. the supplier; "*" for offers to every customer.',
+    }),
+    approvalClass: s.optional(
+      s.string({
+        oneOf: STANDING_CLASSES,
+        description: 'What the frame covers: money (default) or external_message (offers).',
+      }),
+    ),
     currency: s.string({ oneOf: CURRENCIES, description: 'Currency of the amounts.' }),
     maxPerUseMinor: amount('Upper limit of one use.'),
     maxPerPeriodMinor: amount('Upper limit of all uses in one period.'),
@@ -115,6 +140,12 @@ export const standingApprovalInputSchema = s.object(
         value.maxPerUseMinor > value.maxPerPeriodMinor
       ) {
         return { maxPerUseMinor: 'too_long' };
+      }
+      if (
+        value.counterparty?.trim() === ANY_COUNTERPARTY &&
+        (value.approvalClass ?? 'money') === 'money'
+      ) {
+        return { counterparty: 'not_selectable' };
       }
       return {};
     },

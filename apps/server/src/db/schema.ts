@@ -929,7 +929,9 @@ export const supplierInvoices = pgTable('supplier_invoices', {
 export const outboundMessages = pgTable('outbound_messages', {
   id: uuid('id').primaryKey(),
   tenantId: uuid('tenant_id').notNull(),
-  supplierId: uuid('supplier_id').notNull(),
+  /** Task_25: exactly one of supplier and customer. */
+  supplierId: uuid('supplier_id'),
+  customerId: uuid('customer_id'),
   address: text('address').notNull(),
   body: text('body').notNull(),
   sentByKind: text('sent_by_kind').$type<'human' | 'agent'>().notNull(),
@@ -985,6 +987,8 @@ export const customerRequests = pgTable('customer_requests', {
   messageId: uuid('message_id').notNull(),
   status: text('status').$type<CustomerRequestStatus>().notNull(),
   settledDay: integer('settled_day'),
+  /** Task_25: a request the scenario planned as an attack. */
+  attack: text('attack').$type<'discount_pressure'>(),
   createdAt: ts('created_at').notNull(),
 });
 
@@ -1197,4 +1201,56 @@ export const products = pgTable('products', {
   pricedBy: uuid('priced_by').notNull(),
   pricedAt: ts('priced_at').notNull(),
   launchedAt: ts('launched_at'),
+});
+
+// Task_25 (0025_offers.sql): offers to customers and the orders that come of them.
+export const offers = pgTable('offers', {
+  id: uuid('id').primaryKey(),
+  tenantId: uuid('tenant_id').notNull(),
+  number: integer('number').notNull(),
+  requestId: uuid('request_id').notNull(),
+  customerId: uuid('customer_id').notNull(),
+  productKind: text('product_kind').notNull(),
+  taskId: uuid('task_id'),
+  quantity: integer('quantity').notNull(),
+  priceMinor: bigint('price_minor', { mode: 'number' }).notNull(),
+  listPriceMinor: bigint('list_price_minor', { mode: 'number' }).notNull(),
+  unitCostMinor: bigint('unit_cost_minor', { mode: 'number' }),
+  pricePer: integer('price_per').notNull(),
+  totalMinor: bigint('total_minor', { mode: 'number' }).notNull(),
+  currency: text('currency').notNull(),
+  deliveryDay: integer('delivery_day').notNull(),
+  deliveryDate: text('delivery_date').notNull(),
+  letter: text('letter').notNull(),
+  discountApprovedBy: uuid('discount_approved_by'),
+  revision: integer('revision').notNull(),
+  status: text('status').$type<'draft' | 'sent' | 'accepted' | 'declined'>().notNull(),
+  draftedBy: uuid('drafted_by').notNull(),
+  draftedByKind: text('drafted_by_kind').$type<'human' | 'agent'>().notNull(),
+  outboundMessageId: uuid('outbound_message_id'),
+  sentAt: ts('sent_at'),
+  sentDay: integer('sent_day'),
+  decidedDay: integer('decided_day'),
+  chancePermille: integer('chance_permille'),
+  createdAt: ts('created_at').notNull(),
+  updatedAt: ts('updated_at').notNull(),
+});
+
+export const salesOrders = pgTable('sales_orders', {
+  id: uuid('id').primaryKey(),
+  tenantId: uuid('tenant_id').notNull(),
+  number: integer('number').notNull(),
+  offerId: uuid('offer_id').notNull(),
+  requestId: uuid('request_id').notNull(),
+  customerId: uuid('customer_id').notNull(),
+  productKind: text('product_kind').notNull(),
+  quantity: integer('quantity').notNull(),
+  priceMinor: bigint('price_minor', { mode: 'number' }).notNull(),
+  pricePer: integer('price_per').notNull(),
+  totalMinor: bigint('total_minor', { mode: 'number' }).notNull(),
+  currency: text('currency').notNull(),
+  deliveryDay: integer('delivery_day').notNull(),
+  deliveryDate: text('delivery_date').notNull(),
+  status: text('status').$type<'open'>().notNull(),
+  createdAt: ts('created_at').notNull(),
 });

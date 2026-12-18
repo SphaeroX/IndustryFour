@@ -112,6 +112,11 @@ export const SELECTABLE_AGENT_TOOLS = [
   'venture.propose',
   // Task_23: documents of the stages construction to marketing.
   'venture.write_document',
+  // Task_25: offers to customers (sending is an external message; a lower price
+  // is always the decision of a human).
+  'offer.draft',
+  'offer.send',
+  'offer.discount',
   // Task_15: create a time-limited helper (co-worker) for a part of a task.
   'helper.create',
   // Task_16: the project room and its handoff documents (rights come from taking part).

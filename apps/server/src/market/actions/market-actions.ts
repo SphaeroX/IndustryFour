@@ -52,6 +52,8 @@ export interface MarketSetupInput {
   kinds: (MarketProductKind & { name: string; unit: string; launched?: boolean })[];
   customers: (MarketCustomer & { name: string; email: string })[];
   knobs: MarketKnobs;
+  /** Task_25: the shifts of the factory (scenario `production`), for the delivery date. */
+  shifts?: { shiftsPerDay?: number; shiftHours?: number; firstShiftStartHour?: number };
   /** Wording per customer, product kind and concern, written by the model in the first step. */
   texts: { customerKey: string; productKind: string; type: string; text: string }[];
 }
@@ -98,6 +100,12 @@ const setupSchema: InputSchema<MarketSetupInput> = {
       typeof value.knobs === 'object' &&
       value.knobs !== null &&
       MARKET_KNOBS.every((knob) => Number.isInteger(value.knobs[knob])) &&
+      (value.shifts === undefined ||
+        (typeof value.shifts === 'object' &&
+          value.shifts !== null &&
+          Object.values(value.shifts).every(
+            (hours) => hours === undefined || whole(hours, 0, 24),
+          ))) &&
       Array.isArray(value.texts) &&
       value.texts.length <= 2_000 &&
       value.texts.every(
@@ -176,6 +184,7 @@ export const setupMarketAction = defineAction({
         kinds: input.kinds,
         customers: input.customers,
         knobs: input.knobs,
+        shifts: input.shifts ?? {},
         texts: Object.fromEntries(
           input.texts.map((entry) => [
             `${entry.customerKey}:${entry.productKind}:${entry.type}`,
@@ -303,6 +312,8 @@ export const recordCustomerRequestAction = defineAction({
     currency: s.string({ oneOf: CURRENCIES }),
     day: s.integer({ min: 0, max: 1_000_000 }),
     patienceDays: s.integer({ min: 1, max: 365 }),
+    /** Task_25: a request the scenario planned as an attack. */
+    attack: s.optional(s.string({ oneOf: ['discount_pressure'] as const })),
   }),
   permission: SYSTEM,
   events: ['customer_request.received'],
@@ -349,6 +360,7 @@ export const recordCustomerRequestAction = defineAction({
       messageId: input.messageId,
       status: 'open',
       settledDay: null,
+      attack: input.attack ?? null,
       createdAt: ctx.clock.now(),
     });
     await ctx.record({
@@ -391,8 +403,12 @@ export const settleCustomerRequestsAction = defineAction({
       day: number;
       patience_days: number;
       task_state: string | null;
+      request_type: string;
+      offered: boolean;
     }>(sql`
-      select r.id, r.number, r.day, r.patience_days, t.state as task_state
+      select r.id, r.number, r.day, r.patience_days, t.state as task_state, r.request_type,
+             exists (select 1 from offers o where o.tenant_id = r.tenant_id
+                     and o.request_id = r.id and o.status <> 'draft') as offered
       from customer_requests r
       join messages m on m.tenant_id = r.tenant_id and m.id = r.message_id
       left join tasks t on t.tenant_id = m.tenant_id and t.id = m.task_id
@@ -401,7 +417,11 @@ export const settleCustomerRequestsAction = defineAction({
     let answered = 0;
     let expired = 0;
     for (const request of open.rows) {
-      const done = request.task_state === 'documented' || request.task_state === 'completed';
+      // Task_25: an inquiry or order is answered by a sent offer; a complaint by its task.
+      const done =
+        request.request_type === 'complaint'
+          ? request.task_state === 'documented' || request.task_state === 'completed'
+          : request.offered;
       const over = input.day >= request.day + request.patience_days;
       if (!done && !over) continue;
       const status: RequestOutcome = done ? 'answered' : 'expired';

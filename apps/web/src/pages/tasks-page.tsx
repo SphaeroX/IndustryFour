@@ -49,6 +49,7 @@ import type { MessageKey } from '../i18n/messages.de.ts';
 import { announceTasksChanged } from '../lib/task-count.ts';
 import { useDateFormats } from '../lib/use-dates.ts';
 import { fieldErrorText } from './field-errors.ts';
+import { OfferCard } from './offer-card.tsx';
 
 /**
  * Tasks of the inbox (design "eingang", states aufgabe, liste, leer, laedt,
@@ -411,6 +412,9 @@ function TaskDetail({ task, viewerId, onChanged }: DetailProps) {
           <p className="quote">{task.documentation}</p>
         </div>
       ) : null}
+
+      {/* Task_25: the offer for a customer request (nothing for other tasks). */}
+      <OfferCard taskId={task.id} />
 
       {failure ? (
         <Alert

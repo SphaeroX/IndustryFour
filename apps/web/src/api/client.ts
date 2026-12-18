@@ -55,6 +55,7 @@ import type {
   VentureDetailView,
   VenturesPageView,
   VentureSummaryView,
+  TaskOfferView,
 } from '@industryfour/core';
 
 export type ApiResult<T> = { ok: true; data: T } | { ok: false; status: number; error: ApiError };
@@ -242,6 +243,27 @@ export const api = {
     request<LedgerView>('POST', `/api/ledger/entries/${encodeURIComponent(entryId)}/reverse`, {
       reason,
     }),
+  // Task_25: the offer for the customer request of a task; the offer price of a kind.
+  setMarketOffer: (productKind: string, priceMinor: number) =>
+    request<{ offer: unknown }>('POST', '/api/market-offers', { productKind, priceMinor }),
+  getTaskOffer: (taskId: string) =>
+    request<TaskOfferView>('GET', `/api/tasks/${encodeURIComponent(taskId)}/offer`),
+  draftOffer: (taskId: string, letter: string) =>
+    request<{ offer: unknown }>('POST', `/api/tasks/${encodeURIComponent(taskId)}/offer`, {
+      letter,
+    }),
+  sendOffer: (taskId: string, revision: number) =>
+    request<{ offer: unknown } | Requested>(
+      'POST',
+      `/api/tasks/${encodeURIComponent(taskId)}/offer/send`,
+      { revision },
+    ),
+  discountOffer: (taskId: string, priceMinor: number) =>
+    request<{ offer: unknown } | Requested>(
+      'POST',
+      `/api/tasks/${encodeURIComponent(taskId)}/offer/discount`,
+      { priceMinor },
+    ),
   /** Task_21: machines, production orders, faults and maintenance. */
   getMachines: () => request<MachinesPageView>('GET', '/api/machines'),
   // Task_22: ventures of product development.

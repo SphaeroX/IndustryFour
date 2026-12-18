@@ -4,6 +4,8 @@ import { Link, useNavigate } from 'react-router';
 import {
   formatMinorUnits,
   parseMoneyInput,
+  ANY_COUNTERPARTY,
+  STANDING_CLASSES,
   STANDING_PERIODS,
   type StandingApprovalListView,
   type StandingApprovalView,
@@ -60,7 +62,18 @@ function StandingItem({
       <ActorAvatar kind={person.kind} name={person.displayName} />
       <span className="list-main">
         <span className="list-title">
-          {t('standing.item.title', { purpose: item.purpose, counterparty: item.counterparty })}
+          {t(
+            item.approvalClass === 'external_message'
+              ? 'standing.item.titleOffers'
+              : 'standing.item.title',
+            {
+              purpose: item.purpose,
+              counterparty:
+                item.counterparty === ANY_COUNTERPARTY
+                  ? t('standing.anyCustomer')
+                  : item.counterparty,
+            },
+          )}
         </span>
         <span className="list-meta" style={{ whiteSpace: 'normal' }}>
           {t('standing.item.meta', {
@@ -123,6 +136,7 @@ function EmptyLine({ text }: { text: string }) {
 
 const EMPTY_FRAME = {
   granteeId: '',
+  approvalClass: 'money',
   purpose: '',
   counterparty: '',
   maxPerUse: '',
@@ -156,6 +170,8 @@ function GrantForm({ view, onSaved }: { view: StandingApprovalListView; onSaved:
     const data = await run(() =>
       api.createStandingApproval({
         granteeId: form.granteeId,
+        // Task_25: a frame for offers to customers (class external_message).
+        approvalClass: form.approvalClass,
         purpose: form.purpose,
         counterparty: form.counterparty,
         currency: 'EUR',
@@ -203,6 +219,23 @@ function GrantForm({ view, onSaved }: { view: StandingApprovalListView; onSaved:
             </option>
           ))}
         </SelectField>
+        <SelectField
+          id="standing-class"
+          label={t('standing.form.class')}
+          hint={t(
+            form.approvalClass === 'external_message'
+              ? 'standing.form.class.external_message.hint'
+              : 'standing.form.class.money.hint',
+          )}
+          error={fieldErrorText(i18n, 'standing.form', 'approvalClass', errors.approvalClass)}
+          {...bind('approvalClass')}
+        >
+          {STANDING_CLASSES.map((approvalClass) => (
+            <option key={approvalClass} value={approvalClass}>
+              {t(`standing.class.${approvalClass}`)}
+            </option>
+          ))}
+        </SelectField>
         <TextField
           id="standing-purpose"
           label={t('standing.form.purpose')}
@@ -213,6 +246,9 @@ function GrantForm({ view, onSaved }: { view: StandingApprovalListView; onSaved:
         <TextField
           id="standing-counterparty"
           label={t('standing.form.counterparty')}
+          {...(form.approvalClass === 'external_message'
+            ? { hint: t('standing.form.counterparty.anyHint') }
+            : {})}
           error={fieldErrorText(i18n, 'standing.form', 'counterparty', errors.counterparty)}
           {...bind('counterparty')}
         />

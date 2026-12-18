@@ -286,9 +286,11 @@ button.switch { all: unset; display: inline-flex; align-items: center; gap: var(
 dialog.dialog::backdrop { background: var(--scrim); }
 dialog.dialog { margin: auto; max-height: calc(100vh - 32px); }
 dialog.dialog:not([open]) { display: none; }
-.facts { display: grid; grid-template-columns: max-content 1fr; gap: var(--space-1) var(--space-4); margin: 0; font-size: 14px; }
+.facts { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: var(--space-1) var(--space-4); margin: 0; font-size: 14px; }
 .facts dt { color: var(--text-secondary); }
 .facts dd { margin: 0; font-weight: 500; }
+/* A long name ("Marktforschungs-Agent KI") wraps in a narrow card instead of widening the page. */
+.facts dd .nowrap { white-space: normal; }
 .facts dd.num { font-variant-numeric: tabular-nums; }
 
 /* ---------- Kennzahl-Kachel ---------- */

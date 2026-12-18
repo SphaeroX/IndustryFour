@@ -54,10 +54,11 @@ export const createStandingApprovalAction = defineAction({
     if (!decide?.allowed || decide.withApproval) throw new ActionDeniedError('may_not_decide');
     const id = randomUUID();
     const now = ctx.clock.now();
+    const approvalClass = input.approvalClass ?? 'money';
     await ctx.scope.tx.insert(standingApprovals).values({
       id,
       tenantId: ctx.scope.tenantId,
-      approvalClass: 'money',
+      approvalClass,
       purpose: input.purpose,
       counterparty: input.counterparty,
       granteeId: grantee.id,
@@ -73,7 +74,7 @@ export const createStandingApprovalAction = defineAction({
       subject: { type: 'standing_approval', id },
       payload: {
         standingApprovalId: id,
-        approvalClass: 'money',
+        approvalClass,
         granteeId: grantee.id,
         currency: input.currency,
         maxPerUseMinor: input.maxPerUseMinor,

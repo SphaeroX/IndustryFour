@@ -156,6 +156,16 @@ export const EVENT_NAMES = [
   'venture.returned',
   'product.priced',
   'product.launched',
+  // Task_25: offers to customers and orders.
+  'offer.drafted',
+  'offer.revised',
+  'offer.discounted',
+  'offer.sent',
+  'offer.viewed',
+  'offer.listed',
+  'offer.accepted',
+  'offer.declined',
+  'sales_order.created',
 ] as const;
 
 /** Object types this version can name (filter "Objekt"). */
@@ -197,6 +207,8 @@ export const SUBJECT_TYPES = [
   'venture',
   'venture_settings',
   'product',
+  'offer',
+  'sales_order',
 ] as const;
 
 function isKey(key: string): key is MessageKey {

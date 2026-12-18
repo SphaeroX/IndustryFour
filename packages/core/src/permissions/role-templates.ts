@@ -77,6 +77,11 @@ export const ROLE_TEMPLATES = {
     'market.research',
     'market_offer.set',
     'customer_request.read',
+    // Task_25: offers and orders.
+    'offer.read',
+    'offer.write',
+    'offer.send',
+    'offer.discount',
     // Task_21: machines and production.
     'machine.read',
     'production_order.create',
@@ -171,7 +176,16 @@ export const ROLE_TEMPLATES = {
     'task.work',
     'knowledge.search',
   ).concat(HUMAN_MESSAGES),
-  sales: inOwnUnit('task.work', 'knowledge.search').concat(HUMAN_MESSAGES),
+  // Task_25: offers of the own unit (the customer requests of Vertrieb).
+  sales: inOwnUnit(
+    'task.work',
+    'knowledge.search',
+    'customer_request.read',
+    'offer.read',
+    'offer.write',
+    'offer.send',
+    'offer.discount',
+  ).concat(HUMAN_MESSAGES),
   marketing: inOwnUnit('task.work', 'knowledge.search').concat(HUMAN_MESSAGES),
   accounting: inOwnUnit(
     'task.work',

@@ -462,6 +462,8 @@ export async function unansweredMessages(scope: TenantScope) {
   }>(sql`
     select id, supplier_id, sent_by from outbound_messages
     where tenant_id = ${scope.tenantId} and answered = false
+      -- Task_25: offers to customers are outbound messages too; no supplier answers them.
+      and supplier_id is not null
     order by sent_at, id`);
   return rows.rows.map((row) => ({
     id: row.id,
