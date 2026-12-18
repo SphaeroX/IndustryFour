@@ -11,6 +11,7 @@ import { ControlRoomPage } from './pages/control-room-page.tsx';
 import { LedgerPage } from './pages/ledger-page.tsx';
 import { PurchasingPage } from './pages/purchasing-page.tsx';
 import { MachinePage, MachinesPage } from './pages/machines-page.tsx';
+import { SalesOrderPage } from './pages/sales-order-page.tsx';
 import { VenturePage, VenturesPage } from './pages/ventures-page.tsx';
 import { HomePage } from './pages/home-page.tsx';
 import { LoginPage } from './pages/login-page.tsx';
@@ -81,6 +82,7 @@ function AppRoutes() {
         <Route path="/purchasing" element={<PurchasingPage />} />
         <Route path="/machines" element={<MachinesPage />} />
         <Route path="/machines/:machineId" element={<MachinePage />} />
+        <Route path="/sales-orders/:orderId" element={<SalesOrderPage />} />
         <Route path="/ventures" element={<VenturesPage />} />
         <Route path="/ventures/:ventureId" element={<VenturePage />} />
         <Route path="/project-rooms" element={<ProjectListPage />} />

@@ -2,7 +2,7 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import type { TaskOfferView } from '@industryfour/core';
 import type { ActionCatalog } from '../actions/catalog.ts';
 import type { TenantScope } from '../db/database.ts';
-import { taskOffer } from './sales-repository.ts';
+import { salesOrderChain, salesOrderOfTask, taskOffer } from './sales-repository.ts';
 
 /**
  * Routes of offers (Task_25). Reading needs `offer.read`; drafting, a lower
@@ -54,6 +54,30 @@ export function registerSalesRoutes(app: FastifyInstance, ctx: SalesRouteContext
       });
       if (!view) return ctx.notFound(reply);
       return view;
+    },
+  );
+
+  // Task_26: an order with its chain, and the order a task belongs to.
+  app.get<{ Params: { id: string } }>(
+    '/api/sales-orders/:id',
+    action('sales_order.view'),
+    async (request, reply) => {
+      const view = await inRequest(request, (scope) =>
+        salesOrderChain(scope, request.params.id).catch(() => null),
+      );
+      if (!view) return ctx.notFound(reply);
+      return view;
+    },
+  );
+  app.get<{ Params: { id: string } }>(
+    '/api/tasks/:id/sales-order',
+    action('sales_order.view'),
+    async (request, reply) => {
+      const found = await inRequest(request, (scope) =>
+        salesOrderOfTask(scope, request.params.id).catch(() => null),
+      );
+      if (!found) return ctx.notFound(reply);
+      return found;
     },
   );
 

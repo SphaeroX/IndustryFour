@@ -13,7 +13,13 @@ const FNV_PRIME = 0x100000001b3n;
 const TWO_POW_53 = 2 ** 53;
 
 /** The subsystems of the outside world, each with its own stream. */
-export const SIMULATION_SUBSYSTEMS = ['bank', 'market', 'suppliers', 'production'] as const;
+export const SIMULATION_SUBSYSTEMS = [
+  'bank',
+  'market',
+  'suppliers',
+  'production',
+  'sales',
+] as const;
 export type SimulationSubsystem = (typeof SIMULATION_SUBSYSTEMS)[number];
 
 export interface Random {

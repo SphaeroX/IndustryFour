@@ -63,5 +63,6 @@ export * from './ventures/construction.ts';
 export * from './ventures/regulations.ts';
 export * from './ventures/costing.ts';
 export * from './ventures/views.ts';
+export * from './sales/fulfilment.ts';
 export * from './sales/offers.ts';
 export * from './sales/views.ts';

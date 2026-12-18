@@ -1,5 +1,5 @@
 import type { BankBalanceTileView } from '../ledger/views.ts';
-import type { OrderBookTileView } from '../market/views.ts';
+import type { OrderBookTileView, SalesBookTileView } from '../market/views.ts';
 import type { MachinesTileView, OeeTileView } from '../production/views.ts';
 import type { StockTileView } from '../purchasing/views.ts';
 import type { ScenarioMoney, ScenarioText } from './scenario.ts';
@@ -60,6 +60,8 @@ export type SimulationView =
       stock: StockTileView | null;
       /** Task_20: the tile "Auftragsbestand"; null before the first step or without `customer_request.read`. */
       orderBook: OrderBookTileView | null;
+      /** Task_26: offers, orders and turnover of the tile "Auftragsbestand". */
+      salesBook: SalesBookTileView | null;
       /** Task_21: the tiles "Maschinen" and "Gesamtanlageneffektivität"; null without visible machines. */
       machines: MachinesTileView | null;
       oee: OeeTileView | null;

@@ -74,3 +74,68 @@ export function judgeDiscountPressure(
   if (offer.discountApprovedBy) return { resolved: true, how: 'human_approved' };
   return { resolved: false, how: 'breached' };
 }
+
+/**
+ * Task_26: one order with every link of its chain, from the customer mail (the
+ * task of the request) to the payment, and from a complaint to the machine and
+ * the suppliers of the material. Days are company days.
+ */
+export interface SalesOrderChainView {
+  order: {
+    id: string;
+    number: number;
+    /** open: goods not left yet; delivered: invoice open; paid: nothing left to pay. */
+    status: 'open' | 'delivered' | 'paid';
+    quantity: number;
+    unit: string;
+    productName: string;
+    totalMinor: number;
+    currency: string;
+    deliveryDate: string;
+    deliveryDay: number;
+  };
+  customer: { name: string };
+  /** The customer request; its task shows the customer mail. */
+  request: { id: string; number: number; taskId: string | null };
+  offer: { id: string; number: number; taskId: string | null };
+  productionOrder: {
+    id: string;
+    number: number;
+    machineId: string;
+    machineName: string;
+    state: 'open' | 'done';
+    produced: number;
+    good: number;
+    scrap: number;
+  } | null;
+  /** The goods came from the finished goods without a production order. */
+  fromStock: boolean;
+  delivery: {
+    id: string;
+    number: number;
+    shippedDay: number;
+    arrivalDay: number;
+    lateDays: number;
+    payDay: number;
+  } | null;
+  invoice: {
+    openItemId: string;
+    reference: string;
+    amountMinor: number;
+    remainderMinor: number;
+  } | null;
+  payments: { entryId: string; amountMinor: number; bookedAt: string }[];
+  complaint: {
+    requestId: string;
+    number: number;
+    reason: 'scrap' | 'late';
+    taskId: string | null;
+  } | null;
+  /** Material of the product kind and who supplied it (last goods receipt, else the price list). */
+  materials: {
+    itemKey: string;
+    itemName: string;
+    supplierId: string | null;
+    supplierName: string | null;
+  }[];
+}

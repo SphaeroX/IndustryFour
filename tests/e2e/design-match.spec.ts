@@ -643,6 +643,8 @@ const CONTROL_ROOM = {
     // Task_20: the customers of the app's run asked on day 0, the design's on day 14.
     '[data-tile="auftragsbestand"] .kpi-value',
     '[data-tile="auftragsbestand"] .kpi-delta',
+    // Task_26: the counts and the turnover of the order book are the run's.
+    '[data-tile="auftragsbestand"] .mini-facts dd',
     // Task_21: the machines of the scenario have other names than the design's,
     // and the figure of the first hour is not the design's of day 14.
     '[data-tile="maschinen"] tbody td',
@@ -652,16 +654,15 @@ const CONTROL_ROOM = {
   // the design's running company (costs, events) has no counterpart in a new run.
   designRemove: [
     '.tiles > .tile:not([data-tile="uhr"], [data-tile="kontostand"], [data-tile="agentenkosten"], [data-tile="auftragsbestand"], [data-tile="lager"], [data-tile="maschinen"], [data-tile="oee"], [data-tile="ereignisstrom"])',
-    // Task_20: offers, orders and turnover come with Tasks 22 and 24.
-    '[data-tile="auftragsbestand"] .mini-facts',
     '[data-tile="agentenkosten"] .mini-facts',
     '[data-tile="agentenkosten"] .source-tag',
     '[data-tile="ereignisstrom"] .stream > li',
   ].join(', '),
   // Addition (docs/design.md): the tile for a new run.
-  // Task_20 (addition, docs/design.md): inquiries and order requests of the order book.
+  // Task_20 (addition, docs/design.md): the order requests of the order book; Task_26
+  // brings the design's offers, orders and turnover, so the rest is compared again.
   remove:
-    '[data-tile="lauf"], [data-tile="ereignisstrom"] .stream > li, [data-tile="auftragsbestand"] .mini-facts',
+    '[data-tile="lauf"], [data-tile="ereignisstrom"] .stream > li, [data-tile="auftragsbestand"] .mini-facts > :is(dt, dd):nth-of-type(2)',
 };
 
 /**

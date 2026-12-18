@@ -293,6 +293,17 @@ describe('the simulation clock', () => {
     expect((await clockOf(firm)).tick).toBe(1);
   });
 
+  it('a step by hand while a step of the clock still runs moves the clock once more', async () => {
+    // Task_26: paused while a tick of the running clock was still busy, "Ein
+    // Schritt" waited for that tick and then did nothing of its own.
+    const firm = await fromScenario();
+    const running = app.simulation.step(tenantOf(firm));
+    const reply = await post(firm.cookie, '/api/simulation/step');
+    expect(reply.status).toBe(200);
+    expect((await running).status).toBe('stepped');
+    expect((await clockOf(firm)).tick).toBe(2);
+  });
+
   it('counts the days in the time zone of the company', async () => {
     const firm = await fromScenario();
     for (let i = 0; i < 16; i++) await app.simulation.step(tenantOf(firm));

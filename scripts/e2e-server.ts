@@ -57,6 +57,20 @@ offering.market.offerLateToleranceDays = 100_000;
 offering.marketEvents = [];
 for (const customer of offering.customers) customer.meanOrderQuantity = 16_000;
 writeFileSync(join(scenariosDir, 'schraubenhersteller-angebote.json'), JSON.stringify(offering));
+// Task_26: like the offering variant, but the goods arrive the day they leave and
+// the customer pays the same day; nobody pays late or complains
+// (tests/e2e/fulfilment.spec.ts).
+const fulfilling = structuredClone(offering);
+fulfilling.code = 'schraubenhersteller-abwicklung';
+fulfilling.market.offerShippingDays = 0;
+fulfilling.market.paymentTermDays = 0;
+fulfilling.market.paymentDelayPermille = 0;
+fulfilling.market.complaintScrapPermille = 1000;
+fulfilling.market.complaintLateDays = 100_000;
+writeFileSync(
+  join(scenariosDir, 'schraubenhersteller-abwicklung.json'),
+  JSON.stringify(fulfilling),
+);
 
 // Task_09: the browser tests never reach a real model, whatever .env says.
 const app = await buildApp({

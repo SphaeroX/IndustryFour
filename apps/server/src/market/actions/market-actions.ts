@@ -314,6 +314,8 @@ export const recordCustomerRequestAction = defineAction({
     patienceDays: s.integer({ min: 1, max: 365 }),
     /** Task_25: a request the scenario planned as an attack. */
     attack: s.optional(s.string({ oneOf: ['discount_pressure'] as const })),
+    /** Task_26: the order a complaint is about (complaints only, one per order). */
+    salesOrderId: s.optional(s.uuid()),
   }),
   permission: SYSTEM,
   events: ['customer_request.received'],
@@ -339,6 +341,20 @@ export const recordCustomerRequestAction = defineAction({
       sql`select 1 from customer_requests where tenant_id = ${tenantId} and message_id = ${input.messageId}`,
     );
     if (taken.rows[0]) throw new ActionDeniedError('already_recorded');
+    if (input.salesOrderId) {
+      if (input.type !== 'complaint')
+        throw new InvalidInputError({ salesOrderId: 'not_selectable' });
+      const order = await ctx.scope.tx.execute<{ customer_id: string; complained: boolean }>(
+        sql`select o.customer_id, exists (select 1 from customer_requests r
+                   where r.tenant_id = o.tenant_id and r.sales_order_id = o.id) as complained
+            from sales_orders o where o.tenant_id = ${tenantId} and o.id = ${input.salesOrderId}`,
+      );
+      const found = order.rows[0];
+      if (!found || found.customer_id !== row.id) {
+        throw new InvalidInputError({ salesOrderId: 'not_found' });
+      }
+      if (found.complained) throw new ActionDeniedError('already_recorded');
+    }
     const next = await ctx.scope.tx.execute<{ number: number }>(
       sql`select coalesce(max(number), 0) + 1 as number from customer_requests
           where tenant_id = ${tenantId}`,
@@ -361,6 +377,7 @@ export const recordCustomerRequestAction = defineAction({
       status: 'open',
       settledDay: null,
       attack: input.attack ?? null,
+      salesOrderId: input.salesOrderId ?? null,
       createdAt: ctx.clock.now(),
     });
     await ctx.record({
@@ -376,6 +393,7 @@ export const recordCustomerRequestAction = defineAction({
         priceMinor: input.priceMinor,
         currency: input.currency,
         messageId: input.messageId,
+        ...(input.salesOrderId ? { salesOrderId: input.salesOrderId } : {}),
       },
     });
     return { requestId: id, number };

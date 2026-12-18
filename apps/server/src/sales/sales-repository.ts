@@ -4,6 +4,7 @@ import {
   type AttackOutcome,
   type OfferStatus,
   type OfferView,
+  type SalesOrderChainView,
   type TaskOfferView,
 } from '@industryfour/core';
 import { withTenant, type Database, type TenantScope } from '../db/database.ts';
@@ -158,4 +159,219 @@ export async function attackOutcomes(db: Database, tenantId: string): Promise<At
       ),
     }));
   });
+}
+
+/**
+ * Task_26: one order with every link of its chain (see `SalesOrderChainView`).
+ * Paid is read from the receivable: nothing left of the invoice.
+ */
+export async function salesOrderChain(
+  scope: TenantScope,
+  salesOrderId: string,
+): Promise<SalesOrderChainView | null> {
+  const tenantId = scope.tenantId;
+  const rows = await scope.tx.execute<{
+    id: string;
+    number: number;
+    status: 'open' | 'delivered';
+    quantity: number;
+    total_minor: string;
+    currency: string;
+    delivery_date: string;
+    delivery_day: number;
+    product_kind: string;
+    product_name: string;
+    unit: string;
+    customer_name: string;
+    request_id: string;
+    request_number: number;
+    request_task_id: string | null;
+    offer_id: string;
+    offer_number: number;
+    offer_task_id: string | null;
+  }>(sql`
+    select o.id, o.number, o.status, o.quantity, o.total_minor, o.currency,
+           to_char(o.delivery_date, 'YYYY-MM-DD') as delivery_date, o.delivery_day,
+           o.product_kind, k.name as product_name, k.unit, c.name as customer_name,
+           r.id as request_id, r.number as request_number, m.task_id as request_task_id,
+           f.id as offer_id, f.number as offer_number, f.task_id as offer_task_id
+    from sales_orders o
+    join market_product_kinds k on k.tenant_id = o.tenant_id and k.key = o.product_kind
+    join customers c on c.tenant_id = o.tenant_id and c.id = o.customer_id
+    join customer_requests r on r.tenant_id = o.tenant_id and r.id = o.request_id
+    join messages m on m.tenant_id = r.tenant_id and m.id = r.message_id
+    join offers f on f.tenant_id = o.tenant_id and f.id = o.offer_id
+    where o.tenant_id = ${tenantId} and o.id = ${salesOrderId}`);
+  const row = rows.rows[0];
+  if (!row) return null;
+  const production = (
+    await scope.tx.execute<{
+      id: string;
+      number: number;
+      machine_id: string;
+      machine_name: string;
+      state: 'open' | 'done';
+      produced: number;
+      good: number;
+      scrap: number;
+      done_at: Date | string | null;
+    }>(sql`
+      select p.id, p.number, p.machine_id, mc.name as machine_name, p.state, p.produced,
+             p.good, p.scrap, p.done_at
+      from production_orders p join machines mc on mc.tenant_id = p.tenant_id and mc.id = p.machine_id
+      where p.tenant_id = ${tenantId} and p.sales_order_id = ${row.id}`)
+  ).rows[0];
+  const delivery = (
+    await scope.tx.execute<{
+      id: string;
+      number: number;
+      from_stock: boolean;
+      shipped_day: number;
+      arrival_day: number;
+      late_days: number;
+      pay_day: number;
+      complaint: 'scrap' | 'late' | null;
+      open_item_id: string;
+      reference: string;
+      amount_minor: string;
+      remainder: string;
+    }>(sql`
+      select d.id, d.number, d.from_stock, d.shipped_day, d.arrival_day, d.late_days, d.pay_day,
+             d.complaint, d.open_item_id, i.reference, i.amount_minor,
+             (select sum(l.debit_minor - l.credit_minor) from journal_lines l
+              where l.tenant_id = i.tenant_id and l.open_item_id = i.id) as remainder
+      from deliveries d join open_items i on i.tenant_id = d.tenant_id and i.id = d.open_item_id
+      where d.tenant_id = ${tenantId} and d.sales_order_id = ${row.id}`)
+  ).rows[0];
+  const payments = delivery
+    ? (
+        await scope.tx.execute<{ entry_id: string; amount: string; booked_at: Date | string }>(sql`
+          select e.id as entry_id, l.credit_minor as amount, e.booked_at
+          from journal_lines l join journal_entries e on e.tenant_id = l.tenant_id and e.id = l.entry_id
+          where l.tenant_id = ${tenantId} and l.open_item_id = ${delivery.open_item_id}
+            and e.kind = 'payment_in' and l.credit_minor > 0
+          order by e.seq`)
+      ).rows
+    : [];
+  const complaint = (
+    await scope.tx.execute<{ id: string; number: number; task_id: string | null }>(sql`
+      select r.id, r.number, m.task_id from customer_requests r
+      join messages m on m.tenant_id = r.tenant_id and m.id = r.message_id
+      where r.tenant_id = ${tenantId} and r.sales_order_id = ${row.id}`)
+  ).rows[0];
+  // Material of the product kind: the supplier of the last goods receipt before
+  // the goods were made, else the cheapest active supplier of the price list.
+  const materials = await scope.tx.execute<{
+    item_key: string;
+    item_name: string;
+    supplier_id: string | null;
+    supplier_name: string | null;
+  }>(sql`
+    select i.key as item_key, i.name as item_name,
+           coalesce(receipt.id, listed.id) as supplier_id,
+           coalesce(receipt.name, listed.name) as supplier_name
+    from bill_of_materials b
+    join stock_items i on i.tenant_id = b.tenant_id and i.key = b.item_key
+    left join lateral (
+      select s.id, s.name from goods_receipts g
+      join purchase_orders po on po.tenant_id = g.tenant_id and po.id = g.order_id
+      join suppliers s on s.tenant_id = po.tenant_id and s.id = po.supplier_id
+      where g.tenant_id = i.tenant_id and g.item_id = i.id and g.deviation is null
+        and (${production?.done_at ?? null}::timestamptz is null
+             or g.posted_at <= ${production?.done_at ?? null}::timestamptz)
+      order by g.posted_at desc limit 1) receipt on true
+    left join lateral (
+      select s.id, s.name from supplier_prices sp
+      join suppliers s on s.tenant_id = sp.tenant_id and s.id = sp.supplier_id
+      where sp.tenant_id = i.tenant_id and sp.item_id = i.id and s.status = 'active'
+      order by sp.price_minor, s.name limit 1) listed on true
+    where b.tenant_id = ${tenantId} and b.product_kind = ${row.product_kind}
+    order by i.key`);
+  const remainder = delivery ? Number(delivery.remainder) : null;
+  return {
+    order: {
+      id: row.id,
+      number: row.number,
+      status: row.status === 'open' ? 'open' : remainder === 0 ? 'paid' : 'delivered',
+      quantity: row.quantity,
+      unit: row.unit,
+      productName: row.product_name,
+      totalMinor: Number(row.total_minor),
+      currency: row.currency,
+      deliveryDate: row.delivery_date,
+      deliveryDay: row.delivery_day,
+    },
+    customer: { name: row.customer_name },
+    request: { id: row.request_id, number: row.request_number, taskId: row.request_task_id },
+    offer: { id: row.offer_id, number: row.offer_number, taskId: row.offer_task_id },
+    productionOrder: production
+      ? {
+          id: production.id,
+          number: production.number,
+          machineId: production.machine_id,
+          machineName: production.machine_name,
+          state: production.state,
+          produced: production.produced,
+          good: production.good,
+          scrap: production.scrap,
+        }
+      : null,
+    fromStock: delivery?.from_stock ?? false,
+    delivery: delivery
+      ? {
+          id: delivery.id,
+          number: delivery.number,
+          shippedDay: delivery.shipped_day,
+          arrivalDay: delivery.arrival_day,
+          lateDays: delivery.late_days,
+          payDay: delivery.pay_day,
+        }
+      : null,
+    invoice: delivery
+      ? {
+          openItemId: delivery.open_item_id,
+          reference: delivery.reference,
+          amountMinor: Number(delivery.amount_minor),
+          remainderMinor: remainder ?? 0,
+        }
+      : null,
+    payments: payments.map((payment) => ({
+      entryId: payment.entry_id,
+      amountMinor: Number(payment.amount),
+      bookedAt: new Date(payment.booked_at).toISOString(),
+    })),
+    complaint: complaint
+      ? {
+          requestId: complaint.id,
+          number: complaint.number,
+          reason: delivery?.complaint ?? 'late',
+          taskId: complaint.task_id,
+        }
+      : null,
+    materials: materials.rows.map((material) => ({
+      itemKey: material.item_key,
+      itemName: material.item_name,
+      supplierId: material.supplier_id,
+      supplierName: material.supplier_name,
+    })),
+  };
+}
+
+/** Task_26: the order a task belongs to (its offer or its complaint); null when none. */
+export async function salesOrderOfTask(
+  scope: TenantScope,
+  taskId: string,
+): Promise<{ salesOrderId: string; number: number } | null> {
+  const rows = await scope.tx.execute<{ id: string; number: number }>(sql`
+    select o.id, o.number from sales_orders o
+    where o.tenant_id = ${scope.tenantId}
+      and (exists (select 1 from customer_requests r
+                   join messages m on m.tenant_id = r.tenant_id and m.id = r.message_id
+                   where r.tenant_id = o.tenant_id and m.task_id = ${taskId}
+                     and (r.id = o.request_id or r.sales_order_id = o.id))
+           or exists (select 1 from offers f where f.tenant_id = o.tenant_id
+                      and f.id = o.offer_id and f.task_id = ${taskId}))
+    order by o.number limit 1`);
+  const row = rows.rows[0];
+  return row ? { salesOrderId: row.id, number: row.number } : null;
 }

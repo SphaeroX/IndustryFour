@@ -1,5 +1,6 @@
 import { Banknote, RotateCcw, Undo2 } from 'lucide-react';
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { Link } from 'react-router';
 import {
   formatMinorUnits,
   parseMoneyInput,
@@ -226,6 +227,11 @@ function Journal({
                   {entry.text}{' '}
                   {entry.reversedBy ? (
                     <span className="badge">{t('ledger.journal.isReversed')}</span>
+                  ) : null}
+                  {entry.salesOrderId ? (
+                    <Link className="link" to={`/sales-orders/${entry.salesOrderId}`}>
+                      {t('ledger.journal.salesOrder')}
+                    </Link>
                   ) : null}
                 </td>
                 <td style={{ fontVariantNumeric: 'tabular-nums' }}>

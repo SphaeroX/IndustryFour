@@ -26,6 +26,7 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { Link } from 'react-router';
 import {
   formatMicros,
+  formatMinorUnits,
   SIMULATION_MAIL_SUFFIX,
   SIMULATION_TEMPOS,
   type SimulationTempo,
@@ -510,12 +511,14 @@ function BalanceTile({ run }: { run: Running }) {
 
 /**
  * Tile "Auftragsbestand" (Task_20, design "leitstand"): the pieces customers
- * asked for that are still open, with the open inquiries and order requests.
- * Offers, orders and turnover of the design follow with Tasks 22 and 24.
+ * asked for that are still open, with the open inquiries and order requests;
+ * Task_26 adds the open offers, the orders not yet delivered and the turnover.
  */
 function OrderBookTile({ run }: { run: Running }) {
   const { t, language } = useI18n();
   const book = run.orderBook;
+  // Task_26: offers, orders and turnover of the same tile.
+  const sales = run.salesBook;
   const head = (
     <div className="tile-head">
       <h2 className="tile-title" id="t-auftragsbestand">
@@ -559,6 +562,16 @@ function OrderBookTile({ run }: { run: Running }) {
         <dd>{number.format(book.openInquiries)}</dd>
         <dt>{t('controlRoom.orderBook.orders')}</dt>
         <dd>{number.format(book.openOrders)}</dd>
+        {sales ? (
+          <>
+            <dt>{t('controlRoom.orderBook.offers')}</dt>
+            <dd>{number.format(sales.openOffers)}</dd>
+            <dt>{t('controlRoom.orderBook.salesOrders')}</dt>
+            <dd>{number.format(sales.openSalesOrders)}</dd>
+            <dt>{t('controlRoom.orderBook.revenue')}</dt>
+            <dd>{formatMinorUnits(sales.revenueMinor, sales.currency, language)}</dd>
+          </>
+        ) : null}
       </dl>
     </section>
   );

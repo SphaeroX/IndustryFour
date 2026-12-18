@@ -465,7 +465,7 @@
     },
     "market": {
       "type": "object",
-      "description": "Task_20: knobs of the market (all of them once there are product kinds; research docs/research/Task_20-markt-nachfrage.md). Task_25 adds the offer knobs offerAcceptBasePermille, offerPriceTolerancePermille, offerWishDays, offerLateToleranceDays and offerShippingDays (also required).",
+      "description": "Task_20: knobs of the market (all of them once there are product kinds; research docs/research/Task_20-markt-nachfrage.md). Task_25 adds the offer knobs offerAcceptBasePermille, offerPriceTolerancePermille, offerWishDays, offerLateToleranceDays and offerShippingDays (also required). Task_26 adds the optional knobs of the order handling paymentTermDays (default 14), paymentDelayPermille (share of late payers, default 0), paymentDelayDays (default 0), complaintScrapPermille (scrap of the production order above which the customer complains, default 1000 = never) and complaintLateDays (late days above which the customer complains, default 100000 = never).",
       "additionalProperties": {
         "type": "number"
       }

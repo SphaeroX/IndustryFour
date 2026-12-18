@@ -1,4 +1,5 @@
 import type {
+  SalesOrderChainView,
   AgentCatalogView,
   AgentDetailView,
   HiringView,
@@ -248,6 +249,14 @@ export const api = {
     request<{ offer: unknown }>('POST', '/api/market-offers', { productKind, priceMinor }),
   getTaskOffer: (taskId: string) =>
     request<TaskOfferView>('GET', `/api/tasks/${encodeURIComponent(taskId)}/offer`),
+  // Task_26: an order with its chain, and the order a task belongs to.
+  getSalesOrder: (id: string) =>
+    request<SalesOrderChainView>('GET', `/api/sales-orders/${encodeURIComponent(id)}`),
+  getTaskSalesOrder: (taskId: string) =>
+    request<{ salesOrderId: string; number: number }>(
+      'GET',
+      `/api/tasks/${encodeURIComponent(taskId)}/sales-order`,
+    ),
   draftOffer: (taskId: string, letter: string) =>
     request<{ offer: unknown }>('POST', `/api/tasks/${encodeURIComponent(taskId)}/offer`, {
       letter,

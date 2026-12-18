@@ -51,10 +51,14 @@ async function entriesOf(scope: TenantScope): Promise<JournalEntryView[]> {
     text: string;
     reverses_id: string | null;
     reversed_by: string | null;
+    sales_order_id: string | null;
   }>(sql`
     select e.id, e.seq, e.kind, e.booked_at, e.text, e.reverses_id,
            (select r.id from journal_entries r
-             where r.tenant_id = e.tenant_id and r.reverses_id = e.id) as reversed_by
+             where r.tenant_id = e.tenant_id and r.reverses_id = e.id) as reversed_by,
+           (select d.sales_order_id from journal_lines l
+            join deliveries d on d.tenant_id = l.tenant_id and d.open_item_id = l.open_item_id
+            where l.tenant_id = e.tenant_id and l.entry_id = e.id limit 1) as sales_order_id
     from journal_entries e where e.tenant_id = ${scope.tenantId}
     order by e.seq desc limit ${ENTRY_LIMIT}`);
   const ids = entries.rows.map((row) => row.id);
@@ -87,6 +91,7 @@ async function entriesOf(scope: TenantScope): Promise<JournalEntryView[]> {
         debitMinor: Number(line.debit_minor),
         creditMinor: Number(line.credit_minor),
       })),
+    ...(row.sales_order_id ? { salesOrderId: row.sales_order_id } : {}),
   }));
 }
 

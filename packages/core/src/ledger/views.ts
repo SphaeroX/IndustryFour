@@ -18,6 +18,8 @@ export interface JournalEntryView {
   /** Id of the reversal that cancels this entry, if any. */
   reversedBy: string | null;
   lines: JournalLineView[];
+  /** Task_26: the order of a customer this invoice or payment belongs to. */
+  salesOrderId?: string;
 }
 
 export interface AccountBalanceView {

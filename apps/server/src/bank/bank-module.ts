@@ -1,6 +1,7 @@
 import { periodOf, type JsonObject, type Scenario } from '@industryfour/core';
 import { productionModule } from '../production/production-module.ts';
 import { marketModule } from '../market/market-module.ts';
+import { salesModule } from '../sales/sales-module.ts';
 import { suppliersModule } from '../purchasing/suppliers-module.ts';
 import type { SimulationModule } from '../simulation/simulation-service.ts';
 
@@ -76,5 +77,7 @@ export const DEFAULT_SIMULATION_MODULES: readonly SimulationModule[] = [
   suppliersModule,
   productionModule,
   marketModule,
+  // Task_26: after the market (orders of the day), before the bank.
+  salesModule,
   bankModule,
 ];

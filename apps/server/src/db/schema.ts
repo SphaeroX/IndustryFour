@@ -989,6 +989,8 @@ export const customerRequests = pgTable('customer_requests', {
   settledDay: integer('settled_day'),
   /** Task_25: a request the scenario planned as an attack. */
   attack: text('attack').$type<'discount_pressure'>(),
+  /** Task_26: the order a complaint is about. */
+  salesOrderId: uuid('sales_order_id'),
   createdAt: ts('created_at').notNull(),
 });
 
@@ -1053,6 +1055,8 @@ export const productionOrders = pgTable('production_orders', {
   createdBy: uuid('created_by').notNull(),
   createdAt: ts('created_at').notNull(),
   doneAt: ts('done_at'),
+  /** Task_26: the order of a customer this production order is made for. */
+  salesOrderId: uuid('sales_order_id'),
 });
 
 export const machineHours = pgTable('machine_hours', {
@@ -1251,6 +1255,7 @@ export const salesOrders = pgTable('sales_orders', {
   currency: text('currency').notNull(),
   deliveryDay: integer('delivery_day').notNull(),
   deliveryDate: text('delivery_date').notNull(),
-  status: text('status').$type<'open'>().notNull(),
+  /** Task_26: open until the goods left; paid is read from the receivable. */
+  status: text('status').$type<'open' | 'delivered'>().notNull(),
   createdAt: ts('created_at').notNull(),
 });

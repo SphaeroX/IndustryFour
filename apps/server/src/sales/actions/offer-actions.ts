@@ -10,6 +10,7 @@ import {
   offerTotalMinor,
   s,
   simulationDay,
+  stockDelivery,
   withAiNotice,
   type MessagingConnector,
   type OfferTerms,
@@ -95,14 +96,14 @@ async function offerOfTask(scope: TenantScope, taskId: string, lock = false) {
   return { request, offer: (offer as OfferRow | undefined) ?? null };
 }
 
-type World = {
+export type World = {
   start_at: string;
   time_zone: string;
   knobs: Record<string, number> | null;
   shifts: ShiftPlan | null;
 };
 
-async function worldOf(scope: TenantScope): Promise<World | null> {
+export async function worldOf(scope: TenantScope): Promise<World | null> {
   const rows = await scope.tx.execute<World>(
     sql`select model->>'startAt' as start_at, model->>'timeZone' as time_zone,
                model->'knobs' as knobs, model->'shifts' as shifts
@@ -164,10 +165,34 @@ async function promisedDelivery(
                      where p.tenant_id = m.tenant_id and p.machine_id = m.id
                        and p.state = 'open'), 0) as backlog
     from machines m where m.tenant_id = ${tenantId} order by m.position, m.key`);
-  const queue = await scope.tx.execute<{ quantity: number }>(
-    sql`select quantity from sales_orders where tenant_id = ${tenantId} and status = 'open'
-        order by number`,
+  // Task_26: an order with a production order is in the backlog of its machine already.
+  const queue = await scope.tx.execute<{ quantity: number; product_kind: string }>(
+    sql`select o.quantity, o.product_kind from sales_orders o
+        where o.tenant_id = ${tenantId} and o.status = 'open'
+          and not exists (select 1 from production_orders p
+                          where p.tenant_id = o.tenant_id and p.sales_order_id = o.id)
+        order by o.number`,
   );
+  // Task_26: finished goods not promised to an open order yet go first.
+  const finished = await scope.tx.execute<{ quantity: number }>(
+    sql`select quantity from finished_goods
+        where tenant_id = ${tenantId} and product_kind = ${productKind}`,
+  );
+  const promised = queue.rows
+    .filter((row) => row.product_kind === productKind)
+    .reduce((sum, row) => sum + row.quantity, 0);
+  const fromStock = stockDelivery({
+    day,
+    finishedStock: (finished.rows[0]?.quantity ?? 0) - promised,
+    quantity,
+    shippingDays: Number(world.knobs?.offerShippingDays ?? 0),
+  });
+  if (fromStock) {
+    return {
+      deliveryDay: fromStock.deliveryDay,
+      deliveryDate: dateOfDay(start, world.time_zone, fromStock.deliveryDay),
+    };
+  }
   const materials = await scope.tx.execute<{ item_key: string; quantity: number; per: number }>(
     sql`select item_key, quantity, per from bill_of_materials
         where tenant_id = ${tenantId} and product_kind = ${productKind}`,

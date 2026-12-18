@@ -50,6 +50,7 @@ import { announceTasksChanged } from '../lib/task-count.ts';
 import { useDateFormats } from '../lib/use-dates.ts';
 import { fieldErrorText } from './field-errors.ts';
 import { OfferCard } from './offer-card.tsx';
+import { SalesOrderLinkCard } from './sales-order-page.tsx';
 
 /**
  * Tasks of the inbox (design "eingang", states aufgabe, liste, leer, laedt,
@@ -415,6 +416,8 @@ function TaskDetail({ task, viewerId, onChanged }: DetailProps) {
 
       {/* Task_25: the offer for a customer request (nothing for other tasks). */}
       <OfferCard taskId={task.id} />
+      {/* Task_26: the order of the offer or the complaint, with its chain. */}
+      <SalesOrderLinkCard taskId={task.id} />
 
       {failure ? (
         <Alert

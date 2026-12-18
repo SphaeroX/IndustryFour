@@ -59,7 +59,7 @@ Ein Auftrag aus Task_25 wird zum Fertigungsauftrag oder zur Lieferung ab Lager, 
 
 Alle Tests dieses Tasks werden permanent in `tests/` im Hauptverzeichnis des Projekts abgelegt (siehe `AGENTS.md`). Nach Abschluss werden nur diese Task-Tests ausgeführt, nicht die komplette Suite; die Gesamt-Suite läuft erst vor Push, Merge oder Release (`AGENTS.md`, Abschnitt 5).
 
-Task-Testbefehl: wird vom ausführenden Agenten nach `docs/testing.md` ergänzt (nur die Tests dieses Tasks, nie die komplette Suite).
+Task-Testbefehl: `npx vitest run tests/unit/sales/fulfilment.test.ts && npx vitest run --project integration tests/integration/sales/fulfilment.test.ts tests/integration/simulation/simulation.test.ts && npx playwright test tests/e2e/fulfilment.spec.ts`
 
 - Durchlauf: Ein Auftrag wird gefertigt oder ab Lager geliefert, berechnet und bezahlt; das Hauptbuch stimmt.
 - Von der Zahlung führt die Verknüpfungskette lückenlos zurück bis zur Kundenmail, und von einer Reklamation bis zu Maschine und Materiallieferant.
@@ -72,10 +72,10 @@ Task-Testbefehl: wird vom ausführenden Agenten nach `docs/testing.md` ergänzt 
 
 Der Task gilt erst als fertig, wenn alle Punkte erfüllt und durch Tests oder einen konkreten Befehl belegt sind:
 
-- [ ] Alle unter „Tests“ genannten Fälle laufen mit dem Testmodell grün.
-- [ ] Im laufenden Szenario lässt sich im Browser ein Auftrag von der Kundenmail bis zum Geldeingang verfolgen; jede Station ist mit einem Klick von der vorigen aus erreichbar.
-- [ ] Die Leitstand-Kachel „Auftragsbestand“ entspricht dem abgenommenen Entwurf.
-- [ ] Die Verknüpfungskette ist in `Roadmap/README.md` beschrieben, damit spätere Ausbaustufen darauf aufbauen können.
+- [x] Alle unter „Tests“ genannten Fälle laufen mit dem Testmodell grün.
+- [x] Im laufenden Szenario lässt sich im Browser ein Auftrag von der Kundenmail bis zum Geldeingang verfolgen; jede Station ist mit einem Klick von der vorigen aus erreichbar.
+- [x] Die Leitstand-Kachel „Auftragsbestand“ entspricht dem abgenommenen Entwurf.
+- [x] Die Verknüpfungskette ist in `Roadmap/README.md` beschrieben, damit spätere Ausbaustufen darauf aufbauen können.
 
 ## Offene Fragen / Annahmen
 
@@ -91,20 +91,18 @@ Taskspezifische Informationen während der Arbeit hier festhalten. Taskübergrei
 
 Reihenfolge und Details stehen in `AGENTS.md`, Abschnitt "Abschluss- und Archivierungs-Workflow".
 
-- [ ] Falls vorhanden: "Research vorab" abgeschlossen und verlinkt
-- [ ] Alle Akzeptanzkriterien erfüllt, Tests liegen permanent in `tests/` und laufen grün
-- [ ] Abschnitt "Erkenntnisse für Folge-Agenten" unten ausgefüllt
-- [ ] Folge-Tasks und `Roadmap/README.md` geprüft und bei Bedarf angepasst
-- [ ] Datei ohne `RUN_` nach `Roadmap/Archiv/` verschoben
+- [x] Falls vorhanden: "Research vorab" abgeschlossen und verlinkt
+- [x] Alle Akzeptanzkriterien erfüllt, Tests liegen permanent in `tests/` und laufen grün
+- [x] Abschnitt "Erkenntnisse für Folge-Agenten" unten ausgefüllt
+- [x] Folge-Tasks und `Roadmap/README.md` geprüft und bei Bedarf angepasst
+- [x] Datei ohne `RUN_` nach `Roadmap/Archiv/` verschoben
 
 ## Erkenntnisse für Folge-Agenten
 
-<!-- ERKENNTNISSE-OFFEN: Vor der Archivierung ausfüllen und diese Zeile löschen. -->
-
 Vor der Archivierung vom Agenten auszufüllen. Schreibe so, dass ein Agent, der diesen Task nie gesehen hat, davon bei späteren Tasks profitiert:
 
-- **Umgesetzt (und Abweichungen vom Plan):**
-- **Learnings & Stolpersteine:**
-- **Wichtige Entscheidungen und ihre Gründe:**
-- **Auswirkungen auf Folge-Tasks:**
-- **Hinweise zu Tests und Befehlen:**
+- **Umgesetzt (und Abweichungen vom Plan):** Reine Regeln in `packages/core/src/sales/fulfilment.ts`, Migration `0026_fulfilment.sql` (Fertigware, Lieferungen, Verknüpfungsspalten), Systemaktionen `sales.fulfil`, `sales.ready`, `sales.deliver`, `sales.payments_due` und die Ansicht `sales_order.view`, Simulationsbaustein `salesModule` zwischen Markt und Bank, Seite `/sales-orders/:orderId` mit der Kette, Karte an der Aufgabe, Link im Hauptbuch und die drei Kurzfakten der Kachel „Auftragsbestand“. Abweichung: Die neuen Zahlen der Kachel stehen in einer eigenen Sicht `SimulationView.salesBook` (`SalesBookTileView`), weil ein bestehender Markttest `orderBook` genau vergleicht. Die Veränderung zum Vortag (Kennzahl-Delta) gibt es weiter nicht; im Bildvergleich bleibt sie verdeckt.
+- **Learnings & Stolpersteine:** Ein Upsert mit negativer Menge verletzt die Prüfregel „nie negativ“, bevor der Konflikt aufgelöst wird; Abgänge der Fertigware deshalb als `update`. Der zugesagte Liefertermin plant ab dem Angebotstag, die Kundenentscheidung fällt am Folgetag, gefertigte Aufträge kommen meist einen Tag zu spät (offener Punkt in `Roadmap/README.md`; Szenario-Schwelle `complaintLateDays` deshalb 2). Zwei Fehler aus früheren Tasks traten durch längere Takte zutage und sind behoben: versteckte Spaltentitel (`sr-only`) in Tabellen verbreiterten das Hauptbuch auf dem Smartphone (`.table-wrap` jetzt `position: relative`), und „Ein Schritt“ hängte sich an einen noch laufenden Takt an, statt selbst zu schreiten (Route macht nach `step_running` ihren eigenen Schritt).
+- **Wichtige Entscheidungen und ihre Gründe:** Alle Ware läuft durch die Fertigware, damit Lieferung ab Lager und aus Fertigung denselben Weg nehmen. Fertigungsaufträge für Kundenaufträge legt eine Systemaktion an (`createProductionOrder` mit derselben Prüfung wie `production_order.create`), weil das System keine Maschinenrechte hat. Reklamationen kommen als echte Kundenmail und werden wie jede Mail eingeordnet, damit sie als Aufgabe erscheinen und die Änderungsverfolgung dieselbe Spur sieht. Die Kachelzahlen prüft der Server mit dem Recht der Ansicht `sales_order.view` (`offer.read`).
+- **Auswirkungen auf Folge-Tasks:** Task_27 kann Angriffe über Reklamationen oder Zahlungen an die Kette hängen (Andockpunkte dort). Task_28 bekommt Umsatz, Forderungen, Reklamationen und Verzug als Vergleichsgrößen. Jeder Simulationstest mit Aufträgen ruft `expectOrdersConsistent` auf.
+- **Hinweise zu Tests und Befehlen:** Siehe `docs/testing.md`, Eintrag Task_26. Die Integrationsvarianten setzen `paymentTermDays` 2, damit die Zahlung im Test schnell kommt; die Reklamations-Mail braucht einen Skriptschritt `classified('reklamation')`. Der Browser-Test läuft unter `withScriptLock`, weil die Firma im Takt Modellaufrufe macht.

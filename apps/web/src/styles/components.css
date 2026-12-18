@@ -221,7 +221,8 @@ button.switch { all: unset; display: inline-flex; align-items: center; gap: var(
 .alert-info > .icon { color: var(--status-info-fg); }
 
 /* ---------- Tabelle ---------- */
-.table-wrap { overflow-x: auto; border: 1px solid var(--border-subtle); border-radius: var(--radius-lg); background: var(--surface-base); }
+/* position: relative holds absolutely placed children (sr-only headers) inside the scrolling frame; without it they widen the page on the phone (Task_26). */
+.table-wrap { position: relative; overflow-x: auto; border: 1px solid var(--border-subtle); border-radius: var(--radius-lg); background: var(--surface-base); }
 .ds-table { width: 100%; border-collapse: collapse; font-size: var(--font-size-ui); }
 .ds-table th { text-align: left; font-size: 12px; font-weight: 600; color: var(--text-secondary); padding: var(--space-2) var(--space-3); border-bottom: 1px solid var(--border-subtle); white-space: nowrap; background: var(--surface-base); }
 .ds-table td { height: var(--row-height); padding: 0 var(--space-3); border-bottom: 1px solid var(--border-subtle); white-space: nowrap; }

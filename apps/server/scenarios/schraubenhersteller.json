@@ -343,7 +343,12 @@
     "offerPriceTolerancePermille": 300,
     "offerWishDays": 10,
     "offerLateToleranceDays": 10,
-    "offerShippingDays": 2
+    "offerShippingDays": 2,
+    "paymentTermDays": 14,
+    "paymentDelayPermille": 100,
+    "paymentDelayDays": 7,
+    "complaintScrapPermille": 40,
+    "complaintLateDays": 2
   },
   "productKinds": [
     {

@@ -9,6 +9,7 @@ import {
   type MachinesTileView,
   type OeeTileView,
   type OrderBookTileView,
+  type SalesBookTileView,
   type StockTileView,
 } from '@industryfour/core';
 import type { Database, TenantScope } from '../db/database.ts';
@@ -43,6 +44,7 @@ export interface SimulationRouteContext {
   stockTile(scope: TenantScope, actorId: string): Promise<StockTileView | null>;
   /** Task_20: the tile "Auftragsbestand" (null: no market yet or no `customer_request.read`). */
   orderBookTile(scope: TenantScope, actorId: string): Promise<OrderBookTileView | null>;
+  salesBookTile(scope: TenantScope, actorId: string): Promise<SalesBookTileView | null>;
   /** Task_21: the tiles "Maschinen" and OEE (null: no machine the viewer may read). */
   machineTiles(
     scope: TenantScope,
@@ -102,6 +104,7 @@ export function registerSimulationRoutes(app: FastifyInstance, ctx: SimulationRo
         : null,
       stock: await ctx.stockTile(scope, actorId),
       orderBook: await ctx.orderBookTile(scope, actorId),
+      salesBook: await ctx.salesBookTile(scope, actorId),
       ...(await ctx.machineTiles(scope, actorId, run.simTime, timeZone)),
     };
   }
@@ -138,7 +141,13 @@ export function registerSimulationRoutes(app: FastifyInstance, ctx: SimulationRo
   app.post('/api/simulation/step', action('simulation_clock.step'), async (request, reply) => {
     const outcome = await runAction(request, reply, 'simulation_clock.step', {});
     if (!outcome) return reply;
-    await simulation.step(ctx.identityOf(request).tenantId);
+    const tenantId = ctx.identityOf(request).tenantId;
+    // A tick of the clock may still run after the pause: the step by hand waits
+    // for it and then makes its own step (Task_26).
+    const result = await simulation.step(tenantId);
+    if (result.status === 'skipped' && result.reason === 'step_running') {
+      await simulation.step(tenantId);
+    }
     return inRequest(request, (scope) => view(scope, ctx.identityOf(request).actorId));
   });
 

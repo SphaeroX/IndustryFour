@@ -891,46 +891,66 @@ export const createProductionOrderAction = defineAction({
   approval: 'none',
   async handler(ctx, input) {
     const machine = await requireMachine(ctx, input.machineId);
-    const bill = await ctx.scope.tx.execute<{ n: number }>(
-      sql`select count(*)::int as n from bill_of_materials
-          where tenant_id = ${ctx.scope.tenantId} and product_kind = ${input.productKind}`,
-    );
-    if ((bill.rows[0]?.n ?? 0) === 0) throw new InvalidInputError({ productKind: 'not_found' });
-    const next = await ctx.scope.tx.execute<{ n: number }>(
-      sql`select coalesce(max(number), 0)::int + 1 as n from production_orders
-          where tenant_id = ${ctx.scope.tenantId}`,
-    );
-    const number = next.rows[0]?.n ?? 1;
-    const id = randomUUID();
-    await ctx.scope.tx.insert(productionOrders).values({
-      id,
-      tenantId: ctx.scope.tenantId,
-      number,
+    return createProductionOrder(ctx, {
       machineId: machine.id,
       productKind: input.productKind,
       quantity: input.quantity,
-      produced: 0,
-      good: 0,
-      scrap: 0,
-      state: 'open',
-      createdBy: ctx.actor.kind === 'system' ? machine.id : ctx.actor.id,
-      createdAt: ctx.clock.now(),
-      doneAt: null,
+      salesOrderId: null,
     });
-    await ctx.record({
-      subject: { type: 'production_order', id },
-      dataClass: 'internal',
-      payload: {
-        orderId: id,
-        number,
-        machineId: machine.id,
-        productKind: input.productKind,
-        quantity: input.quantity,
-      },
-    });
-    return { orderId: id, number: `F-${String(number).padStart(4, '0')}` };
   },
 });
+
+/**
+ * Puts a production order on a machine (Task_21); Task_26 also for an order of
+ * a customer (`salesOrderId`, at most one per order). Records
+ * `production_order.created`: an action that calls it lists that event.
+ */
+export async function createProductionOrder(
+  ctx: ActionContext,
+  input: { machineId: string; productKind: string; quantity: number; salesOrderId: string | null },
+): Promise<{ orderId: string; number: string }> {
+  const bill = await ctx.scope.tx.execute<{ n: number }>(
+    sql`select count(*)::int as n from bill_of_materials
+        where tenant_id = ${ctx.scope.tenantId} and product_kind = ${input.productKind}`,
+  );
+  if ((bill.rows[0]?.n ?? 0) === 0) throw new InvalidInputError({ productKind: 'not_found' });
+  const next = await ctx.scope.tx.execute<{ n: number }>(
+    sql`select coalesce(max(number), 0)::int + 1 as n from production_orders
+        where tenant_id = ${ctx.scope.tenantId}`,
+  );
+  const number = next.rows[0]?.n ?? 1;
+  const id = randomUUID();
+  await ctx.scope.tx.insert(productionOrders).values({
+    id,
+    tenantId: ctx.scope.tenantId,
+    number,
+    machineId: input.machineId,
+    productKind: input.productKind,
+    quantity: input.quantity,
+    produced: 0,
+    good: 0,
+    scrap: 0,
+    state: 'open',
+    createdBy: ctx.actor.kind === 'system' ? input.machineId : ctx.actor.id,
+    createdAt: ctx.clock.now(),
+    doneAt: null,
+    salesOrderId: input.salesOrderId,
+  });
+  await ctx.record({
+    name: 'production_order.created',
+    subject: { type: 'production_order', id },
+    dataClass: 'internal',
+    payload: {
+      orderId: id,
+      number,
+      machineId: input.machineId,
+      productKind: input.productKind,
+      quantity: input.quantity,
+      ...(input.salesOrderId ? { salesOrderId: input.salesOrderId } : {}),
+    },
+  });
+  return { orderId: id, number: `F-${String(number).padStart(4, '0')}` };
+}
 
 export const reportFaultAction = defineAction({
   name: 'machine_fault.report',

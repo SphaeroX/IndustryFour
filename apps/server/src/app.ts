@@ -88,7 +88,7 @@ import {
 } from './placeholders/placeholder-filter.ts';
 import { supplierGlossary } from './purchasing/purchasing-glossary.ts';
 import { customerGlossary } from './market/market-glossary.ts';
-import { orderBookTile } from './market/market-repository.ts';
+import { orderBookTile, salesBookTile } from './market/market-repository.ts';
 import { machineTiles } from './production/production-repository.ts';
 import { findRun } from './simulation/simulation-repository.ts';
 import { registerProductionRoutes } from './production/production-routes.ts';
@@ -1024,6 +1024,11 @@ export async function buildApp(options: AppOptions): Promise<App> {
         )
       ).allowed
         ? orderBookTile(scope)
+        : null,
+    salesBookTile: async (scope, actorId) =>
+      (await catalog.check(scope, { actor: { kind: 'human', id: actorId } }, 'sales_order.view'))
+        .allowed
+        ? salesBookTile(scope)
         : null,
     machineTiles: (scope, actorId, now, timeZone) =>
       machineTiles(scope, { kind: 'human', id: actorId }, now, timeZone),
