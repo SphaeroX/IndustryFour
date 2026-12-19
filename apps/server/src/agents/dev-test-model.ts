@@ -1,4 +1,4 @@
-import type { FastifyInstance } from 'fastify';
+import type { FastifyInstance, FastifyRequest } from 'fastify';
 import type { ModelConnector } from '../models/connector.ts';
 import type { TestModel, TestModelStep } from '../models/test-model.ts';
 
@@ -35,12 +35,21 @@ export function registerDevTestModelRoute(app: FastifyInstance, test: ModelConne
           });
         }
       }
-      model.script(...steps);
+      // Only the calls of this company take the steps: the e2e server shares one
+      // test model, and the simulated companies of other tests call it too.
+      model.scriptFor(tenantOf(request), ...steps);
       return { scripted: steps.length };
     },
   );
   // The browser tests hold their script lock until every step they wrote is used.
-  app.get('/api/dev/test-model/script', { config: { access: 'authenticated' } }, async () => ({
-    remaining: model.remaining(),
-  }));
+  app.get(
+    '/api/dev/test-model/script',
+    { config: { access: 'authenticated' } },
+    async (request) => ({ remaining: model.remaining(tenantOf(request)) }),
+  );
+}
+
+function tenantOf(request: FastifyRequest): string {
+  if (!request.auth) throw new Error('Route is protected but has no session');
+  return request.auth.tenantId;
 }

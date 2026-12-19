@@ -62,6 +62,26 @@ describe('development route of the test model script', () => {
     model.reset();
   });
 
+  it('scripts only for the company of the session', async () => {
+    model.reset();
+    const other = await signUp(app);
+    await app.inject({
+      method: 'POST',
+      url: '/api/dev/test-model/script',
+      headers: { cookie: firm.cookie },
+      payload: { steps: [{ text: 'nur für die erste Firma' }] },
+    });
+    const elsewhere = await app.inject({
+      method: 'GET',
+      url: '/api/dev/test-model/script',
+      headers: { cookie: other.cookie },
+    });
+    expect(elsewhere.json()).toEqual({ remaining: 0 });
+    expect(model.remaining(firm.session.tenant.id)).toBe(1);
+    expect(model.remaining()).toBe(0);
+    model.reset();
+  });
+
   it('answers 401 without a session', async () => {
     const response = await app.inject({ method: 'GET', url: '/api/dev/test-model/script' });
     expect(response.statusCode).toBe(401);

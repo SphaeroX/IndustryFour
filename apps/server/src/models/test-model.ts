@@ -34,12 +34,20 @@ export type TestModelStep =
 export interface TestModel extends ModelConnector {
   /** Every call in order: the input log. */
   readonly calls: ConnectorCall[];
-  /** Adds answers to the end of the script. */
+  /** Adds answers to the end of the shared script, for calls of any company. */
   script(...steps: TestModelStep[]): void;
+  /**
+   * Adds answers to the script of one company: only its calls take them, before
+   * the shared script (the e2e server shares one test model among all companies).
+   */
+  scriptFor(tenantId: string, ...steps: TestModelStep[]): void;
   /** All text the model received (instructions, messages, tool results, tools). */
   receivedText(): string;
-  /** Answers of the script not used yet (Task_16: a test shows that nobody woke). */
-  remaining(): number;
+  /**
+   * Answers of the script not used yet (Task_16: a test shows that nobody woke);
+   * with a company, those of its own script.
+   */
+  remaining(tenantId?: string): number;
   /**
    * Task_29: answers bound to the situation. When the script is empty the
    * responder sees the call; `undefined` leaves it to the fixed text.
@@ -61,6 +69,7 @@ export function createTestModel(
 ): TestModel {
   const calls: ConnectorCall[] = [];
   const steps: TestModelStep[] = [];
+  const stepsOf = new Map<string, TestModelStep[]>();
   let toolCallCount = 0;
   let responder: TestModelResponder | null = null;
 
@@ -68,7 +77,9 @@ export function createTestModel(
     calls.push(structuredClone({ ...call, signal: undefined }) as unknown as ConnectorCall);
     if (call.signal.aborted) return { ok: false, error: 'cancelled' };
     const logged = calls[calls.length - 1]!;
-    const step = steps.shift() ??
+    const own = logged.tenantId === undefined ? undefined : stepsOf.get(logged.tenantId);
+    const step = own?.shift() ??
+      steps.shift() ??
       (responder ? await responder(logged) : undefined) ?? { text: TEST_MODEL_REPLY };
     if ('hang' in step) {
       await new Promise<void>((resolve) =>
@@ -112,12 +123,19 @@ export function createTestModel(
     status: () => options.status ?? { available: true },
     complete,
     script: (...next) => void steps.push(...next),
+    scriptFor: (tenantId, ...next) => {
+      const own = stepsOf.get(tenantId) ?? [];
+      own.push(...next);
+      stepsOf.set(tenantId, own);
+    },
     receivedText: () =>
       calls.map((call) => JSON.stringify([call.system, call.messages, call.tools])).join('\n'),
-    remaining: () => steps.length,
+    remaining: (tenantId) =>
+      tenantId === undefined ? steps.length : (stepsOf.get(tenantId)?.length ?? 0),
     respond: (next) => void (responder = next),
     reset: () => {
       steps.splice(0);
+      stepsOf.clear();
       responder = null;
     },
   };

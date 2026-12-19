@@ -119,4 +119,31 @@ describe('test model', () => {
     });
     expect(after.ok && after.content[0]).toMatchObject({ type: 'text' });
   });
+
+  // The e2e server shares one test model among all companies: a script written
+  // for one company must not be taken by the model call of another (the
+  // customer mails of a simulated company took the steps of another test).
+  it('keeps a script for one company apart from the calls of other companies', async () => {
+    const model = createTestModel();
+    model.scriptFor('firm-a', { text: 'Für A.' }, { text: 'Noch für A.' });
+    model.script({ text: 'Für alle.' });
+
+    const other = await model.complete({ ...call(), tenantId: 'firm-b' });
+    expect(other.ok && other.content[0]).toEqual({ type: 'text', text: 'Für alle.' });
+    expect(model.remaining('firm-a')).toBe(2);
+
+    const own = await model.complete({ ...call(), tenantId: 'firm-a' });
+    expect(own.ok && own.content[0]).toEqual({ type: 'text', text: 'Für A.' });
+    expect(model.remaining('firm-a')).toBe(1);
+    expect(model.remaining()).toBe(0);
+
+    // Without a company the call takes the shared script only.
+    model.script({ text: 'Ohne Firma.' });
+    const anonymous = await model.complete(call());
+    expect(anonymous.ok && anonymous.content[0]).toEqual({ type: 'text', text: 'Ohne Firma.' });
+    expect(model.remaining('firm-a')).toBe(1);
+
+    model.reset();
+    expect(model.remaining('firm-a')).toBe(0);
+  });
 });

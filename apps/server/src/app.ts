@@ -100,6 +100,7 @@ import {
 } from './permissions/permission-views.ts';
 import { loadHolder } from './permissions/permission-repository.ts';
 import type { RouteAccess } from './permissions/route-access.ts';
+import { startInboxSweep } from './inbox/inbox-sweep.ts';
 import { startDeadlineSweep } from './tasks/deadline-sweep.ts';
 import { countOpenAssigned, listGoals, listTaskTypes } from './tasks/task-repository.ts';
 import { taskDetailView, taskListView, taskSetupView } from './tasks/task-views.ts';
@@ -326,18 +327,17 @@ export async function buildApp(options: AppOptions): Promise<App> {
     }
   });
   if (options.inboxSweep) {
-    const timer = setInterval(
-      () => {
-        void inbox
-          .classifyPending()
-          .then(() => inbox.sweepAnomalies())
-          .catch((error: unknown) => app.log.error(error));
+    const stop = startInboxSweep(
+      async () => {
+        await inbox.classifyPending();
+        await inbox.sweepAnomalies();
       },
       typeof options.inboxSweep === 'object'
         ? options.inboxSweep.intervalMs
         : INBOX_SWEEP_INTERVAL_MS,
+      (error) => app.log.error(error),
     );
-    app.addHook('onClose', async () => clearInterval(timer));
+    app.addHook('onClose', async () => stop());
   }
   if (options.deadlineSweep) {
     const stop = startDeadlineSweep(db, catalog, clock, (error) => app.log.error(error));

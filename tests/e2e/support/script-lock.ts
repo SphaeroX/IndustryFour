@@ -2,10 +2,11 @@ import { mkdirSync, rmdirSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
 
 /**
- * The test model has one script for the whole e2e server, and every model call
- * of any company takes the next step. The tests that script it take turns with
- * this lock, across files, desktop and phone (the companies of the other tests
- * allow no model).
+ * The test model is one for the whole e2e server. A script written through the
+ * development route belongs to the company of the session (Nachprüfung
+ * 19.12.2026: before, the customer mails of the simulated companies of other
+ * tests took its steps); the tests that script it still take turns with this
+ * lock, across files, desktop and phone.
  *
  * The lock is released only when every step the test wrote is used (Nacharbeiten
  * zum Agentenkern, A2): a run often shows its effect (a message in the room, the

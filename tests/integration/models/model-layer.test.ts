@@ -275,6 +275,29 @@ describe('model layer: the data class decides the model', () => {
     );
     expect(result).toMatchObject({ status: 'completed', connector: 'test', model: 'test' });
   });
+
+  it('tells the connector which company calls, so a script for another company stays untouched', async () => {
+    const firm = await signUp(app);
+    const other = await signUp(app);
+    for (const company of [firm, other]) {
+      await setRouting(company, {
+        claudeCeiling: 'none',
+        localCeiling: 'none',
+        testCeiling: 'strictly_confidential',
+      });
+    }
+    const models = slots();
+    models.test.scriptFor(firm.session.tenant.id, { text: 'Für die erste Firma.' });
+    const strange = await layer(models).call(other.session.tenant.id, request(other));
+    expect(strange).toMatchObject({ status: 'completed' });
+    expect(strange.status === 'completed' && strange.text).not.toBe('Für die erste Firma.');
+    const own = await layer(models).call(firm.session.tenant.id, request(firm));
+    expect(own.status === 'completed' && own.text).toBe('Für die erste Firma.');
+    expect(models.test.calls.map((call) => call.tenantId)).toEqual([
+      other.session.tenant.id,
+      firm.session.tenant.id,
+    ]);
+  });
 });
 
 describe('model layer: errors, retries, timeout, abort', () => {

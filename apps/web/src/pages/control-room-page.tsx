@@ -24,7 +24,7 @@ import {
   Users,
   Wallet,
 } from 'lucide-react';
-import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { Link } from 'react-router';
 import {
   formatMicros,
@@ -47,6 +47,7 @@ import { useI18n } from '../i18n/i18n.tsx';
 import type { MessageKey } from '../i18n/messages.de.ts';
 import { eventLabelKey } from '../lib/event-text.ts';
 import { kindText } from '../lib/machines.ts';
+import { latestOnly } from '../lib/latest-only.ts';
 import { useSession } from '../session/session.tsx';
 import { fieldErrorText } from './field-errors.ts';
 
@@ -77,22 +78,27 @@ export function ControlRoomPage() {
 
   const [events, setEvents] = useState<EventView[] | null>(null);
 
-  const reload = useCallback(async () => {
-    const [result, page] = await Promise.all([
-      api.getSimulation(),
-      api.listEvents(`?limit=${STREAM_LENGTH * 3}`),
-    ]);
-    // Without the right to read the audit trail the stream stays away.
-    if (page.ok) setEvents(page.data.items);
-    else if (page.status === 403) setEvents(null);
-    setLoad((current) =>
-      result.ok
-        ? { status: 'ready', view: result.data }
-        : current.status === 'ready'
-          ? current
-          : { status: 'error' },
-    );
-  }, []);
+  // Polled answers can overtake each other under load: only the newest counts,
+  // so a late answer from before a new run never shows the old run again.
+  const reload = useMemo(
+    () =>
+      latestOnly(
+        () => Promise.all([api.getSimulation(), api.listEvents(`?limit=${STREAM_LENGTH * 3}`)]),
+        ([result, page]) => {
+          // Without the right to read the audit trail the stream stays away.
+          if (page.ok) setEvents(page.data.items);
+          else if (page.status === 403) setEvents(null);
+          setLoad((current) =>
+            result.ok
+              ? { status: 'ready', view: result.data }
+              : current.status === 'ready'
+                ? current
+                : { status: 'error' },
+          );
+        },
+      ),
+    [],
+  );
 
   useEffect(() => {
     void reload();
@@ -210,7 +216,7 @@ export function ControlRoomPage() {
           {run ? <AgentsTile run={run} /> : null}
           {run && events ? <StreamTile run={run} events={events} /> : null}
           {run?.comparison ? <ComparisonTile run={run} comparison={run.comparison} /> : null}
-          {run ? <ResetTile run={run} /> : null}
+          {run ? <ResetTile run={run} onReset={() => void reload()} /> : null}
         </div>
       )}
     </div>
@@ -1109,7 +1115,7 @@ function StreamTile({ run, events }: { run: Running; events: EventView[] }) {
   );
 }
 
-function ResetTile({ run }: { run: Running }) {
+function ResetTile({ run, onReset }: { run: Running; onReset: () => void }) {
   const { t } = useI18n();
   const { signedIn } = useSession();
   const [password, setPassword] = useState('');
@@ -1127,6 +1133,8 @@ function ResetTile({ run }: { run: Running }) {
     setBusy(false);
     if (result.ok) {
       signedIn(result.data);
+      // The new run is shown at once, not only at the next poll.
+      onReset();
       return;
     }
     setErrors(result.error.fields ?? { form: result.error.reason ?? 'forbidden' });

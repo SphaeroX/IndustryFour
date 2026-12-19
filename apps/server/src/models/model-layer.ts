@@ -261,6 +261,7 @@ export function createModelLayer(options: ModelLayerOptions): ModelLayer {
       tools: request.tools ?? [],
       maxOutputTokens: request.maxOutputTokens ?? DEFAULT_MAX_OUTPUT_TOKENS,
       signal: callOptions.signal ?? new AbortController().signal,
+      tenantId,
     };
     // Filters first: the guard sizes the call as the model would receive it.
     for (const filter of filters) connectorCall = await filter.outbound(connectorCall, info);

@@ -22,6 +22,11 @@ export interface ConnectorCall {
   maxOutputTokens: number;
   /** Aborted by the caller or by the timeout of the model layer. */
   signal: AbortSignal;
+  /**
+   * The calling company. The provider connectors send nothing of it; the test
+   * model keeps the script of one company apart from the calls of others.
+   */
+  tenantId?: string;
 }
 
 export type ConnectorOutcome =
