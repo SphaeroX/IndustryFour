@@ -543,8 +543,10 @@ describe('the stage costing', () => {
     expect(view.reason).toContain('60,00');
     const tasks = await tasksOfType(firm, 'konstruktion');
     expect(tasks).toHaveLength(2);
-    // Same simulated time: the task of the return is the one still open.
-    const again = tasks.find((task) => task.state !== 'done')!;
+    // The task of the return is the new one, still only assigned: the first
+    // construction task stays accepted here (nobody completes it), and both
+    // share the simulated time, so their order says nothing.
+    const again = tasks.find((task) => task.state === 'assigned')!;
     expect(again.description).toContain('Zielpreis');
     const names = (await eventsOf(firm.tenantId)).map((event) => event.name);
     expect(names).toContain('venture.returned');
