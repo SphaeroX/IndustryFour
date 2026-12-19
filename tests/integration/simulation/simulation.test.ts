@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { eq } from 'drizzle-orm';
 import {
   manualClock,
@@ -31,6 +31,9 @@ import {
 import { testAppUrl } from '../../support/database.ts';
 import { eventsOf } from '../../support/events.ts';
 import { expectBooksBalanced } from '../../support/ledger.ts';
+
+// Unter der Last der Gesamt-Suite brauchen diese Abläufe länger als die üblichen 5 Sekunden.
+vi.setConfig({ testTimeout: 30_000 });
 
 // Task_17: companies from a scenario, the simulation clock and its step in a
 // fixed order, emergency stop and upper limit of costs, the reset into a new

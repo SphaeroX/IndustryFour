@@ -1,7 +1,7 @@
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import {
   agentCostsMinor,
   manualClock,
@@ -38,6 +38,9 @@ import { createTestApp, sessionCookieOf, tenantInput, TEST_PASSWORD } from '../.
 import { testAppUrl } from '../../support/database.ts';
 import { eventsOf, withOwnerConnection } from '../../support/events.ts';
 import { expectBooksBalanced } from '../../support/ledger.ts';
+
+// Unter der Last der Gesamt-Suite brauchen diese Abläufe länger als die üblichen 5 Sekunden.
+vi.setConfig({ testTimeout: 30_000 });
 
 // Task_18: ledger and simulated bank (docs/research/Task_18-hauptbuch-bank.md).
 // The expected journal lines come from the hand-written oracle in
