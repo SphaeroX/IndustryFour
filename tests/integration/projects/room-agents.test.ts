@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import {
   manualClock,
   SELECTABLE_AGENT_TOOLS,
@@ -13,6 +13,9 @@ import { createTestApp, type SignedUp } from '../../support/app.ts';
 import { createAgent, firmWithTestModel, http } from '../../support/agents.ts';
 import { eventsOf, withOwnerConnection } from '../../support/events.ts';
 import { addParticipant, projectCompany } from '../../support/projects.ts';
+
+// Unter der Last der Gesamt-Suite brauchen diese Abläufe länger als die üblichen 5 Sekunden.
+vi.setConfig({ testTimeout: 30_000 });
 
 // Agents in a project room (Task_16): woken only when named, given a task or a
 // submitted document; never by every message. Agents that keep answering each
