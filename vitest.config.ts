@@ -19,6 +19,11 @@ export default defineConfig({
           environment: 'node',
           // Recreates the database industryfour_test and applies all migrations once per run.
           globalSetup: ['tests/integration/global-setup.ts'],
+          // Many files run in parallel against one database: under the load of the
+          // whole suite a flow takes longer than the default 5 s (10 s for hooks).
+          // Files with longer flows set their own limit with vi.setConfig.
+          testTimeout: 30_000,
+          hookTimeout: 30_000,
         },
       },
       {
