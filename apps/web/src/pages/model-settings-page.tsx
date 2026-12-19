@@ -25,6 +25,9 @@ import { useSave } from './tasks-page.tsx';
  *
  * Task_10 (design addition "geruest#ki-modelle"): a note on what the
  * placeholders protect and what they miss, and a switch per connector.
+ *
+ * Task_31: DeepSeek as a second cloud provider, with the same elements as
+ * Claude (status, ceiling, two model names, placeholder switch).
  */
 
 type Load =
@@ -32,10 +35,13 @@ type Load =
 
 type Form = Record<
   | 'claudeCeiling'
+  | 'deepseekCeiling'
   | 'localCeiling'
   | 'testCeiling'
   | 'claudeDecisionModel'
   | 'claudeWorkModel'
+  | 'deepseekDecisionModel'
+  | 'deepseekWorkModel'
   | 'localDecisionModel'
   | 'localWorkModel',
   string
@@ -44,10 +50,13 @@ type Form = Record<
 function formOf(settings: ModelSettings): Form {
   return {
     claudeCeiling: settings.claude.ceiling,
+    deepseekCeiling: settings.deepseek.ceiling,
     localCeiling: settings.local.ceiling,
     testCeiling: settings.test.ceiling,
     claudeDecisionModel: settings.claude.decisionModel ?? '',
     claudeWorkModel: settings.claude.workModel ?? '',
+    deepseekDecisionModel: settings.deepseek.decisionModel ?? '',
+    deepseekWorkModel: settings.deepseek.workModel ?? '',
     localDecisionModel: settings.local.decisionModel ?? '',
     localWorkModel: settings.local.workModel ?? '',
   };
@@ -200,6 +209,7 @@ function SettingsForm({
     const input = {
       ...Object.fromEntries(Object.entries(form).filter(([, value]) => value.trim() !== '')),
       claudePlaceholders: switches.claude,
+      deepseekPlaceholders: switches.deepseek,
       localPlaceholders: switches.local,
       testPlaceholders: switches.test,
     };
@@ -250,6 +260,9 @@ function SettingsForm({
         {ceiling('claude')}
         {name('claudeDecisionModel')}
         {name('claudeWorkModel')}
+        {ceiling('deepseek')}
+        {name('deepseekDecisionModel')}
+        {name('deepseekWorkModel')}
         {ceiling('local')}
         {name('localDecisionModel')}
         {name('localWorkModel')}
@@ -343,7 +356,7 @@ export function ModelSettingsPage() {
   }
 
   const { view } = load;
-  const noCloud = !view.connectors.claude.available;
+  const noCloud = !view.connectors.claude.available && !view.connectors.deepseek.available;
   return (
     <>
       {head}

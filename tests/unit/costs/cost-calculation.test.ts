@@ -149,7 +149,8 @@ describe('shipped default prices', () => {
   it('are data with a check date and a note for the user, and include the free test model', () => {
     expect(DEFAULT_MODEL_PRICES.length).toBeGreaterThan(5);
     for (const price of DEFAULT_MODEL_PRICES) {
-      expect(price.checkedOn).toBe('2026-12-09');
+      // Task_31 (approved by the user, 19.12.2026): DeepSeek was checked later.
+      expect(price.checkedOn).toBe(price.connector === 'deepseek' ? '2026-12-19' : '2026-12-09');
       expect(price.note).toContain('vom Nutzer zu prüfen');
       expect(price.currency).toBe('USD');
     }
@@ -160,5 +161,21 @@ describe('shipped default prices', () => {
     const test = DEFAULT_MODEL_PRICES.find((p) => p.connector === 'test')!;
     expect(test.inputMicrosPerMTok + test.outputMicrosPerMTok).toBe(0);
     expect(DEFAULT_MODEL_PRICES.map((p) => p.connector as string)).not.toContain('local');
+  });
+});
+
+// Task_31: DeepSeek at its peak price (the cautious value; off-peak is half).
+describe('shipped default prices of DeepSeek', () => {
+  it('cover the flash and the pro model at the peak price', () => {
+    const flash = DEFAULT_MODEL_PRICES.find((p) => p.model === 'deepseek-flash')!;
+    expect(flash.connector).toBe('deepseek');
+    expect(flash.inputMicrosPerMTok).toBe(300_000);
+    expect(flash.outputMicrosPerMTok).toBe(1_200_000);
+    expect(flash.cacheReadMicrosPerMTok).toBe(6_000);
+    const pro = DEFAULT_MODEL_PRICES.find((p) => p.model === 'deepseek-v4-pro')!;
+    expect(pro.connector).toBe('deepseek');
+    expect(pro.inputMicrosPerMTok).toBe(1_320_000);
+    expect(pro.outputMicrosPerMTok).toBe(3_960_000);
+    expect(pro.note).toContain('Spitzenzeit');
   });
 });

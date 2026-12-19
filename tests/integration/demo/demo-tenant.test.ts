@@ -496,6 +496,8 @@ describe('demo company', { timeout: 60_000 }, () => {
     });
     expect(view.json<{ connectors: Record<string, unknown> }>().connectors).toEqual({
       claude: { available: false, reason: 'demo_company' },
+      // Task_31 (approved by the user, 19.12.2026): DeepSeek is locked as well.
+      deepseek: { available: false, reason: 'demo_company' },
       local: { available: false, reason: 'demo_company' },
       test: { available: true },
     });

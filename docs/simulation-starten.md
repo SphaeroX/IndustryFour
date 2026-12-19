@@ -5,7 +5,7 @@ In wenigen Schritten zu einem laufenden Szenario: eine fiktive Schraubenfabrik m
 ## Voraussetzungen
 
 - Node.js ab Version 26 und Docker Desktop (für PostgreSQL).
-- Optional: ein Schlüssel für Claude (`ANTHROPIC_API_KEY`) oder die Adresse eines lokalen Modells (`LOCAL_MODEL_URL`). Ohne beides antworten die Agenten mit dem kostenlosen Testmodell.
+- Optional: ein Schlüssel für Claude (`ANTHROPIC_API_KEY`), für DeepSeek (`DEEPSEEK_API_KEY`, z. B. mit dem günstigen `deepseek-flash`) oder die Adresse eines lokalen Modells (`LOCAL_MODEL_URL`). Ohne all das antworten die Agenten mit dem kostenlosen Testmodell. DeepSeek muss die Firma auf der Seite „KI-Modelle“ erst freischalten (Datenklasse und Modellnamen).
 
 ## 1. Einrichten und starten
 

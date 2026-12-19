@@ -31,3 +31,28 @@ describe('connectors from the environment', () => {
     expect(connectors.local.status()).toEqual({ available: true });
   });
 });
+
+// Task_31: DeepSeek needs a key and the address of its API, both from `.env`.
+describe('DeepSeek from the environment', () => {
+  it('is not set up without key or address', () => {
+    expect(connectorsFromEnv({}).deepseek.status()).toEqual({
+      available: false,
+      reason: 'missing_key',
+    });
+    expect(
+      connectorsFromEnv({
+        DEEPSEEK_API_KEY: 'sk-placeholder',
+        DEEPSEEK_API_URL: '',
+      }).deepseek.status(),
+    ).toEqual({ available: false, reason: 'missing_url' });
+  });
+
+  it('is set up with key and address', () => {
+    const connectors = connectorsFromEnv({
+      DEEPSEEK_API_KEY: 'sk-placeholder',
+      DEEPSEEK_API_URL: 'http://127.0.0.1:9',
+    });
+    expect(connectors.deepseek.status()).toEqual({ available: true });
+    expect(connectors.deepseek.kind).toBe('deepseek');
+  });
+});

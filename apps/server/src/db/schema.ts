@@ -291,6 +291,11 @@ export const modelSettings = pgTable('model_settings', {
   claudePlaceholders: boolean('claude_placeholders').notNull(),
   localPlaceholders: boolean('local_placeholders').notNull(),
   testPlaceholders: boolean('test_placeholders').notNull(),
+  // Task_31 (0029_deepseek.sql): DeepSeek as a second cloud provider.
+  deepseekCeiling: text('deepseek_ceiling').$type<ModelCeiling>().notNull(),
+  deepseekDecisionModel: text('deepseek_decision_model'),
+  deepseekWorkModel: text('deepseek_work_model'),
+  deepseekPlaceholders: boolean('deepseek_placeholders').notNull(),
 });
 
 /** Placeholder table of a conversation (0008_placeholders.sql); strictly confidential. */

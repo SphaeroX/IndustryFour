@@ -8,9 +8,13 @@ import type { CostCurrency, ModelPriceRates } from './costs.ts';
  *
  * No start value for local models (no price per call) and for Haiku 5.5
  * (two price levels by input length, which version 1 does not model).
+ *
+ * Task_31: DeepSeek from api-docs.deepseek.com (19.12.2026) at the peak price;
+ * off-peak hours cost half, which the price list does not model. DeepSeek has
+ * no price for writing the cache.
  */
 export interface DefaultModelPrice extends ModelPriceRates {
-  connector: 'claude' | 'test';
+  connector: 'claude' | 'deepseek' | 'test';
   model: string;
   currency: CostCurrency;
   /** Day the value was last checked against the provider (YYYY-MM-DD). */
@@ -41,6 +45,15 @@ const PUBLISHED: [
   ['claude-haiku-4-5', 1_000_000, 5_000_000, 1_250_000, 2_000_000, 100_000],
 ];
 
+const DEEPSEEK_NOTE =
+  'Stand der Dokumentation vom 19.12.2026, Preis der Spitzenzeit (sonst halb so teuer), vom Nutzer zu prüfen';
+
+/** DeepSeek: model, input (cache miss), output, cache hit, in micro dollars per MTok. */
+const DEEPSEEK: [model: string, input: number, output: number, read: number][] = [
+  ['deepseek-flash', 300_000, 1_200_000, 6_000],
+  ['deepseek-v4-pro', 1_320_000, 3_960_000, 44_000],
+];
+
 export const DEFAULT_MODEL_PRICES: readonly DefaultModelPrice[] = [
   ...PUBLISHED.map(([model, input, output, write5m, write1h, read]): DefaultModelPrice => ({
     connector: 'claude',
@@ -53,6 +66,18 @@ export const DEFAULT_MODEL_PRICES: readonly DefaultModelPrice[] = [
     cacheReadMicrosPerMTok: read,
     checkedOn: CHECKED_ON,
     note: NOTE,
+  })),
+  ...DEEPSEEK.map(([model, input, output, read]): DefaultModelPrice => ({
+    connector: 'deepseek',
+    model,
+    currency: 'USD',
+    inputMicrosPerMTok: input,
+    outputMicrosPerMTok: output,
+    cacheWrite5mMicrosPerMTok: 0,
+    cacheWrite1hMicrosPerMTok: 0,
+    cacheReadMicrosPerMTok: read,
+    checkedOn: '2026-12-19',
+    note: DEEPSEEK_NOTE,
   })),
   {
     // The test model costs nothing; tests that need a price set one for the company.

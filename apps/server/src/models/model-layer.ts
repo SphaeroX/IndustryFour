@@ -175,7 +175,7 @@ export function createModelLayer(options: ModelLayerOptions): ModelLayer {
         kind,
         locked && kind !== 'test'
           ? { available: false, reason: 'demo_company' }
-          : options.connectors[kind].status(),
+          : (options.connectors[kind]?.status() ?? { available: false, reason: 'missing_key' }),
       ]),
     ) as Record<ModelConnectorKind, ConnectorStatus>;
   }
@@ -406,7 +406,9 @@ export function createModelLayer(options: ModelLayerOptions): ModelLayer {
     const timer = setTimeout(() => timeout.abort(), timeoutMs);
     const signal = callerSignal ? AbortSignal.any([callerSignal, timeout.signal]) : timeout.signal;
     try {
-      const outcome = await options.connectors[kind].complete({ ...call, signal });
+      const connector = options.connectors[kind];
+      if (!connector) return { ok: false, error: 'unavailable' };
+      const outcome = await connector.complete({ ...call, signal });
       if (!outcome.ok && outcome.error === 'cancelled' && !callerSignal?.aborted) {
         return { ok: false, error: 'timeout' };
       }

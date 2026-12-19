@@ -229,7 +229,8 @@ describe('placeholders: what the model sees', () => {
   it('passes text unchanged to a connector whose placeholders are switched off', async () => {
     const firm = await signUp(app);
     const view = await settings(firm, { claudeCeiling: 'none' });
-    expect(view.placeholders).toEqual({ claude: true, local: false, test: false });
+    // Task_31 (approved by the user, 19.12.2026): on for DeepSeek as for Claude.
+    expect(view.placeholders).toEqual({ claude: true, deepseek: true, local: false, test: false });
     const local = createTestModel({ kind: 'local' });
     const layer = createModelLayer({
       db: database.db,
@@ -245,7 +246,7 @@ describe('placeholders: what the model sees', () => {
   it('can be switched off for Claude and on for the self-hosted model', async () => {
     const firm = await signUp(app);
     const view = await settings(firm, { claudePlaceholders: false, localPlaceholders: true });
-    expect(view.placeholders).toEqual({ claude: false, local: true, test: false });
+    expect(view.placeholders).toEqual({ claude: false, deepseek: true, local: true, test: false });
     claude.script({ text: 'ok' });
     await app.models.call(firm.session.tenant.id, ask(firm, 'Petra Lang fragt nach.'));
     expect(lastCall(claude)).toContain('Petra Lang fragt nach.');

@@ -25,6 +25,11 @@ export async function loadModelSettings(scope: TenantScope): Promise<ModelSettin
       decisionModel: row.claudeDecisionModel,
       workModel: row.claudeWorkModel,
     },
+    deepseek: {
+      ceiling: row.deepseekCeiling,
+      decisionModel: row.deepseekDecisionModel,
+      workModel: row.deepseekWorkModel,
+    },
     local: {
       ceiling: row.localCeiling,
       decisionModel: row.localDecisionModel,
@@ -39,6 +44,7 @@ export async function loadPlaceholderSettings(scope: TenantScope): Promise<Place
   const [row] = await scope.tx
     .select({
       claude: modelSettings.claudePlaceholders,
+      deepseek: modelSettings.deepseekPlaceholders,
       local: modelSettings.localPlaceholders,
       test: modelSettings.testPlaceholders,
     })

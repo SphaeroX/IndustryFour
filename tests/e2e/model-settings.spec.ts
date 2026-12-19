@@ -15,7 +15,14 @@ test('the founder sees the model routing and changes it', async ({ page }) => {
   await expect(page.getByRole('heading', { level: 1, name: 'KI-Modelle' })).toBeVisible();
   await expect(page.getByText('Kein Cloud-Modell eingerichtet')).toBeVisible();
   const connectors = page.getByRole('region', { name: 'Verbindungen' });
-  await expect(connectors.getByText('Kein Schlüssel')).toBeVisible();
+  // Task_31 (approved by the user, 19.12.2026): DeepSeek has no key either, so the
+  // check looks at the line of Claude.
+  await expect(
+    connectors
+      .getByRole('listitem')
+      .filter({ hasText: 'Claude (Cloud)' })
+      .getByText('Kein Schlüssel'),
+  ).toBeVisible();
   await expect(connectors.getByText('Keine Adresse')).toBeVisible();
   // Default of the concept: strictly confidential data goes to no model.
   const routing = page.getByRole('region', { name: 'Wohin welche Daten gehen' });
@@ -66,4 +73,35 @@ test('the founder sees the placeholder note and switches placeholders per model'
   await expect(
     page.getByRole('switch', { name: /Platzhalter für das lokale Modell/ }),
   ).toHaveAttribute('aria-checked', 'true');
+});
+
+// Task_31: DeepSeek as a second cloud provider. The founder lets it replace
+// Claude; a new company starts with Claude and DeepSeek sees nothing.
+test('the founder lets DeepSeek replace Claude', async ({ page }) => {
+  await createTenantViaApi(page.request);
+  await page.goto('/settings/models');
+  const connectors = page.getByRole('region', { name: 'Verbindungen' });
+  await expect(
+    connectors
+      .getByRole('listitem')
+      .filter({ hasText: 'DeepSeek (Cloud)' })
+      .getByText('Kein Schlüssel'),
+  ).toBeVisible();
+  await expect(page.getByLabel('DeepSeek darf sehen')).toHaveValue('none');
+  await expect(page.getByRole('switch', { name: /Platzhalter für DeepSeek/ })).toHaveAttribute(
+    'aria-checked',
+    'true',
+  );
+
+  await page.getByLabel('Claude darf sehen').selectOption('none');
+  await page.getByLabel('DeepSeek darf sehen').selectOption('internal');
+  await page.getByLabel('DeepSeek: Modell der Entscheidungs-KI').fill('deepseek-flash');
+  await page.getByLabel('DeepSeek: Modell für die Arbeit').fill('deepseek-v4-pro');
+  await page.getByRole('button', { name: 'Speichern' }).click();
+  await expect(page.getByText('Ab dem nächsten Aufruf gilt die neue Zuordnung.')).toBeVisible();
+
+  await page.reload();
+  await expect(page.getByLabel('DeepSeek darf sehen')).toHaveValue('internal');
+  await expect(page.getByLabel('Claude darf sehen')).toHaveValue('none');
+  await expect(page.getByLabel('DeepSeek: Modell für die Arbeit')).toHaveValue('deepseek-v4-pro');
 });

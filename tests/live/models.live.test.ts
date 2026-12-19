@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { ConnectorCall } from '../../apps/server/src/models/connector.ts';
 import { createClaudeConnector } from '../../apps/server/src/models/connectors/claude.ts';
+import { createDeepSeekConnector } from '../../apps/server/src/models/connectors/deepseek.ts';
 import { createLocalConnector } from '../../apps/server/src/models/connectors/local.ts';
 
 // Task_09: calls against the REAL providers. They cost money (Claude) or need a
@@ -8,6 +9,7 @@ import { createLocalConnector } from '../../apps/server/src/models/connectors/lo
 // explicitly, never part of `npm test`, and run only together with the user:
 //   LIVE_MODEL_TESTS=1 ANTHROPIC_API_KEY=… CLAUDE_API_URL=… CLAUDE_LIVE_TEST_MODEL=… npm run test:live
 //   LIVE_MODEL_TESTS=1 LOCAL_MODEL_URL=… LOCAL_LIVE_TEST_MODEL=… npm run test:live
+//   LIVE_MODEL_TESTS=1 DEEPSEEK_API_KEY=… DEEPSEEK_API_URL=… DEEPSEEK_LIVE_TEST_MODEL=deepseek-flash npm run test:live
 // Up to now they have never run: the connectors are built against the
 // documentation and tested against a fake server (tests/unit/models).
 const live = process.env.LIVE_MODEL_TESTS === '1';
@@ -15,6 +17,9 @@ const claudeModel = process.env.CLAUDE_LIVE_TEST_MODEL ?? '';
 const claudeKey = process.env.ANTHROPIC_API_KEY ?? '';
 const claudeUrl = process.env.CLAUDE_API_URL ?? '';
 const localModel = process.env.LOCAL_LIVE_TEST_MODEL ?? '';
+const deepseekModel = process.env.DEEPSEEK_LIVE_TEST_MODEL ?? '';
+const deepseekKey = process.env.DEEPSEEK_API_KEY ?? '';
+const deepseekUrl = process.env.DEEPSEEK_API_URL ?? '';
 const localUrl = process.env.LOCAL_MODEL_URL ?? '';
 
 function call(model: string, overrides: Partial<ConnectorCall> = {}): ConnectorCall {
@@ -97,3 +102,50 @@ describe('live model tests', () => {
     expect(typeof live).toBe('boolean');
   });
 });
+
+// Task_31: DeepSeek (costs money). The tool turn goes on with the result, so the
+// reasoning of the first turn must travel back (otherwise DeepSeek answers 400).
+describe.runIf(live && deepseekKey && deepseekUrl && deepseekModel)(
+  'LIVE: DeepSeek (costs money)',
+  () => {
+    const connector = createDeepSeekConnector({ apiKey: deepseekKey, baseUrl: deepseekUrl });
+
+    it('answers a text and reports token counts', async () => {
+      const outcome = await connector.complete(call(deepseekModel));
+      expect(outcome).toMatchObject({ ok: true, stopReason: 'end' });
+      if (!outcome.ok) return;
+      expect(outcome.usage.inputTokens).toBeGreaterThan(0);
+      expect(outcome.usage.outputTokens).toBeGreaterThan(0);
+    });
+
+    it('calls a tool and goes on after the result with its reasoning', async () => {
+      const first = await connector.complete(toolTurn(deepseekModel));
+      expect(first).toMatchObject({ ok: true, stopReason: 'tool_use' });
+      if (!first.ok) return;
+      const toolCall = first.content.find((part) => part.type === 'tool_call');
+      expect(toolCall).toMatchObject({ name: 'task.accept' });
+      if (toolCall?.type !== 'tool_call') return;
+      const turn = toolTurn(deepseekModel);
+      const second = await connector.complete({
+        ...turn,
+        messages: [
+          ...turn.messages,
+          { role: 'assistant', content: first.content },
+          {
+            role: 'user',
+            content: [{ type: 'tool_result', toolCallId: toolCall.id, content: 'accepted' }],
+          },
+        ],
+      });
+      expect(second).toMatchObject({ ok: true });
+    });
+
+    it('reports a wrong key as auth_failed', async () => {
+      const wrong = createDeepSeekConnector({ apiKey: 'wrong', baseUrl: deepseekUrl });
+      expect(await wrong.complete(call(deepseekModel))).toEqual({
+        ok: false,
+        error: 'auth_failed',
+      });
+    });
+  },
+);

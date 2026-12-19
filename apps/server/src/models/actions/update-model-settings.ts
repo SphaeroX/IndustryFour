@@ -19,7 +19,7 @@ import { loadModelSettings, loadPlaceholderSettings } from '../model-settings-re
 export const updateModelSettingsAction = defineAction({
   name: 'model_settings.update',
   description:
-    'Sets which AI model may see which data class (Claude, self-hosted, test model) and the ' +
+    'Sets which AI model may see which data class (Claude, DeepSeek, self-hosted, test model) and the ' +
     'model names for the decision AI and for work.',
   input: modelSettingsInputSchema,
   permission: 'model_settings.update',
@@ -37,12 +37,16 @@ export const updateModelSettingsAction = defineAction({
     const row = {
       claudeCeiling: after.claude.ceiling,
       localCeiling: after.local.ceiling,
+      deepseekCeiling: after.deepseek.ceiling,
       testCeiling: after.test.ceiling,
       claudeDecisionModel: after.claude.decisionModel,
       claudeWorkModel: after.claude.workModel,
+      deepseekDecisionModel: after.deepseek.decisionModel,
+      deepseekWorkModel: after.deepseek.workModel,
       localDecisionModel: after.local.decisionModel,
       localWorkModel: after.local.workModel,
       claudePlaceholders: placeholders.claude,
+      deepseekPlaceholders: placeholders.deepseek,
       localPlaceholders: placeholders.local,
       testPlaceholders: placeholders.test,
       updatedBy: ctx.actor.id,
@@ -68,18 +72,25 @@ export const updateModelSettingsAction = defineAction({
 function ceilings(settings: ReturnType<typeof settingsFromInput>): JsonObject {
   return {
     claude: settings.claude.ceiling,
+    deepseek: settings.deepseek.ceiling,
     local: settings.local.ceiling,
     test: settings.test.ceiling,
   };
 }
 
 function switches(placeholders: PlaceholderSettings): JsonObject {
-  return { claude: placeholders.claude, local: placeholders.local, test: placeholders.test };
+  return {
+    claude: placeholders.claude,
+    deepseek: placeholders.deepseek,
+    local: placeholders.local,
+    test: placeholders.test,
+  };
 }
 
 function names(settings: ReturnType<typeof settingsFromInput>): JsonObject {
   return {
     claude: { decision: settings.claude.decisionModel, work: settings.claude.workModel },
+    deepseek: { decision: settings.deepseek.decisionModel, work: settings.deepseek.workModel },
     local: { decision: settings.local.decisionModel, work: settings.local.workModel },
   };
 }

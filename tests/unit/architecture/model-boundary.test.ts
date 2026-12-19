@@ -30,7 +30,7 @@ const RULES: { rule: string; pattern: RegExp; allowed: (file: string) => boolean
   {
     rule: 'provider address',
     pattern:
-      /\b(api\.anthropic\.com|api\.openai\.com|generativelanguage\.googleapis\.com|api\.mistral\.ai|api\.cohere\.(ai|com)|openrouter\.ai|api\.groq\.com|api\.together\.xyz)\b/gi,
+      /\b(api\.anthropic\.com|api\.deepseek\.com|api\.openai\.com|generativelanguage\.googleapis\.com|api\.mistral\.ai|api\.cohere\.(ai|com)|openrouter\.ai|api\.groq\.com|api\.together\.xyz)\b/gi,
     allowed: (file) => file.startsWith(CONNECTORS),
   },
   {
@@ -170,6 +170,10 @@ describe('model boundary: counter-test (the check finds what it must find)', () 
     ).toHaveLength(2);
     expect(
       boundaryFindings('packages/core/src/x.ts', "const url = 'https://api.anthropic.com';"),
+    ).toHaveLength(1);
+    // Task_31: DeepSeek is a provider too.
+    expect(
+      boundaryFindings('apps/server/src/chat/x.ts', "const url = 'https://api.deepseek.com';"),
     ).toHaveLength(1);
   });
 

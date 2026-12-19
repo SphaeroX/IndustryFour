@@ -22,16 +22,23 @@ export type ModelSettings = Record<ModelConnectorKind, ConnectorSettings>;
 /**
  * Default of a new company (concept 5.7): public and internal to Claude,
  * confidential to the local model, strictly confidential to no model. The test
- * model is off. Model names are empty until somebody enters them.
+ * model is off. Task_31: DeepSeek sees nothing until the company lets it (it
+ * may replace Claude completely). Model names are empty until somebody enters them.
  */
 export const DEFAULT_MODEL_SETTINGS: ModelSettings = {
   claude: { ceiling: 'internal', decisionModel: null, workModel: null },
+  deepseek: { ceiling: 'none', decisionModel: null, workModel: null },
   local: { ceiling: 'confidential', decisionModel: null, workModel: null },
   test: { ceiling: 'none', decisionModel: null, workModel: null },
 };
 
 /** Order of preference when several connectors may see a class. */
-export const CONNECTOR_PREFERENCE: readonly ModelConnectorKind[] = ['claude', 'local', 'test'];
+export const CONNECTOR_PREFERENCE: readonly ModelConnectorKind[] = [
+  'claude',
+  'deepseek',
+  'local',
+  'test',
+];
 
 /** Name under which the test model shows up in events. */
 export const TEST_MODEL_NAME = 'test';
@@ -79,7 +86,7 @@ export type ModelChoice =
   | { ok: false; reason: 'no_model_for_class' | 'no_model_available' };
 
 /**
- * Picks the model for a call: the first connector (Claude, local, test) whose
+ * Picks the model for a call: the first connector (Claude, DeepSeek, local, test) whose
  * ceiling admits the class, which is set up and has a model name for the purpose.
  */
 export function chooseModel(

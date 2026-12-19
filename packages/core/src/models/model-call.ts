@@ -7,8 +7,11 @@ import type { DataClass, EventActor, JsonObject, JsonValue } from '../events/eve
  * inside the connectors: here everything is in one shape for all of them.
  */
 
-/** Connectors behind the interface: Claude (cloud), a self-hosted model, the test model. */
-export const MODEL_CONNECTORS = ['claude', 'local', 'test'] as const;
+/**
+ * Connectors behind the interface: Claude (cloud), DeepSeek (cloud, Task_31),
+ * a self-hosted model, the test model.
+ */
+export const MODEL_CONNECTORS = ['claude', 'deepseek', 'local', 'test'] as const;
 export type ModelConnectorKind = (typeof MODEL_CONNECTORS)[number];
 
 /** Decision AI (small, fast, cheap) or work model (strong); set apart per company. */
@@ -127,6 +130,8 @@ export const MODEL_ERRORS = [
    * damaged; the layer refuses to guess a name. Not retried.
    */
   'bad_placeholder',
+  /** Task_31: the account at the provider has no balance left (DeepSeek 402). Not retried. */
+  'quota_exceeded',
 ] as const;
 export type ModelError = (typeof MODEL_ERRORS)[number];
 

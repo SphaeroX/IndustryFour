@@ -11,7 +11,8 @@ const modelName = (description: string) =>
 
 /**
  * Input of the action `model_settings.update` (Task_09): the whole routing of a
- * company at once. A missing model name clears it.
+ * company at once. A missing model name clears it; a missing DeepSeek ceiling
+ * (Task_31) means none.
  */
 export const modelSettingsInputSchema = s.object({
   claudeCeiling: ceiling('Highest data class Claude (cloud) may see, or none.'),
@@ -19,12 +20,20 @@ export const modelSettingsInputSchema = s.object({
   testCeiling: ceiling('Highest data class the test model may see, or none.'),
   claudeDecisionModel: modelName('Claude model for the decision AI.'),
   claudeWorkModel: modelName('Claude model for work.'),
+  deepseekCeiling: s.optional(
+    ceiling('Highest data class DeepSeek (cloud) may see, or none (default none).'),
+  ),
+  deepseekDecisionModel: modelName('DeepSeek model for the decision AI.'),
+  deepseekWorkModel: modelName('DeepSeek model for work.'),
   localDecisionModel: modelName('Self-hosted model for the decision AI.'),
   localWorkModel: modelName('Self-hosted model for work.'),
   claudePlaceholders: s.optional(
     s.boolean({
       description: 'Replace names and figures by placeholders for Claude (default on).',
     }),
+  ),
+  deepseekPlaceholders: s.optional(
+    s.boolean({ description: 'Placeholders for DeepSeek (default on).' }),
   ),
   localPlaceholders: s.optional(
     s.boolean({ description: 'Placeholders for the self-hosted model (default off).' }),
@@ -43,6 +52,11 @@ export function settingsFromInput(input: ModelSettingsInput): ModelSettings {
       decisionModel: input.claudeDecisionModel ?? null,
       workModel: input.claudeWorkModel ?? null,
     },
+    deepseek: {
+      ceiling: input.deepseekCeiling ?? 'none',
+      decisionModel: input.deepseekDecisionModel ?? null,
+      workModel: input.deepseekWorkModel ?? null,
+    },
     local: {
       ceiling: input.localCeiling,
       decisionModel: input.localDecisionModel ?? null,
@@ -60,6 +74,7 @@ export type PlaceholderSettings = Record<ModelConnectorKind, boolean>;
 
 export const DEFAULT_PLACEHOLDER_SETTINGS: PlaceholderSettings = {
   claude: true,
+  deepseek: true,
   local: false,
   test: false,
 };
@@ -67,6 +82,7 @@ export const DEFAULT_PLACEHOLDER_SETTINGS: PlaceholderSettings = {
 export function placeholdersFromInput(input: ModelSettingsInput): PlaceholderSettings {
   return {
     claude: input.claudePlaceholders ?? DEFAULT_PLACEHOLDER_SETTINGS.claude,
+    deepseek: input.deepseekPlaceholders ?? DEFAULT_PLACEHOLDER_SETTINGS.deepseek,
     local: input.localPlaceholders ?? DEFAULT_PLACEHOLDER_SETTINGS.local,
     test: input.testPlaceholders ?? DEFAULT_PLACEHOLDER_SETTINGS.test,
   };

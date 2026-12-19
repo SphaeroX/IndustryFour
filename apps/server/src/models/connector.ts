@@ -42,4 +42,10 @@ export interface ModelConnector {
   complete(call: ConnectorCall): Promise<ConnectorOutcome>;
 }
 
-export type ModelConnectors = Record<ModelConnectorKind, ModelConnector>;
+/**
+ * The connectors of the application. Task_31: DeepSeek may be left out (as in
+ * test set-ups written before it); a missing connector counts as not set up.
+ */
+export type ModelConnectors = Record<Exclude<ModelConnectorKind, 'deepseek'>, ModelConnector> & {
+  deepseek?: ModelConnector;
+};

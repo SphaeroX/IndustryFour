@@ -54,6 +54,7 @@ const NOT_BILLED: readonly ModelError[] = [
   'rate_limited',
   'overloaded',
   'unavailable',
+  'quota_exceeded',
 ];
 
 /** Flag and amount of a call (research, section 3.2). */

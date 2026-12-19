@@ -12,6 +12,7 @@ import {
 
 const ALL_READY: Record<ModelConnectorKind, ConnectorStatus> = {
   claude: { available: true },
+  deepseek: { available: true },
   local: { available: true },
   test: { available: true },
 };
@@ -19,6 +20,8 @@ const ALL_READY: Record<ModelConnectorKind, ConnectorStatus> = {
 /** Default routing of the concept (5.7) with model names filled in. */
 const SETTINGS: ModelSettings = {
   claude: { ceiling: 'internal', decisionModel: 'cloud-small', workModel: 'cloud-strong' },
+  // Task_31 (approved by the user, 19.12.2026): DeepSeek sees nothing by default.
+  deepseek: { ceiling: 'none', decisionModel: null, workModel: null },
   local: { ceiling: 'confidential', decisionModel: 'local-small', workModel: 'local-strong' },
   test: { ceiling: 'none', decisionModel: null, workModel: null },
 };
@@ -145,6 +148,7 @@ describe('choosing a model by data class', () => {
   it('uses the test model when a company allows it; it needs no model name', () => {
     const testOnly: ModelSettings = {
       claude: { ceiling: 'none', decisionModel: null, workModel: null },
+      deepseek: { ceiling: 'none', decisionModel: null, workModel: null },
       local: { ceiling: 'none', decisionModel: null, workModel: null },
       test: { ceiling: 'strictly_confidential', decisionModel: null, workModel: null },
     };
@@ -168,5 +172,58 @@ describe('choosing a model by data class', () => {
       ok: false,
       reason: 'no_model_available',
     });
+  });
+});
+
+// Task_31: DeepSeek is a second cloud provider. A company may let it replace
+// Claude completely; a new company starts with Claude, DeepSeek sees nothing.
+describe('DeepSeek as a cloud provider', () => {
+  const deepSeekOnly: ModelSettings = {
+    ...SETTINGS,
+    claude: { ceiling: 'none', decisionModel: 'cloud-small', workModel: 'cloud-strong' },
+    deepseek: {
+      ceiling: 'internal',
+      decisionModel: 'deepseek-flash',
+      workModel: 'deepseek-v4-pro',
+    },
+  };
+
+  it('sees nothing in a new company', () => {
+    expect(DEFAULT_MODEL_SETTINGS.deepseek).toEqual({
+      ceiling: 'none',
+      decisionModel: null,
+      workModel: null,
+    });
+  });
+
+  it('replaces Claude when the company says so', () => {
+    expect(chooseModel(deepSeekOnly, ALL_READY, 'decision', 'internal')).toEqual({
+      ok: true,
+      connector: 'deepseek',
+      model: 'deepseek-flash',
+    });
+    expect(chooseModel(deepSeekOnly, ALL_READY, 'work', 'public')).toEqual({
+      ok: true,
+      connector: 'deepseek',
+      model: 'deepseek-v4-pro',
+    });
+  });
+
+  it('never gets confidential inputs above its ceiling', () => {
+    expect(chooseModel(deepSeekOnly, ALL_READY, 'work', 'confidential')).toEqual({
+      ok: true,
+      connector: 'local',
+      model: 'local-strong',
+    });
+  });
+
+  it('comes after Claude when both may see a class', () => {
+    const both: ModelSettings = {
+      ...deepSeekOnly,
+      claude: { ...deepSeekOnly.claude, ceiling: 'internal' },
+    };
+    expect(chooseModel(both, ALL_READY, 'work', 'public')).toMatchObject({ connector: 'claude' });
+    const noClaude = { ...ALL_READY, claude: { available: false, reason: 'missing_key' } } as const;
+    expect(chooseModel(both, noClaude, 'work', 'public')).toMatchObject({ connector: 'deepseek' });
   });
 });
