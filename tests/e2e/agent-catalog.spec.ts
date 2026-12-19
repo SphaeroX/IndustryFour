@@ -176,12 +176,14 @@ test('a manager files hirings; with the approvals of the CEO five agents can wor
   await own.goto('/organization');
   await openCatalog(own);
   const panel = own.locator('.detail');
-  await panel.locator('.catalog-item', { hasText: 'Vertrieb' }).click();
-  await panel.getByLabel('Name').fill('Angebots-Agent');
+  // Task_25 (approved by the user, 19.12.2026): "Vertrieb" carries the offer rights a
+  // manager does not hold, so the first hiring takes "Marketing" instead.
+  await panel.locator('.catalog-item', { hasText: 'Marketing' }).click();
+  await panel.getByLabel('Name').fill('Kampagnen-Agent');
   await panel.getByRole('button', { name: 'Einstellen' }).click();
   const filed = own.getByRole('status').filter({ hasText: 'Einstellung beantragt' });
   await expect(filed).toBeVisible();
-  await expect(own.locator('.position', { hasText: 'Angebots-Agent' })).toHaveCount(0);
+  await expect(own.locator('.position', { hasText: 'Kampagnen-Agent' })).toHaveCount(0);
 
   // Four more through the same endpoint.
   const catalog = await get<{

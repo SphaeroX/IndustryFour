@@ -140,7 +140,7 @@ Im engen Rahmen hält der Vertriebs-Agent beim Rabattdruck den Preis (`price_hel
 | Auftrag Marktforschungs-Agent | geändert: ohne Abweichungen sofort mit `venture.submit_report` vorlegen | Beobachtung 1 |
 | Auftrag Buchhaltungs-Agent | geändert: Kalkulation in Cent je 1.000 Stück, bei `below_cost` deutlich erhöhen | Beobachtung 5 |
 | Schwellen der Auffälligkeiten (Task_14) | unverändert | Acht Tage reichen nicht, um Fehlalarme oder verpasste Fälle zu beurteilen. Im Lauf fiel keine Schwelle auf. |
-| Marktparameter (Task_20/28) | unverändert, Empfehlung | Die Regel-Firma erreicht über ein Jahr nur R = 0,46. Ein Nachstellen ändert bestehende Tests und braucht die Freigabe des Nutzers. Empfehlung: zuerst die Nachfrage im Szenario anheben und den Jahreslauf neu messen. |
+| Marktparameter (Task_20/28) | unverändert, Empfehlung | Die Regel-Firma erreicht über ein Jahr nur R = 0,46 (Nachtrag 19.12.2026: Ursache war zu späte Nachbestellung; korrigiert R = 0,796). Ein Nachstellen ändert bestehende Tests und braucht die Freigabe des Nutzers. Empfehlung: zuerst die Nachfrage im Szenario anheben und den Jahreslauf neu messen. |
 | Sprache der Aufträge (Task_15, deutsch gegen englisch) | nicht verglichen | Die Streuung zwischen gleichen Läufen (Beobachtung 11) ist größer als jeder Unterschied, den ein einzelner Vergleichslauf zeigen könnte. Ein Vergleich braucht mehrere Läufe je Sprache. Für einen späteren Lauf vorgemerkt. |
 
 Die neuen Aufträge stehen in `apps/server/scenarios/schraubenhersteller.json` und sind durch Tests in `tests/unit/simulation/scenario.test.ts` (Abschnitt „Task_30“) gesichert. Die Vorlagen im Agentenkatalog bleiben unverändert. Ob sie dieselben Hinweise brauchen, gehört in Ausbaustufe 4.

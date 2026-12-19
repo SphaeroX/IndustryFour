@@ -14,10 +14,12 @@ import { expectOrdersConsistent } from '../../support/sales.ts';
 // Task_28: the rule firm of the screw maker runs one simulated year on the
 // real scenario without a single model call. Its contribution margin against
 // the fixed costs (R) is measured honestly. The check values of Task_20 (0.95
-// to 1.45) do not apply: that benchmark had no machine capacity. The factory
-// makes about 730,000 good pieces a month, so at cost times 1.25 R cannot pass
-// about 0.5 (measured 0.46; decided by the user on 18.12.2026: report honestly, retune the
-// scenario later). The books, the bank and the stock stay right all year, and
+// to 1.45) do not apply: that benchmark had no machine capacity. Until 19.12.2026
+// the rule firm reordered too late and stood without wire some 40 % of the year
+// (R = 0.46, bounds 0.25 to 0.5). Reordering on the stock position with the lead
+// time covered, the factory makes about 14.8 million good pieces a year and R is
+// 0.796 (bounds 0.7 to 0.9, approved by the user on 19.12.2026; the scenario is
+// still to be retuned). The books, the bank and the stock stay right all year, and
 // material never runs out for good.
 
 // About 125 ms a step: the year takes some 20 minutes. Run it alone (see docs/testing.md).
@@ -26,7 +28,7 @@ vi.setConfig({ testTimeout: 600_000, hookTimeout: 3_600_000 });
 const clock = manualClock('2026-12-18T08:00:00.000Z');
 const STEPS_PER_YEAR = 365 * 24;
 /** Bounds of R from the capacity of the factory (see above). */
-const CAPACITY_BOUND = { min: 0.25, max: 0.5 };
+const CAPACITY_BOUND = { min: 0.7, max: 0.9 };
 
 const parsed = parseScenario(
   JSON.parse(

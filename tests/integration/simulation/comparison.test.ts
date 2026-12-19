@@ -243,6 +243,21 @@ describe('the comparison firms', () => {
     ).toBe(0);
   });
 
+  it('rules: offers are numbered in the order of the requests, so a seed gives one year', async () => {
+    // The market decides offers in the order of their numbers, one draw each:
+    // an order by random ids would give the same seed a different year.
+    const rows = await one<{ request: number; offer: number }>(
+      `select r.number as request, o.number as offer from offers o
+       join customer_requests r on r.tenant_id = o.tenant_id and r.id = o.request_id
+       where o.tenant_id = $1 and o.status <> 'draft'
+       order by o.number`,
+      [rules],
+    );
+    expect(rows.length).toBeGreaterThan(1);
+    const requests = rows.map((row) => row.request);
+    expect(requests).toEqual([...requests].sort((a, b) => a - b));
+  });
+
   it('rules: the task of an answered request is closed; none is passed on to a human', async () => {
     const open = await one<{ id: string; state: string }>(
       `select distinct t.id, t.state from tasks t

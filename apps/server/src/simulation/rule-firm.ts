@@ -1,7 +1,8 @@
 import { sql } from 'drizzle-orm';
 import {
-  reorderQuantity,
+  leadTimeCover,
   rulePrice,
+  ruleReorder,
   type Scenario,
   type ScenarioAgentPosition,
 } from '@industryfour/core';
@@ -20,8 +21,10 @@ import { openItemsOf } from '../ledger/ledger-repository.ts';
  * - Sales: a customer mail is sorted by the kind of request the market put in
  *   it; every inquiry and order is answered with an offer at the offer price
  *   (unit cost times 1.25); never a discount.
- * - Purchasing: an item below its minimum is reordered from the cheapest active
- *   supplier, up to twice the minimum, while no order of it is open.
+ * - Purchasing: an item is reordered from the cheapest active supplier once
+ *   stock plus open orders fall below the minimum plus what the factory can use
+ *   up at full load within the supplier's lead time; up to twice the minimum
+ *   plus that cover (`ruleReorder`). An order with a deviation does not count.
  * - Accounting: every booked invoice of a supplier is paid in full.
  * - Maintenance: a fault or maintenance task is taken and worked at once; a
  *   machine is serviced once it ran its maintenance interval.
@@ -232,13 +235,15 @@ async function workOf(scope: TenantScope, scenario: Scenario): Promise<RuleWork>
   });
   const unanswered = (
     await scope.tx.execute<{ task_id: string }>(sql`
-      select distinct m.task_id from messages m
+      select m.task_id from messages m
       join customer_requests r on r.tenant_id = m.tenant_id and r.message_id = m.id
       where m.tenant_id = ${scope.tenantId} and m.task_id is not null
         and r.request_type in ('inquiry', 'order') and r.status = 'open'
         and not exists (select 1 from offers o where o.tenant_id = r.tenant_id
                         and o.request_id = r.id and o.status <> 'draft')
-      order by m.task_id`)
+      -- In the order of the requests: the market draws once per offer number.
+      group by m.task_id
+      order by min(r.number), m.task_id`)
   ).rows.map((row) => row.task_id);
   const answered = agents.sales
     ? (
@@ -256,26 +261,37 @@ async function workOf(scope: TenantScope, scenario: Scenario): Promise<RuleWork>
   const reorders = (
     await scope.tx.execute<{
       item_id: string;
+      key: string;
       quantity: number;
+      on_order: number;
       min_quantity: number;
       supplier_id: string;
+      lead_time_days: number;
     }>(sql`
-      select distinct on (i.id) i.id as item_id, i.quantity, i.min_quantity,
-             p.supplier_id
-      from stock_items i
-      join supplier_prices p on p.tenant_id = i.tenant_id and p.item_id = i.id
-      join suppliers s on s.tenant_id = p.tenant_id and s.id = p.supplier_id
-      where i.tenant_id = ${scope.tenantId} and i.quantity < i.min_quantity
-        and s.status = 'active'
-        -- An order with a deviation (wrong goods) waits for a human: order anew.
-        and not exists (select 1 from purchase_orders o where o.tenant_id = i.tenant_id
-                        and o.item_id = i.id and o.state = 'open' and not o.deviation)
-      order by i.id, p.price_minor, s.key`)
-  ).rows.map((row) => ({
-    supplierId: row.supplier_id,
-    itemId: row.item_id,
-    quantity: reorderQuantity(row.quantity, row.min_quantity),
-  }));
+      select * from (
+        select distinct on (i.id) i.id as item_id, i.key, i.quantity, i.min_quantity,
+               p.supplier_id, s.lead_time_days,
+               -- An order with a deviation (wrong goods) waits for a human: it does not count.
+               coalesce((select sum(o.quantity - o.received_quantity) from purchase_orders o
+                         where o.tenant_id = i.tenant_id and o.item_id = i.id
+                           and o.state = 'open' and not o.deviation), 0)::int as on_order
+        from stock_items i
+        join supplier_prices p on p.tenant_id = i.tenant_id and p.item_id = i.id
+        join suppliers s on s.tenant_id = p.tenant_id and s.id = p.supplier_id
+        where i.tenant_id = ${scope.tenantId} and s.status = 'active'
+        order by i.id, p.price_minor, s.key) cheapest
+      order by key`)
+  ).rows.flatMap((row) => {
+    const quantity = ruleReorder({
+      quantity: Number(row.quantity),
+      onOrder: Number(row.on_order),
+      minQuantity: Number(row.min_quantity),
+      cover: leadTimeCover(scenario, row.key, Number(row.lead_time_days)),
+    });
+    return quantity === null
+      ? []
+      : [{ supplierId: row.supplier_id, itemId: row.item_id, quantity }];
+  });
   const suppliers = new Set(
     (
       await scope.tx.execute<{ name: string }>(
