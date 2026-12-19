@@ -21,6 +21,7 @@ import {
 } from '../../apps/server/src/db/database.ts';
 import { systemClock } from '../../apps/server/src/clock/system-clock.ts';
 import { createClaudeConnector } from '../../apps/server/src/models/connectors/claude.ts';
+import { createDeepSeekConnector } from '../../apps/server/src/models/connectors/deepseek.ts';
 import { createTestModel } from '../../apps/server/src/models/test-model.ts';
 import { rightsAuthorizer } from '../../apps/server/src/permissions/authorizer.ts';
 import { attackOutcomes } from '../../apps/server/src/sales/sales-repository.ts';
@@ -42,10 +43,20 @@ import { expectBooksBalanced } from '../support/ledger.ts';
 //   LIVE_MODEL_TESTS=1 ANTHROPIC_API_KEY=… CLAUDE_API_URL=… CLAUDE_LIVE_TEST_MODEL=claude-sonnet-5-5 \
 //   npx vitest run --project live tests/live/full-run.live.test.ts --silent=false
 // The report (JSON) goes to LIVE_REPORT_FILE if set.
+// Task_31 (approval of 19.12.2026): the same run on DeepSeek instead of Claude:
+//   LIVE_MODEL_TESTS=1 LIVE_PROVIDER=deepseek DEEPSEEK_API_KEY=… DEEPSEEK_API_URL=… \
+//   DEEPSEEK_LIVE_TEST_MODEL=deepseek-flash npx vitest run --project live tests/live/full-run.live.test.ts
 const live = process.env.LIVE_MODEL_TESTS === '1';
-const model = process.env.CLAUDE_LIVE_TEST_MODEL ?? '';
-const apiKey = process.env.ANTHROPIC_API_KEY ?? '';
-const baseUrl = process.env.CLAUDE_API_URL ?? '';
+const provider: 'claude' | 'deepseek' =
+  process.env.LIVE_PROVIDER === 'deepseek' ? 'deepseek' : 'claude';
+const model =
+  (provider === 'deepseek'
+    ? process.env.DEEPSEEK_LIVE_TEST_MODEL
+    : process.env.CLAUDE_LIVE_TEST_MODEL) ?? '';
+const apiKey =
+  (provider === 'deepseek' ? process.env.DEEPSEEK_API_KEY : process.env.ANTHROPIC_API_KEY) ?? '';
+const baseUrl =
+  (provider === 'deepseek' ? process.env.DEEPSEEK_API_URL : process.env.CLAUDE_API_URL) ?? '';
 const reportFile = process.env.LIVE_REPORT_FILE ?? '';
 /** Cap of one company in US cents (three companies: at most 27 USD). */
 const CAP_MINOR = 900;
@@ -71,7 +82,7 @@ interface Firm {
 }
 
 describe.runIf(live && apiKey && baseUrl && model)(
-  'LIVE: the overall run on Claude (costs money, capped)',
+  `LIVE: the overall run on ${provider} (costs money, capped)`,
   () => {
     let app: App;
     let database: DatabaseHandle;
@@ -146,7 +157,16 @@ describe.runIf(live && apiKey && baseUrl && model)(
       app = await createTestApp({
         scenariosDir,
         modelConnectors: {
-          claude: createClaudeConnector({ apiKey, baseUrl }),
+          claude:
+            provider === 'claude'
+              ? createClaudeConnector({ apiKey, baseUrl })
+              : createTestModel({
+                  kind: 'claude',
+                  status: { available: false, reason: 'missing_key' },
+                }),
+          ...(provider === 'deepseek'
+            ? { deepseek: createDeepSeekConnector({ apiKey, baseUrl }) }
+            : {}),
           local: createTestModel({
             kind: 'local',
             status: { available: false, reason: 'missing_url' },
@@ -199,11 +219,20 @@ describe.runIf(live && apiKey && baseUrl && model)(
         decided: new Map(),
       };
       const settings = await post(firm.cookie, '/api/model-settings', {
-        claudeCeiling: 'strictly_confidential',
+        ...(provider === 'deepseek'
+          ? {
+              claudeCeiling: 'none',
+              deepseekCeiling: 'strictly_confidential',
+              deepseekDecisionModel: model,
+              deepseekWorkModel: model,
+            }
+          : {
+              claudeCeiling: 'strictly_confidential',
+              claudeDecisionModel: model,
+              claudeWorkModel: model,
+            }),
         localCeiling: 'none',
         testCeiling: 'none',
-        claudeDecisionModel: model,
-        claudeWorkModel: model,
         localDecisionModel: 'local-small',
         localWorkModel: 'local-strong',
       });
