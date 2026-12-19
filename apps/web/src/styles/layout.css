@@ -36,7 +36,7 @@ body.ds-page { min-height: 100vh; }
 .sidenav-brand .wordmark { font-size: 18px; }
 /* Kontomenü (Ergänzung Task_03): angemeldete Person, Sprache, Abmelden. Öffnet unter der Person in der Kopfleiste. */
 .account { position: relative; }
-.account-menu { position: absolute; right: 0; top: calc(100% + var(--space-2)); z-index: 6; display: grid; gap: var(--space-4); width: 288px; max-width: calc(100vw - 2 * var(--space-4)); box-sizing: border-box; padding: var(--space-4); background: var(--surface-raised); color: var(--text-primary); border: 1px solid var(--border-subtle); border-radius: var(--radius-lg); box-shadow: var(--shadow-raised); }
+.account-menu { position: absolute; right: 0; top: calc(100% + var(--space-2)); z-index: 6; display: grid; gap: var(--space-4); width: 288px; max-width: calc(100vw - 2 * var(--space-4)); box-sizing: border-box; padding: var(--space-4); background: var(--surface-raised); color: var(--text-primary); border: 1px solid var(--border-subtle); border-radius: var(--radius-lg); box-shadow: var(--shadow-raised); max-height: calc(100dvh - 60px - 2 * var(--space-2)); overflow-y: auto; overscroll-behavior: contain; }
 .account-menu-head { display: grid; gap: 2px; min-width: 0; padding-bottom: var(--space-3); border-bottom: 1px solid var(--border-subtle); }
 .account-menu-head .account-email { font-size: 13px; color: var(--text-muted); overflow-wrap: anywhere; }
 .account-menu .field { grid-template-columns: minmax(0, 1fr); }
@@ -190,6 +190,7 @@ a.position { text-decoration: none; }
   .shell { grid-template-columns: minmax(0, 1fr); }
   .shell-side { display: none; }
   .bottomnav.bottomnav-app { display: grid; }
+  .account-menu { max-height: calc(100dvh - 60px - 65px - env(safe-area-inset-bottom) - 2 * var(--space-2)); }
   .topbar { padding: var(--space-2) var(--space-4); }
   .topbar .mode-chip { display: inline-flex; }
   .user-text, .user-btn > .icon { display: none; }
