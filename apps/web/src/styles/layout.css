@@ -79,12 +79,63 @@ a.link { color: var(--accent-text); font-weight: 500; }
 .form-actions .btn { flex: 1 1 auto; }
 
 /* Organigramm */
-.org-layout { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: var(--space-6); align-items: start; }
-.org-chart { display: grid; gap: var(--space-5); justify-items: center; min-width: 0; }
-.org-top { width: min(320px, 100%); }
-.org-branches { position: relative; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: var(--space-4); width: 100%; padding-top: var(--space-5); border-top: 2px solid var(--border-subtle); }
-.org-branch { display: grid; gap: var(--space-3); align-content: start; min-width: 0; }
-.org-children { display: grid; gap: var(--space-3); margin-left: var(--space-4); padding-left: var(--space-4); border-left: 2px solid var(--border-subtle); }
+/* Organigramm als Knotenfläche (Task_32, Entwurf organigramm#knoten und knoten.html): die Knoten liegen absolut in der Welt, der DOM behält den Baum (display: contents). */
+.org-chart { display: grid; gap: var(--space-4); min-width: 0; }
+.org-hint { display: flex; align-items: flex-start; gap: var(--space-2); margin: 0; }
+.org-hint > .icon { flex: none; margin-top: 2px; }
+.org-stage { position: relative; min-width: 0; }
+.org-canvas { position: relative; overflow: hidden; height: 560px; border: 1px solid var(--border-subtle); border-radius: var(--radius-md); background-color: var(--surface-sunken); background-image: radial-gradient(var(--border-control) 1px, transparent 1px); background-size: 20px 20px; touch-action: none; cursor: grab; }
+.org-canvas.is-drawing { cursor: crosshair; }
+.org-world { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+.org-edges { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; }
+.org-edge { fill: none; stroke: var(--border-control); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.org-edge.is-active { stroke: var(--accent); }
+.org-edge.is-dragging, .org-edge.is-preview { stroke: var(--accent); stroke-dasharray: 6 5; }
+.org-top, .org-branches, .org-branch, .org-children { display: contents; }
+.org-node { position: absolute; box-sizing: border-box; cursor: default; }
+.org-node .position { box-shadow: var(--shadow-raised); background: var(--surface-raised); }
+.org-node .position[aria-current="true"] { background: var(--surface-selected); }
+.org-node-card { border-radius: var(--radius-md); }
+.org-node-card.is-drop-target .position { border-color: var(--accent); box-shadow: 0 0 0 3px var(--focus-ring); }
+.org-node .position-name { flex-wrap: nowrap; }
+.org-node:has(.org-toggle) .position > :last-child { margin-right: 32px; }
+.org-node .position-name-text, .org-node .actor-role { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.org-node-ghost { display: grid; place-items: center; border: 1px dashed var(--accent); border-radius: var(--radius-md); background: var(--surface-base); color: var(--text-secondary); font-size: 13px; }
+.org-port { position: absolute; left: 50%; z-index: 1; width: 12px; height: 12px; margin-left: -6px; padding: 0; border-radius: var(--radius-full); background: var(--surface-raised); border: 2px solid var(--border-control); box-sizing: border-box; }
+.org-port-in { top: -6px; }
+.org-port-out, .org-port-out-static { bottom: -6px; }
+.org-port-out { cursor: crosshair; }
+.org-port-out:hover, .org-port-out:focus-visible { border-color: var(--accent); outline: none; box-shadow: 0 0 0 3px var(--focus-ring); }
+.org-node:has([aria-current="true"]) .org-port { border-color: var(--accent); }
+.org-node .org-toggle { position: absolute; right: var(--space-2); bottom: var(--space-2); z-index: 1; display: inline-flex; gap: 2px; width: auto; min-width: 28px; height: 28px; min-height: 28px; padding: 0 var(--space-1); font-size: 12px; }
+.org-toggle-count { font-variant-numeric: tabular-nums; }
+.org-node-add { position: absolute; left: 50%; top: calc(100% + 12px); z-index: 1; transform: translateX(-50%); border-radius: var(--radius-full); }
+.org-company { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-3) var(--space-4); text-align: left; font: inherit; color: inherit; background: var(--surface-raised); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); box-shadow: var(--shadow-raised); cursor: pointer; }
+.org-company:hover { border-color: var(--border-control); }
+.org-company.is-selected { background: var(--surface-selected); border-color: var(--accent); }
+.org-company:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+.org-company.is-selected .org-port { border-color: var(--accent); }
+.org-company-avatar { display: inline-grid; place-items: center; flex: none; width: 40px; height: 40px; border-radius: var(--radius-md); background: var(--accent-subtle); color: var(--accent); }
+.org-company-avatar-lg { width: 48px; height: 48px; }
+.org-company-text { display: grid; gap: 2px; min-width: 0; }
+.org-company-name { font-weight: 600; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.org-company .actor-role { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 12px; }
+.org-company-meta { display: flex; align-items: center; gap: var(--space-1); font-size: 12px; color: var(--text-secondary); white-space: nowrap; }
+.org-empty { margin-top: var(--space-4); }
+.org-loading { display: grid; align-content: start; justify-items: center; gap: var(--space-8); padding: var(--space-8) var(--space-4); cursor: default; }
+.org-loading-top { width: 220px; }
+.org-loading-row { display: flex; gap: var(--space-6); }
+.org-loading-row > * { width: 220px; flex: none; }
+.org-canvas:has(+ .org-empty) { height: 320px; }
+.org-drag-tip { position: absolute; z-index: 2; white-space: nowrap; font-size: 13px; padding: var(--space-1) var(--space-2); border-radius: var(--radius-sm); background: var(--surface-inverse); color: var(--text-inverse); box-shadow: var(--shadow-overlay); pointer-events: none; }
+.org-zoom { position: absolute; left: var(--space-3); bottom: var(--space-3); display: flex; align-items: center; gap: var(--space-2); padding: var(--space-1); background: var(--surface-raised); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); box-shadow: var(--shadow-raised); cursor: default; }
+.org-zoom-level { min-width: 44px; text-align: center; font-size: 13px; font-variant-numeric: tabular-nums; color: var(--text-secondary); }
+.org-inspector { position: absolute; top: var(--space-3); right: var(--space-3); z-index: 3; width: 360px; max-height: calc(100% - var(--space-6)); overflow: auto; border-radius: var(--radius-lg); box-shadow: var(--shadow-overlay); }
+.org-inspector > .detail { position: static; }
+.org-inspector-close { position: absolute; top: var(--space-2); right: var(--space-2); }
+.org-inspector .detail-head { padding-right: var(--space-6); }
+.org-settings-item { color: inherit; text-decoration: none; }
+.org-settings-icon { display: inline-grid; place-items: center; flex: none; width: 32px; height: 32px; border-radius: var(--radius-md); background: var(--accent-subtle); color: var(--accent); }
 .position { display: grid; gap: var(--space-2); padding: var(--space-3) var(--space-4); text-align: left; font: inherit; color: inherit; width: 100%; box-sizing: border-box; }
 .position[aria-current="true"] { background: var(--surface-selected); border-color: var(--accent); }
 .position-head { display: flex; align-items: center; gap: var(--space-3); min-width: 0; }
@@ -184,7 +235,6 @@ a.link { color: var(--accent-text); font-weight: 500; }
 /* ---------- Smartphone (Bereich schmaler als 1024px) ---------- */
 /* Organigramm im Aufbau (Ergänzung Task_05): Stellen als Links ohne Unterstreichung, Zweig ein- und ausklappen. */
 a.position { text-decoration: none; }
-.org-toggle { justify-self: start; }
 
 @container app (max-width: 1023px) {
   .shell { grid-template-columns: minmax(0, 1fr); }
@@ -197,10 +247,10 @@ a.position { text-decoration: none; }
   .page { padding: var(--space-4) var(--space-4) var(--space-8); gap: var(--space-5); }
   .page-title { font-size: 19px; line-height: 26px; }
   .desk-only { display: none !important; }
-  .split, .org-layout, .chat-layout, .inbox-layout, .room-bottom { grid-template-columns: minmax(0, 1fr); }
+  .split, .chat-layout, .inbox-layout, .room-bottom { grid-template-columns: minmax(0, 1fr); }
   .detail { position: static; }
-  .org-top { width: 100%; }
-  .org-branches { grid-template-columns: minmax(0, 1fr); border-top: 0; padding-top: 0; }
+  .org-canvas { height: 420px; touch-action: pan-y; }
+  .org-inspector { position: relative; top: auto; right: auto; width: auto; max-height: none; margin-top: var(--space-4); box-shadow: none; }
   .board { grid-template-columns: minmax(0, 1fr); }
   .field-row { grid-template-columns: minmax(0, 1fr); }
   .room-chat { order: -1; }
@@ -224,7 +274,6 @@ a.position { text-decoration: none; }
   .audit-layout.is-detail-open > .audit-list, .audit-layout:not(.is-detail-open) > .audit-detail { display: none; }
 }
 @container app (min-width: 1024px) and (max-width: 1279px) {
-  .org-layout { grid-template-columns: minmax(0, 1fr) 320px; }
   .inbox-layout { grid-template-columns: 300px minmax(0, 1fr); }
   .audit-layout { grid-template-columns: minmax(0, 1fr) 340px; }
   .chat-layout { grid-template-columns: 240px minmax(0, 1fr); }

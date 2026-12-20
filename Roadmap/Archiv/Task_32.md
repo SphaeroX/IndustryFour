@@ -73,9 +73,9 @@ Task-Testbefehl: `npx vitest run tests/unit/web/org-chart.test.ts tests/unit/web
 Der Task gilt erst als fertig, wenn alle Punkte erfüllt und durch Tests oder einen konkreten Befehl belegt sind:
 
 - [x] Design vom Nutzer abgenommen (Datum und Zustimmung unter „Abnahme“).
-- [ ] Alle unter „Tests“ genannten Fälle laufen grün.
-- [ ] Im Browser lässt sich unter der Spitze ein Teamleiter und darunter ein Projektleiter über „+“ besetzen und per Linie neu zuordnen.
-- [ ] `docs/design.md`, `docs/architecture.md` und `THIRD-PARTY-NOTICES.md` sind aktuell.
+- [x] Alle unter „Tests“ genannten Fälle laufen grün.
+- [x] Im Browser lässt sich unter der Spitze ein Teamleiter und darunter ein Projektleiter über „+“ besetzen und per Linie neu zuordnen.
+- [x] `docs/design.md`, `docs/architecture.md` und `THIRD-PARTY-NOTICES.md` sind aktuell.
 
 ## Abnahme
 
@@ -89,7 +89,7 @@ Der Task gilt erst als fertig, wenn alle Punkte erfüllt und durch Tests oder ei
 - Annahme: Die Knoten werden automatisch angeordnet; freies Platzieren ist nicht gewünscht.
 - Annahme: Eine gezogene Linie ändert nur den Vorgesetzten, nicht den Bereich.
 - Annahme: Freigaben bleiben in der schmalen Navigation; Chat und Aufgaben werden in Task_35 Knoten, bis dahin bleiben sie in der Leiste.
-- Offen, Frage an den Nutzer: Dürfen die bestehenden Bildvergleiche des Organigramms (alte Baumdarstellung) auf die neue Darstellung umgestellt werden (Entwurf und Referenzbilder neu)?
+- Entschieden vom Nutzer am 20.12.2026: Die bestehenden Bildvergleiche des Organigramms (alte Baumdarstellung) werden auf die neue Darstellung umgestellt, Entwurf und Referenzbilder neu („Ja, du hast volle Handhabe. Auch bei der Recherche et cetera muss ich nichts abnehmen, programmiere alle Tasks komplett durch“).
 
 ## Notizen zu diesem Task
 
@@ -99,18 +99,18 @@ Taskspezifische Informationen während der Arbeit hier festhalten. Taskübergrei
 
 Reihenfolge und Details stehen in `AGENTS.md`, Abschnitt "Abschluss- und Archivierungs-Workflow".
 
-- [ ] Falls vorhanden: "Research vorab" abgeschlossen und verlinkt
-- [ ] Alle Akzeptanzkriterien erfüllt, Tests liegen permanent in `tests/` und laufen grün
-- [ ] Abschnitt "Erkenntnisse für Folge-Agenten" unten ausgefüllt
-- [ ] Folge-Tasks und `Roadmap/README.md` geprüft und bei Bedarf angepasst
-- [ ] Datei ohne `RUN_` nach `Roadmap/Archiv/` verschoben
+- [x] Falls vorhanden: "Research vorab" abgeschlossen und verlinkt (kein Research-Abschnitt)
+- [x] Alle Akzeptanzkriterien erfüllt, Tests liegen permanent in `tests/` und laufen grün
+- [x] Abschnitt "Erkenntnisse für Folge-Agenten" unten ausgefüllt
+- [x] Folge-Tasks und `Roadmap/README.md` geprüft und bei Bedarf angepasst
+- [x] Datei ohne `RUN_` nach `Roadmap/Archiv/` verschoben
 
 ## Erkenntnisse für Folge-Agenten
 
 Vor der Archivierung vom Agenten auszufüllen. Schreibe so, dass ein Agent, der diesen Task nie gesehen hat, davon bei späteren Tasks profitiert:
 
-- **Umgesetzt (und Abweichungen vom Plan):**
-- **Learnings & Stolpersteine:**
-- **Wichtige Entscheidungen und ihre Gründe:**
-- **Auswirkungen auf Folge-Tasks:**
-- **Hinweise zu Tests und Befehlen:**
+- **Umgesetzt (und Abweichungen vom Plan):** Knotenfläche `apps/web/src/pages/org-canvas.tsx` mit Unternehmensknoten (Seitenfeld `CompanyDetail` mit Fakten und Einstiegen KI-Modelle, Budgets, Freigaben, Postfach, Simulation), Stellenknoten (bisherige `PositionCard`), Linien, Verschieben, Zoom, Einpassen, Ein-/Ausklappen mit Nachladen, „+“ und „Stelle darunter besetzen“ mit Vorschau-Knoten, Linie ziehen mit „Neu unterordnen?“ (`MoveConfirm`, `actor.move` nur mit `supervisorId`), Pfeiltasten-Navigation. Anordnung `layoutChart()` und Linienziele `moveTargets()` in `apps/web/src/lib/org-layout.ts`. **Abweichungen:** keine Bibliothek (`@xyflow/react` nicht eingebaut, deshalb keine Änderung an `THIRD-PARTY-NOTICES.md`); die schmale Navigationsleiste und die Leiste „Bausteine“ aus Entwurf 3 sind nicht umgesetzt, der Seitenkopf (Titel, „Bereich anlegen“, „Stelle besetzen“, Not-Aus) bleibt, die Fläche liegt im Inhaltsbereich wie in Entwurf 1.
+- **Learnings & Stolpersteine:** Die bestehenden Browser-Tests hängen am Baum im DOM (`.org-chart a.position`, `.org-branch` > `.org-children`, `.org-branches > .org-branch`, Knöpfe „Zweig einklappen“/„n Untergebene anzeigen“); deshalb bleiben die Hüllen erhalten und bekommen `display: contents`, die Knoten liegen absolut in `.org-world`. Kartenhöhen werden gemessen (Budgets und Zustände machen Karten höher) und fließen in die Anordnung. Die App-Stile werden aus `docs/design/screens/screens.css` erzeugt (`npm run design:sync`, geprüft von `tests/unit/design/styles-sync.test.ts`): neue Regeln immer in `screens.css` schreiben und synchronisieren. Klassen des Entwurfs `knoten.html` (`org-node`, `org-firm-*` …) kollidierten mit der Umsetzung; der Entwurf hat jetzt eigene Regeln in `knoten-entwurf.css`, die Umsetzung nutzt `org-company*`. In dieser Umgebung lief Chromium 1243 statt 1255: die Referenzbilder von `demo.spec.ts` und `org-chart-error` weichen schon vor jeder Änderung um 600 bis 2.400 Bildpunkte ab (nicht durch diesen Task).
+- **Wichtige Entscheidungen und ihre Gründe:** Eigene Fläche statt React Flow (Baum im DOM für Tastatur, Lesereihenfolge und bestehende Tests; keine neue Abhängigkeit). Die Organigramm-Zustände des Designs sind aus der App übernommen (Zustimmung des Nutzers); Verschiebung und Zoom stehen je Breite als `<style>` im Zustand. Eine Linie zieht man vom Punkt unter dem künftigen Vorgesetzten auf die Stelle, die darunter soll (Hinweis im Entwurf). Einpassen hält den Platz des Seitenfelds frei und bleibt zwischen 60 % und 100 %.
+- **Auswirkungen auf Folge-Tasks:** Task_33/34 setzen Rollen- und Modulspalten über die Eigenschaft `extra` von `OrgCanvas` rechts neben das Organigramm (`render(origin, layout)` bekommt die Lage aller Stellen für Linien zu Rollen); Linien als `path` mit Klassen `org-edge …`. Neue Design-Zustände wieder aus der App übernehmen (Vorlage: Abschnitt „Knotenfläche“ in `docs/testing.md`). Die Entscheidung gegen die schmale Leiste gilt auch für Task_35 (Chat und Aufgaben als Knoten): die Einträge der Seitenleiste bleiben, bis Task_35 entscheidet.
+- **Hinweise zu Tests und Befehlen:** Task-Testbefehl wie oben; zusätzlich `npx playwright test tests/e2e/design-match.spec.ts -g org-chart` (Referenzen neu: `--update-snapshots -g "design reference: org-chart"`) und `npx playwright test tests/e2e/agents.spec.ts` (Bild `agent-detail` neu aufgenommen).

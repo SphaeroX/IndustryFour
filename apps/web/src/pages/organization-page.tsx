@@ -1,6 +1,11 @@
 import {
   ArrowRight,
-  ChevronDown,
+  Bot,
+  CircleDollarSign,
+  Factory,
+  FileCheck,
+  Gauge,
+  MailCheck,
   ChevronRight,
   CircleCheck,
   CircleMinus,
@@ -55,6 +60,7 @@ import {
   type OrgUnitView,
   type OwnPermissionsView,
   type RoleTemplateCode,
+  type TenantView,
 } from '@industryfour/core';
 import { api, type ApiResult } from '../api/client.ts';
 import { Alert } from '../components/alert.tsx';
@@ -68,7 +74,13 @@ import {
 } from '../components/fields.tsx';
 import { agentBadge, agentInOperation, ownStop, tenantStop } from '../lib/agent-status.ts';
 import { useI18n, type I18n } from '../i18n/i18n.tsx';
-import { countPositions, replaceSubtree, summaryText } from '../lib/org-chart.ts';
+import {
+  countPositions,
+  replaceSubtree,
+  summaryText,
+  type PositionCounts,
+} from '../lib/org-chart.ts';
+import { OrgCanvas } from './org-canvas.tsx';
 import {
   grantableTemplates,
   mayActOn,
@@ -97,7 +109,8 @@ type Load =
 
 /** Side panel next to the chart; without one it shows the selected position. */
 type Panel =
-  | { kind: 'create' }
+  /** Task_32: "+" below a position presets the supervisor. */
+  | { kind: 'create'; supervisorId?: string }
   /** B4: opened from a hiring, the unit panel goes back to it with its entries. */
   | { kind: 'unit'; returnTo?: { template: AgentTemplate; draft: HireDraft } }
   | { kind: 'move'; actorId: string }
@@ -148,6 +161,12 @@ export function OrganizationPage() {
   const [filed, setFiled] = useState<HiringView | null>(null);
   /** B4: a unit just created (it shows in the chart only once a position is in it). */
   const [unitCreated, setUnitCreated] = useState<string | null>(null);
+  /** Task_32: the company node is selected (its facts and settings in the inspector). */
+  const [companySelected, setCompanySelected] = useState(false);
+  /** Task_32: a line was drawn; waits for "Neu unterordnen?". */
+  const [pendingMove, setPendingMove] = useState<{ actorId: string; supervisorId: string } | null>(
+    null,
+  );
   const { state: session } = useSession();
   const viewerId = session.status === 'authenticated' ? session.session.actor.id : '';
   const detailRef = useRef<HTMLElement>(null);
@@ -193,6 +212,7 @@ export function OrganizationPage() {
   function selectPosition() {
     focusPending.current = true;
     setPanel(null);
+    setCompanySelected(false);
   }
 
   if (load.status === 'loading') return <LoadingState />;
@@ -376,129 +396,144 @@ export function OrganizationPage() {
           body={t('org.unit.created.body')}
         />
       ) : null}
-      {side ? (
-        <div className="org-layout">
-          {chartView()}
-          {side}
-        </div>
-      ) : (
-        chartView()
-      )}
+      {chartView()}
     </>
   );
 
   function chartView() {
+    const mayMoveAny = permissions.moveActor && !readOnly;
     return (
       <div className="org-chart" aria-label={t('org.chart')}>
-        {root ? (
-          <div className="org-top">
-            <PositionCard
-              actor={root}
-              cost={costs.get(root.id)}
-              agent={agentsView.states[root.id]}
-              units={chart.units}
-              selected={root.id === selectedId}
-              alone={empty}
-              onSelect={selectPosition}
-            />
-          </div>
+        {permissions.createActor || mayMoveAny ? (
+          <p className="org-hint field-hint">
+            <Info className="icon icon-sm" aria-hidden="true" />
+            {t('org.hint')}
+          </p>
         ) : null}
-        {empty ? (
-          <div className="card" style={{ width: '100%' }}>
-            <div className="empty">
-              <Network className="icon icon-lg" aria-hidden="true" />
-              <span className="empty-title">{t('org.empty.title')}</span>
-              <span style={{ fontSize: 14 }}>{t('org.empty.body')}</span>
-              {permissions.createActor ? (
-                <span
-                  className="row"
-                  style={{ justifyContent: 'center', marginTop: 'var(--space-2)' }}
-                >
-                  <button
-                    type="button"
-                    className="btn"
-                    onClick={() => setPanel({ kind: 'create' })}
-                  >
-                    <UserPlus className="icon" aria-hidden="true" />
-                    {t('org.action.createActor')}
-                  </button>
-                  {/* Task_16: standard agents from the catalog (Task_15), same right. */}
-                  <button
-                    type="button"
-                    className="btn btn-secondary"
-                    onClick={() => setPanel({ kind: 'catalog' })}
-                  >
-                    {t('org.empty.catalog')}
-                  </button>
-                </span>
-              ) : null}
-            </div>
-          </div>
-        ) : (
-          <div className="org-branches">
-            {(root?.children ?? []).map((child) => (
-              <div className="org-branch" key={child.id}>
-                {branchContent(child)}
-              </div>
-            ))}
-          </div>
-        )}
+        {root ? (
+          <OrgCanvas
+            root={root}
+            collapsed={collapsed}
+            selectedId={companySelected ? undefined : selectedId}
+            company={{
+              name: session.status === 'authenticated' ? session.session.tenant.name : '',
+              sub: t('org.company.sub', {
+                mode:
+                  session.status === 'authenticated'
+                    ? t(`org.company.mode.${session.session.tenant.operatingMode}`)
+                    : '',
+              }),
+              meta: t('org.company.meta', { count: countPositions(actors).positions }),
+            }}
+            companySelected={companySelected}
+            onSelectCompany={() => {
+              setPanel(null);
+              setCompanySelected(true);
+              if (selectedId) navigate('/organization');
+            }}
+            card={(node) => (
+              <PositionCard
+                actor={node}
+                cost={costs.get(node.id)}
+                agent={agentsView.states[node.id]}
+                helper={agentsView.helpers[node.id]}
+                units={chart.units}
+                selected={!companySelected && node.id === selectedId}
+                alone={node.id === root.id && empty}
+                onSelect={selectPosition}
+              />
+            )}
+            onToggle={(node) => void toggle(node)}
+            mayAdd={permissions.createActor}
+            onAdd={(supervisorId) => setPanel({ kind: 'create', supervisorId })}
+            ghostUnder={panel?.kind === 'create' ? (panel.supervisorId ?? root.id) : null}
+            ghostLabel={t('org.node.ghost')}
+            mayMove={
+              mayMoveAny
+                ? (actorId) => {
+                    const target = actors.find((actor) => actor.id === actorId);
+                    return (
+                      !!target &&
+                      target.status === 'active' &&
+                      mayActOn(own, viewerId, 'actor.move', target, chart.units)
+                    );
+                  }
+                : null
+            }
+            onMove={(actorId, supervisorId) => setPendingMove({ actorId, supervisorId })}
+            {...(empty && panel?.kind !== 'create' ? { empty: emptyCard() } : {})}
+            inspector={
+              pendingMove ? (
+                moveConfirm(pendingMove)
+              ) : side ? (
+                <>
+                  {side}
+                  {companySelected || selected ? (
+                    <button
+                      type="button"
+                      className="btn btn-ghost btn-sm btn-icon org-inspector-close"
+                      aria-label={t('org.inspector.close')}
+                      onClick={() => {
+                        setPanel(null);
+                        setCompanySelected(false);
+                        navigate('/organization');
+                      }}
+                    >
+                      <X className="icon" aria-hidden="true" />
+                    </button>
+                  ) : null}
+                </>
+              ) : null
+            }
+          />
+        ) : null}
       </div>
     );
   }
 
-  /** Card, toggle and (when open) the subordinates of one position. */
-  function branchContent(node: OrgChartNodeView): ReactNode {
-    const open = node.children !== null && !collapsed.has(node.id);
+  function emptyCard() {
     return (
-      <>
-        <PositionCard
-          actor={node}
-          cost={costs.get(node.id)}
-          agent={agentsView.states[node.id]}
-          helper={agentsView.helpers[node.id]}
-          units={chart.units}
-          selected={node.id === selectedId}
-          onSelect={selectPosition}
-        />
-        {node.childCount > 0 ? (
-          <button
-            type="button"
-            className="btn btn-ghost btn-sm org-toggle"
-            aria-expanded={open}
-            onClick={() => void toggle(node)}
-          >
-            {open ? (
-              <ChevronDown className="icon" aria-hidden="true" />
-            ) : (
-              <ChevronRight className="icon" aria-hidden="true" />
-            )}
-            {open ? t('org.toggle.collapse') : t('org.toggle.expand', { count: node.childCount })}
-          </button>
-        ) : null}
-        {open && node.children && node.children.length > 0 ? (
-          <div className="org-children">
-            {node.children.map((child) =>
-              child.childCount > 0 ? (
-                <div className="org-branch" key={child.id}>
-                  {branchContent(child)}
-                </div>
-              ) : (
-                <PositionCard
-                  key={child.id}
-                  actor={child}
-                  cost={costs.get(child.id)}
-                  agent={agentsView.states[child.id]}
-                  helper={agentsView.helpers[child.id]}
-                  units={chart.units}
-                  selected={child.id === selectedId}
-                  onSelect={selectPosition}
-                />
-              ),
-            )}
-          </div>
-        ) : null}
-      </>
+      <div className="card" style={{ width: '100%' }}>
+        <div className="empty">
+          <Network className="icon icon-lg" aria-hidden="true" />
+          <span className="empty-title">{t('org.empty.title')}</span>
+          <span style={{ fontSize: 14 }}>{t('org.empty.body')}</span>
+          {permissions.createActor ? (
+            <span className="row" style={{ justifyContent: 'center', marginTop: 'var(--space-2)' }}>
+              <button type="button" className="btn" onClick={() => setPanel({ kind: 'create' })}>
+                <UserPlus className="icon" aria-hidden="true" />
+                {t('org.action.createActor')}
+              </button>
+              {/* Task_16: standard agents from the catalog (Task_15), same right. */}
+              <button
+                type="button"
+                className="btn btn-secondary"
+                onClick={() => setPanel({ kind: 'catalog' })}
+              >
+                {t('org.empty.catalog')}
+              </button>
+            </span>
+          ) : null}
+        </div>
+      </div>
+    );
+  }
+
+  /** Task_32: confirmation after a drawn line ("Neu unterordnen?"), then actor.move. */
+  function moveConfirm(move: { actorId: string; supervisorId: string }) {
+    const actor = actors.find((candidate) => candidate.id === move.actorId);
+    const supervisor = actors.find((candidate) => candidate.id === move.supervisorId);
+    if (!actor || !supervisor) return null;
+    return (
+      <MoveConfirm
+        actor={actor}
+        supervisor={supervisor}
+        onCancel={() => setPendingMove(null)}
+        onSaved={() => {
+          setPendingMove(null);
+          void saved(actor.id);
+        }}
+      />
     );
   }
 
@@ -507,9 +542,10 @@ export function OrganizationPage() {
     if (panel?.kind === 'create') {
       return (
         <CreateActorPanel
+          key={panel.supervisorId ?? 'top'}
           actors={actors}
           units={chart.units}
-          topId={root?.id}
+          topId={panel.supervisorId ?? root?.id}
           templatesFor={(orgUnitId) => grantableTemplates(own, viewerId, orgUnitId, chart.units)}
           onCancel={close}
           onSaved={(id) => void saved(id)}
@@ -582,13 +618,18 @@ export function OrganizationPage() {
         </aside>
       );
     }
-    if (!selected) {
-      return empty ? null : (
-        <aside className="card detail">
-          <p className="muted">{t('org.detail.noSelection')}</p>
-        </aside>
+    if (companySelected && session.status === 'authenticated') {
+      return (
+        <CompanyDetail
+          tenant={session.session.tenant}
+          top={root}
+          counts={countPositions(actors)}
+          own={own}
+          panelRef={detailRef}
+        />
       );
     }
+    if (!selected) return null;
     if (panel?.kind === 'move' && panel.actorId === selected.id) {
       return (
         <MovePanel
@@ -682,6 +723,18 @@ export function OrganizationPage() {
             onConfigure={() => setPanel({ kind: 'agent', actorId: selected.id })}
           />
         ) : null}
+        {permissions.createActor && selected.status === 'active' ? (
+          <div className="detail-actions">
+            <button
+              type="button"
+              className="btn"
+              onClick={() => setPanel({ kind: 'create', supervisorId: selected.id })}
+            >
+              <UserPlus className="icon" aria-hidden="true" />
+              {t('org.detail.addBelow')}
+            </button>
+          </div>
+        ) : null}
         {canMove || canDeactivate ? (
           <div className="detail-actions">
             {canMove ? (
@@ -756,15 +809,17 @@ function LoadingState() {
     <>
       <PageHead sub={t('org.loading')} />
       <div className="org-chart">
-        <div className="org-top">
-          <SkeletonCard />
-        </div>
-        <div className="org-branches">
-          {[0, 1, 2].map((index) => (
-            <div className="org-branch" key={index}>
+        <div className="org-stage">
+          <div className="org-canvas org-loading">
+            <div className="org-loading-top">
               <SkeletonCard />
             </div>
-          ))}
+            <div className="org-loading-row">
+              {[0, 1, 2].map((index) => (
+                <SkeletonCard key={index} />
+              ))}
+            </div>
+          </div>
         </div>
       </div>
     </>
@@ -823,7 +878,7 @@ function PositionCard(props: PositionCardProps) {
         />
         <span className="stack" style={{ gap: 2 }}>
           <span className="position-name">
-            {actor.displayName}
+            <span className="position-name-text">{actor.displayName}</span>
             {actor.kind === 'agent' ? <AgentTag /> : null}
           </span>
           <span className="actor-role">{actor.roleTitle}</span>
@@ -2227,4 +2282,173 @@ function useIntoView(ref: RefObject<HTMLElement | null>): void {
       element.closest('aside')?.scrollIntoView({ block: 'start' });
     }
   }, [ref]);
+}
+
+interface CompanyDetailProps {
+  tenant: TenantView;
+  top: OrgChartNodeView | null;
+  counts: PositionCounts;
+  own: OwnPermissionsView;
+  panelRef: RefObject<HTMLElement | null>;
+}
+
+/** Task_32: the company node: facts and the ways into the settings (knoten.html#unternehmen). */
+function CompanyDetail({ tenant, top, counts, own, panelRef }: CompanyDetailProps) {
+  const { t } = useI18n();
+  const has = (...permissions: string[]) =>
+    own.grants.some((grant) => permissions.includes(grant.permission));
+  const entries: Array<{ to: string; icon: ReactNode; title: string; sub: string; show: boolean }> =
+    [
+      {
+        to: '/settings/models',
+        icon: <Bot className="icon" aria-hidden="true" />,
+        title: t('org.company.models'),
+        sub: t('org.company.models.sub'),
+        show: has('model_settings.update'),
+      },
+      {
+        to: '/costs',
+        icon: <CircleDollarSign className="icon" aria-hidden="true" />,
+        title: t('org.company.budgets'),
+        sub: t('org.company.budgets.sub'),
+        show: has('cost.read'),
+      },
+      {
+        to: '/approvals/standing',
+        icon: <FileCheck className="icon" aria-hidden="true" />,
+        title: t('org.company.approvals'),
+        sub: t('org.company.approvals.sub'),
+        show: true,
+      },
+      {
+        to: '/settings/inbox',
+        icon: <MailCheck className="icon" aria-hidden="true" />,
+        title: t('org.company.inbox'),
+        sub: t('org.company.inbox.sub'),
+        show: has('inbox.configure', 'decision_settings.update'),
+      },
+      {
+        to: '/control-room',
+        icon: <Gauge className="icon" aria-hidden="true" />,
+        title: t('org.company.simulation'),
+        sub: t('org.company.simulation.sub'),
+        show: true,
+      },
+    ];
+  return (
+    <aside className="card detail" aria-labelledby="org-h-company" ref={panelRef} tabIndex={-1}>
+      <div className="detail-head">
+        <span className="org-company-avatar org-company-avatar-lg" aria-hidden="true">
+          <Factory className="icon" />
+        </span>
+        <div className="stack" style={{ gap: 2 }}>
+          <h2 className="card-title" id="org-h-company">
+            {tenant.name}
+          </h2>
+          <span className="actor-role">
+            {t('org.company.sub', { mode: t(`org.company.mode.${tenant.operatingMode}`) })}
+          </span>
+        </div>
+      </div>
+      <dl className="facts">
+        <dt>{t('org.company.top')}</dt>
+        <dd>{top ? `${top.displayName} (${top.roleTitle})` : '–'}</dd>
+        <dt>{t('org.company.positions')}</dt>
+        <dd>
+          {t('org.company.positions.value', {
+            count: counts.positions,
+            humans: counts.humans,
+            agents: counts.agents,
+          })}
+        </dd>
+      </dl>
+      <nav className="stack" aria-labelledby="org-h-settings" style={{ gap: 'var(--space-2)' }}>
+        <h3 className="section-title" id="org-h-settings">
+          {t('org.company.settings')}
+        </h3>
+        <div className="list org-settings">
+          {entries
+            .filter((entry) => entry.show)
+            .map((entry) => (
+              <Link key={entry.to} to={entry.to} className="list-item org-settings-item">
+                <span className="org-settings-icon">{entry.icon}</span>
+                <span className="list-main">
+                  <span className="list-title">{entry.title}</span>
+                  <span className="list-meta">{entry.sub}</span>
+                </span>
+                <ChevronRight className="icon" aria-hidden="true" />
+              </Link>
+            ))}
+        </div>
+      </nav>
+    </aside>
+  );
+}
+
+interface MoveConfirmProps {
+  actor: ActorView;
+  supervisor: ActorView;
+  onCancel: () => void;
+  onSaved: () => void;
+}
+
+/** Task_32: "Neu unterordnen?" after a line was drawn; runs actor.move (no approval). */
+function MoveConfirm({ actor, supervisor, onCancel, onSaved }: MoveConfirmProps) {
+  const { t } = useI18n();
+  const { busy, errors, failure, run } = useSave();
+  const refused = failure ?? (Object.keys(errors).length ? 'refused' : null);
+  const confirm = useRef<HTMLButtonElement>(null);
+  useEffect(() => confirm.current?.focus(), []);
+  return (
+    <aside
+      className="card detail"
+      role="dialog"
+      aria-modal="false"
+      aria-labelledby="org-h-move-confirm"
+      onKeyDown={(event) => {
+        if (event.key === 'Escape') onCancel();
+      }}
+    >
+      <h2 className="card-title" id="org-h-move-confirm">
+        {t('org.moveConfirm.title')}
+      </h2>
+      <p>
+        {t('org.moveConfirm.body', { name: actor.displayName, supervisor: supervisor.displayName })}
+      </p>
+      {refused ? (
+        <Alert
+          kind="error"
+          title={t('org.saveError.title')}
+          body={t(
+            refused === 'forbidden'
+              ? 'org.saveError.forbidden'
+              : refused === 'refused'
+                ? 'org.moveConfirm.refused'
+                : 'org.saveError.body',
+          )}
+        />
+      ) : null}
+      <div className="detail-actions">
+        <button
+          ref={confirm}
+          type="button"
+          className="btn"
+          disabled={busy}
+          onClick={() =>
+            void run(() => api.moveActor(actor.id, { supervisorId: supervisor.id })).then(
+              (data) => {
+                if (data) onSaved();
+              },
+            )
+          }
+        >
+          <Network className="icon" aria-hidden="true" />
+          {t('org.moveConfirm.submit')}
+        </button>
+        <button type="button" className="btn btn-secondary" disabled={busy} onClick={onCancel}>
+          {t('org.moveConfirm.cancel')}
+        </button>
+      </div>
+    </aside>
+  );
 }

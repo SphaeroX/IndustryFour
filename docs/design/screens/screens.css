@@ -585,12 +585,63 @@ a.link { color: var(--accent-text); font-weight: 500; }
 .form-actions .btn { flex: 1 1 auto; }
 
 /* Organigramm */
-.org-layout { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: var(--space-6); align-items: start; }
-.org-chart { display: grid; gap: var(--space-5); justify-items: center; min-width: 0; }
-.org-top { width: min(320px, 100%); }
-.org-branches { position: relative; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: var(--space-4); width: 100%; padding-top: var(--space-5); border-top: 2px solid var(--border-subtle); }
-.org-branch { display: grid; gap: var(--space-3); align-content: start; min-width: 0; }
-.org-children { display: grid; gap: var(--space-3); margin-left: var(--space-4); padding-left: var(--space-4); border-left: 2px solid var(--border-subtle); }
+/* Organigramm als Knotenfläche (Task_32, Entwurf organigramm#knoten und knoten.html): die Knoten liegen absolut in der Welt, der DOM behält den Baum (display: contents). */
+.org-chart { display: grid; gap: var(--space-4); min-width: 0; }
+.org-hint { display: flex; align-items: flex-start; gap: var(--space-2); margin: 0; }
+.org-hint > .icon { flex: none; margin-top: 2px; }
+.org-stage { position: relative; min-width: 0; }
+.org-canvas { position: relative; overflow: hidden; height: 560px; border: 1px solid var(--border-subtle); border-radius: var(--radius-md); background-color: var(--surface-sunken); background-image: radial-gradient(var(--border-control) 1px, transparent 1px); background-size: 20px 20px; touch-action: none; cursor: grab; }
+.org-canvas.is-drawing { cursor: crosshair; }
+.org-world { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+.org-edges { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; }
+.org-edge { fill: none; stroke: var(--border-control); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.org-edge.is-active { stroke: var(--accent); }
+.org-edge.is-dragging, .org-edge.is-preview { stroke: var(--accent); stroke-dasharray: 6 5; }
+.org-top, .org-branches, .org-branch, .org-children { display: contents; }
+.org-node { position: absolute; box-sizing: border-box; cursor: default; }
+.org-node .position { box-shadow: var(--shadow-raised); background: var(--surface-raised); }
+.org-node .position[aria-current="true"] { background: var(--surface-selected); }
+.org-node-card { border-radius: var(--radius-md); }
+.org-node-card.is-drop-target .position { border-color: var(--accent); box-shadow: 0 0 0 3px var(--focus-ring); }
+.org-node .position-name { flex-wrap: nowrap; }
+.org-node:has(.org-toggle) .position > :last-child { margin-right: 32px; }
+.org-node .position-name-text, .org-node .actor-role { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.org-node-ghost { display: grid; place-items: center; border: 1px dashed var(--accent); border-radius: var(--radius-md); background: var(--surface-base); color: var(--text-secondary); font-size: 13px; }
+.org-port { position: absolute; left: 50%; z-index: 1; width: 12px; height: 12px; margin-left: -6px; padding: 0; border-radius: var(--radius-full); background: var(--surface-raised); border: 2px solid var(--border-control); box-sizing: border-box; }
+.org-port-in { top: -6px; }
+.org-port-out, .org-port-out-static { bottom: -6px; }
+.org-port-out { cursor: crosshair; }
+.org-port-out:hover, .org-port-out:focus-visible { border-color: var(--accent); outline: none; box-shadow: 0 0 0 3px var(--focus-ring); }
+.org-node:has([aria-current="true"]) .org-port { border-color: var(--accent); }
+.org-node .org-toggle { position: absolute; right: var(--space-2); bottom: var(--space-2); z-index: 1; display: inline-flex; gap: 2px; width: auto; min-width: 28px; height: 28px; min-height: 28px; padding: 0 var(--space-1); font-size: 12px; }
+.org-toggle-count { font-variant-numeric: tabular-nums; }
+.org-node-add { position: absolute; left: 50%; top: calc(100% + 12px); z-index: 1; transform: translateX(-50%); border-radius: var(--radius-full); }
+.org-company { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-3) var(--space-4); text-align: left; font: inherit; color: inherit; background: var(--surface-raised); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); box-shadow: var(--shadow-raised); cursor: pointer; }
+.org-company:hover { border-color: var(--border-control); }
+.org-company.is-selected { background: var(--surface-selected); border-color: var(--accent); }
+.org-company:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+.org-company.is-selected .org-port { border-color: var(--accent); }
+.org-company-avatar { display: inline-grid; place-items: center; flex: none; width: 40px; height: 40px; border-radius: var(--radius-md); background: var(--accent-subtle); color: var(--accent); }
+.org-company-avatar-lg { width: 48px; height: 48px; }
+.org-company-text { display: grid; gap: 2px; min-width: 0; }
+.org-company-name { font-weight: 600; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.org-company .actor-role { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 12px; }
+.org-company-meta { display: flex; align-items: center; gap: var(--space-1); font-size: 12px; color: var(--text-secondary); white-space: nowrap; }
+.org-empty { margin-top: var(--space-4); }
+.org-loading { display: grid; align-content: start; justify-items: center; gap: var(--space-8); padding: var(--space-8) var(--space-4); cursor: default; }
+.org-loading-top { width: 220px; }
+.org-loading-row { display: flex; gap: var(--space-6); }
+.org-loading-row > * { width: 220px; flex: none; }
+.org-canvas:has(+ .org-empty) { height: 320px; }
+.org-drag-tip { position: absolute; z-index: 2; white-space: nowrap; font-size: 13px; padding: var(--space-1) var(--space-2); border-radius: var(--radius-sm); background: var(--surface-inverse); color: var(--text-inverse); box-shadow: var(--shadow-overlay); pointer-events: none; }
+.org-zoom { position: absolute; left: var(--space-3); bottom: var(--space-3); display: flex; align-items: center; gap: var(--space-2); padding: var(--space-1); background: var(--surface-raised); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); box-shadow: var(--shadow-raised); cursor: default; }
+.org-zoom-level { min-width: 44px; text-align: center; font-size: 13px; font-variant-numeric: tabular-nums; color: var(--text-secondary); }
+.org-inspector { position: absolute; top: var(--space-3); right: var(--space-3); z-index: 3; width: 360px; max-height: calc(100% - var(--space-6)); overflow: auto; border-radius: var(--radius-lg); box-shadow: var(--shadow-overlay); }
+.org-inspector > .detail { position: static; }
+.org-inspector-close { position: absolute; top: var(--space-2); right: var(--space-2); }
+.org-inspector .detail-head { padding-right: var(--space-6); }
+.org-settings-item { color: inherit; text-decoration: none; }
+.org-settings-icon { display: inline-grid; place-items: center; flex: none; width: 32px; height: 32px; border-radius: var(--radius-md); background: var(--accent-subtle); color: var(--accent); }
 .position { display: grid; gap: var(--space-2); padding: var(--space-3) var(--space-4); text-align: left; font: inherit; color: inherit; width: 100%; box-sizing: border-box; }
 .position[aria-current="true"] { background: var(--surface-selected); border-color: var(--accent); }
 .position-head { display: flex; align-items: center; gap: var(--space-3); min-width: 0; }
@@ -690,7 +741,6 @@ a.link { color: var(--accent-text); font-weight: 500; }
 /* ---------- Smartphone (Bereich schmaler als 1024px) ---------- */
 /* Organigramm im Aufbau (Ergänzung Task_05): Stellen als Links ohne Unterstreichung, Zweig ein- und ausklappen. */
 a.position { text-decoration: none; }
-.org-toggle { justify-self: start; }
 
 @container app (max-width: 1023px) {
   .shell { grid-template-columns: minmax(0, 1fr); }
@@ -703,10 +753,10 @@ a.position { text-decoration: none; }
   .page { padding: var(--space-4) var(--space-4) var(--space-8); gap: var(--space-5); }
   .page-title { font-size: 19px; line-height: 26px; }
   .desk-only { display: none !important; }
-  .split, .org-layout, .chat-layout, .inbox-layout, .room-bottom { grid-template-columns: minmax(0, 1fr); }
+  .split, .chat-layout, .inbox-layout, .room-bottom { grid-template-columns: minmax(0, 1fr); }
   .detail { position: static; }
-  .org-top { width: 100%; }
-  .org-branches { grid-template-columns: minmax(0, 1fr); border-top: 0; padding-top: 0; }
+  .org-canvas { height: 420px; touch-action: pan-y; }
+  .org-inspector { position: relative; top: auto; right: auto; width: auto; max-height: none; margin-top: var(--space-4); box-shadow: none; }
   .board { grid-template-columns: minmax(0, 1fr); }
   .field-row { grid-template-columns: minmax(0, 1fr); }
   .room-chat { order: -1; }
@@ -730,7 +780,6 @@ a.position { text-decoration: none; }
   .audit-layout.is-detail-open > .audit-list, .audit-layout:not(.is-detail-open) > .audit-detail { display: none; }
 }
 @container app (min-width: 1024px) and (max-width: 1279px) {
-  .org-layout { grid-template-columns: minmax(0, 1fr) 320px; }
   .inbox-layout { grid-template-columns: 300px minmax(0, 1fr); }
   .audit-layout { grid-template-columns: minmax(0, 1fr) 340px; }
   .chat-layout { grid-template-columns: 240px minmax(0, 1fr); }
@@ -743,150 +792,3 @@ a.position { text-decoration: none; }
 @container app (max-width: 359px) { .nowrap { white-space: normal; } }
 
 .tile > .badge, .tile > .btn, .stack > .badge, .msg-body > .badge { justify-self: start; }
-
-
-/* Organigramm als Knoten (Entwurf Task_32): Arbeitsfläche mit Verbindungslinien, Zoom und Ziehen. */
-.org-hint { margin: calc(var(--space-2) * -1) 0 var(--space-4); }
-.org-stage { position: relative; }
-.org-canvas { position: relative; overflow: hidden; min-height: 560px; border: 1px solid var(--border-subtle); border-radius: var(--radius-md); background-color: var(--surface-sunken); background-image: radial-gradient(var(--border-control) 1px, transparent 1px); background-size: 20px 20px; padding: var(--space-6) var(--space-4) 72px; display: flex; justify-content: flex-start; align-items: flex-start; }
-.org-world { position: relative; flex: none; transform-origin: top left; }
-.org-world.is-zoom-80 { transform: scale(0.8); margin-bottom: -20%; }
-.org-edges { position: absolute; inset: 0; overflow: visible; pointer-events: none; }
-.org-edge { fill: none; stroke: var(--border-control); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
-.org-edge.is-active { stroke: var(--accent); }
-.org-edge.is-dragging, .org-edge.is-preview { stroke: var(--accent); stroke-dasharray: 6 5; }
-.org-edge.is-removed { stroke: var(--text-disabled); stroke-dasharray: 2 5; }
-.org-node { position: absolute; width: 220px; height: 92px; box-sizing: border-box; display: grid; background: var(--surface-raised); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); box-shadow: var(--shadow-raised); }
-.org-node:hover { border-color: var(--border-control); }
-.org-node.is-selected { background: var(--surface-selected); border-color: var(--accent); }
-.org-node.is-drop-target { border-color: var(--accent); box-shadow: 0 0 0 3px var(--focus-ring); }
-.org-node-body { display: grid; align-content: center; gap: var(--space-2); padding: var(--space-3); color: inherit; text-decoration: none; min-width: 0; border-radius: inherit; }
-.org-node-body:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
-.org-node .position-name { flex-wrap: nowrap; min-width: 0; font-size: 14px; }
-.org-node-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
-.org-node .actor-tag { flex: none; }
-.org-node .actor-role { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 12px; }
-.org-node-unit { justify-self: start; font-size: 12px; color: var(--text-secondary); background: var(--surface-sunken); border-radius: var(--radius-sm); padding: 0 var(--space-2); }
-.org-node-ghost { border-style: dashed; border-color: var(--accent); background: var(--surface-base); box-shadow: none; padding: var(--space-3); align-content: center; gap: var(--space-2); opacity: 0.9; }
-.org-port { position: absolute; left: 50%; width: 12px; height: 12px; margin-left: -6px; border-radius: 50%; background: var(--surface-raised); border: 2px solid var(--border-control); box-sizing: border-box; }
-.org-port-in { top: -6px; }
-.org-port-out { bottom: -6px; cursor: crosshair; }
-.org-node.is-selected .org-port, .org-node.is-drop-target .org-port-in { border-color: var(--accent); }
-.org-node-add { position: absolute; left: 50%; bottom: -46px; transform: translateX(-50%); border-radius: 50%; background: var(--surface-raised); }
-.org-drag-tip { position: absolute; white-space: nowrap; font-size: 13px; padding: var(--space-1) var(--space-2); border-radius: var(--radius-sm); background: var(--surface-inverse); color: var(--text-inverse); box-shadow: var(--shadow-overlay); }
-.org-inspector { position: absolute; top: var(--space-3); right: var(--space-3); width: 340px; max-height: calc(100% - var(--space-6)); overflow: auto; box-shadow: var(--shadow-overlay); }
-.org-inspector-close { position: absolute; top: var(--space-2); right: var(--space-2); }
-.org-zoom { position: absolute; left: var(--space-3); bottom: var(--space-3); display: flex; align-items: center; gap: var(--space-2); padding: var(--space-1); background: var(--surface-raised); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); box-shadow: var(--shadow-raised); }
-.org-zoom-level { min-width: 44px; text-align: center; font-size: 13px; font-variant-numeric: tabular-nums; color: var(--text-secondary); }
-@container app (max-width: 1023px) {
-  .org-canvas { min-height: 0; height: 420px; padding: var(--space-4) var(--space-3) 72px; }
-  .org-world, .org-world.is-zoom-80 { transform: scale(0.6); margin-bottom: 0; }
-  .org-inspector { position: relative; top: auto; right: auto; width: auto; max-height: none; margin-top: var(--space-4); box-shadow: none; }
-}
-
-/* Knoten-Oberfläche (Entwurf Task_32): schmale Navigationsleiste, Fläche über die ganze Seite, Unternehmen, Module und Zugriffe. */
-@container app (min-width: 1024px) {
-  .shell-rail { grid-template-columns: 72px minmax(0, 1fr); }
-  .shell-rail .sidenav { width: 72px; padding: var(--space-3) var(--space-2); justify-items: center; }
-  .shell-rail .sidenav-brand { display: none; }
-  .shell-rail .nav-item { justify-content: center; width: 48px; padding: 0; }
-  .shell-rail .nav-label, .shell-rail .nav-section, .shell-rail .sidenav .count { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-}
-.page-canvas { max-width: none; padding: 0; gap: 0; }
-.org-stage-full { height: calc(100vh - 61px); }
-.org-canvas-full { height: 100%; min-height: 0; border: 0; border-radius: 0; padding: 72px var(--space-4) 72px; box-sizing: border-box; }
-.org-world.is-zoom-90 { transform: scale(0.9); }
-.org-toolbar { position: absolute; display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); padding: var(--space-1) var(--space-2); background: var(--surface-raised); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); box-shadow: var(--shadow-raised); z-index: 2; }
-.org-toolbar-top { left: var(--space-3); top: var(--space-3); }
-.org-toolbar-view { left: 50%; bottom: var(--space-3); transform: translateX(-50%); font-size: 13px; }
-.org-toolbar-label { font-size: 12px; font-weight: 600; color: var(--text-muted); padding: 0 var(--space-1); }
-.org-chip { cursor: grab; }
-.org-toggle { display: inline-flex; align-items: center; gap: var(--space-1); padding: 0 var(--space-2); white-space: nowrap; }
-.org-zoom { z-index: 2; }
-.org-stage-full .org-inspector { top: var(--space-3); max-height: calc(100% - var(--space-6)); z-index: 3; }
-.org-node-firm { border-width: 2px; border-color: var(--accent); }
-.org-node-firm .position-name { font-size: 15px; }
-.org-firm-avatar { background: var(--accent-subtle); color: var(--accent-text); }
-.org-firm-meta { display: inline-flex; align-items: center; gap: var(--space-1); font-size: 12px; color: var(--text-secondary); }
-.org-firm-meta .icon { width: 14px; height: 14px; }
-.org-port-access { top: 50%; left: auto; right: -6px; margin: -6px 0 0; border-radius: 3px; border-color: var(--status-info-fg); cursor: crosshair; }
-.org-node.is-linked { border-color: var(--status-info-border); }
-.org-lane { position: absolute; border: 1px dashed var(--border-control); border-radius: var(--radius-lg); background: var(--surface-base); }
-.org-lane-title { position: absolute; top: var(--space-2); left: var(--space-3); font-size: 12px; font-weight: 600; color: var(--text-muted); }
-.org-module { position: absolute; box-sizing: border-box; background: var(--surface-raised); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); }
-.org-module.is-linked { border-color: var(--status-info-border); background: var(--status-info-bg); }
-.org-module.is-selected { background: var(--surface-selected); border-color: var(--accent); }
-.org-module.is-drop-target { border-color: var(--accent); box-shadow: 0 0 0 3px var(--focus-ring); }
-.org-module-body { display: flex; align-items: center; gap: var(--space-2); height: 100%; padding: 0 var(--space-3); color: inherit; text-decoration: none; min-width: 0; }
-.org-module-title { font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.org-module-sub { font-size: 12px; color: var(--text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.org-module-icon { flex: none; display: inline-grid; place-items: center; width: 32px; height: 32px; border-radius: var(--radius-md); background: var(--status-info-bg); color: var(--status-info-fg); }
-.org-module-icon-sm { width: 28px; height: 28px; }
-.org-module-icon-sm .icon { width: 16px; height: 16px; }
-.org-module-icon-lg { width: 48px; height: 48px; }
-.org-port-module { top: 50%; left: -6px; margin: -6px 0 0; border-radius: 3px; border-color: var(--status-info-fg); }
-.org-access { fill: none; stroke: var(--status-info-fg); stroke-width: 2; }
-.org-access.is-preview { stroke: var(--accent); stroke-dasharray: 6 5; }
-.org-access-label rect { fill: var(--surface-raised); stroke: var(--status-info-border); }
-.org-access-label text { fill: var(--status-info-fg); font-size: 10px; font-weight: 600; font-family: inherit; }
-.org-access-list .list-item, .org-settings-list .list-item { padding: var(--space-2) var(--space-3); }
-.org-details summary { cursor: pointer; font-size: 13px; color: var(--text-secondary); }
-.org-rights { margin: var(--space-2) 0 0; padding-left: var(--space-5); font-size: 13px; }
-.org-inspector fieldset { border: 0; padding: 0; margin: 0; display: grid; gap: var(--space-2); }
-.org-inspector .check { align-items: flex-start; flex-wrap: wrap; }
-.org-inspector .check .field-hint { flex-basis: 100%; padding-left: 22px; margin-top: -4px; }
-@container app (max-width: 1023px) {
-  .org-stage-full { height: auto; }
-  .org-canvas-full { height: 460px; padding: 64px var(--space-3) 72px; }
-  .org-world.is-zoom-90 { transform: scale(0.36); }
-  .org-toolbar-top .org-toolbar-label, .org-chip-text { display: none; }
-  .org-chip { width: 32px; padding: 0; justify-content: center; }
-  .org-toolbar-view { display: none; }
-  .org-stage-full .org-inspector { position: relative; top: auto; right: auto; width: auto; margin: var(--space-4); }
-}
-/* Knoten-Oberfläche, Entwurf 3 (Task_32): Rollen als Knoten, Basis-Chat, Chat im Seitenfeld. */
-.org-world.is-zoom-85 { transform: scale(0.85); }
-.org-stage-full .org-inspector { width: 320px; }
-.org-stage-full .org-inspector-chat { width: 380px; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: var(--space-3); bottom: var(--space-3); }
-.org-node-role { display: inline-flex; align-items: center; gap: var(--space-1); }
-.org-node-role .icon, .org-role-body .icon { width: 14px; height: 14px; }
-.org-role { position: absolute; box-sizing: border-box; background: var(--surface-raised); border: 1px solid var(--border-subtle); border-radius: 999px; }
-.org-role.is-selected { background: var(--surface-selected); border-color: var(--accent); }
-.org-role.is-fixed { border-color: var(--border-control); }
-.org-role-body { display: flex; align-items: center; gap: var(--space-2); height: 100%; padding: 0 var(--space-3) 0 var(--space-4); color: inherit; text-decoration: none; font-size: 13px; font-weight: 600; }
-.org-role-title { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.org-role-count { font-size: 12px; font-weight: 500; color: var(--text-muted); font-variant-numeric: tabular-nums; }
-.org-role-lock { display: inline-flex; color: var(--text-muted); }
-.org-port-role-in { top: 50%; left: -6px; margin: -6px 0 0; }
-.org-role .org-port-access { right: -6px; }
-.org-role-icon { background: var(--accent-subtle); color: var(--accent-text); }
-.org-member { fill: none; stroke: var(--accent); stroke-width: 1.5; stroke-dasharray: 2 4; stroke-linecap: round; }
-.org-base { fill: none; stroke: var(--status-ok-border); stroke-width: 1.5; stroke-dasharray: 2 4; stroke-linecap: round; }
-.org-access.is-fixed { stroke: var(--text-muted); stroke-width: 1.5; }
-.org-module.is-base { border-color: var(--status-ok-border); }
-.org-module-badge { margin-left: auto; flex: none; font-size: 11px; }
-.org-text { margin: 0; font-size: 14px; color: var(--text-secondary); }
-.org-wrap { white-space: normal; }
-.org-chat-scroll { display: grid; gap: var(--space-4); align-content: start; overflow: auto; min-height: 0; padding-right: var(--space-1); }
-.org-chat-scroll .msg-bubble { font-size: 14px; }
-.org-chat-compose { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-2); }
-@container app (max-width: 1023px) {
-  .org-world.is-zoom-85 { transform: scale(0.3); }
-  .org-stage-full .org-inspector, .org-stage-full .org-inspector-chat { width: auto; }
-}
-/* Entwurf 3, Ergänzung: Beauftragungswege zwischen Rollen (Pfeil, links an der Rollenspalte). */
-.org-commission { fill: none; stroke: var(--actor-agent-fg); stroke-width: 2; }
-.org-arrow-head { fill: var(--actor-agent-fg); }
-.org-commission-label rect { fill: var(--surface-raised); stroke: var(--actor-agent-fg); }
-.org-commission-label text { fill: var(--actor-agent-fg); font-size: 10px; font-weight: 600; font-family: inherit; }
-.org-port-role-in { border-color: var(--actor-agent-fg); }
-/* Entwurf 3, Ergänzung: Sonderrechte einzelner Personen über der Rolle. */
-.org-node-chips { display: flex; align-items: center; gap: var(--space-1); min-width: 0; }
-.org-node-special { display: inline-flex; align-items: center; gap: 2px; font-size: 12px; font-weight: 600; color: var(--status-warning-fg); background: var(--status-warning-bg); border-radius: var(--radius-sm); padding: 0 var(--space-1); }
-.org-node-special .icon, .org-special-title .icon { width: 12px; height: 12px; }
-.org-special-title { display: flex; align-items: center; gap: var(--space-2); }
-.org-special-title .icon { width: 16px; height: 16px; color: var(--status-warning-fg); }
-.org-special { fill: none; stroke: var(--status-warning-fg); stroke-width: 2; }
-.org-special-label rect { fill: var(--surface-raised); stroke: var(--status-warning-border); }
-.org-special-label text { fill: var(--status-warning-fg); font-size: 10px; font-weight: 600; font-family: inherit; }
-.org-access.is-inherited { stroke: var(--status-info-border); stroke-width: 1.5; }

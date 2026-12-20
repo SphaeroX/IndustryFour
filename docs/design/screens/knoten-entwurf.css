@@ -1,0 +1,147 @@
+/* Entwurf der Knoten-Oberfläche (Task_32, abgenommen am 20.12.2026), nur für knoten.html.
+   Umgesetzte Teile stehen in screens.css; dieser Entwurf bleibt die Vorlage für Task_33 bis Task_36. */
+/* Organigramm als Knoten (Entwurf Task_32): Arbeitsfläche mit Verbindungslinien, Zoom und Ziehen. */
+.org-hint { margin: calc(var(--space-2) * -1) 0 var(--space-4); }
+.org-stage { position: relative; }
+.org-canvas { position: relative; overflow: hidden; min-height: 560px; border: 1px solid var(--border-subtle); border-radius: var(--radius-md); background-color: var(--surface-sunken); background-image: radial-gradient(var(--border-control) 1px, transparent 1px); background-size: 20px 20px; padding: var(--space-6) var(--space-4) 72px; display: flex; justify-content: flex-start; align-items: flex-start; }
+.org-world { position: relative; flex: none; transform-origin: top left; }
+.org-world.is-zoom-80 { transform: scale(0.8); margin-bottom: -20%; }
+.org-edges { position: absolute; inset: 0; overflow: visible; pointer-events: none; }
+.org-edge { fill: none; stroke: var(--border-control); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.org-edge.is-active { stroke: var(--accent); }
+.org-edge.is-dragging, .org-edge.is-preview { stroke: var(--accent); stroke-dasharray: 6 5; }
+.org-edge.is-removed { stroke: var(--text-disabled); stroke-dasharray: 2 5; }
+.org-node { position: absolute; width: 220px; height: 92px; box-sizing: border-box; display: grid; background: var(--surface-raised); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); box-shadow: var(--shadow-raised); }
+.org-node:hover { border-color: var(--border-control); }
+.org-node.is-selected { background: var(--surface-selected); border-color: var(--accent); }
+.org-node.is-drop-target { border-color: var(--accent); box-shadow: 0 0 0 3px var(--focus-ring); }
+.org-node-body { display: grid; align-content: center; gap: var(--space-2); padding: var(--space-3); color: inherit; text-decoration: none; min-width: 0; border-radius: inherit; }
+.org-node-body:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+.org-node .position-name { flex-wrap: nowrap; min-width: 0; font-size: 14px; }
+.org-node-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.org-node .actor-tag { flex: none; }
+.org-node .actor-role { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 12px; }
+.org-node-unit { justify-self: start; font-size: 12px; color: var(--text-secondary); background: var(--surface-sunken); border-radius: var(--radius-sm); padding: 0 var(--space-2); }
+.org-node-ghost { border-style: dashed; border-color: var(--accent); background: var(--surface-base); box-shadow: none; padding: var(--space-3); align-content: center; gap: var(--space-2); opacity: 0.9; }
+.org-port { position: absolute; left: 50%; width: 12px; height: 12px; margin-left: -6px; border-radius: 50%; background: var(--surface-raised); border: 2px solid var(--border-control); box-sizing: border-box; }
+.org-port-in { top: -6px; }
+.org-port-out { bottom: -6px; cursor: crosshair; }
+.org-node.is-selected .org-port, .org-node.is-drop-target .org-port-in { border-color: var(--accent); }
+.org-node-add { position: absolute; left: 50%; bottom: -46px; transform: translateX(-50%); border-radius: 50%; background: var(--surface-raised); }
+.org-drag-tip { position: absolute; white-space: nowrap; font-size: 13px; padding: var(--space-1) var(--space-2); border-radius: var(--radius-sm); background: var(--surface-inverse); color: var(--text-inverse); box-shadow: var(--shadow-overlay); }
+.org-inspector { position: absolute; top: var(--space-3); right: var(--space-3); width: 340px; max-height: calc(100% - var(--space-6)); overflow: auto; box-shadow: var(--shadow-overlay); }
+.org-inspector-close { position: absolute; top: var(--space-2); right: var(--space-2); }
+.org-zoom { position: absolute; left: var(--space-3); bottom: var(--space-3); display: flex; align-items: center; gap: var(--space-2); padding: var(--space-1); background: var(--surface-raised); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); box-shadow: var(--shadow-raised); }
+.org-zoom-level { min-width: 44px; text-align: center; font-size: 13px; font-variant-numeric: tabular-nums; color: var(--text-secondary); }
+@container app (max-width: 1023px) {
+  .org-canvas { min-height: 0; height: 420px; padding: var(--space-4) var(--space-3) 72px; }
+  .org-world, .org-world.is-zoom-80 { transform: scale(0.6); margin-bottom: 0; }
+  .org-inspector { position: relative; top: auto; right: auto; width: auto; max-height: none; margin-top: var(--space-4); box-shadow: none; }
+}
+
+/* Knoten-Oberfläche (Entwurf Task_32): schmale Navigationsleiste, Fläche über die ganze Seite, Unternehmen, Module und Zugriffe. */
+@container app (min-width: 1024px) {
+  .shell-rail { grid-template-columns: 72px minmax(0, 1fr); }
+  .shell-rail .sidenav { width: 72px; padding: var(--space-3) var(--space-2); justify-items: center; }
+  .shell-rail .sidenav-brand { display: none; }
+  .shell-rail .nav-item { justify-content: center; width: 48px; padding: 0; }
+  .shell-rail .nav-label, .shell-rail .nav-section, .shell-rail .sidenav .count { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+}
+.page-canvas { max-width: none; padding: 0; gap: 0; }
+.org-stage-full { height: calc(100vh - 61px); }
+.org-canvas-full { height: 100%; min-height: 0; border: 0; border-radius: 0; padding: 72px var(--space-4) 72px; box-sizing: border-box; }
+.org-world.is-zoom-90 { transform: scale(0.9); }
+.org-toolbar { position: absolute; display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); padding: var(--space-1) var(--space-2); background: var(--surface-raised); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); box-shadow: var(--shadow-raised); z-index: 2; }
+.org-toolbar-top { left: var(--space-3); top: var(--space-3); }
+.org-toolbar-view { left: 50%; bottom: var(--space-3); transform: translateX(-50%); font-size: 13px; }
+.org-toolbar-label { font-size: 12px; font-weight: 600; color: var(--text-muted); padding: 0 var(--space-1); }
+.org-chip { cursor: grab; }
+.org-toggle { display: inline-flex; align-items: center; gap: var(--space-1); padding: 0 var(--space-2); white-space: nowrap; }
+.org-zoom { z-index: 2; }
+.org-stage-full .org-inspector { top: var(--space-3); max-height: calc(100% - var(--space-6)); z-index: 3; }
+.org-node-firm { border-width: 2px; border-color: var(--accent); }
+.org-node-firm .position-name { font-size: 15px; }
+.org-firm-avatar { background: var(--accent-subtle); color: var(--accent-text); }
+.org-firm-meta { display: inline-flex; align-items: center; gap: var(--space-1); font-size: 12px; color: var(--text-secondary); }
+.org-firm-meta .icon { width: 14px; height: 14px; }
+.org-port-access { top: 50%; left: auto; right: -6px; margin: -6px 0 0; border-radius: 3px; border-color: var(--status-info-fg); cursor: crosshair; }
+.org-node.is-linked { border-color: var(--status-info-border); }
+.org-lane { position: absolute; border: 1px dashed var(--border-control); border-radius: var(--radius-lg); background: var(--surface-base); }
+.org-lane-title { position: absolute; top: var(--space-2); left: var(--space-3); font-size: 12px; font-weight: 600; color: var(--text-muted); }
+.org-module { position: absolute; box-sizing: border-box; background: var(--surface-raised); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); }
+.org-module.is-linked { border-color: var(--status-info-border); background: var(--status-info-bg); }
+.org-module.is-selected { background: var(--surface-selected); border-color: var(--accent); }
+.org-module.is-drop-target { border-color: var(--accent); box-shadow: 0 0 0 3px var(--focus-ring); }
+.org-module-body { display: flex; align-items: center; gap: var(--space-2); height: 100%; padding: 0 var(--space-3); color: inherit; text-decoration: none; min-width: 0; }
+.org-module-title { font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.org-module-sub { font-size: 12px; color: var(--text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.org-module-icon { flex: none; display: inline-grid; place-items: center; width: 32px; height: 32px; border-radius: var(--radius-md); background: var(--status-info-bg); color: var(--status-info-fg); }
+.org-module-icon-sm { width: 28px; height: 28px; }
+.org-module-icon-sm .icon { width: 16px; height: 16px; }
+.org-module-icon-lg { width: 48px; height: 48px; }
+.org-port-module { top: 50%; left: -6px; margin: -6px 0 0; border-radius: 3px; border-color: var(--status-info-fg); }
+.org-access { fill: none; stroke: var(--status-info-fg); stroke-width: 2; }
+.org-access.is-preview { stroke: var(--accent); stroke-dasharray: 6 5; }
+.org-access-label rect { fill: var(--surface-raised); stroke: var(--status-info-border); }
+.org-access-label text { fill: var(--status-info-fg); font-size: 10px; font-weight: 600; font-family: inherit; }
+.org-access-list .list-item, .org-settings-list .list-item { padding: var(--space-2) var(--space-3); }
+.org-details summary { cursor: pointer; font-size: 13px; color: var(--text-secondary); }
+.org-rights { margin: var(--space-2) 0 0; padding-left: var(--space-5); font-size: 13px; }
+.org-inspector fieldset { border: 0; padding: 0; margin: 0; display: grid; gap: var(--space-2); }
+.org-inspector .check { align-items: flex-start; flex-wrap: wrap; }
+.org-inspector .check .field-hint { flex-basis: 100%; padding-left: 22px; margin-top: -4px; }
+@container app (max-width: 1023px) {
+  .org-stage-full { height: auto; }
+  .org-canvas-full { height: 460px; padding: 64px var(--space-3) 72px; }
+  .org-world.is-zoom-90 { transform: scale(0.36); }
+  .org-toolbar-top .org-toolbar-label, .org-chip-text { display: none; }
+  .org-chip { width: 32px; padding: 0; justify-content: center; }
+  .org-toolbar-view { display: none; }
+  .org-stage-full .org-inspector { position: relative; top: auto; right: auto; width: auto; margin: var(--space-4); }
+}
+/* Knoten-Oberfläche, Entwurf 3 (Task_32): Rollen als Knoten, Basis-Chat, Chat im Seitenfeld. */
+.org-world.is-zoom-85 { transform: scale(0.85); }
+.org-stage-full .org-inspector { width: 320px; }
+.org-stage-full .org-inspector-chat { width: 380px; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: var(--space-3); bottom: var(--space-3); }
+.org-node-role { display: inline-flex; align-items: center; gap: var(--space-1); }
+.org-node-role .icon, .org-role-body .icon { width: 14px; height: 14px; }
+.org-role { position: absolute; box-sizing: border-box; background: var(--surface-raised); border: 1px solid var(--border-subtle); border-radius: 999px; }
+.org-role.is-selected { background: var(--surface-selected); border-color: var(--accent); }
+.org-role.is-fixed { border-color: var(--border-control); }
+.org-role-body { display: flex; align-items: center; gap: var(--space-2); height: 100%; padding: 0 var(--space-3) 0 var(--space-4); color: inherit; text-decoration: none; font-size: 13px; font-weight: 600; }
+.org-role-title { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.org-role-count { font-size: 12px; font-weight: 500; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.org-role-lock { display: inline-flex; color: var(--text-muted); }
+.org-port-role-in { top: 50%; left: -6px; margin: -6px 0 0; }
+.org-role .org-port-access { right: -6px; }
+.org-role-icon { background: var(--accent-subtle); color: var(--accent-text); }
+.org-member { fill: none; stroke: var(--accent); stroke-width: 1.5; stroke-dasharray: 2 4; stroke-linecap: round; }
+.org-base { fill: none; stroke: var(--status-ok-border); stroke-width: 1.5; stroke-dasharray: 2 4; stroke-linecap: round; }
+.org-access.is-fixed { stroke: var(--text-muted); stroke-width: 1.5; }
+.org-module.is-base { border-color: var(--status-ok-border); }
+.org-module-badge { margin-left: auto; flex: none; font-size: 11px; }
+.org-text { margin: 0; font-size: 14px; color: var(--text-secondary); }
+.org-wrap { white-space: normal; }
+.org-chat-scroll { display: grid; gap: var(--space-4); align-content: start; overflow: auto; min-height: 0; padding-right: var(--space-1); }
+.org-chat-scroll .msg-bubble { font-size: 14px; }
+.org-chat-compose { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-2); }
+@container app (max-width: 1023px) {
+  .org-world.is-zoom-85 { transform: scale(0.3); }
+  .org-stage-full .org-inspector, .org-stage-full .org-inspector-chat { width: auto; }
+}
+/* Entwurf 3, Ergänzung: Beauftragungswege zwischen Rollen (Pfeil, links an der Rollenspalte). */
+.org-commission { fill: none; stroke: var(--actor-agent-fg); stroke-width: 2; }
+.org-arrow-head { fill: var(--actor-agent-fg); }
+.org-commission-label rect { fill: var(--surface-raised); stroke: var(--actor-agent-fg); }
+.org-commission-label text { fill: var(--actor-agent-fg); font-size: 10px; font-weight: 600; font-family: inherit; }
+.org-port-role-in { border-color: var(--actor-agent-fg); }
+/* Entwurf 3, Ergänzung: Sonderrechte einzelner Personen über der Rolle. */
+.org-node-chips { display: flex; align-items: center; gap: var(--space-1); min-width: 0; }
+.org-node-special { display: inline-flex; align-items: center; gap: 2px; font-size: 12px; font-weight: 600; color: var(--status-warning-fg); background: var(--status-warning-bg); border-radius: var(--radius-sm); padding: 0 var(--space-1); }
+.org-node-special .icon, .org-special-title .icon { width: 12px; height: 12px; }
+.org-special-title { display: flex; align-items: center; gap: var(--space-2); }
+.org-special-title .icon { width: 16px; height: 16px; color: var(--status-warning-fg); }
+.org-special { fill: none; stroke: var(--status-warning-fg); stroke-width: 2; }
+.org-special-label rect { fill: var(--surface-raised); stroke: var(--status-warning-border); }
+.org-special-label text { fill: var(--status-warning-fg); font-size: 10px; font-weight: 600; font-family: inherit; }
+.org-access.is-inherited { stroke: var(--status-info-border); stroke-width: 1.5; }
