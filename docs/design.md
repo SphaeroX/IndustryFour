@@ -479,6 +479,8 @@ Vorgelegt am 20.12.2026, **noch nicht abgenommen**. Ersetzt die Zustände von En
 - **Basis-Chat:** Modulknoten „Chat“ mit Rand `status-ok-border` und Plakette „Für alle“; von jeder Rolle eine feste gepunktete Linie in `status-ok-border`. Seitenfeld mit den Datenklassen (öffentlich ja, intern im Überblick, vertraulich nur mit Zugriff der Rolle, streng vertraulich nie) und dem Hinweis „Nie im Basis-Chat: Personal“.
 - **CEO:** Info-Hinweis „Alle Rechte, fest“; Linien zu allen Modulen in `text-muted` ohne Stufe, kein Entfernen.
 - **Chat im Seitenfeld:** 380px, Nachrichten wie im Screen „Chat“ mit Quellen; Eingabe unten.
+- **Beauftragen** (`#beauftragen`): Pfeile Rolle → Rolle links an der Rollenspalte in `actor-agent-fg`, Schleife mit „untereinander“ für Wege innerhalb einer Rolle; Seitenfeld „Darf beauftragen“ und „Zuletzt“ mit Aufträgen und Plaketten (In Arbeit, Wartet auf Freigabe, Beantwortet).
+- **Sonderrecht** (`#sonderrecht`): Linie Stelle → Modul in `status-warning-fg` mit Plakette „Sonderrecht“; geerbte Zugriffe der Rolle blass (`status-info-border`); am Knoten Stern mit „+n“ auf `status-warning-bg`; Seitenfeld „Aus der Rolle …“ und „Sonderrechte“ mit Geber, Datum, Grund.
 
 ## Kontraste (gemessen, WCAG 2.1)
 

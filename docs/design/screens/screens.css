@@ -874,3 +874,19 @@ a.position { text-decoration: none; }
   .org-world.is-zoom-85 { transform: scale(0.3); }
   .org-stage-full .org-inspector, .org-stage-full .org-inspector-chat { width: auto; }
 }
+/* Entwurf 3, Ergänzung: Beauftragungswege zwischen Rollen (Pfeil, links an der Rollenspalte). */
+.org-commission { fill: none; stroke: var(--actor-agent-fg); stroke-width: 2; }
+.org-arrow-head { fill: var(--actor-agent-fg); }
+.org-commission-label rect { fill: var(--surface-raised); stroke: var(--actor-agent-fg); }
+.org-commission-label text { fill: var(--actor-agent-fg); font-size: 10px; font-weight: 600; font-family: inherit; }
+.org-port-role-in { border-color: var(--actor-agent-fg); }
+/* Entwurf 3, Ergänzung: Sonderrechte einzelner Personen über der Rolle. */
+.org-node-chips { display: flex; align-items: center; gap: var(--space-1); min-width: 0; }
+.org-node-special { display: inline-flex; align-items: center; gap: 2px; font-size: 12px; font-weight: 600; color: var(--status-warning-fg); background: var(--status-warning-bg); border-radius: var(--radius-sm); padding: 0 var(--space-1); }
+.org-node-special .icon, .org-special-title .icon { width: 12px; height: 12px; }
+.org-special-title { display: flex; align-items: center; gap: var(--space-2); }
+.org-special-title .icon { width: 16px; height: 16px; color: var(--status-warning-fg); }
+.org-special { fill: none; stroke: var(--status-warning-fg); stroke-width: 2; }
+.org-special-label rect { fill: var(--surface-raised); stroke: var(--status-warning-border); }
+.org-special-label text { fill: var(--status-warning-fg); font-size: 10px; font-weight: 600; font-family: inherit; }
+.org-access.is-inherited { stroke: var(--status-info-border); stroke-width: 1.5; }
