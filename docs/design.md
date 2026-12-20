@@ -453,6 +453,15 @@ Aufgenommen am 17.12.2026, nur mit vorhandenen Bausteinen (`meter`, Karte, `ds-t
 - **Kacheln „Tätigkeit der Agenten“ und „Vergleichsfirma“** (Task_28, `data-tile="agenten"`/`"vergleich"` aus `leitstand.html`, Symbole `Users` und `Scale`): wie im Entwurf. „Vergleichsfirma“ vor dem Start (`#leer`) „Läuft mit dem Start mit“ / „Gleiches Szenario, gleicher Startwert, ohne KI“, sonst Tabelle „Kennzahl, Tag n“ × Agenten-Firma, Regel-Firma, Niemand handelt mit Kontostand und Umsatz in ganzen Einheiten, Gesamtanlageneffektivität mit einer, Liefertreue ohne Nachkommastelle, fehlende Werte „–“; Quellenschild „Alle drei mit Startwert n.“ und wer beim Kontostand vorn liegt (gleichauf: „Beim Kontostand liegen sie gleichauf.“). Ergänzt: „Tätigkeit der Agenten“ ohne Agenten „Noch keine Agenten“ / „Stellen besetzt du im Organigramm.“ Der Bildvergleich deckt die Zahlen beider Kacheln ab; im leeren Zustand vergleicht er von „Tätigkeit der Agenten“ nur den Kopf (die Szenario-Firma hat von Anfang an acht Agenten). Verlauf als Diagramm weiter offen (Diagramm-Baustein fehlt).
 - **Vorschlag im Chat:** dieselbe Vorschlagskarte wie bei Aufgaben, Titel „Vorschlag: Produktidee“, ohne Zielauswahl, Knopf „Vorhaben anlegen“; nach der Bestätigung „Vorhaben öffnen“.
 
+### Entwurf aus Task_32: Organigramm als Knoten (zur Abnahme durch den Nutzer)
+
+Vorgelegt am 20.12.2026, **noch nicht abgenommen**. Zustände `screens/organigramm.html#knoten`, `#knoten-verbinden`, `#knoten-zuordnen`, `#knoten-anlegen`; Stile in `screens.css`, Abschnitt „Organigramm als Knoten“, nur mit vorhandenen Token und Lucide-Symbolen (`Plus`, `Minus`, `Scan`, `X`, `Check`, `UserPlus`).
+
+- **Arbeitsfläche:** `surface-sunken` mit Punkteraster (`border-control`, 20px), Rahmen `border-subtle`; unten links Werkzeugleiste „Verkleinern“, Zoomstufe, „Vergrößern“, „Einpassen“.
+- **Knoten:** 220 × 92px, `surface-raised`, `shadow-raised`; Avatar klein, Name (abgeschnitten mit Tooltip), KI-Kennzeichen, Rolle, Bereich als kleines Feld. Punkte oben (eingehend) und unten (ausgehend), 12px. Gewählt: `surface-selected` mit Akzentrand, Linien zu Vorgesetztem und Untergebenen in `accent`, darunter rundes „+“ (Neben-Schaltfläche, Symbol).
+- **Linien:** rechtwinklig mit gerundeten Ecken, 2px `border-control`; beim Ziehen und als Vorschau gestrichelt in `accent`, die wegfallende Linie gepunktet in `text-disabled`. Ziel beim Ziehen: Akzentrand mit Fokusring, Hinweis am Zeiger (`surface-inverse`).
+- **Einzelheiten:** Seitenfeld 340px rechts über der Fläche (`shadow-overlay`, Schließen oben rechts), am Smartphone unter der Fläche; neue Haupt-Schaltfläche „Stelle darunter besetzen“. Bestätigung „Neu unterordnen?“ mit Stelle, Bisher, Künftig und „Unterordnen“/„Abbrechen“. Formular „Stelle unter <Name> besetzen“ mit vorausgewähltem „Berichtet an“; die neue Stelle als gestrichelter Vorschau-Knoten.
+
 ## Kontraste (gemessen, WCAG 2.1)
 
 Text mindestens 4,5:1, Bedienelemente, Fokusrahmen und Symbole mindestens 3:1. Alle Paare erfüllen AA in beiden Schemata.
