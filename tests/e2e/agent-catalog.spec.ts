@@ -63,8 +63,13 @@ test('the CEO hires from the catalog, the agent works and creates a helper that 
   await openCatalog(page);
   const panel = page.locator('.detail');
   await expect(panel.getByRole('heading', { name: 'Agenten-Katalog' })).toBeVisible();
-  await expect(panel.locator('.catalog-item')).toHaveCount(9);
-  await panel.locator('.catalog-item', { hasText: 'Projektleitung' }).click();
+  // Task_43 (order of the user): five templates joined the nine; "Projektleitung" now
+  // also stands in the summary of "Teamleitung Produktion", so the name must match exactly.
+  await expect(panel.locator('.catalog-item')).toHaveCount(14);
+  await panel
+    .locator('.catalog-item')
+    .filter({ has: page.locator('.position-name', { hasText: /^Projektleitung$/ }) })
+    .click();
   await expect(panel.getByLabel('Auftrag')).toHaveValue(/Projekt/);
   await panel.getByLabel('Name').fill('Projektleiter-Agent');
   await panel.getByLabel('Bereich').selectOption(unit.id);

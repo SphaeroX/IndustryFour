@@ -30,6 +30,7 @@ import {
 } from '../chat/actions/chat.ts';
 import { createHelperAction, endHelperAction } from '../agents/actions/helpers.ts';
 import { advanceHiringAction, fileHiringAction } from '../agent-catalog/actions/hiring.ts';
+import { requestHiringAction } from '../agent-catalog/actions/request-hiring.ts';
 import { readMessagesAction, sendMessageAction } from '../messages/actions/messages.ts';
 import { handOverTaskAction, viewTaskAction } from '../tasks/actions/agent-task-steps.ts';
 import { createApprovalDesk } from '../approvals/actions/approval-desk.ts';
@@ -58,8 +59,13 @@ import { extendPlaceholderMapAction } from '../placeholders/actions/extend-place
 import { createOrgUnitAction } from '../org-units/actions/create-org-unit.ts';
 import { grantPermissionAction } from '../permissions/actions/grant-permission.ts';
 import { revokePermissionAction } from '../permissions/actions/revoke-permission.ts';
+import { ROLE_ACTIONS } from '../permissions/actions/role-actions.ts';
+import { MODULE_ACCESS_ACTIONS } from '../permissions/actions/module-access-actions.ts';
+import { COMMISSION_ACTIONS } from '../tasks/actions/commission-actions.ts';
 import { createTenantAction } from '../tenants/actions/create-tenant.ts';
 import { createGoalAction } from '../goals/actions/create-goal.ts';
+import { GOAL_ACTIONS } from '../goals/actions/goal-actions.ts';
+import { arrangeCanvasAction } from '../canvas/actions/arrange-canvas.ts';
 import { assignTaskAction } from '../tasks/actions/assign-task.ts';
 import { cancelTaskAction } from '../tasks/actions/cancel-task.ts';
 import { createTaskAction } from '../tasks/actions/create-task.ts';
@@ -99,9 +105,11 @@ export function buildActionCatalog(
   options: CatalogOptions & {
     /** Task_16: folder of the document types (default: apps/server/document-types). */
     documentTypesDir?: string;
+    /** Task_43: folder of the agent catalog (default: apps/server/agent-templates). */
+    agentTemplatesDir?: string;
   },
 ): ActionCatalog {
-  const { documentTypesDir, ...catalogOptions } = options;
+  const { documentTypesDir, agentTemplatesDir, ...catalogOptions } = options;
   // Task_08: the approval desk is always there; it is the only way to run an
   // action that needs a human decision.
   // Task_17: in a simulated company every action runs on the simulation clock.
@@ -128,7 +136,14 @@ export function buildActionCatalog(
   catalog.register(createOrgUnitAction);
   catalog.register(grantPermissionAction);
   catalog.register(revokePermissionAction);
+  // Task_33: roles.
+  for (const action of ROLE_ACTIONS) catalog.register(action);
+  for (const action of MODULE_ACCESS_ACTIONS) catalog.register(action);
+  // Task_36: commission paths and commissioning along them.
+  for (const action of COMMISSION_ACTIONS) catalog.register(action);
   catalog.register(createGoalAction);
+  for (const action of GOAL_ACTIONS) catalog.register(action);
+  catalog.register(arrangeCanvasAction);
   catalog.register(createTaskTypeAction);
   catalog.register(createTaskAction);
   catalog.register(assignTaskAction);
@@ -188,6 +203,8 @@ export function buildActionCatalog(
   // Task_15: hiring from the agent catalog (bookkeeping; the hiring runs the normal actions).
   catalog.register(fileHiringAction);
   catalog.register(advanceHiringAction);
+  // Task_43: an agent proposes a hiring; a human decides, the catalog then hires.
+  catalog.register(requestHiringAction(agentTemplatesDir));
   // Task_16: project rooms and handoff documents.
   catalog.register(createProjectAction);
   catalog.register(addParticipantAction);

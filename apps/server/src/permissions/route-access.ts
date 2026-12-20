@@ -1,4 +1,9 @@
-import { BOOTSTRAP_PERMISSIONS, isPermissionName, SYSTEM_PERMISSIONS } from '@industryfour/core';
+import {
+  BOOTSTRAP_PERMISSIONS,
+  COMMISSION_PERMISSION,
+  isPermissionName,
+  SYSTEM_PERMISSIONS,
+} from '@industryfour/core';
 
 /**
  * What a route requires besides being logged in (Task_06). Every route declares
@@ -29,7 +34,9 @@ export interface ActionPermission {
 const knownPermission = (name: string) =>
   isPermissionName(name) ||
   (BOOTSTRAP_PERMISSIONS as readonly string[]).includes(name) ||
-  (SYSTEM_PERMISSIONS as readonly string[]).includes(name);
+  (SYSTEM_PERMISSIONS as readonly string[]).includes(name) ||
+  // Task_36: held by nobody, allowed along a commission path (see the authorizer).
+  name === COMMISSION_PERMISSION;
 
 /**
  * Interfaces without a declared permission check: routes without `access`,

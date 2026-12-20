@@ -64,7 +64,7 @@
     {
       "key": "leitung-produktion",
       "kind": "human",
-      "roleTitle": "Leiter Produktion",
+      "roleTitle": "Produktionsleitung",
       "unit": "produktion",
       "supervisor": "ceo",
       "roleTemplate": "manager",
@@ -73,7 +73,7 @@
     {
       "key": "meister",
       "kind": "human",
-      "roleTitle": "Meister Fertigung",
+      "roleTitle": "Fertigungsleitung",
       "unit": "produktion",
       "supervisor": "leitung-produktion",
       "roleTemplate": "foreman",
@@ -82,7 +82,7 @@
     {
       "key": "instandhalter",
       "kind": "human",
-      "roleTitle": "Instandhalter",
+      "roleTitle": "Instandhaltung",
       "unit": "instandhaltung",
       "supervisor": "leitung-produktion",
       "roleTemplate": "maintenance",
@@ -91,7 +91,7 @@
     {
       "key": "leitung-vertrieb",
       "kind": "human",
-      "roleTitle": "Leiterin Vertrieb",
+      "roleTitle": "Vertriebsleitung",
       "unit": "vertrieb",
       "supervisor": "ceo",
       "roleTemplate": "teamLead",
@@ -145,7 +145,7 @@
       "displayName": "Projekt-Agent",
       "unit": "produktion",
       "supervisor": "leitung-produktion",
-      "mission": "Du verfolgst Termine und offene Punkte der Kundenprojekte der Produktion und berichtest dem Leiter Produktion über Stand und Risiken.",
+      "mission": "Du verfolgst Termine und offene Punkte der Kundenprojekte der Produktion und berichtest der Produktionsleitung über Stand und Risiken.",
       "budgetMinor": 3000
     },
     {

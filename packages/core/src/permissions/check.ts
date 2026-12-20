@@ -35,7 +35,9 @@ export type DenialReason =
   | 'out_of_scope'
   | 'exceeds_own_permissions'
   | 'own_permissions'
-  | 'top_fixed';
+  | 'top_fixed'
+  /** Task_33: the CEO role and "Ohne Rolle" are never changed or assigned. */
+  | 'role_fixed';
 
 export type PermissionDecision = { allowed: true } | { allowed: false; reason: DenialReason };
 

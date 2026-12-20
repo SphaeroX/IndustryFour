@@ -1,8 +1,13 @@
 import { eq } from 'drizzle-orm';
-import { BOOTSTRAP_PERMISSIONS, SYSTEM_PERMISSIONS } from '@industryfour/core';
+import {
+  BOOTSTRAP_PERMISSIONS,
+  COMMISSION_PERMISSION,
+  SYSTEM_PERMISSIONS,
+} from '@industryfour/core';
 import type { Authorizer } from '../actions/catalog.ts';
 import { tenants } from '../db/schema.ts';
 import { actorMay } from '../projects/project-repository.ts';
+import { commissionAllowed, roleOfActor } from '../tasks/commission-repository.ts';
 
 /**
  * The permission check of the application (Task_06), hooked into the action
@@ -25,6 +30,11 @@ import { actorMay } from '../projects/project-repository.ts';
  * Task_16: taking part in a project gives the permissions of a participant for
  * that project, read at every action (removed: gone at once); projects hang
  * below their units in the tree the check walks (`actorMay`).
+ *
+ * Task_36: commissioning another role (`commission.give`) is allowed along a
+ * commission path only, for humans and agents alike; the CEO may always. An
+ * agent, which never holds `message.send` from its role, may write to a
+ * position whose role a path of its own leads to.
  */
 export const rightsAuthorizer: Authorizer = async (request, { scope, locations }) => {
   if ((BOOTSTRAP_PERMISSIONS as readonly string[]).includes(request.permission)) {
@@ -40,8 +50,35 @@ export const rightsAuthorizer: Authorizer = async (request, { scope, locations }
       : { allowed: false, reason: 'system_only' };
   }
   if (request.actor.kind === 'system') return { allowed: false, reason: 'unknown_actor' };
+  if (request.permission === COMMISSION_PERMISSION) {
+    return (await commissionAllowed(scope, request.actor, targetRole(request.input)))
+      ? { allowed: true }
+      : { allowed: false, reason: 'no_commission_path' };
+  }
   const decision = await actorMay(scope, request.actor, request.permission, await locations());
+  if (
+    !decision.allowed &&
+    request.permission === 'message.send' &&
+    request.actor.kind === 'agent'
+  ) {
+    const recipientId = field(request.input, 'recipientId');
+    const toRoleId = recipientId ? await roleOfActor(scope, recipientId) : null;
+    if (toRoleId && (await commissionAllowed(scope, request.actor, toRoleId))) {
+      return { allowed: true };
+    }
+  }
   if (!decision.allowed) return { allowed: false, reason: decision.reason ?? 'missing_permission' };
   // Task_08: a permission held "only with approval" sends the action to a human.
   return decision.withApproval ? { allowed: true, withApproval: true } : { allowed: true };
 };
+
+function field(input: unknown, name: string): string | null {
+  if (!input || typeof input !== 'object') return null;
+  const value = (input as Record<string, unknown>)[name];
+  return typeof value === 'string' ? value : null;
+}
+
+/** The target role of a commission; null for `check()` (no input yet). */
+function targetRole(input: unknown): string | null {
+  return field(input, 'toRoleId');
+}

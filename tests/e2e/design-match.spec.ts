@@ -257,6 +257,38 @@ const SCREENS: {
     },
   },
   {
+    // Task_32: the company node with the ways into the settings.
+    name: 'org-chart-company',
+    design: 'organigramm.html',
+    state: 'unternehmen',
+    prepare: async (page) => {
+      await lindnerOrgChart(page);
+      return '/organization';
+    },
+    act: async (page) => {
+      await page.getByRole('button', { name: /Schraubenwerk Lindner GmbH/ }).click();
+      await expect(
+        page.getByRole('heading', { name: 'Schraubenwerk Lindner GmbH', level: 2 }),
+      ).toBeVisible();
+      await page.mouse.move(0, 0);
+    },
+  },
+  {
+    // Task_32: "+" below Jonas Krüger, form with the preview node.
+    name: 'org-chart-add-below',
+    design: 'organigramm.html',
+    state: 'darunter-besetzen',
+    prepare: async (page) => `/organization/${(await lindnerOrgChart(page)).jonasId}`,
+    act: async (page) => {
+      await page.getByRole('button', { name: 'Stelle unter Jonas Krüger besetzen' }).click();
+      await expect(page.locator('.org-node-ghost')).toBeVisible();
+      await page.mouse.move(0, 0);
+      // Task_42: the taller canvas puts the form below the fold on the phone, the page
+      // scrolls to it; the full-page picture is taken from the top like the design.
+      await page.evaluate(() => window.scrollTo(0, 0));
+    },
+  },
+  {
     name: 'org-chart-error',
     design: 'organigramm.html',
     state: 'fehler',

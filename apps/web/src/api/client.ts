@@ -29,9 +29,18 @@ import type {
   OrgChartView,
   OrgUnitView,
   OwnPermissionsView,
+  RolesView,
+  CommissionsView,
+  RoleScopeMode,
+  AccessLevel,
+  ModuleCode,
   Scope,
   SessionView,
   GoalView,
+  GoalDetailView,
+  GoalsView,
+  CanvasLayoutView,
+  ArrangeCanvasInput,
   TaskDetailView,
   TaskListView,
   TaskSetupView,
@@ -140,12 +149,11 @@ export const api = {
   getOwnPermissions: () => request<OwnPermissionsView>('GET', '/api/session/permissions'),
   getActorPermissions: (id: string) =>
     request<ActorPermissionsView>('GET', `/api/actors/${encodeURIComponent(id)}/permissions`),
-  grantPermission: (id: string, permission: string, scope: Scope) =>
-    request<unknown>(
-      'POST',
-      `/api/actors/${encodeURIComponent(id)}/permissions`,
-      changeInput(permission, scope),
-    ),
+  grantPermission: (id: string, permission: string, scope: Scope, reason?: string) =>
+    request<unknown>('POST', `/api/actors/${encodeURIComponent(id)}/permissions`, {
+      ...changeInput(permission, scope),
+      ...(reason ? { reason } : {}),
+    }),
   /** Tasks (Task_07): the inbox, one task, the form, and the steps of a task. */
   listTasks: () => request<TaskListView>('GET', '/api/tasks'),
   getTaskSummary: () => request<TaskSummaryView>('GET', '/api/tasks/summary'),
@@ -405,6 +413,76 @@ export const api = {
       'POST',
       `/api/actors/${encodeURIComponent(id)}/permissions/revoke`,
       changeInput(permission, scope),
+    ),
+  /** Roles (Task_33): the roles of the company, new roles, their rights, the role of an actor. */
+  getRoles: () => request<RolesView>('GET', '/api/roles'),
+  createRole: (name: string) => request<RolesView>('POST', '/api/roles', { name }),
+  changeRole: (
+    id: string,
+    input: { change: 'add' | 'remove'; permission: string; scope: RoleScopeMode },
+  ) => request<RolesView>('POST', `/api/roles/${encodeURIComponent(id)}/entries`, input),
+  assignRole: (actorId: string, roleId: string) =>
+    request<ActorPermissionsView>('POST', `/api/actors/${encodeURIComponent(actorId)}/role`, {
+      roleId,
+    }),
+  /** Task_34: the level of a role on a module. */
+  setRoleAccess: (
+    id: string,
+    input: { module: ModuleCode; level: AccessLevel | 'none'; scope: RoleScopeMode },
+  ) => request<RolesView>('POST', `/api/roles/${encodeURIComponent(id)}/access`, input),
+  /** Task_34: the special access of one actor to a module. */
+  setActorAccess: (
+    actorId: string,
+    input: {
+      module: ModuleCode;
+      level: AccessLevel | 'none';
+      scopeType: 'tenant' | 'org_unit';
+      scopeId?: string;
+      reason?: string;
+    },
+  ) => request<RolesView>('POST', `/api/actors/${encodeURIComponent(actorId)}/access`, input),
+  /** Task_36: commission paths between roles; tasks and messages along them. */
+  getCommissions: (roleId?: string) =>
+    request<CommissionsView>(
+      'GET',
+      `/api/commissions${roleId ? `?roleId=${encodeURIComponent(roleId)}` : ''}`,
+    ),
+  createCommissionPath: (input: { fromRoleId?: string; fromActorId?: string; toRoleId: string }) =>
+    request<CommissionsView>('POST', '/api/commission-paths', input),
+  deleteCommissionPath: (id: string) =>
+    request<CommissionsView>('POST', `/api/commission-paths/${encodeURIComponent(id)}/delete`),
+  commissionTask: (input: {
+    toRoleId: string;
+    title: string;
+    goalId: string;
+    description?: string;
+  }) => request<{ id: string; assigneeId: string | null }>('POST', '/api/commissions/tasks', input),
+  // Task_37: the goal tree.
+  getGoals: () => request<GoalsView>('GET', '/api/goals'),
+  // Task_38: the shared arrangement of the canvas.
+  getCanvas: () => request<CanvasLayoutView>('GET', '/api/canvas'),
+  arrangeCanvas: (input: ArrangeCanvasInput) =>
+    request<CanvasLayoutView>('POST', '/api/canvas', input),
+  getGoal: (id: string) => request<GoalDetailView>('GET', `/api/goals/${encodeURIComponent(id)}`),
+  createSubGoal: (input: { title: string; parentId?: string; description?: string }) =>
+    request<GoalView>('POST', '/api/goals', input),
+  moveGoal: (id: string, parentId: string | null) =>
+    request<GoalsView>(
+      'POST',
+      `/api/goals/${encodeURIComponent(id)}/move`,
+      parentId ? { parentId } : {},
+    ),
+  setGoalState: (id: string, state: string, confirm?: boolean) =>
+    request<GoalsView>('POST', `/api/goals/${encodeURIComponent(id)}/state`, {
+      state,
+      ...(confirm ? { confirm } : {}),
+    }),
+  assignGoalOwner: (id: string, actorId: string) =>
+    request<GoalsView>('POST', `/api/goals/${encodeURIComponent(id)}/owners`, { actorId }),
+  unassignGoalOwner: (id: string, actorId: string) =>
+    request<GoalsView>(
+      'POST',
+      `/api/goals/${encodeURIComponent(id)}/owners/${encodeURIComponent(actorId)}/delete`,
     ),
 };
 

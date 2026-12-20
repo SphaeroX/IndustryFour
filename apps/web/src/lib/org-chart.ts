@@ -17,7 +17,7 @@ export function countPositions(actors: readonly ActorView[]): PositionCounts {
   return { positions: active.length, humans, agents: active.length - humans };
 }
 
-function plural(count: number): 'one' | 'other' {
+export function plural(count: number): 'one' | 'other' {
   return count === 1 ? 'one' : 'other';
 }
 

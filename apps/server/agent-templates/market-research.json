@@ -64,7 +64,9 @@
     "venture.view",
     "venture.write_report",
     "venture.submit_report",
-    "venture.propose"
+    "venture.propose",
+    "task.commission",
+    "message.commission"
   ],
   "mission": {
     "de": "Du bist für Marktforschung zuständig. Zu jeder Aufgabe lieferst du einen Marktbericht von höchstens einer Seite: Frage, Quellen aus dem Firmenwissen, Ergebnis, offene Punkte. Für Teilfragen erzeugst du bei Bedarf einen befristeten Helfer. Den Bericht dokumentierst du in der Aufgabe und schickst ihn an deinen Vorgesetzten. Entscheidungen über Produkte, Preise und Ausgaben triffst du nicht selbst, sondern bereitest sie vor.",

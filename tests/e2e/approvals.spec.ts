@@ -81,8 +81,12 @@ test('a position waits for the approval of a human, then it is filled once', asy
   await loginAs(page, c.petra);
   await page.goto('/');
   await expect(page.locator('.kpi', { hasText: 'Offene Freigaben' })).toContainText('1');
+  // Task_42: the counter moved from the navigation to the bar "Arbeit" on the org chart.
+  await page.goto('/organization');
+  await expect(
+    page.getByRole('toolbar', { name: 'Arbeit' }).getByRole('button', { name: /Freigaben/ }),
+  ).toContainText('1');
   await page.goto('/approvals');
-  await expect(page.locator('.nav-item', { hasText: 'Freigaben' }).first()).toContainText('1');
   await page.locator('.list-item', { hasText: 'Lena Vogel' }).click();
   const facts = card.locator('.facts');
   await expect(facts).toContainText('Stelle besetzen');

@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
   manualClock,
+  type ActorPermissionsView,
   type ActorView,
   type CostOverviewView,
   type MailboxView,
@@ -417,17 +418,18 @@ describe('messages between two actors', () => {
 
   it('come from the role template for humans only; an agent of the same template has none', async () => {
     const c = await company();
-    const sends = await withOwnerConnection(
-      async (client) =>
-        (
-          await client.query<{ actor_id: string; scope_type: string }>(
-            `select actor_id, scope_type from actor_permissions
-             where tenant_id = $1 and permission = 'message.send'`,
-            [c.tenantId],
-          )
-        ).rows,
-    );
-    const holders = new Map(sends.map((row) => [row.actor_id, row.scope_type]));
+    // Task_33 (changed under the user's mandate of 20.12.2026): role rights are no
+    // longer copied into actor_permissions; the effective rights come from the API.
+    const holders = new Map<string, string>();
+    for (const member of [c.lead.actor, c.anna.actor, c.leo.actor, c.agent]) {
+      const view = await api.get<ActorPermissionsView>(
+        c.ceo.cookie,
+        `/api/actors/${member.id}/permissions`,
+      );
+      expect(view.status, JSON.stringify(view.body)).toBe(200);
+      const send = view.body.grants.find((grant) => grant.permission === 'message.send');
+      if (send) holders.set(member.id, send.scope.type);
+    }
     for (const human of [c.lead, c.anna, c.leo]) expect(holders.get(human.actor.id)).toBe('tenant');
     expect(holders.has(c.agent.id)).toBe(false);
   });

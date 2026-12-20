@@ -6,6 +6,8 @@ export type FieldErrorCode =
   | 'invalid_format'
   | 'not_selectable'
   | 'taken'
+  // Task_35: the base chat belongs to every role and is never taken.
+  | 'base_chat'
   // Rules of the org chart (Task_05): unknown or deactivated reference, a move
   // that would create a cycle, the human top that stays in place.
   | 'not_found'
@@ -41,7 +43,11 @@ export type FieldErrorCode =
   // Ventures (Task_24): a proposed price that does not cover the costs.
   | 'below_cost'
   // Offers (Task_25): a cover letter that names other numbers than the offer.
-  | 'mismatch';
+  | 'mismatch'
+  // Roles (Task_33): a right the actor has from its role, not as a special right.
+  | 'from_role'
+  // Goals (Task_37): a goal dropped while sub-goals or tasks are still open.
+  | 'has_dependents';
 
 export type FieldErrors<Field extends string> = Partial<Record<Field, FieldErrorCode>>;
 

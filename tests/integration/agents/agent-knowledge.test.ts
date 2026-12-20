@@ -166,7 +166,11 @@ describe('the knowledge tools of an agent', () => {
     expect((await runsOf(firm.cookie, agent.id))[0]!.tainted).toBe(false);
   });
 
-  it('without the permission the search is denied', async () => {
+  // Task_35 (changed under the user's mandate of 20.12.2026): "Ein genereller Chat
+  // ist immer als basic vorhanden für jeden". Until then an agent without
+  // knowledge.search was denied; now every role carries the base chat, so the
+  // search runs, with the rules of the base chat (docs/research/Task_35-basis-chat.md).
+  it('without the permission in its role the agent still searches with the base chat', async () => {
     const firm = await firmWithTestModel(app, api);
     const agent = await createAgent(api, firm, { permissions: ['task.work'] });
     await api.post(firm.cookie, `/api/agents/${agent.id}/profile`, {
@@ -178,6 +182,6 @@ describe('the knowledge tools of an agent', () => {
     await app.agents.tick(firm.session.tenant.id);
     const outcomes = await toolOutcomes(firm.session.tenant.id);
     expect(outcomes[0]![0]).toBe('knowledge.search');
-    expect(String(outcomes[0]![1])).toMatch(/^denied/);
+    expect(outcomes[0]![1]).toBe('done');
   });
 });

@@ -26,6 +26,8 @@ export const permissionChangeInputSchema = s.object(
     level: s.optional(
       s.string({ oneOf: PERMISSION_LEVELS, description: 'full (default) or with_approval' }),
     ),
+    // Task_33: why the special right is given (shown at the actor).
+    reason: s.optional(s.string({ maxLength: 200, description: 'Why (special rights only)' })),
   },
   {
     rules(value) {

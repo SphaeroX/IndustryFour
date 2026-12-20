@@ -150,7 +150,7 @@ export const DEMO_CONTENT: DemoContent = {
     {
       key: 'brandt',
       displayName: 'Michael Brandt',
-      roleTitle: 'Leiter Produktion',
+      roleTitle: 'Produktionsleitung',
       loginName: 'michael.brandt',
       unit: 'produktion',
       supervisor: 'vogt',
@@ -159,7 +159,7 @@ export const DEMO_CONTENT: DemoContent = {
     {
       key: 'wendt',
       displayName: 'Tobias Wendt',
-      roleTitle: 'Meister Fertigung',
+      roleTitle: 'Fertigungsleitung',
       loginName: 'tobias.wendt',
       unit: 'produktion',
       supervisor: 'brandt',
@@ -168,7 +168,7 @@ export const DEMO_CONTENT: DemoContent = {
     {
       key: 'petersen',
       displayName: 'Ralf Petersen',
-      roleTitle: 'Instandhalter',
+      roleTitle: 'Instandhaltung',
       loginName: 'ralf.petersen',
       unit: 'instandhaltung',
       supervisor: 'brandt',
@@ -177,7 +177,7 @@ export const DEMO_CONTENT: DemoContent = {
     {
       key: 'seidel',
       displayName: 'Laura Seidel',
-      roleTitle: 'Leiterin Vertrieb',
+      roleTitle: 'Vertriebsleitung',
       loginName: 'laura.seidel',
       unit: 'vertrieb',
       supervisor: 'vogt',
@@ -235,7 +235,7 @@ export const DEMO_CONTENT: DemoContent = {
       supervisor: 'brandt',
       mission:
         'Du verfolgst Termine und offene Punkte der Kundenprojekte der Produktion und ' +
-        'berichtest dem Leiter Produktion über Stand und Risiken.',
+        'berichtest der Produktionsleitung über Stand und Risiken.',
       budgetMinor: 3_000,
     },
   ],

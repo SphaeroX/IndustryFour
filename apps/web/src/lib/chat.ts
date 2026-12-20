@@ -69,7 +69,7 @@ export interface AnswerNotice {
 }
 
 /** Why an answer has no text: shown in plain words instead of an empty bubble. */
-export function answerNotice(code: Exclude<ChatAnswerCode, 'no_hit'>): AnswerNotice {
+export function answerNotice(code: Exclude<ChatAnswerCode, 'no_hit' | 'personnel'>): AnswerNotice {
   const kind = code === 'failed' || code === 'bad_placeholder' ? 'error' : 'warning';
   return {
     kind,

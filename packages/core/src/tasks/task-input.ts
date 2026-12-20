@@ -108,7 +108,4 @@ export const createTaskTypeInputSchema = s.object({
 });
 export type CreateTaskTypeInput = Infer<typeof createTaskTypeInputSchema>;
 
-export const createGoalInputSchema = s.object({
-  title: s.string({ maxLength: 200, description: 'The goal, e.g. "Lieferfähigkeit halten".' }),
-});
-export type CreateGoalInput = Infer<typeof createGoalInputSchema>;
+// Task_37: the input of `goal.create` lives in goals/goals.ts (parent, description).

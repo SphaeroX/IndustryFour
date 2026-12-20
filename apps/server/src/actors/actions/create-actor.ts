@@ -4,9 +4,10 @@ import {
   addressLocalPartOf,
   checkSupervisor,
   checkTemplate,
-  HUMAN_ONLY_PERMISSIONS,
   createActorInputSchema,
-  resolveRoleTemplate,
+  NO_ROLE_CODE,
+  resolveRole,
+  withoutBaseChat,
   scopeKey,
   uniqueLocalPart,
   type ActorKind,
@@ -23,6 +24,8 @@ import { hashPassword } from '../../auth/password.ts';
 import { actorPermissions, actors, credentials, tenants } from '../../db/schema.ts';
 import {
   actorLocation,
+  findRole,
+  findRoleByCode,
   listUnitNodes,
   loadHolder,
   unitReference,
@@ -42,9 +45,13 @@ export interface NewActor {
   password?: string;
   /** Instead of the password: its hash, sealed in an approval request (Task_08). */
   passwordHash?: string;
-  /** Role template the permissions were copied from (information only). */
+  /** Role template chosen at creation (information only). */
   roleTemplate: string | null;
-  /** Permissions copied from the role template (Task_06). */
+  /** Task_33: the one role of the actor; its rights are resolved on every check. */
+  roleId: string;
+  /** The rights the role gives at the actor's place (for the event only, never stored). */
+  roleGrants: readonly Grant[];
+  /** Special rights on top of the role (helpers: the rights their creator handed on). */
   grants: readonly Grant[];
 }
 
@@ -65,6 +72,7 @@ export async function insertActor(ctx: ActionContext, actor: NewActor): Promise<
     supervisorId: actor.supervisorId,
     orgUnitId: actor.orgUnitId,
     roleTemplate: actor.roleTemplate,
+    roleId: actor.roleId,
     createdAt,
   });
   for (const grant of actor.grants) {
@@ -97,7 +105,10 @@ export async function insertActor(ctx: ActionContext, actor: NewActor): Promise<
       orgUnitId: actor.orgUnitId,
       // The permissions the actor starts with: the "after" state of its rights.
       roleTemplate: actor.roleTemplate,
-      permissions: actor.grants.map((grant) => `${grant.permission}:${scopeKey(grant.scope)}`),
+      roleId: actor.roleId,
+      permissions: [...actor.roleGrants, ...actor.grants].map(
+        (grant) => `${grant.permission}:${scopeKey(grant.scope)}`,
+      ),
     },
     // Names and addresses are personal data: unhashed details, never the hashed payload.
     details: { displayName: actor.displayName, email: actor.email, roleTitle: actor.roleTitle },
@@ -177,27 +188,26 @@ export const createActorAction = defineAction({
     if (input.loginName !== undefined && inUse.has(`${input.loginName}${domain}`)) {
       errors.loginName = 'taken';
     }
-    const resolved = input.roleTemplate
-      ? resolveRoleTemplate(input.roleTemplate, input.orgUnitId ?? null, kind)
-      : ({ ok: true, grants: [] } as const);
-    // Task_08: an agent never gets permissions reserved for humans (deciding approvals).
-    const template = resolved.ok
-      ? {
-          ok: true as const,
-          grants: resolved.grants.filter(
-            (grant) =>
-              kind === 'human' ||
-              !(HUMAN_ONLY_PERMISSIONS as readonly string[]).includes(grant.permission),
-          ),
-        }
-      : resolved;
-    if (!template.ok) errors.orgUnitId ??= template.code;
+    // Task_33: the actor gets a role (linked); a template names its start role.
+    const role = input.roleId
+      ? await findRole(ctx.scope, input.roleId)
+      : await findRoleByCode(ctx.scope, input.roleTemplate ?? NO_ROLE_CODE);
+    if (!role) errors.roleId = 'not_found';
+    else if (role.isCeo) errors.roleId = 'not_selectable';
+    const orgUnitId = input.orgUnitId ?? null;
+    // Rights of the own unit are not widened to the company: such a role needs a unit.
+    const needsUnit =
+      role?.entries.some(
+        (entry) => entry.scope === 'own_unit' && (kind === 'human' || !entry.humansOnly),
+      ) ?? false;
+    if (needsUnit && !orgUnitId) errors.orgUnitId ??= 'required';
     if (Object.keys(errors).length > 0) throw new InvalidInputError(errors);
-    if (template.ok && template.grants.length > 0) {
-      // A template is a grant of all its permissions: only what the creator holds himself.
+    const roleGrants = withoutBaseChat(resolveRole(role!, { kind, orgUnitId }));
+    if (roleGrants.length > 0) {
+      // A role is a grant of all its rights: only what the creator holds himself.
       const creator = await loadHolder(ctx.scope, ctx.actor);
       const decision = creator
-        ? checkTemplate(creator, template.grants, await listUnitNodes(ctx.scope))
+        ? checkTemplate(creator, roleGrants, await listUnitNodes(ctx.scope))
         : ({ allowed: false, reason: 'unknown_actor' } as const);
       if (!decision.allowed) throw new ActionDeniedError(decision.reason);
     }
@@ -222,7 +232,9 @@ export const createActorAction = defineAction({
           : { password: input.password }
         : {}),
       roleTemplate: input.roleTemplate ?? null,
-      grants: template.ok ? template.grants : [],
+      roleId: role!.id,
+      roleGrants,
+      grants: [],
     });
     return { actorId: id };
   },

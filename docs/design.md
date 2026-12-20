@@ -200,7 +200,7 @@ Pflege und Nutzung:
 - **Zustand aufrufen:** `docs/design/screens/<screen>.html?theme=light|dark#<zustand>`, z. B. `eingang.html?theme=dark#liste`. Ohne Anker erscheint `normal`. Die Zustände je Screen stehen in der Übersicht `screens.html` und als `data-state` an den Blöcken.
 - **`screens/screens.css`:** Teil 1 ist eine unveränderte Kopie der CSS aus `design-system.html` (Tokens und Bausteine). Ändert sich das Design-System, diesen Teil neu übernehmen, nie hier abweichen. Teil 2 ist das Seitenlayout, ausschließlich mit Tokens.
 - **Umsetzung in der Anwendung (seit Task_03):** `npm run design:sync` teilt `screens/screens.css` in `apps/web/src/styles/tokens.css`, `components.css` (Teil 1 ohne Token) und `layout.css` (Teil 2). Die Anwendung nutzt genau diese Klassen; ein Test schlägt fehl, wenn die erzeugten Dateien veraltet sind oder ein Token aus diesem Dokument fehlt.
-- **Bildvergleich:** `tests/e2e/design-match.spec.ts` stellt `docs/design` über `scripts/serve-design.ts` bereit, fotografiert `screens/<screen>.html?theme=…#<zustand>` bei 1366px und 375px Breite und vergleicht die Anwendung mit demselben Bild (Einzelheiten in [`testing.md`](testing.md)). Bisher verglichen: Anmeldung (`anmeldung#normal`), Firma anlegen (`anmeldung#firma`), Startseite (`geruest#leer`), Prüfpfad (`pruefpfad#neu`, `pruefpfad#detail`), Organigramm (`organigramm#aufbau`, `#aufbau-ohne-recht`, `#aufbau-leer`, `#anlegen`, `#fehler`, seit Task_06 `#rechte`), je hell und dunkel. Neue Screens kommen mit ihrem Task in diese Datei.
+- **Bildvergleich:** `tests/e2e/design-match.spec.ts` stellt `docs/design` über `scripts/serve-design.ts` bereit, fotografiert `screens/<screen>.html?theme=…#<zustand>` bei 1366px und 375px Breite und vergleicht die Anwendung mit demselben Bild (Einzelheiten in [`testing.md`](testing.md)). Bisher verglichen: Anmeldung (`anmeldung#normal`), Firma anlegen (`anmeldung#firma`), Startseite (`geruest#leer`), Prüfpfad (`pruefpfad#neu`, `pruefpfad#detail`), Organigramm (`organigramm#aufbau`, `#aufbau-ohne-recht`, `#aufbau-leer`, `#anlegen`, `#fehler`, seit Task_06 `#rechte`, seit Task_32 als Knotenfläche und dazu `#unternehmen`, `#darunter-besetzen`), je hell und dunkel. Neue Screens kommen mit ihrem Task in diese Datei.
 
 ### Aufbau (Grundgerüst)
 
@@ -452,6 +452,142 @@ Aufgenommen am 17.12.2026, nur mit vorhandenen Bausteinen (`meter`, Karte, `ds-t
 - **Meldung verdächtiger Mails** (Task_27, keine neue Ansicht): Die Meldung an einen Menschen ist eine interne Nachricht im vorhandenen Postfach. **Nachtrag Task_27:** Die Regeln `.table-wrap { position: relative }` (Task_26) und `.facts` mit `minmax(0, 1fr)` samt `.facts dd .nowrap { white-space: normal }` (Task_25) standen nur in der erzeugten `components.css`; sie stehen jetzt in `design-system.html` und `screens/screens.css` Teil 1, und `npm run design:sync` erzeugt sie.
 - **Kacheln „Tätigkeit der Agenten“ und „Vergleichsfirma“** (Task_28, `data-tile="agenten"`/`"vergleich"` aus `leitstand.html`, Symbole `Users` und `Scale`): wie im Entwurf. „Vergleichsfirma“ vor dem Start (`#leer`) „Läuft mit dem Start mit“ / „Gleiches Szenario, gleicher Startwert, ohne KI“, sonst Tabelle „Kennzahl, Tag n“ × Agenten-Firma, Regel-Firma, Niemand handelt mit Kontostand und Umsatz in ganzen Einheiten, Gesamtanlageneffektivität mit einer, Liefertreue ohne Nachkommastelle, fehlende Werte „–“; Quellenschild „Alle drei mit Startwert n.“ und wer beim Kontostand vorn liegt (gleichauf: „Beim Kontostand liegen sie gleichauf.“). Ergänzt: „Tätigkeit der Agenten“ ohne Agenten „Noch keine Agenten“ / „Stellen besetzt du im Organigramm.“ Der Bildvergleich deckt die Zahlen beider Kacheln ab; im leeren Zustand vergleicht er von „Tätigkeit der Agenten“ nur den Kopf (die Szenario-Firma hat von Anfang an acht Agenten). Verlauf als Diagramm weiter offen (Diagramm-Baustein fehlt).
 - **Vorschlag im Chat:** dieselbe Vorschlagskarte wie bei Aufgaben, Titel „Vorschlag: Produktidee“, ohne Zielauswahl, Knopf „Vorhaben anlegen“; nach der Bestätigung „Vorhaben öffnen“.
+
+### Entwurf aus Task_32: Organigramm als Knoten (abgenommen am 20.12.2026 durch den Nutzer)
+
+Vorgelegt am 20.12.2026, **abgenommen am 20.12.2026** für die Interaktionen „+“ und Unterordnen per Linie; Rahmen und Seitenfeld gelten in der Fassung von Entwurf 3. Zustände `screens/organigramm.html#knoten`, `#knoten-verbinden`, `#knoten-zuordnen`, `#knoten-anlegen`; Stile in `screens.css`, Abschnitt „Organigramm als Knoten“, nur mit vorhandenen Token und Lucide-Symbolen (`Plus`, `Minus`, `Scan`, `X`, `Check`, `UserPlus`).
+
+- **Arbeitsfläche:** `surface-sunken` mit Punkteraster (`border-control`, 20px), Rahmen `border-subtle`; unten links Werkzeugleiste „Verkleinern“, Zoomstufe, „Vergrößern“, „Einpassen“.
+- **Knoten:** 220 × 92px, `surface-raised`, `shadow-raised`; Avatar klein, Name (abgeschnitten mit Tooltip), KI-Kennzeichen, Rolle, Bereich als kleines Feld. Punkte oben (eingehend) und unten (ausgehend), 12px. Gewählt: `surface-selected` mit Akzentrand, Linien zu Vorgesetztem und Untergebenen in `accent`, darunter rundes „+“ (Neben-Schaltfläche, Symbol).
+- **Linien:** rechtwinklig mit gerundeten Ecken, 2px `border-control`; beim Ziehen und als Vorschau gestrichelt in `accent`, die wegfallende Linie gepunktet in `text-disabled`. Ziel beim Ziehen: Akzentrand mit Fokusring, Hinweis am Zeiger (`surface-inverse`).
+- **Einzelheiten:** Seitenfeld 340px rechts über der Fläche (`shadow-overlay`, Schließen oben rechts), am Smartphone unter der Fläche; neue Haupt-Schaltfläche „Stelle darunter besetzen“. Bestätigung „Neu unterordnen?“ mit Stelle, Bisher, Künftig und „Unterordnen“/„Abbrechen“. Formular „Stelle unter <Name> besetzen“ mit vorausgewähltem „Berichtet an“; die neue Stelle als gestrichelter Vorschau-Knoten.
+
+### Entwurf 2 aus Task_32: Knoten-Oberfläche (abgenommen in der Fassung von Entwurf 3)
+
+Vorgelegt am 20.12.2026; die Zustände sind durch Entwurf 3 ersetzt, die folgenden Regeln gelten weiter, soweit Entwurf 3 nichts anderes sagt. Datei `screens/knoten.html`, Zustände `#gesamt`, `#unternehmen`, `#zugriff`, `#modul`; Stile in `screens.css`, Abschnitt „Knoten-Oberfläche“, nur mit vorhandenen Token.
+
+- **Rahmen:** Navigationsleiste ab 1024px schmal (72px, nur Symbole, Namen für Screenreader), Fläche über die ganze Seite ohne Seitenkopf. Oben links Werkzeugleiste „Bausteine“ (Mensch, KI-Agent, Aus dem Katalog, Bereich; zum Ziehen auf die Fläche), unten Mitte Schalter für die Linien, unten links Zoom.
+- **Unternehmensknoten** ganz oben: 320 × 100px, Rand 2px `accent`, Avatar mit Symbol `Factory` auf `accent-subtle`, darunter „Einstellungen · n Stellen · n Module“. Gewählt: Seitenfeld mit Fakten und der Liste „Einstellungen“ (Einstiege in die vorhandenen Seiten).
+- **Module und Daten:** Spalte rechts in einem gestrichelten Rahmen (`surface-base`), Modulknoten 196 × 56px mit Symbol auf `status-info-bg`. Zugriffspunkte eckig in `status-info-fg` (rechts an jeder Stelle, links an jedem Modul).
+- **Zugriffslinien:** Kurven 2px `status-info-fg` mit Plakette der Stufe („Nutzen“, „Ansehen“, „Bearbeiten“); verknüpfte Module `status-info-bg`. Beim Ziehen gestrichelt `accent`, Ziel mit Fokusring. Formular „Zugriff auf <Modul>“ mit Stufe, Gültig für, aufklappbaren Einzelrechten und dem Hinweis zur Delegationsregel.
+
+### Entwurf 3 aus Task_32: Rollen, Basis-Chat, Chat und Aufgaben als Knoten (abgenommen am 20.12.2026 durch den Nutzer)
+
+Vorgelegt am 20.12.2026, **abgenommen am 20.12.2026** („Passt so, teile den Task auf“). Umsetzung verteilt auf Task_32 (Fläche, Unternehmen, Stellen), Task_33 (Rollen, Sonderrechte), Task_34 (Module, Zugriffe), Task_35 (Basis-Chat, Chat und Aufgaben), Task_36 (Beauftragungswege). Ersetzt die Zustände von Entwurf 2 in `screens/knoten.html`: `#gesamt` (Rolle gewählt), `#unternehmen`, `#ceo`, `#zugriff` (Linie Rolle → Modul), `#chat` (Basis-Chat erklärt), `#chat-offen` (Frage an der Anlage). Stile in `screens.css`, Abschnitt „Knoten-Oberfläche, Entwurf 3“.
+
+- **Rollen:** Spalte „Rollen“ zwischen Stellen und Modulen; Rollenknoten als Pille (150 × 40px) mit Symbol `BadgeCheck`, Anzahl der Stellen; CEO mit Schloss statt Anzahl. Jede Stelle zeigt ihre Rolle als Feld unten. Gewählte Rolle: Linien zu ihren Stellen gepunktet in `accent`, Zugriffslinien zu Modulen mit Stufe.
+- **Basis-Chat:** Modulknoten „Chat“ mit Rand `status-ok-border` und Plakette „Für alle“; von jeder Rolle eine feste gepunktete Linie in `status-ok-border`. Seitenfeld mit den Datenklassen (öffentlich ja, intern im Überblick, vertraulich nur mit Zugriff der Rolle, streng vertraulich nie) und dem Hinweis „Nie im Basis-Chat: Personal“.
+- **CEO:** Info-Hinweis „Alle Rechte, fest“; Linien zu allen Modulen in `text-muted` ohne Stufe, kein Entfernen.
+- **Chat im Seitenfeld:** 380px, Nachrichten wie im Screen „Chat“ mit Quellen; Eingabe unten.
+- **Beauftragen** (`#beauftragen`): Pfeile Rolle → Rolle links an der Rollenspalte in `actor-agent-fg`, Schleife mit „untereinander“ für Wege innerhalb einer Rolle; Seitenfeld „Darf beauftragen“ und „Zuletzt“ mit Aufträgen und Plaketten (In Arbeit, Wartet auf Freigabe, Beantwortet).
+- **Sonderrecht** (`#sonderrecht`): Linie Stelle → Modul in `status-warning-fg` mit Plakette „Sonderrecht“; geerbte Zugriffe der Rolle blass (`status-info-border`); am Knoten Stern mit „+n“ auf `status-warning-bg`; Seitenfeld „Aus der Rolle …“ und „Sonderrechte“ mit Geber, Datum, Grund.
+
+### Umsetzung Task_32: Organigramm als Knotenfläche
+
+Umgesetzt nach dem abgenommenen Entwurf (Entwurf 1 für „+“ und Unterordnen per Linie, Entwurf 3 für Unternehmen und Seitenfeld). Die Zustände `organigramm#aufbau`, `#aufbau-ohne-recht`, `#aufbau-leer`, `#anlegen`, `#rechte` sowie neu `#unternehmen` und `#darunter-besetzen` sind nach der Umstellung aus der Anwendung übernommen (Zustimmung des Nutzers vom 20.12.2026, die Bildvergleiche auf die neue Darstellung umzustellen); die alten Baum-Zustände `#normal`, `#ohne-recht`, `#leer`, `#laedt` und die Entwurfszustände `#knoten*` sind entfernt. Der Entwurf der ganzen Knoten-Oberfläche bleibt in `knoten.html` (eigene Regeln in `knoten-entwurf.css`) die Vorlage für Task_33 bis Task_36.
+
+- **Rahmen:** Seitenkopf wie bisher (Titel, Zusammenfassung, „Bereich anlegen“, „Stelle besetzen“, Not-Aus), darunter der Hinweis (`Info`, `field-hint`) und die Fläche `.org-canvas`: 560px hoch (Smartphone 420px, leeres Organigramm 320px), `surface-sunken` mit Punkteraster aus `border-control` im 20px-Raster, Rand `border-subtle`, `radius-md`. Abweichung von Entwurf 3: Die Navigationsleiste bleibt breit, der Seitenkopf bleibt (Titel, Aktionen); Grund: dieselben Einstiege wie auf allen Seiten, die Leiste „Bausteine“ ersetzt der Seitenkopf.
+- **Knoten:** Stellenkarte wie bisher (`position`, 220px breit, `shadow-raised`), Anschlusspunkte 12px (`surface-raised`, Rand `border-control`, gewählt `accent`), oben eingehend, unten ausgehend (nur mit Recht zum Verschieben). Ein-/Ausklappen als kleine Geisterschaltfläche unten rechts in der Karte (`ChevronDown`/`ChevronRight`, eingeklappt mit Zahl der Untergebenen). „+“ als runde Neben-Schaltfläche unter der gewählten Stelle (nur mit Recht zum Besetzen).
+- **Unternehmensknoten:** 300×76px, Symbol `Factory` in `accent-subtle`, Name, „Unternehmen · Simulation“, „Einstellungen · n Stellen“ mit `Settings`; gewählt `surface-selected` mit Akzentrand. Seitenfeld: Fakten „Spitze“, „Stellen“ und die Liste „Einstellungen“ (KI-Modelle, Budgets, Freigaben, Postfach, Simulation) als `List` mit Symbol in `accent-subtle` und `ChevronRight`; Einträge nur mit dem passenden Recht (KI-Modelle `model_settings.update`, Budgets `cost.read`, Postfach `inbox.configure` oder `decision_settings.update`).
+- **Linien:** 2px `border-control` mit abgerundetem Knick auf halber Höhe; zur gewählten Stelle `accent`; Vorschau und gezogene Linie gestrichelt in `accent`. Ziel beim Ziehen: Akzentrand mit `focus-ring`-Schatten, Hinweis am Zeiger „<Name> hier unterordnen“ (`surface-inverse`). Danach im Seitenfeld „Neu unterordnen?“ mit „<Name> berichtet dann an <Name>. Der Bereich bleibt, wie er ist.“, „Unterordnen“ (Haupt) und „Abbrechen“.
+- **Vorschau-Knoten:** gestrichelter Akzentrand auf `surface-base`, Text „Neue Stelle“, solange „Stelle besetzen“ offen ist, unter dem vorausgewählten Vorgesetzten.
+- **Seitenfeld:** 360px, über der Fläche rechts oben (`shadow-overlay`, Schließen `X` oben rechts); am Smartphone unter der Fläche. Beim Einpassen bleibt der Platz des Seitenfelds frei.
+- **Zoom:** Leiste unten links (−, Prozent, +, „Einpassen“ mit `Maximize`); eingepasst wird zwischen 60 % und 100 %.
+
+### Umsetzung Task_33: Rollen als Knoten und Sonderrechte
+
+Umgesetzt nach Entwurf 3 (`knoten.html#gesamt`). Die Bildvergleiche des Organigramms sind auf die neue Darstellung umgestellt (Vollmacht des Nutzers vom 20.12.2026).
+
+- **Rollen-Spalte:** rechts neben dem Organigramm, Kopf „Rollen“ (12px, 600, Großbuchstaben, `text-secondary`), darunter je Rolle eine Pille `.org-rolecard` (Höhe 32px, `radius-full`, `surface-raised`, `shadow-raised`) mit Symbol `BadgeCheck`, Name, Zahl der Stellen und bei festen Rollen (CEO, Ohne Rolle) ein Schloss. Gewählt: Akzentrand, `aria-pressed`. Reihenfolge: CEO, Startrollen in Vorlagenreihenfolge, eigene Rollen, „Ohne Rolle“ zuletzt.
+- **Linien:** von der gewählten Rolle gepunktet (`stroke-dasharray`) in `accent` zu jeder Stelle mit ihr.
+- **Stellenkarte:** zusätzlich die Rolle als Chip `.org-node-rolechip` (gleiche Maße wie `.badge`, eigene Klasse, damit das Zustandsabzeichen das einzige `.badge` bleibt) und bei Sonderrechten ein Stern mit „+n“ (`status-warning-fg`).
+- **Seitenfeld der Rolle:** Kopf mit Name und „Rolle · n Stellen“, Abschnitt „Rechte der Rolle“ (Liste mit „Entfernen“), Satz „Jede Änderung gilt sofort für n Stellen.“, Formular „Recht hinzufügen“ (Recht, Gilt für: Ganze Firma, Eigener Bereich der Stelle, Eigener Platz der Stelle), Liste „Stellen mit dieser Rolle“. CEO: „Alle Rechte, fest“; Ohne Rolle: Hinweis, dass sie leer bleibt; ohne `role.manage`: „Rollen ändert, wer Rollen verwalten darf.“
+- **Rechte einer Stelle:** Zeile „Rolle: <Name>“, Formular „Andere Rolle geben“ mit „Rolle geben“, je Recht die Herkunft („Aus der Rolle X“ oder „Sonderrecht · Gegeben von … am …“ mit Grund); Sonderrechte mit Stern und linkem Rand in `status-warning-fg`, nur sie haben „nehmen“. Beim Geben ein freiwilliges Feld „Grund“.
+- **Abweichungen vom Entwurf:** keine Bausteinleiste auf der Fläche; „Rolle anlegen“ steht im Seitenkopf neben „Bereich anlegen“ (auf dem Desktop lag ein „+“ in der Spalte unter dem Seitenfeld). Ein mit der Tastatur erreichter, verdeckter Knoten schiebt die Fläche ins Bild.
+
+### Umsetzung Task_34: Module und Zugriffe per Linie
+
+Umgesetzt nach Entwurf 3 (`knoten.html#zugriff`). Die Bildvergleiche des Organigramms sind auf die neue Spalte umgestellt (Vollmacht des Nutzers vom 20.12.2026).
+
+- **Modulspalte:** Kopf „Module und Daten“ (wie „Rollen“) mit Schalter „Alle Zugriffe“ / „Zugriffe der Auswahl“ (`btn-ghost btn-sm`, `aria-pressed`); darunter je Modul ein Knoten `.org-module` (240×52px, `radius-md`, Symbol 28px in `status-info-bg`/`status-info-fg`, Titel 13px/600, Unterzeile 12px `text-secondary`, Anschlusspunkt links eckig in `status-info-fg`). Verknüpft: `status-info-bg` mit `status-info-border`; gewählt `surface-selected` mit Akzentrand; Ziel beim Ziehen: Akzentrand mit `focus-ring`-Schatten. Symbole: `MessageSquare`, `ListChecks`, `Mail`, `FileText`, `Package`, `BookOpen`, `Cog`, `Folder`, `Users`.
+- **Linien:** Rolle → Modul 2px `status-info-fg`, Person → Modul 2px `status-warning-fg`, Rolle CEO 1,5px `text-muted` ohne Beschriftung; gezogene Linie gestrichelt in `accent`. Beschriftung vor dem Modul als Kästchen (10px/600, `surface-raised` mit Rand `status-info-border` bzw. `status-warning-border`), mehrere Linien zum selben Modul stapeln ihre Kästchen.
+- **Punkt an der Rolle:** rechts mittig, 12px, eckig, Rand `status-info-fg`, Zeiger Fadenkreuz; nur für änderbare Rollen und nur mit `role.manage`.
+- **Formular „Zugriff auf <Modul>“:** Unterzeile „für die Rolle X · gilt für n Stellen“ bzw. „Sonderrecht für <Name>“, Stufe als Optionsfelder (`check`) mit Erklärung je Modul, „Gültig für“ (Rolle: Ganze Firma, Eigener Bereich der Stelle, Eigener Platz der Stelle; Person: Bereich der Person oder Ganze Firma), aufklappbar „Einzelrechte (n)“, Hinweis „Du kannst nur geben, was du selbst hast. Geld und Personal entscheidet immer ein Mensch.“ (`hint-line`), bei Personen „Grund (freiwillig)“; „Zugriff geben“, „Abbrechen“.
+- **Seitenfeld des Moduls:** Kopf mit Symbol 32px, „Über Rollen“ (Rolle als Schaltfläche zur Rolle, Stufe · Geltung, „Nehmen“; CEO „Alle Rechte, fest“ mit Schloss), „Sonderrechte“ mit Stern (Person, Stufe · Geltung, „Nehmen“), darunter „Sonderrecht für“ mit Auswahl der Person und „Weiter“.
+- **Abweichungen vom Entwurf:** Sonderrecht-Linien zieht man nicht von der Person aus, sie entstehen im Seitenfeld des Moduls (die Stellenkarte hat unten schon den Punkt zum Unterordnen); der Schalter der Linien steht im Kopf der Modulspalte statt in einer Werkzeugleiste.
+
+### Umsetzung Task_35: Basis-Chat, Chat und Aufgaben als Knoten
+
+Umgesetzt nach Entwurf 3 (`knoten.html#chat`, `#chat-offen`). Bildvergleiche des Organigramms neu erzeugt (Vollmacht des Nutzers vom 20.12.2026).
+
+- **Knoten „Chat“:** Rand `status-ok-border`, Symbol in `status-ok-bg`/`status-ok-fg`, Unterzeile „Basis“, Plakette „Für alle“ (`badge badge-ok`) rechts. Von jeder Rolle eine feste gepunktete Linie (1,5px `status-ok-border`, `stroke-dasharray: 2 4`). Auf den Chat lässt sich keine Zugriffslinie ziehen; im Formular „Zugriff auf …“ fehlt der Chat in der Modulauswahl.
+- **Seitenfeld „Chat“:** Kopf „Chat“, „Basis für alle Rollen, fest“; Erklärung; „Was der Basis-Chat beantwortet“ als Liste (Datenklasse 128px, Antwort in `text-secondary`, „nie im Basis-Chat“ in `status-error-fg`); Hinweis `alert-warning` „Nie im Basis-Chat“ mit Symbol `ShieldOff`; „Chat öffnen“ (Haupt).
+- **Chat im Seitenfeld:** Seitenfeld 380px, Kopf „Chat“ mit „<Name> · Rolle <Rolle>“, Nachrichten wie im Screen „Chat“ (höchstens 300px hoch, scrollt zur neuesten), Eingabe unten. Die feste Antwort auf Personalfragen steht als normale Antwortblase. Quellen, die nur im Überblick gefunden wurden, sind kein Link.
+- **Knoten „Aufgaben“:** Unterzeile „n offen“ (eigene offene Aufgaben); im Seitenfeld oben „Meine Aufgaben“ mit Links und „Alle Aufgaben“, darunter wie bei jedem Modul, wer Zugriff hat.
+- **Abweichung:** Chat und Aufgaben bleiben in der Navigation (der abgenommene Entwurf zeigt sie dort weiterhin; der Task-Text wollte sie entfernen). Keine Einstellung „Basis-Chat“ am Unternehmen: Die Regel ist fest (Aufarbeitung, Abschnitt 5).
+
+### Umsetzung Task_36: Beauftragungswege
+
+Umgesetzt nach Entwurf 3 (`knoten.html#beauftragen`). Bildvergleiche des Organigramms neu erzeugt (Vollmacht des Nutzers vom 20.12.2026).
+
+- **Pfeile:** 2px `actor-agent-fg` mit Pfeilspitze, vom linken Rand einer Rolle zum linken Rand der Zielrolle, nach links ausgebogen; „untereinander“ als Schleife an derselben Rolle. Ohne Auswahl alle Wege, mit Auswahl einer Rolle nur deren Wege.
+- **Ziehen:** linker Punkt der Rolle (12px, Rand `actor-agent-fg`, nur für wer Rollen verwaltet); gestrichelte Vorschau; die Zielrolle hebt sich wie ein Modul hervor. Loslassen verknüpft den Weg sofort.
+- **Seitenfeld der Rolle:** nach den Rechten „Darf beauftragen“ (Zielrolle, darunter Stellen der Zielrolle oder „untereinander“ oder „Sonderweg für …“, „· Aufgaben, Nachrichten“, Entfernen), Hinweis zum Ziehen, Formular „Weg zur Rolle“ und „Gilt für“ (alle Stellen oder eine Person: Sonderweg); „Beauftragen“ (Aufgabe, Ziel, „Aufgabe geben“), wenn ein Weg des Betrachters zur Rolle führt; „Zuletzt“ mit Plaketten Angeboten, In Arbeit (`badge-info`), Wartet auf Freigabe (`badge-warning`), Erledigt (`badge-ok`), Gesendet, Beantwortet; Hinweis „Personal entscheidet immer ein Mensch …“.
+- **Abweichung:** Die Pfeile tragen keine Beschriftung (der Entwurf zeigt keine). Sonderwege werden nicht als Pfeil gezeichnet, nur im Seitenfeld genannt.
+
+### Umsetzung Task_37: Ziele als Knoten
+
+Ohne eigenen Entwurf (Vollmacht des Nutzers vom 20.12.2026), nach der Knotenfläche aus Task_32 bis Task_36. Bildvergleiche des Organigramms neu erzeugt.
+
+- **Spalte „Ziele“** links vom Organigramm: Kopf wie „Rollen“ mit „+“ („Ziel anlegen“, nur mit `goal.create`); ohne Ziele 160px breit mit „Noch keine Ziele.“, sonst 240px. Zielknoten 52px hoch, `radius-md`, linker Rand 3px `status-ok-fg`, Fahne (`Flag`) in `status-ok-fg`, Titel 13px/600, Unterzeile 12px `text-secondary` („1/2 erreicht · 1 verantwortlich“, ohne beides „Offen“). Unterziele 20px eingerückt, rechte Kanten bündig. Erreicht: `status-ok-bg`; verworfen: gedämpft (`text-muted`); gewählt: `surface-selected` mit Akzentrand.
+- **„+“** rechts neben jedem offenen Ziel („Unterziel zu <Ziel> anlegen“), **rechter Punkt** (12px, Rand `status-ok-fg`) zum Ziehen, nur mit `goal.assign`.
+- **Linien:** 2px `status-ok-fg`, gestrichelt (6/4), vom rechten Rand des Ziels zum linken Rand der Stelle; Vorschau beim Ziehen in `accent`. Gezeigt für das gewählte Ziel, sonst für die Ziele der gewählten Stelle.
+- **Seitenfeld des Ziels:** Kopf mit Fahne (`status-ok-bg`), Titel, „Unterziel von <Ziel>“ oder „Oberstes Ziel“, Plakette Offen (`badge-info`), Erreicht (`badge-ok`), Verworfen; Beschreibung; „Fortschritt“ als `.meter`; „Verantwortlich“ (Liste mit Lösen, Formular „Stelle verknüpfen“ und Hinweis zum Ziehen); „Unterziele“; „Aufgaben“ (nur sichtbare, mit Zustand und Zuständigem); Aktionen „Unterziel anlegen“, „Erreicht“, „Verwerfen“ (mit offenen Teilen erst Warnung „Ziel trotzdem verwerfen?“) oder „Wieder öffnen“.
+- **Seitenfeld der Stelle:** „Verantwortlich für“ mit ihren Zielen und deren Fortschritt.
+- **Formular „Ziel anlegen“ / „Unterziel zu <Ziel>“:** Felder „Ziel“ und „Beschreibung“, Schaltfläche „Anlegen“.
+
+### Umsetzung Task_38: Freie Anordnung
+
+Ohne eigenen Entwurf (Auftrag des Nutzers vom 20.12.2026: „Ich würde das Ganze dann auch direkt alles bauen“), nach der Knotenfläche aus Task_32 bis Task_37. Ohne gespeicherte Positionen sieht die Fläche aus wie zuvor (Bildvergleiche unverändert).
+
+- **Verschieben:** jeder Knoten (Unternehmen, Stelle, Ziel, Rolle, Modul) am Körper ziehen; Punkte, „+“ und Auf-/Zuklappen behalten ihre Bedeutung. Raster 8px. Der gezogene Knoten bekommt `shadow-raised`, Deckkraft 0,92, Zeiger „grabbing“. Smartphone: langes Drücken (450ms), sonst verschiebt der Finger die Fläche. Tastatur: Alt+Pfeil um 16px.
+- **Linien folgen:** Unterstellung wie bisher mit Knick, liegt der Untergebene nicht darunter eine Kurve; Unterziele hängen mit einer feinen Linie (1,5px `status-ok-fg`, Deckkraft 0,6) an ihrem Ziel.
+- **Knöpfe neben dem Zoom:** „Anordnen“ (nur mit Recht und gespeicherten Positionen; fragt „Alle Knoten für alle neu anordnen?“ mit „Neu anordnen“ / „Abbrechen“) und „Gemeinsame Anordnung“ (nur mit eigener Ansicht).
+
+### Umsetzung Task_39: Rechtsklick-Menü
+
+Ohne eigenen Entwurf (Auftrag des Nutzers vom 20.12.2026). Bildvergleiche des Organigramms neu erzeugt (Knopf „Neu“ in der Zoomleiste).
+
+- **Menü:** Karte 240px auf `surface-overlay` mit `shadow-overlay`, Kopf 12px/600 `text-secondary` („Hier anlegen“ oder der Name des Knotens), ab vier Einträgen Suchfeld (30px, Lupe), Einträge 32px, Zeiger und Fokus `surface-hover`, „Nichts gefunden.“ bei leerer Suche.
+- **Knopf „Neu“** (sekundär, klein, `Plus`) in der Zoomleiste hinter „Einpassen“; öffnet das Menü nach oben.
+- **Abweichung vom Task:** Angelegt wird weiter im Seitenfeld (das auf dem Desktop über der Fläche liegt) statt in einem eigenen Popup, damit es nur ein Formular je Sache gibt; die Karte „Noch keine weiteren Stellen“ bleibt als erster Schritt einer neuen Firma.
+
+### Umsetzung Task_40: Verknüpfen überall
+
+Ohne eigenen Entwurf (Auftrag des Nutzers vom 20.12.2026); die Bildvergleiche des Organigramms bleiben unverändert.
+
+- **Vorschläge:** dasselbe Menü wie Task_39, Kopf „Unter <Name>“, Einträge „Neue Person“, „KI-Agent: <Vorlage>“, „<Name> unterordnen“.
+- **Rolle geben?:** Karte wie „Neu unterordnen?“ im Seitenfeld, Text „<Name> bekommt die Rolle <Rolle>. Bisher: <Rolle>. Eine Stelle hat genau eine Rolle.“, Knöpfe „Rolle geben“ (`BadgeCheck`) und „Abbrechen“. Beim Ziehen über einer Rolle der Hinweis „Rolle <Rolle> geben“.
+- **Modul-Ansicht:** 176×44, wie ein Modulknoten, Rand gestrichelt `border-control`, Zeile 2 „Ansicht von <Name>“ 12px `text-secondary`; Linie von der Person gestrichelt (4/4) in `border-control`.
+- **Ziel als Ziel einer Linie:** Fokusrand wie bei Stellen; danach eine schmale Hinweisleiste über der Fläche (Info: „<Ziel> hängt jetzt unter <Ziel>.“, Fehler: „Ein Ziel kann nicht unter eines seiner eigenen Unterziele.“), mit Schließen.
+- **Abweichung vom Task:** Der Zugriff auf ein Modul öffnet weiter das Formular im Seitenfeld (auf dem Desktop über der Fläche) statt eines Popups direkt an der Linie; Vorschläge bieten alle Vorlagen des Katalogs, ob der Bereich passt, prüft das Einstellen.
+
+### Umsetzung Task_41: Einstellungen über der Fläche
+
+Ohne eigenen Entwurf (Auftrag des Nutzers vom 20.12.2026); die Bildvergleiche des Organigramms und der Einstellungsseiten bleiben unverändert.
+
+- **Popup:** Schleier `scrim`, Karte `surface-overlay` mit `shadow-overlay` und `radius-lg`, höchstens 1120px breit, Höhe 100vh − 48px mit eigenem Scrollen; darin der Inhalt der Einstellungsseite mit ihrem Seitenkopf; Knopf „Schließen“ (sekundär, klein, `X`) oben rechts, bleibt beim Scrollen stehen. Unter 768px füllt das Popup den Bildschirm.
+- **Einstellung als Knoten:** 200×52 wie ein Modulknoten mit Symbol der Einstellung, Titel und Unterzeile des Unternehmensknotens; Linien punktiert (2/4) in `accent`, 70 % Deckkraft.
+
+### Umsetzung Task_42: Organigramm als Hauptseite
+
+Ohne eigenen Entwurf (Auftrag des Nutzers vom 20.12.2026: „Das ist meine Hauptseite“, geschlechterneutral). **Abweichung vom abgenommenen Navigationsentwurf aus Task_02, begründet mit dem Auftrag des Nutzers:** Die Seitennavigation hat nur noch Organigramm, Projekträume und Leitstand (ohne Abschnitt „Firma“), die untere Leiste am Smartphone dieselben drei mit dem Organigramm vorn. Übersicht, Aufgaben, Freigaben, Chat und Postfach liegen auf der Fläche.
+
+- **Leiste „Arbeit“:** oben links über der Fläche wie die Zoomleiste (`surface-raised`, `shadow-raised`), Knöpfe ghost klein mit Symbol; Zähler bei Aufgaben neutral, bei Freigaben in Akzentfarbe (wie bisher in der Navigation). Beim Einpassen beginnt das Organigramm unter der Leiste.
+- **Popup:** dasselbe wie die Einstellungen (Task_41), Name des Dialogs = Ziel („Aufgaben“, „Freigaben“ …); unter 768px als Vollbild-Blatt.
+- **Fläche:** Höhe wächst mit dem Fenster (Desktop mindestens 560px, `100vh − 272px`, die Hauptseite scrollt bei 900px Fensterhöhe nicht; Smartphone mindestens 420px), auch in einer leeren Firma (die frühere 320px-Fläche entfällt, der Hinweis steht darunter). Ein Knoten, der am Ort des Klicks entsteht, lässt die Ansicht stehen (kein erneutes Einpassen); ein frei platziertes Ziel wird beim Auswählen dort gezeigt, wo es steht. Die Fläche schneidet mit `overflow: clip` ab: Fokus scrollt ihren Inhalt nie nativ, sie schwenkt nur über die eigene Transformation.
+- **Bezeichnungen:** Teamleitung, Projektleitung, Fertigungsleitung, Instandhaltung, Mitarbeitende, Management, Verfahrensentwicklung, Unternehmensberatung. Hinweis über der Fläche nennt den Rechtsklick.
+- **Bildvergleiche:** die des Organigramms aus der Anwendung neu erzeugt; die übrigen Screens zeigen weiter die alte Navigation im Entwurf und waren schon vorher abweichend (184 bekannte Abweichungen vor diesem Task, siehe Notizen in `Roadmap/Archiv/Task_42.md`).
 
 ## Kontraste (gemessen, WCAG 2.1)
 

@@ -33,7 +33,8 @@ test('the master user gives and takes rights, the foreman sees only his own', as
   await page.getByLabel('Name', { exact: true }).fill('Jonas Krüger');
   await page.getByLabel('Rolle').fill('Meister Halle 1');
   await page.getByLabel('Bereich', { exact: true }).selectOption({ label: 'Halle 1' });
-  await page.getByLabel('Rechte nach Vorlage').selectOption({ label: 'Meister' });
+  // Task_42: role names are gender-neutral now (the user's order).
+  await page.getByLabel('Rechte nach Vorlage').selectOption({ label: 'Fertigungsleitung' });
   await page.getByLabel('Passwort', { exact: true }).fill(PERSON_PASSWORD);
   await page.getByRole('button', { name: 'Anlegen', exact: true }).click();
 
@@ -51,7 +52,10 @@ test('the master user gives and takes rights, the foreman sees only his own', as
   await expect(
     grants.locator('.list-item').filter({ hasText: 'Aufgaben bearbeiten' }),
   ).toContainText('Bereich Halle 1');
-  await expect(grants).toContainText('Mit der Vorlage');
+  // Task_33 (changed under the user's mandate of 20.12.2026): rights now come from
+  // the linked role, not from a copied template; the origin reads accordingly.
+  // Task_42: the template is called "Fertigungsleitung" now (gender-neutral).
+  await expect(grants).toContainText('Aus der Rolle Fertigungsleitung');
   await expect(
     grants.locator('.list-item').filter({ hasText: 'Interne Nachrichten senden' }),
   ).toContainText('Ganze Firma');
@@ -104,7 +108,11 @@ test('brings the details of a tapped position into view and focus', async ({ pag
     });
   }
   await page.goto('/organization');
-  await positionCard(page, 'Fünfter Agent').click();
+  // Since Task_42 the canvas never scrolls natively (overflow: clip): on the phone
+  // the fifth position can lie outside the visible part; the focus brings it into
+  // view, Enter opens it like a tap.
+  await positionCard(page, 'Fünfter Agent').focus();
+  await page.keyboard.press('Enter');
   const detail = page.locator('aside.detail');
   await expect(detail.getByRole('heading', { name: /Fünfter Agent/ })).toBeVisible();
   await expect(detail).toBeFocused();

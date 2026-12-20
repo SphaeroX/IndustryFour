@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import {
+  BASE_CHAT_PERMISSION,
   checkDelegation,
   hasGrant,
   HUMAN_ONLY_PERMISSIONS,
@@ -42,7 +43,11 @@ export const grantPermissionAction = defineAction({
     const units = await placeTree(ctx.scope);
     const decision = checkDelegation({ mode: 'grant', actor: giver, target, grant, units });
     if (!decision.allowed) throw new ActionDeniedError(decision.reason);
-    if (hasGrant(before, grant)) throw new InvalidInputError({ permission: 'taken' });
+    // Task_35: the base chat of the role is no gift; it may also be given on top.
+    const held = before.filter(
+      (own) => !(own.origin === 'role' && own.permission === BASE_CHAT_PERMISSION),
+    );
+    if (hasGrant(held, grant)) throw new InvalidInputError({ permission: 'taken' });
     // Task_08: deciding stays with humans, and is never itself "with approval".
     const humanOnly = (HUMAN_ONLY_PERMISSIONS as readonly string[]).includes(grant.permission);
     if (humanOnly && target.kind !== 'human') {
@@ -63,6 +68,7 @@ export const grantPermissionAction = defineAction({
       grantedBy: giver.id,
       grantedAt: ctx.clock.now(),
       level,
+      reason: input.reason ?? null,
     });
     const after = await listGrants(ctx.scope, target.id);
     await ctx.record({
@@ -74,6 +80,7 @@ export const grantPermissionAction = defineAction({
         before: before.map(grantKey),
         after: after.map(grantKey),
       },
+      ...(input.reason ? { details: { reason: input.reason } } : {}),
     });
     return { actorId: target.id };
   },

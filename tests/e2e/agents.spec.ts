@@ -140,6 +140,16 @@ test('an agent completes a task and waits for a human approval', async ({ page }
   await expect(
     page.locator('.position', { hasText: 'Einkaufs-Agent' }).locator('.badge'),
   ).toHaveText('Ruht');
+  // The time of a run depends on the clock of the test run; on the phone the mask of
+  // the first run lies one row lower, so date and time are frozen before the picture
+  // (docs/testing.md, rule "freeze"; it depended on the day and time of the run).
+  await page.locator('.detail li').evaluateAll((items) =>
+    items.forEach((item) => {
+      item.textContent = (item.textContent ?? '')
+        .replace(/\d\d\.\d\d\.\d\d/, '01.12.26')
+        .replace(/\d\d:\d\d/, '12:00');
+    }),
+  );
   await expect(page).toHaveScreenshot(`agent-detail-${test.info().project.name}.png`, {
     fullPage: true,
     maxDiffPixels: 400,

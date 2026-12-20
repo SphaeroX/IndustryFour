@@ -61,9 +61,13 @@ export const createActorInputSchema = s.object(
       s.string({
         oneOf: ROLE_TEMPLATE_CODES,
         description:
-          'Role template whose permissions the actor gets (copied; scoped to its org unit ' +
-          'where the template says so). Default: no permissions.',
+          'Start role by its template code; the actor gets this role (linked, scoped to its ' +
+          'org unit where the role says so). Default: the role "Ohne Rolle".',
       }),
+    ),
+    // Task_33: any role of the company instead of a template code (not the CEO role).
+    roleId: s.optional(
+      s.uuid({ description: 'The role of the new actor; wins over roleTemplate' }),
     ),
   },
   {

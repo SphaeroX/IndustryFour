@@ -46,6 +46,8 @@ export const ROLE_TEMPLATES = {
     'permission.grant',
     'permission.revoke',
     'permission.read',
+    // Task_33: roles.
+    'role.manage',
     'audit.read',
     'tenant.update',
     'simulation.control',
@@ -55,6 +57,9 @@ export const ROLE_TEMPLATES = {
     'task.cancel',
     'task_type.create',
     'goal.create',
+    'goal.assign',
+    // Task_38: the shared arrangement of the canvas.
+    'canvas.arrange',
     'approval.decide',
     'approval_rule.create',
     'standing_approval.create',
@@ -138,6 +143,8 @@ export const ROLE_TEMPLATES = {
     'production_order.create',
     'machine_fault.report',
     'machine_maintenance.request',
+    // Task_37: heads of a unit link the positions of the unit to goals.
+    'goal.assign',
   ).concat(HUMAN_MESSAGES),
   teamLead: inOwnUnit(
     'actor.create',

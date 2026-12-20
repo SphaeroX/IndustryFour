@@ -46,6 +46,8 @@ export const assignTaskAction = defineAction({
         agentId: recipient.id,
         reason: 'task_assigned',
         taskId: task.id,
+        // Task_36: the run continues the chain of the task (loop guard).
+        ...(task.chainDepth > 0 ? { chainDepth: task.chainDepth } : {}),
       });
     }
     return { taskId: task.id, assigneeId: recipient.id };

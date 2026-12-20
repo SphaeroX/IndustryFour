@@ -38,9 +38,11 @@ import type {
   ApprovalReason,
   ApprovalState,
   PermissionLevel,
+  RoleScopeMode,
   ScopeType,
   StandingPeriod,
   TaskState,
+  GoalState,
   RunEndReason,
   ChatAnswerCode,
   ChatSegment,
@@ -82,6 +84,29 @@ export const actors = pgTable('actors', {
   createdSeq: bigint('created_seq', { mode: 'number' }).generatedAlwaysAsIdentity(),
   // Task_06 (0004_permissions.sql): template the actor started with; information only.
   roleTemplate: text('role_template'),
+  // Task_33 (0030_roles.sql): the one role of the actor; null counts as "Ohne Rolle".
+  roleId: uuid('role_id'),
+});
+
+/** Roles of a company (0030_roles.sql); start roles keep the code of their template. */
+export const roles = pgTable('roles', {
+  id: uuid('id').primaryKey(),
+  tenantId: uuid('tenant_id').notNull(),
+  code: text('code'),
+  name: text('name'),
+  isCeo: boolean('is_ceo').notNull().default(false),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull(),
+});
+
+/** Entries of a role (0030_roles.sql), resolved at the actor's place on every check. */
+export const rolePermissions = pgTable('role_permissions', {
+  id: uuid('id').primaryKey(),
+  tenantId: uuid('tenant_id').notNull(),
+  roleId: uuid('role_id').notNull(),
+  permission: text('permission').notNull(),
+  scopeMode: text('scope_mode').$type<RoleScopeMode>().notNull(),
+  level: text('level').$type<PermissionLevel>().notNull().default('full'),
+  humansOnly: boolean('humans_only').notNull().default(false),
 });
 
 /** Permissions of actors with their scope (0004_permissions.sql). */
@@ -96,6 +121,8 @@ export const actorPermissions = pgTable('actor_permissions', {
   grantedAt: timestamp('granted_at', { withTimezone: true }).notNull(),
   // Task_08 (0006_approvals.sql): "full" or "with_approval".
   level: text('level').$type<PermissionLevel>().notNull().default('full'),
+  // Task_33 (0030_roles.sql): why the special right was given.
+  reason: text('reason'),
 });
 
 /** Org units (departments, areas) as their own tree (0003_org_chart.sql). */
@@ -151,6 +178,29 @@ export const goals = pgTable('goals', {
   createdBy: uuid('created_by'),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull(),
   createdSeq: bigint('created_seq', { mode: 'number' }).generatedAlwaysAsIdentity(),
+  // Task_37 (0033_goals_tree.sql): the tree, a description and a state.
+  parentId: uuid('parent_id'),
+  description: text('description'),
+  state: text('state').$type<GoalState>().notNull().default('open'),
+});
+
+/** Positions responsible for a goal (0033_goals_tree.sql, Task_37). */
+export const goalOwners = pgTable('goal_owners', {
+  tenantId: uuid('tenant_id').notNull(),
+  goalId: uuid('goal_id').notNull(),
+  actorId: uuid('actor_id').notNull(),
+  assignedBy: uuid('assigned_by'),
+  assignedAt: timestamp('assigned_at', { withTimezone: true }).notNull(),
+});
+
+/** Shared arrangement of the canvas (0034_canvas_layout.sql, Task_38). */
+export const canvasPositions = pgTable('canvas_positions', {
+  tenantId: uuid('tenant_id').notNull(),
+  nodeKey: text('node_key').notNull(),
+  x: integer('x').notNull(),
+  y: integer('y').notNull(),
+  movedBy: uuid('moved_by'),
+  movedAt: timestamp('moved_at', { withTimezone: true }).notNull(),
 });
 
 /** Task types with their assignment rule (0005_tasks.sql); `general` is built in. */
@@ -188,6 +238,20 @@ export const tasks = pgTable('tasks', {
   createdAt: timestamp('created_at', { withTimezone: true }).notNull(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull(),
   createdSeq: bigint('created_seq', { mode: 'number' }).generatedAlwaysAsIdentity(),
+  // Task_36 (0032_commissions.sql): the role a commissioned task went to; the chain of agents.
+  commissionRoleId: uuid('commission_role_id'),
+  chainDepth: integer('chain_depth').notNull().default(0),
+});
+
+/** Commission paths from a role or one person to a role (0032_commissions.sql, Task_36). */
+export const commissionPaths = pgTable('commission_paths', {
+  id: uuid('id').primaryKey(),
+  tenantId: uuid('tenant_id').notNull(),
+  fromRoleId: uuid('from_role_id'),
+  fromActorId: uuid('from_actor_id'),
+  toRoleId: uuid('to_role_id').notNull(),
+  createdBy: uuid('created_by'),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull(),
 });
 
 const ts = (name: string) => timestamp(name, { withTimezone: true });
@@ -465,6 +529,8 @@ export const messages = pgTable('messages', {
   chainDepth: integer('chain_depth').notNull(),
   sentAt: ts('sent_at').notNull(),
   readAt: ts('read_at'),
+  // Task_36 (0032_commissions.sql): the role a message along a commission path went to.
+  commissionRoleId: uuid('commission_role_id'),
   createdSeq: bigint('created_seq', { mode: 'number' }).generatedAlwaysAsIdentity(),
 });
 

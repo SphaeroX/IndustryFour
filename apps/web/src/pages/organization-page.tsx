@@ -1,9 +1,16 @@
 import {
   ArrowRight,
-  ChevronDown,
+  Bot,
+  CircleDollarSign,
+  Factory,
+  FileCheck,
+  Gauge,
+  MailCheck,
   ChevronRight,
   CircleCheck,
   CircleMinus,
+  BadgeCheck,
+  Star,
   Hourglass,
   Info,
   LibraryBig,
@@ -29,7 +36,7 @@ import {
   type ReactNode,
   type RefObject,
 } from 'react';
-import { Link, useNavigate, useParams } from 'react-router';
+import { Link, useMatch, useNavigate } from 'react-router';
 import {
   formatMicros,
   formatMinorUnits,
@@ -39,6 +46,7 @@ import {
   ROLE_TITLE_SUGGESTIONS,
   roleTemplateNeedsUnit,
   type ActorCostView,
+  type GoalsView,
   type AgentCatalogView,
   type AgentDetailView,
   type AgentTemplate,
@@ -49,14 +57,20 @@ import {
   type ActorPermissionsView,
   type ApprovalDetailView,
   type ActorView,
-  type FieldErrors,
   type OrgChartNodeView,
   type OrgChartView,
   type OrgUnitView,
   type OwnPermissionsView,
+  type CommissionPathView,
+  type ModuleCode,
+  type RolesView,
   type RoleTemplateCode,
+  type TenantView,
+  type CanvasPoint,
+  MODULE_CODES,
+  snapToGrid,
 } from '@industryfour/core';
-import { api, type ApiResult } from '../api/client.ts';
+import { api } from '../api/client.ts';
 import { Alert } from '../components/alert.tsx';
 import { ActorAvatar } from '../components/avatar.tsx';
 import { BudgetMeter } from '../components/budget-meter.tsx';
@@ -68,9 +82,28 @@ import {
 } from '../components/fields.tsx';
 import { agentBadge, agentInOperation, ownStop, tenantStop } from '../lib/agent-status.ts';
 import { useI18n, type I18n } from '../i18n/i18n.tsx';
-import { countPositions, replaceSubtree, summaryText } from '../lib/org-chart.ts';
 import {
-  grantableTemplates,
+  countPositions,
+  replaceSubtree,
+  summaryText,
+  type PositionCounts,
+} from '../lib/org-chart.ts';
+import { OrgCanvas, type MenuRequest } from './org-canvas.tsx';
+import { CreateGoalPanel, GoalDetail, GoalDuties, goalLane, useGoalDrag } from './org-goals.tsx';
+import { CreateRolePanel, RoleDetail, roleLane, roleName } from './org-roles.tsx';
+import { ChatDetail, ChatPanel, OwnTasks } from './org-chat.tsx';
+import {
+  AccessPanel,
+  ModuleDetail,
+  moduleName,
+  ModuleViews,
+  useAccessDrag,
+  type AccessTarget,
+} from './org-modules.tsx';
+import { CommissionSection, useCommissionDrag } from './org-commissions.tsx';
+import { FormPanel, useSave } from './org-forms.tsx';
+import {
+  assignableRoles,
   mayActOn,
   mayOpenRights,
   scopeOfValue,
@@ -79,6 +112,20 @@ import {
 } from '../lib/rights.ts';
 import { useDateFormats } from '../lib/use-dates.ts';
 import { useSession } from '../session/session.tsx';
+import { useCanvasArrangement } from './org-arrange.tsx';
+import { CanvasMenu } from './org-menu.tsx';
+import { SettingNodes, SettingsDialog } from './org-settings.tsx';
+import { WorkBar } from './org-work.tsx';
+import {
+  COMPANY_SETTINGS,
+  settingKey,
+  settingLinks,
+  settingOfPath,
+  visibleSettings,
+  type SettingCode,
+} from '../lib/company-settings.ts';
+import { moduleViewsOf, nextViewSpot, portSuggestions, viewKey } from '../lib/org-suggestions.ts';
+import { canvasMenuEntries, type MenuEntryId, type MenuTarget } from '../lib/canvas-menu.ts';
 import { fieldErrorText } from './field-errors.ts';
 
 type Load =
@@ -93,11 +140,20 @@ type Load =
       costs: ReadonlyMap<string, ActorCostView>;
       /** The month of those costs (YYYY-MM, company time zone). */
       period: string | null;
+      /** Task_33: the roles of the company (null: not loaded, the chart shows without). */
+      roles: RolesView | null;
+      /** Task_35: open tasks of the viewer, shown at the node "Aufgaben". */
+      openTasks: number | null;
+      /** Task_36: the commission paths of the company. */
+      paths: CommissionPathView[];
+      /** Task_37: the goal tree (null: not loaded, the chart shows without). */
+      goals: GoalsView | null;
     };
 
 /** Side panel next to the chart; without one it shows the selected position. */
 type Panel =
-  | { kind: 'create' }
+  /** Task_32: "+" below a position presets the supervisor. */
+  | { kind: 'create'; supervisorId?: string }
   /** B4: opened from a hiring, the unit panel goes back to it with its entries. */
   | { kind: 'unit'; returnTo?: { template: AgentTemplate; draft: HireDraft } }
   | { kind: 'move'; actorId: string }
@@ -105,7 +161,14 @@ type Panel =
   | { kind: 'rights'; actorId: string }
   | { kind: 'agent'; actorId: string }
   | { kind: 'catalog' }
-  | { kind: 'hire'; template: AgentTemplate; draft?: HireDraft };
+  /** Task_40: from the point below a position, the agent reports to it. */
+  | { kind: 'hire'; template: AgentTemplate; draft?: HireDraft; supervisorId?: string }
+  /** Task_33: a new role. */
+  | { kind: 'role-create' }
+  /** Task_34: "Zugriff auf <Modul>" for a role or as a special right of one actor. */
+  | { kind: 'access'; target: AccessTarget; module?: ModuleCode }
+  /** Task_37: a goal, or a sub-goal below `parentId`. */
+  | { kind: 'goal-create'; parentId: string | null };
 
 /** Entries of the hiring form, kept while the viewer creates a unit (B4). */
 interface HireDraft {
@@ -118,16 +181,6 @@ interface HireDraft {
   tools: string[];
 }
 
-type SaveError = 'forbidden' | 'unexpected' | null;
-
-/** Outcome of a save: field errors stay in the form, other failures show a notice. */
-function saveOutcome<T>(result: ApiResult<T>): { errors: FieldErrors<string>; failure: SaveError } {
-  if (result.ok) return { errors: {}, failure: null };
-  if (result.status === 422 && result.error.fields)
-    return { errors: result.error.fields, failure: null };
-  return { errors: {}, failure: result.status === 403 ? 'forbidden' : 'unexpected' };
-}
-
 /**
  * Org chart (design "organigramm", states aufbau, aufbau-ohne-recht, aufbau-leer,
  * anlegen, laedt, fehler). Every actor is a position; changes run as actions on
@@ -138,7 +191,8 @@ export function OrganizationPage() {
   const i18n = useI18n();
   const { t } = i18n;
   const navigate = useNavigate();
-  const { actorId: selectedId } = useParams();
+  // Task_42: rendered outside the routes (canvas behind popups): read the address itself.
+  const selectedId = useMatch('/organization/:actorId')?.params.actorId;
   const [load, setLoad] = useState<Load>({ status: 'loading' });
   const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(new Set());
   const [panel, setPanel] = useState<Panel | null>(null);
@@ -148,16 +202,110 @@ export function OrganizationPage() {
   const [filed, setFiled] = useState<HiringView | null>(null);
   /** B4: a unit just created (it shows in the chart only once a position is in it). */
   const [unitCreated, setUnitCreated] = useState<string | null>(null);
+  /** Task_32: the company node is selected (its facts and settings in the inspector). */
+  const [companySelected, setCompanySelected] = useState(false);
+  /** Task_32: a line was drawn; waits for "Neu unterordnen?". */
+  const [pendingMove, setPendingMove] = useState<{ actorId: string; supervisorId: string } | null>(
+    null,
+  );
+  /** Task_33: a role node is selected (its rights and positions in the inspector). */
+  const [selectedRoleId, setSelectedRoleId] = useState<string | null>(null);
+  /** Task_34: a module node is selected (who has access in the inspector). */
+  const [selectedModule, setSelectedModule] = useState<ModuleCode | null>(null);
+  /** Task_35: the chat itself open in the side panel (from the node "Chat"). */
+  const [chatOpen, setChatOpen] = useState(false);
+  /** Task_37: a goal node is selected (its owners, sub-goals and tasks in the inspector). */
+  const [selectedGoalId, setSelectedGoalId] = useState<string | null>(null);
+  /** Task_34: "Alle Zugriffe" instead of only those of the selection. */
+  const [showAllAccess, setShowAllAccess] = useState(false);
+  const accessDrag = useAccessDrag((roleId, module) => {
+    // Task_35: the chat is the base chat of every role, no line is drawn to it.
+    if (module === 'chat') return;
+    focusPending.current = true;
+    setPendingMove(null);
+    setPanel({ kind: 'access', target: { kind: 'role', roleId }, ...(module ? { module } : {}) });
+  });
+  /** Task_36: a commission path drawn from the left point of a role to a role. */
+  const commissionDrag = useCommissionDrag((fromRoleId, toRoleId) => {
+    focusPending.current = true;
+    setPanel(null);
+    setSelectedModule(null);
+    setSelectedRoleId(fromRoleId);
+    if (!toRoleId) return;
+    void api.createCommissionPath({ fromRoleId, toRoleId }).then((reply) => {
+      if (reply.ok) setPaths(reply.data.paths);
+    });
+  });
+  /** Task_37: a line drawn from a goal to a position links it as responsible. */
+  const goalDrag = useGoalDrag(
+    (goalId, actorId) => {
+      focusPending.current = true;
+      setPanel(null);
+      selectGoal(goalId);
+      if (!actorId) return;
+      void api.assignGoalOwner(goalId, actorId).then((reply) => {
+        if (reply.ok) setGoals(reply.data);
+      });
+    },
+    (goalId, parentId) => {
+      // Task_40: a line from a goal to another goal makes it a sub-goal there.
+      setPanel(null);
+      void api.moveGoal(goalId, parentId).then((reply) => {
+        if (reply.ok) {
+          setGoals(reply.data);
+          const title = (id: string) =>
+            reply.data.goals.find((goal) => goal.id === id)?.title ?? '';
+          setNotice({
+            kind: 'info',
+            text: t('canvas.goal.moved', { goal: title(goalId), parent: title(parentId) }),
+          });
+        } else {
+          const cycle = JSON.stringify(reply.error).includes('creates_cycle');
+          setNotice({ kind: 'error', text: t(cycle ? 'canvas.goal.cycle' : 'org.saveError.body') });
+        }
+      });
+    },
+  );
+  const setGoals = (goals: GoalsView) =>
+    setLoad((current) => (current.status === 'ready' ? { ...current, goals } : current));
+  const setPaths = (paths: CommissionPathView[]) =>
+    setLoad((current) => (current.status === 'ready' ? { ...current, paths } : current));
   const { state: session } = useSession();
   const viewerId = session.status === 'authenticated' ? session.session.actor.id : '';
+  /** Task_39: the open context menu of the canvas. */
+  const [menu, setMenu] = useState<OpenMenu | null>(null);
+  /** Task_40: a line from a position ended on a role: the question before. */
+  const [pendingRole, setPendingRole] = useState<{ actorId: string; roleId: string } | null>(null);
+  /** Task_41: the setting of the company open over the canvas. */
+  const [setting, setSetting] = useState<SettingCode | null>(null);
+  /** Task_40: the agent catalog for the suggestions below a position (loaded once asked). */
+  const [templates, setTemplates] = useState<AgentTemplate[] | null>(null);
+  /** Task_40: a short note over the canvas (a goal moved, a cycle refused). */
+  const [notice, setNotice] = useState<{ kind: 'info' | 'error'; text: string } | null>(null);
+  /** Task_39: where a node created from the menu is placed once it exists. */
+  const placeAt = useRef<CanvasPoint | null>(null);
+  // Task_42: the node just placed at the click keeps the view of the canvas.
+  const [placedNew, setPlacedNew] = useState<string | null>(null);
+  // A form closed without a new node (cancelled, or a request for approval) forgets the point.
+  useEffect(() => {
+    if (panel === null) placeAt.current = null;
+  }, [panel]);
+  const arrangement = useCanvasArrangement(
+    session.status === 'authenticated' ? session.session.tenant.id : '',
+    viewerId,
+  );
   const detailRef = useRef<HTMLElement>(null);
   const focusPending = useRef(false);
 
   const reload = useCallback(async () => {
-    const [chart, actors, own] = await Promise.all([
+    const [chart, actors, own, roles, summary, commissions, goals] = await Promise.all([
       api.getOrgChart(),
       api.listActors(),
       api.getOwnPermissions(),
+      api.getRoles(),
+      api.getTaskSummary(),
+      api.getCommissions(),
+      api.getGoals(),
     ]);
     if (!chart.ok || !actors.ok || !own.ok) return setLoad({ status: 'error' });
     // Budgets are extra: without the right or on a failure the chart shows without them.
@@ -172,6 +320,10 @@ export function OrganizationPage() {
         costs?.ok ? costs.data.actors.map((line) => [line.actorId, line] as const) : [],
       ),
       period: costs?.ok ? costs.data.period : null,
+      roles: roles.ok ? roles.data : null,
+      openTasks: summary.ok ? summary.data.open : null,
+      paths: commissions.ok ? commissions.data.paths : [],
+      goals: goals.ok ? goals.data : null,
     });
   }, []);
 
@@ -193,6 +345,20 @@ export function OrganizationPage() {
   function selectPosition() {
     focusPending.current = true;
     setPanel(null);
+    setCompanySelected(false);
+    setSelectedRoleId(null);
+    setSelectedGoalId(null);
+  }
+
+  /** Task_37: a goal node chosen (from the lane, a list or a drawn line). */
+  function selectGoal(goalId: string) {
+    focusPending.current = true;
+    setCompanySelected(false);
+    setSelectedRoleId(null);
+    setSelectedModule(null);
+    setChatOpen(false);
+    setSelectedGoalId(goalId);
+    if (selectedId) navigate('/organization');
   }
 
   if (load.status === 'loading') return <LoadingState />;
@@ -216,8 +382,18 @@ export function OrganizationPage() {
     );
   }
 
-  const { chart, actors, own, costs, period } = load;
+  const { chart, actors, own, costs, period, roles } = load;
+  const roleOf = new Map(
+    (roles?.roles ?? []).flatMap((role) => role.memberIds.map((id) => [id, role] as const)),
+  );
+  const selectedRole = roles?.roles.find((role) => role.id === selectedRoleId);
+  const goalsView = load.goals;
+  const selectedGoal = goalsView?.goals.find((goal) => goal.id === selectedGoalId);
   const { permissions } = chart;
+  const settingsVisible = visibleSettings(own.grants);
+  const withBudget = new Set(
+    actors.filter((actor) => costs.get(actor.id)?.budget).map((actor) => actor.id),
+  );
   // Task_12: state of the agents, emergency stops and what the viewer may do.
   const agentsView: OrgChartAgentsView = chart.agents ?? {
     states: {},
@@ -273,11 +449,326 @@ export function OrganizationPage() {
 
   /** After a change: fresh data, the panel closes, the changed position is selected. */
   async function saved(actorId?: string) {
+    if (actorId) placeNew(`actor:${actorId}`);
     setPanel(null);
     setUnitCreated(null);
     setCollapsed(new Set());
     await reload();
     if (actorId) navigate(`/organization/${actorId}`);
+  }
+
+  /** Task_39: a node created from the menu comes to the point of the click. */
+  function placeNew(key: string) {
+    const point = placeAt.current;
+    placeAt.current = null;
+    if (!point) return;
+    arrangement.onPlace(key, snapToGrid(point));
+    setPlacedNew(key);
+  }
+
+  function menuTarget(key: string | null): MenuTarget {
+    if (!key) return { kind: 'canvas' };
+    if (key === 'company') return { kind: 'company' };
+    const [kind, id = ''] = key.split(/:(.*)/s) as [string, string];
+    if (kind === 'actor') {
+      const actor = actors.find((candidate) => candidate.id === id);
+      const active = actor?.status === 'active';
+      return {
+        kind: 'actor',
+        id,
+        addBelow: !!actor && active && permissions.createActor,
+        move:
+          !!actor &&
+          active &&
+          permissions.moveActor &&
+          mayActOn(own, viewerId, 'actor.move', actor, chart.units),
+        deactivate:
+          !!actor &&
+          active &&
+          actor.supervisorId !== null &&
+          permissions.deactivateActor &&
+          mayActOn(own, viewerId, 'actor.deactivate', actor, chart.units),
+        rights: !!actor && mayOpenRights(own, viewerId, actor, chart.units),
+        view: !!actor && active,
+      };
+    }
+    if (kind === 'view') return { kind: 'view', id, arrange: arrangement.mayArrange };
+    if (kind === 'goal') {
+      const goal = goalsView?.goals.find((candidate) => candidate.id === id);
+      return { kind: 'goal', id, open: goal?.state === 'open' };
+    }
+    if (kind === 'role') return { kind: 'role', id };
+    return { kind: 'module', id };
+  }
+
+  const menuRights = {
+    createActor: permissions.createActor,
+    createOrgUnit: permissions.createOrgUnit,
+    manageRoles: !!roles?.mayManage,
+    createGoal: !!goalsView?.mayCreate,
+  };
+
+  function menuTitle(target: MenuTarget): string | null {
+    switch (target.kind) {
+      case 'company':
+        return session.status === 'authenticated' ? session.session.tenant.name : null;
+      case 'actor':
+        return actors.find((actor) => actor.id === target.id)?.displayName ?? null;
+      case 'goal':
+        return goalsView?.goals.find((goal) => goal.id === target.id)?.title ?? null;
+      case 'role': {
+        const role = roles?.roles.find((candidate) => candidate.id === target.id);
+        return role ? roleName(i18n, role) : null;
+      }
+      case 'module':
+        return moduleName(i18n, target.id as ModuleCode);
+      case 'view': {
+        const [actorId = '', module = ''] = target.id.split('.');
+        const actor = actors.find((candidate) => candidate.id === actorId);
+        return t('canvas.view.label', {
+          module: moduleName(i18n, module as ModuleCode),
+          name: actor?.displayName ?? '',
+        });
+      }
+      default:
+        return null;
+    }
+  }
+
+  /** Task_39: the menu of a node or of the empty canvas. */
+  function openNodeMenu(request: MenuRequest) {
+    // Task_41: a setting on the canvas: open it or take it away.
+    if (request.key?.startsWith('setting:')) {
+      const code = request.key.slice('setting:'.length) as SettingCode;
+      const key = request.key;
+      setMenu({
+        at: request.at,
+        title: t(`org.company.${code}` as 'org.company.models'),
+        entries: [
+          { id: 'open', label: t('canvas.menu.open') },
+          { id: 'remove', label: t('canvas.menu.fromCanvas') },
+        ],
+        onChoose: (id) => {
+          setMenu(null);
+          if (id === 'open') setSetting(code);
+          else arrangement.remove(key);
+        },
+      });
+      return;
+    }
+    const target = menuTarget(request.key);
+    if (target.kind === 'company') {
+      // Task_41: the company also brings its settings to the canvas.
+      const onCanvas = new Set(arrangement.positions.keys());
+      const extra = settingsVisible
+        .filter((code) => !onCanvas.has(settingKey(code)))
+        .map((code) => ({
+          id: `setting:${code}`,
+          label: t('canvas.menu.toCanvas', {
+            name: t(`org.company.${code}` as 'org.company.models'),
+          }),
+        }));
+      setMenu({
+        at: request.at,
+        ...(request.above ? { above: true } : {}),
+        title: menuTitle(target) ?? t('canvas.menu.title'),
+        entries: [{ id: 'open', label: t('canvas.menu.open') }, ...extra],
+        onChoose: (id) => {
+          if (!id.startsWith('setting:')) return chooseMenu(id as MenuEntryId, request, target);
+          setMenu(null);
+          const code = id.slice('setting:'.length) as SettingCode;
+          const company = document.querySelector<HTMLElement>('[data-place="company"]');
+          const x =
+            (parseFloat(company?.style.left ?? '0') || 0) + (company?.offsetWidth ?? 0) + 48;
+          const y =
+            (parseFloat(company?.style.top ?? '0') || 0) +
+            COMPANY_SETTINGS.findIndex((entry) => entry.code === code) * 64;
+          arrangement.onPlace(settingKey(code), snapToGrid({ x, y }));
+        },
+      });
+      return;
+    }
+    const entries = canvasMenuEntries(target, menuRights);
+    // Nothing to offer (no rights to create here): no menu.
+    if (entries.length === 0) return;
+    setMenu({
+      at: request.at,
+      ...(request.above ? { above: true } : {}),
+      title:
+        target.kind === 'canvas'
+          ? t('canvas.menu.title')
+          : (menuTitle(target) ?? t('canvas.menu.title')),
+      entries: entries.map((entry) => ({
+        id: entry.id,
+        label: t(`canvas.menu.${entry.id.replace(/-/g, '_')}` as 'canvas.menu.open'),
+      })),
+      onChoose: (id) => chooseMenu(id as MenuEntryId, request, target),
+    });
+  }
+
+  /** Task_40: suggestions at the open point below a position. */
+  async function openSuggestions(supervisorId: string, request: MenuRequest) {
+    const supervisor = actors.find((actor) => actor.id === supervisorId);
+    if (!supervisor || !root) return;
+    let catalog = templates;
+    if (!catalog && permissions.createActor) {
+      const reply = await api.getAgentCatalog();
+      catalog = reply.ok ? reply.data.templates : [];
+      setTemplates(catalog);
+    }
+    const lang = i18n.language.startsWith('de') ? 'de' : 'en';
+    const found = portSuggestions(root, supervisorId, {
+      mayMove: (actorId) => {
+        const target = actors.find((actor) => actor.id === actorId);
+        return (
+          !!target &&
+          permissions.moveActor &&
+          mayActOn(own, viewerId, 'actor.move', target, chart.units)
+        );
+      },
+      templates: (catalog ?? []).map((template) => template.code),
+      mayCreate: permissions.createActor,
+    });
+    const entries = [
+      ...(found.newPerson ? [{ id: 'person', label: t('canvas.suggest.person') }] : []),
+      ...found.templates.map((code) => ({
+        id: `tpl:${code}`,
+        label: t('canvas.suggest.template', {
+          name: catalog!.find((template) => template.code === code)!.name[lang],
+        }),
+      })),
+      ...found.positions.map((actorId) => ({
+        id: `pos:${actorId}`,
+        label: t('canvas.suggest.position', {
+          name: actors.find((actor) => actor.id === actorId)?.displayName ?? '',
+        }),
+      })),
+    ];
+    if (entries.length === 0) return;
+    setMenu({
+      at: request.at,
+      title: t('canvas.suggest.title', { name: supervisor.displayName }),
+      entries,
+      onChoose: (id) => {
+        setMenu(null);
+        if (id === 'person') {
+          selectPosition();
+          navigate(`/organization/${supervisorId}`);
+          setPanel({ kind: 'create', supervisorId });
+        } else if (id.startsWith('tpl:')) {
+          const template = catalog!.find((candidate) => candidate.code === id.slice(4));
+          if (template) setPanel({ kind: 'hire', template, supervisorId });
+        } else if (id.startsWith('pos:')) {
+          setPendingMove({ actorId: id.slice(4), supervisorId });
+        }
+      },
+    });
+  }
+
+  /** Task_40: a module view next to a person (in the shared arrangement or the own view). */
+  function attachView(actorId: string, module: ModuleCode) {
+    const node = document.querySelector<HTMLElement>(`[data-place="actor:${CSS.escape(actorId)}"]`);
+    if (!node) return;
+    const box = {
+      id: actorId,
+      x: parseFloat(node.style.left) || 0,
+      y: parseFloat(node.style.top) || 0,
+      width: node.offsetWidth,
+      height: node.offsetHeight,
+    };
+    const existing = moduleViewsOf(arrangement.positions, new Set([actorId])).length;
+    arrangement.onPlace(viewKey(actorId, module), nextViewSpot(box, existing));
+  }
+
+  function chooseMenu(entry: MenuEntryId, current: MenuRequest, target: MenuTarget) {
+    setMenu(null);
+    const create = (next: Panel) => {
+      placeAt.current = current.world;
+      setCompanySelected(false);
+      setSelectedRoleId(null);
+      setSelectedGoalId(null);
+      if (selectedId) navigate('/organization');
+      setPanel(next);
+    };
+    const onActor = (next: Panel | null) => {
+      if (target.kind !== 'actor') return;
+      selectPosition();
+      navigate(`/organization/${target.id}`);
+      if (next) setPanel(next);
+    };
+    switch (entry) {
+      case 'hire-human':
+        return create({ kind: 'create' });
+      case 'hire-agent':
+        return create({ kind: 'catalog' });
+      case 'goal':
+        return create({ kind: 'goal-create', parentId: null });
+      case 'role':
+        return create({ kind: 'role-create' });
+      case 'unit':
+        return create({ kind: 'unit' });
+      case 'sub-goal':
+        if (target.kind === 'goal') setPanel({ kind: 'goal-create', parentId: target.id });
+        return;
+      case 'add-below':
+        return target.kind === 'actor'
+          ? onActor({ kind: 'create', supervisorId: target.id })
+          : undefined;
+      case 'move':
+        return target.kind === 'actor' ? onActor({ kind: 'move', actorId: target.id }) : undefined;
+      case 'deactivate':
+        return target.kind === 'actor'
+          ? onActor({ kind: 'deactivate', actorId: target.id })
+          : undefined;
+      case 'rights':
+        return target.kind === 'actor'
+          ? onActor({ kind: 'rights', actorId: target.id })
+          : undefined;
+      case 'view': {
+        if (target.kind !== 'actor') return;
+        const actor = actors.find((candidate) => candidate.id === target.id);
+        const taken = new Set(
+          moduleViewsOf(arrangement.positions, new Set([target.id])).map((view) => view.module),
+        );
+        setMenu({
+          at: current.at,
+          title: t('canvas.menu.viewTitle', { name: actor?.displayName ?? '' }),
+          entries: MODULE_CODES.filter((module) => !taken.has(module)).map((module) => ({
+            id: module,
+            label: moduleName(i18n, module),
+          })),
+          onChoose: (module) => {
+            setMenu(null);
+            attachView(target.id, module as ModuleCode);
+          },
+        });
+        return;
+      }
+      case 'access': {
+        if (target.kind !== 'view') return;
+        const [actorId = '', module = ''] = target.id.split('.');
+        setPanel({
+          kind: 'access',
+          target: { kind: 'actor', actorId },
+          module: module as ModuleCode,
+        });
+        return;
+      }
+      case 'remove-view':
+        if (current.key) arrangement.remove(current.key);
+        return;
+      case 'open': {
+        // The same as a click on the node.
+        const node = document.querySelector<HTMLElement>(
+          `[data-place="${CSS.escape(current.key ?? '')}"]`,
+        );
+        const link = node?.matches('button')
+          ? node
+          : node?.querySelector<HTMLElement>('a.position');
+        link?.click();
+        return;
+      }
+    }
   }
 
   const selected = selectedId ? actors.find((actor) => actor.id === selectedId) : undefined;
@@ -288,6 +779,7 @@ export function OrganizationPage() {
       <PageHead sub={summaryText(t, countPositions(actors))}>
         {permissions.createOrgUnit ||
         permissions.createActor ||
+        roles?.mayManage ||
         (agentsView.permissions.stop && hasAgents && !companyStop) ? (
           <div className="page-actions">
             {permissions.createOrgUnit ? (
@@ -298,6 +790,21 @@ export function OrganizationPage() {
               >
                 <Users className="icon" aria-hidden="true" />
                 {t('org.action.createUnit')}
+              </button>
+            ) : null}
+            {roles?.mayManage ? (
+              <button
+                type="button"
+                className="btn btn-secondary"
+                onClick={() => {
+                  setSelectedRoleId(null);
+                  setCompanySelected(false);
+                  setPanel({ kind: 'role-create' });
+                  if (selectedId) navigate('/organization');
+                }}
+              >
+                <BadgeCheck className="icon" aria-hidden="true" />
+                {t('roles.create')}
               </button>
             ) : null}
             {permissions.createActor ? (
@@ -376,129 +883,334 @@ export function OrganizationPage() {
           body={t('org.unit.created.body')}
         />
       ) : null}
-      {side ? (
-        <div className="org-layout">
-          {chartView()}
-          {side}
-        </div>
-      ) : (
-        chartView()
-      )}
+      {chartView()}
     </>
   );
 
   function chartView() {
+    const mayMoveAny = permissions.moveActor && !readOnly;
     return (
       <div className="org-chart" aria-label={t('org.chart')}>
-        {root ? (
-          <div className="org-top">
-            <PositionCard
-              actor={root}
-              cost={costs.get(root.id)}
-              agent={agentsView.states[root.id]}
-              units={chart.units}
-              selected={root.id === selectedId}
-              alone={empty}
-              onSelect={selectPosition}
-            />
+        {permissions.createActor || mayMoveAny ? (
+          <p className="org-hint field-hint">
+            <Info className="icon icon-sm" aria-hidden="true" />
+            {t('org.hint')}
+          </p>
+        ) : null}
+        {setting ? (
+          <SettingsDialog
+            code={setting}
+            onClose={() => {
+              setSetting(null);
+              // A setting may have changed what the canvas shows (budgets on the cards).
+              void reload();
+            }}
+          />
+        ) : null}
+        {notice ? (
+          <div
+            className={`org-notice is-${notice.kind}`}
+            role={notice.kind === 'error' ? 'alert' : 'status'}
+          >
+            <span>{notice.text}</span>
+            <button
+              type="button"
+              className="btn btn-ghost btn-sm btn-icon"
+              aria-label={t('org.inspector.close')}
+              onClick={() => setNotice(null)}
+            >
+              <X className="icon" aria-hidden="true" />
+            </button>
           </div>
         ) : null}
-        {empty ? (
-          <div className="card" style={{ width: '100%' }}>
-            <div className="empty">
-              <Network className="icon icon-lg" aria-hidden="true" />
-              <span className="empty-title">{t('org.empty.title')}</span>
-              <span style={{ fontSize: 14 }}>{t('org.empty.body')}</span>
-              {permissions.createActor ? (
-                <span
-                  className="row"
-                  style={{ justifyContent: 'center', marginTop: 'var(--space-2)' }}
-                >
-                  <button
-                    type="button"
-                    className="btn"
-                    onClick={() => setPanel({ kind: 'create' })}
-                  >
-                    <UserPlus className="icon" aria-hidden="true" />
-                    {t('org.action.createActor')}
-                  </button>
-                  {/* Task_16: standard agents from the catalog (Task_15), same right. */}
-                  <button
-                    type="button"
-                    className="btn btn-secondary"
-                    onClick={() => setPanel({ kind: 'catalog' })}
-                  >
-                    {t('org.empty.catalog')}
-                  </button>
-                </span>
-              ) : null}
-            </div>
-          </div>
-        ) : (
-          <div className="org-branches">
-            {(root?.children ?? []).map((child) => (
-              <div className="org-branch" key={child.id}>
-                {branchContent(child)}
-              </div>
-            ))}
-          </div>
-        )}
+        {root ? (
+          <OrgCanvas
+            root={root}
+            collapsed={collapsed}
+            selectedId={companySelected ? undefined : selectedId}
+            company={{
+              name: session.status === 'authenticated' ? session.session.tenant.name : '',
+              sub: t('org.company.sub', {
+                mode:
+                  session.status === 'authenticated'
+                    ? t(`org.company.mode.${session.session.tenant.operatingMode}`)
+                    : '',
+              }),
+              meta: t('org.company.meta', { count: countPositions(actors).positions }),
+            }}
+            onMenu={openNodeMenu}
+            {...(permissions.createActor || mayMoveAny
+              ? {
+                  onPortClick: (actorId: string, request: MenuRequest) =>
+                    void openSuggestions(actorId, request),
+                }
+              : {})}
+            {...(own.grants.some((grant) => grant.permission === 'permission.grant')
+              ? {
+                  onLinkRole: (actorId: string, roleId: string) =>
+                    setPendingRole({ actorId, roleId }),
+                }
+              : {})}
+            overlay={(_origin, layout, tools) => (
+              <>
+                <SettingNodes
+                  positions={arrangement.positions}
+                  visible={settingsVisible}
+                  chart={layout}
+                  links={(code) => settingLinks(code, actors, withBudget)}
+                  place={tools.place}
+                  onOpen={setSetting}
+                />
+                <ModuleViews
+                  positions={arrangement.positions}
+                  actors={actors}
+                  chart={layout}
+                  place={tools.place}
+                  onOpen={(actorId, module) =>
+                    setPanel({ kind: 'access', target: { kind: 'actor', actorId }, module })
+                  }
+                />
+              </>
+            )}
+            menu={
+              menu ? (
+                <CanvasMenu
+                  at={menu.at}
+                  {...(menu.above ? { above: true } : {})}
+                  title={menu.title}
+                  entries={menu.entries}
+                  onChoose={menu.onChoose}
+                  onClose={() => setMenu(null)}
+                />
+              ) : null
+            }
+            positions={arrangement.positions}
+            onPlace={arrangement.onPlace}
+            arrangeTools={arrangement.tools}
+            dock={<WorkBar />}
+            placedNew={placedNew}
+            companySelected={companySelected}
+            onSelectCompany={() => {
+              setPanel(null);
+              setCompanySelected(true);
+              setSelectedRoleId(null);
+              setSelectedGoalId(null);
+              if (selectedId) navigate('/organization');
+            }}
+            card={(node) => (
+              <PositionCard
+                actor={node}
+                cost={costs.get(node.id)}
+                agent={agentsView.states[node.id]}
+                helper={agentsView.helpers[node.id]}
+                units={chart.units}
+                selected={!companySelected && node.id === selectedId}
+                alone={node.id === root.id && empty}
+                role={roleOf.get(node.id) ? roleName(i18n, roleOf.get(node.id)!) : undefined}
+                specials={roles?.specials[node.id] ?? 0}
+                onSelect={selectPosition}
+              />
+            )}
+            onToggle={(node) => void toggle(node)}
+            mayAdd={permissions.createActor}
+            onAdd={(supervisorId) => setPanel({ kind: 'create', supervisorId })}
+            ghostUnder={panel?.kind === 'create' ? (panel.supervisorId ?? root.id) : null}
+            ghostLabel={t('org.node.ghost')}
+            mayMove={
+              mayMoveAny
+                ? (actorId) => {
+                    const target = actors.find((actor) => actor.id === actorId);
+                    return (
+                      !!target &&
+                      target.status === 'active' &&
+                      mayActOn(own, viewerId, 'actor.move', target, chart.units)
+                    );
+                  }
+                : null
+            }
+            onMove={(actorId, supervisorId) => setPendingMove({ actorId, supervisorId })}
+            {...(empty && panel?.kind !== 'create' ? { empty: emptyCard() } : {})}
+            {...(() => {
+              const rolesExtra = roles
+                ? roleLane({
+                    view: roles,
+                    selectedRoleId,
+                    i18n,
+                    onSelect: (roleId) => {
+                      focusPending.current = true;
+                      setPanel(null);
+                      setCompanySelected(false);
+                      setSelectedModule(null);
+                      setSelectedGoalId(null);
+                      setSelectedRoleId(roleId);
+                      if (selectedId) navigate('/organization');
+                    },
+                    commissions: {
+                      paths: load.status === 'ready' ? load.paths : [],
+                      drag: commissionDrag.drag,
+                      onStartDrag: commissionDrag.start,
+                    },
+                    modules: {
+                      view: roles,
+                      selection: {
+                        ...(selectedRoleId ? { roleId: selectedRoleId } : {}),
+                        ...(selectedId ? { actorId: selectedId } : {}),
+                        ...(selectedModule ? { module: selectedModule } : {}),
+                      },
+                      selectedModule,
+                      openTasks: load.status === 'ready' ? load.openTasks : null,
+                      showAll: showAllAccess,
+                      onToggleAll: () => setShowAllAccess((value) => !value),
+                      onSelectModule: (module) => {
+                        focusPending.current = true;
+                        setPanel(null);
+                        setCompanySelected(false);
+                        setSelectedRoleId(null);
+                        setSelectedGoalId(null);
+                        setChatOpen(false);
+                        setSelectedModule(module);
+                        if (selectedId) navigate('/organization');
+                      },
+                      onDrop: () => undefined,
+                      i18n,
+                      drag: accessDrag.drag,
+                      onStartDrag: accessDrag.start,
+                      onKeyLink: (roleId) => {
+                        focusPending.current = true;
+                        setPanel({ kind: 'access', target: { kind: 'role', roleId } });
+                      },
+                    },
+                  })
+                : null;
+              const goals = load.status === 'ready' ? load.goals : null;
+              const goalsExtra = goals
+                ? goalLane({
+                    view: goals,
+                    selectedGoalId,
+                    selectedActorId: selectedId ?? null,
+                    i18n,
+                    onSelect: (goalId) => {
+                      setPanel(null);
+                      selectGoal(goalId);
+                    },
+                    onAdd: (parentId) => {
+                      focusPending.current = true;
+                      setCompanySelected(false);
+                      setSelectedRoleId(null);
+                      setSelectedModule(null);
+                      setPanel({ kind: 'goal-create', parentId });
+                      if (selectedId) navigate('/organization');
+                    },
+                    drag: goalDrag.drag,
+                    onStartDrag: goalDrag.start,
+                  })
+                : null;
+              return {
+                ...(rolesExtra ? { extra: rolesExtra } : {}),
+                ...(goalsExtra ? { leading: goalsExtra } : {}),
+              };
+            })()}
+            revealExtra={selectedRoleId ?? selectedModule}
+            revealLeading={selectedGoalId}
+            inspector={
+              pendingMove ? (
+                moveConfirm(pendingMove)
+              ) : pendingRole ? (
+                roleConfirm(pendingRole)
+              ) : side ? (
+                <>
+                  {side}
+                  {companySelected || selected || selectedRole || selectedModule || selectedGoal ? (
+                    <button
+                      type="button"
+                      className="btn btn-ghost btn-sm btn-icon org-inspector-close"
+                      aria-label={t('org.inspector.close')}
+                      onClick={() => {
+                        setPanel(null);
+                        setCompanySelected(false);
+                        setSelectedRoleId(null);
+                        setSelectedModule(null);
+                        setSelectedGoalId(null);
+                        setChatOpen(false);
+                        navigate('/organization');
+                      }}
+                    >
+                      <X className="icon" aria-hidden="true" />
+                    </button>
+                  ) : null}
+                </>
+              ) : null
+            }
+          />
+        ) : null}
       </div>
     );
   }
 
-  /** Card, toggle and (when open) the subordinates of one position. */
-  function branchContent(node: OrgChartNodeView): ReactNode {
-    const open = node.children !== null && !collapsed.has(node.id);
+  function emptyCard() {
     return (
-      <>
-        <PositionCard
-          actor={node}
-          cost={costs.get(node.id)}
-          agent={agentsView.states[node.id]}
-          helper={agentsView.helpers[node.id]}
-          units={chart.units}
-          selected={node.id === selectedId}
-          onSelect={selectPosition}
-        />
-        {node.childCount > 0 ? (
-          <button
-            type="button"
-            className="btn btn-ghost btn-sm org-toggle"
-            aria-expanded={open}
-            onClick={() => void toggle(node)}
-          >
-            {open ? (
-              <ChevronDown className="icon" aria-hidden="true" />
-            ) : (
-              <ChevronRight className="icon" aria-hidden="true" />
-            )}
-            {open ? t('org.toggle.collapse') : t('org.toggle.expand', { count: node.childCount })}
-          </button>
-        ) : null}
-        {open && node.children && node.children.length > 0 ? (
-          <div className="org-children">
-            {node.children.map((child) =>
-              child.childCount > 0 ? (
-                <div className="org-branch" key={child.id}>
-                  {branchContent(child)}
-                </div>
-              ) : (
-                <PositionCard
-                  key={child.id}
-                  actor={child}
-                  cost={costs.get(child.id)}
-                  agent={agentsView.states[child.id]}
-                  helper={agentsView.helpers[child.id]}
-                  units={chart.units}
-                  selected={child.id === selectedId}
-                  onSelect={selectPosition}
-                />
-              ),
-            )}
-          </div>
-        ) : null}
-      </>
+      <div className="card" style={{ width: '100%' }}>
+        <div className="empty">
+          <Network className="icon icon-lg" aria-hidden="true" />
+          <span className="empty-title">{t('org.empty.title')}</span>
+          <span style={{ fontSize: 14 }}>{t('org.empty.body')}</span>
+          {permissions.createActor ? (
+            <span className="row" style={{ justifyContent: 'center', marginTop: 'var(--space-2)' }}>
+              <button type="button" className="btn" onClick={() => setPanel({ kind: 'create' })}>
+                <UserPlus className="icon" aria-hidden="true" />
+                {t('org.action.createActor')}
+              </button>
+              {/* Task_16: standard agents from the catalog (Task_15), same right. */}
+              <button
+                type="button"
+                className="btn btn-secondary"
+                onClick={() => setPanel({ kind: 'catalog' })}
+              >
+                {t('org.empty.catalog')}
+              </button>
+            </span>
+          ) : null}
+        </div>
+      </div>
+    );
+  }
+
+  /** Task_32: confirmation after a drawn line ("Neu unterordnen?"), then actor.move. */
+  function moveConfirm(move: { actorId: string; supervisorId: string }) {
+    const actor = actors.find((candidate) => candidate.id === move.actorId);
+    const supervisor = actors.find((candidate) => candidate.id === move.supervisorId);
+    if (!actor || !supervisor) return null;
+    return (
+      <MoveConfirm
+        actor={actor}
+        supervisor={supervisor}
+        onCancel={() => setPendingMove(null)}
+        onSaved={() => {
+          setPendingMove(null);
+          void saved(actor.id);
+        }}
+      />
+    );
+  }
+
+  /** Task_40: "Rolle geben?" after a line from a position ended on a role. */
+  function roleConfirm(link: { actorId: string; roleId: string }) {
+    const actor = actors.find((candidate) => candidate.id === link.actorId);
+    const role = roles?.roles.find((candidate) => candidate.id === link.roleId);
+    if (!actor || !role) return null;
+    const before = roles?.roles.find((candidate) => candidate.memberIds.includes(actor.id));
+    return (
+      <RoleConfirm
+        actor={actor}
+        roleName={roleName(i18n, role)}
+        before={before ? roleName(i18n, before) : t('canvas.role.none')}
+        roleId={role.id}
+        onCancel={() => setPendingRole(null)}
+        onSaved={() => {
+          setPendingRole(null);
+          void reload();
+        }}
+      />
     );
   }
 
@@ -507,10 +1219,15 @@ export function OrganizationPage() {
     if (panel?.kind === 'create') {
       return (
         <CreateActorPanel
+          key={panel.supervisorId ?? 'top'}
           actors={actors}
           units={chart.units}
-          topId={root?.id}
-          templatesFor={(orgUnitId) => grantableTemplates(own, viewerId, orgUnitId, chart.units)}
+          topId={panel.supervisorId ?? root?.id}
+          rolesFor={(orgUnitId) =>
+            assignableRoles(own, viewerId, roles?.roles ?? [], orgUnitId, chart.units).map(
+              (role) => ({ id: role.id, label: roleName(i18n, role) }),
+            )
+          }
           onCancel={close}
           onSaved={(id) => void saved(id)}
           onRequested={(approval) => {
@@ -518,6 +1235,169 @@ export function OrganizationPage() {
             setRequested(approval);
           }}
           onCatalog={() => setPanel({ kind: 'catalog' })}
+        />
+      );
+    }
+    if (panel?.kind === 'role-create') {
+      return (
+        <CreateRolePanel
+          onCancel={close}
+          onSaved={(view, roleId) => {
+            if (roleId) placeNew(`role:${roleId}`);
+            setPanel(null);
+            setLoad((current) =>
+              current.status === 'ready' ? { ...current, roles: view } : current,
+            );
+            if (roleId) setSelectedRoleId(roleId);
+          }}
+        />
+      );
+    }
+    if (panel?.kind === 'access' && roles) {
+      return (
+        <AccessPanel
+          key={`${JSON.stringify(panel.target)}-${panel.module ?? ''}`}
+          view={roles}
+          target={panel.target}
+          {...(panel.module ? { module: panel.module } : {})}
+          actors={actors}
+          units={chart.units}
+          onCancel={close}
+          onSaved={(view, module) => {
+            setPanel(null);
+            setLoad((current) =>
+              current.status === 'ready' ? { ...current, roles: view } : current,
+            );
+            // The module shows the access just given.
+            focusPending.current = true;
+            setSelectedRoleId(null);
+            setSelectedModule(module);
+            if (selectedId) navigate('/organization');
+          }}
+        />
+      );
+    }
+    if (panel?.kind === 'goal-create' && goalsView) {
+      const parent = goalsView.goals.find((goal) => goal.id === panel.parentId) ?? null;
+      return (
+        <CreateGoalPanel
+          key={panel.parentId ?? 'top'}
+          parent={parent}
+          onCancel={close}
+          onSaved={(view, goalId) => {
+            placeNew(`goal:${goalId}`);
+            setPanel(null);
+            setGoals(view);
+            selectGoal(goalId);
+          }}
+        />
+      );
+    }
+    if (selectedGoal && goalsView && !selectedId) {
+      return (
+        <GoalDetail
+          key={selectedGoal.id}
+          goal={selectedGoal}
+          view={goalsView}
+          actors={actors}
+          mayAssignTo={(actor) => mayActOn(own, viewerId, 'goal.assign', actor, chart.units)}
+          panelRef={detailRef}
+          onChanged={setGoals}
+          onSelectGoal={selectGoal}
+          onSelectActor={(actorId) => {
+            setSelectedGoalId(null);
+            focusPending.current = true;
+            navigate(`/organization/${actorId}`);
+          }}
+          onAddSub={() => {
+            focusPending.current = true;
+            setPanel({ kind: 'goal-create', parentId: selectedGoal.id });
+          }}
+        />
+      );
+    }
+    if (selectedModule === 'chat' && !selectedId) {
+      return chatOpen ? (
+        <ChatPanel
+          panelRef={detailRef}
+          viewer={{
+            id: viewerId,
+            displayName:
+              session.status === 'authenticated' ? session.session.actor.displayName : '',
+          }}
+          roles={roles}
+        />
+      ) : (
+        <ChatDetail
+          panelRef={detailRef}
+          onOpen={() => {
+            focusPending.current = true;
+            setChatOpen(true);
+          }}
+        />
+      );
+    }
+    if (selectedModule && roles && !selectedId) {
+      return (
+        <ModuleDetail
+          {...(selectedModule === 'tasks' ? { top: <OwnTasks /> } : {})}
+          key={selectedModule}
+          module={selectedModule}
+          view={roles}
+          actors={actors}
+          units={chart.units}
+          panelRef={detailRef}
+          onChanged={(view) =>
+            setLoad((current) =>
+              current.status === 'ready' ? { ...current, roles: view } : current,
+            )
+          }
+          onGiveSpecial={(actorId) =>
+            setPanel({
+              kind: 'access',
+              target: { kind: 'actor', actorId },
+              module: selectedModule,
+            })
+          }
+          onSelectRole={(roleId) => {
+            setSelectedModule(null);
+            setSelectedRoleId(roleId);
+          }}
+        />
+      );
+    }
+    if (selectedRole && roles && !selectedId) {
+      return (
+        <RoleDetail
+          key={selectedRole.id}
+          role={selectedRole}
+          view={roles}
+          actors={actors}
+          panelRef={detailRef}
+          onChanged={(view) =>
+            setLoad((current) =>
+              current.status === 'ready' ? { ...current, roles: view } : current,
+            )
+          }
+          onSelectActor={(actorId) => {
+            setSelectedRoleId(null);
+            focusPending.current = true;
+            navigate(`/organization/${actorId}`);
+          }}
+          commissions={
+            <CommissionSection
+              role={selectedRole}
+              roles={roles}
+              actors={actors}
+              paths={load.status === 'ready' ? load.paths : []}
+              viewer={{
+                id: viewerId,
+                roleId: roleOf.get(viewerId)?.id ?? null,
+                isCeo: roleOf.get(viewerId)?.isCeo ?? false,
+              }}
+              onPaths={(view) => setPaths(view.paths)}
+            />
+          }
         />
       );
     }
@@ -536,6 +1416,7 @@ export function OrganizationPage() {
           key={panel.template.code}
           template={panel.template}
           draft={panel.draft}
+          {...(panel.supervisorId ? { supervisorId: panel.supervisorId } : {})}
           onCreateUnit={(draft) =>
             setPanel({ kind: 'unit', returnTo: { template: panel.template, draft } })
           }
@@ -582,13 +1463,19 @@ export function OrganizationPage() {
         </aside>
       );
     }
-    if (!selected) {
-      return empty ? null : (
-        <aside className="card detail">
-          <p className="muted">{t('org.detail.noSelection')}</p>
-        </aside>
+    if (companySelected && session.status === 'authenticated') {
+      return (
+        <CompanyDetail
+          tenant={session.session.tenant}
+          top={root}
+          counts={countPositions(actors)}
+          own={own}
+          panelRef={detailRef}
+          onOpenSetting={setSetting}
+        />
       );
     }
+    if (!selected) return null;
     if (panel?.kind === 'move' && panel.actorId === selected.id) {
       return (
         <MovePanel
@@ -606,8 +1493,10 @@ export function OrganizationPage() {
           actor={selected}
           self={selected.id === viewerId}
           units={chart.units}
+          roles={roles?.roles ?? []}
           panelRef={detailRef}
           onClose={close}
+          onChanged={() => void reload()}
         />
       );
     }
@@ -658,6 +1547,9 @@ export function OrganizationPage() {
         units={chart.units}
         panelRef={detailRef}
       >
+        {goalsView ? (
+          <GoalDuties view={goalsView} actorId={selected.id} onSelectGoal={selectGoal} />
+        ) : null}
         {agentsView.helpers[selected.id] ? (
           <HelperFacts helper={agentsView.helpers[selected.id]!} actors={actors} />
         ) : null}
@@ -681,6 +1573,18 @@ export function OrganizationPage() {
             onResume={(stopId) => void resumeStop(stopId)}
             onConfigure={() => setPanel({ kind: 'agent', actorId: selected.id })}
           />
+        ) : null}
+        {permissions.createActor && selected.status === 'active' ? (
+          <div className="detail-actions">
+            <button
+              type="button"
+              className="btn"
+              onClick={() => setPanel({ kind: 'create', supervisorId: selected.id })}
+            >
+              <UserPlus className="icon" aria-hidden="true" />
+              {t('org.detail.addBelow')}
+            </button>
+          </div>
         ) : null}
         {canMove || canDeactivate ? (
           <div className="detail-actions">
@@ -756,15 +1660,17 @@ function LoadingState() {
     <>
       <PageHead sub={t('org.loading')} />
       <div className="org-chart">
-        <div className="org-top">
-          <SkeletonCard />
-        </div>
-        <div className="org-branches">
-          {[0, 1, 2].map((index) => (
-            <div className="org-branch" key={index}>
+        <div className="org-stage">
+          <div className="org-canvas org-loading">
+            <div className="org-loading-top">
               <SkeletonCard />
             </div>
-          ))}
+            <div className="org-loading-row">
+              {[0, 1, 2].map((index) => (
+                <SkeletonCard key={index} />
+              ))}
+            </div>
+          </div>
         </div>
       </div>
     </>
@@ -796,12 +1702,15 @@ interface PositionCardProps {
   alone?: boolean;
   /** Task_15: a time-limited helper shows when it ends. */
   helper?: HelperView | undefined;
+  /** Task_33: name of the position's role and its number of special rights. */
+  role?: string | undefined;
+  specials?: number;
   onSelect: () => void;
 }
 
 /** One position: a link that selects it. */
 function PositionCard(props: PositionCardProps) {
-  const { actor, cost, agent, units, selected, alone, helper, onSelect } = props;
+  const { actor, cost, agent, units, selected, alone, helper, role, specials, onSelect } = props;
   const { t } = useI18n();
   const dates = useDateFormats();
   const unit = unitName(units, actor.orgUnitId);
@@ -823,7 +1732,7 @@ function PositionCard(props: PositionCardProps) {
         />
         <span className="stack" style={{ gap: 2 }}>
           <span className="position-name">
-            {actor.displayName}
+            <span className="position-name-text">{actor.displayName}</span>
             {actor.kind === 'agent' ? <AgentTag /> : null}
           </span>
           <span className="actor-role">{actor.roleTitle}</span>
@@ -845,6 +1754,18 @@ function PositionCard(props: PositionCardProps) {
           <span className="badge">
             <Hourglass className="icon" aria-hidden="true" />
             {t('org.helper.until', { time: dates.time(helper.expiresAt) })}
+          </span>
+        ) : null}
+        {role ? (
+          <span className="org-node-rolechip">
+            <BadgeCheck className="icon" aria-hidden="true" />
+            <span className="org-node-rolechip-text">{role}</span>
+            {specials ? (
+              <span className="org-node-specials">
+                <Star className="icon" aria-hidden="true" />+{specials}
+                <span className="sr-only">{t('org.node.specials', { count: specials })}</span>
+              </span>
+            ) : null}
           </span>
         ) : null}
       </span>
@@ -941,66 +1862,6 @@ function monthOf(period: string, language: string): string {
   );
 }
 
-function SaveFailure({ failure }: { failure: SaveError }) {
-  const { t } = useI18n();
-  if (!failure) return null;
-  return (
-    <Alert
-      kind="error"
-      title={t('org.saveError.title')}
-      body={t(failure === 'forbidden' ? 'org.saveError.forbidden' : 'org.saveError.body')}
-    />
-  );
-}
-
-interface FormPanelProps {
-  title: string;
-  /** Errors of the last submit: the form jumps to the first faulty field (B4). */
-  errors?: object | false;
-  submitLabel: string;
-  submitIcon?: ReactNode;
-  danger?: boolean;
-  busy: boolean;
-  failure: SaveError;
-  onSubmit: () => void;
-  onCancel: () => void;
-  children: ReactNode;
-}
-
-/** Side panel with a form (design "organigramm#anlegen"). */
-function FormPanel(props: FormPanelProps) {
-  const { t } = useI18n();
-  const formRef = useFirstErrorFocus(props.errors);
-  function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (!props.busy) props.onSubmit();
-  }
-  return (
-    <aside className="card detail" aria-labelledby="org-h-form">
-      <h2 className="card-title" id="org-h-form">
-        {props.title}
-      </h2>
-      <form className="stack" noValidate onSubmit={submit} ref={formRef}>
-        <SaveFailure failure={props.failure} />
-        {props.children}
-        <div className="detail-actions">
-          <button
-            type="submit"
-            className={props.danger ? 'btn btn-danger' : 'btn'}
-            aria-busy={props.busy || undefined}
-          >
-            {props.submitIcon}
-            {props.submitLabel}
-          </button>
-          <button type="button" className="btn btn-secondary" onClick={props.onCancel}>
-            {t('org.form.cancel')}
-          </button>
-        </div>
-      </form>
-    </aside>
-  );
-}
-
 function UnitOptions({ units }: { units: readonly OrgUnitView[] }) {
   return units.map((unit) => (
     <option key={unit.id} value={unit.id}>
@@ -1009,29 +1870,12 @@ function UnitOptions({ units }: { units: readonly OrgUnitView[] }) {
   ));
 }
 
-function useSave() {
-  const [busy, setBusy] = useState(false);
-  const [errors, setErrors] = useState<FieldErrors<string>>({});
-  const [failure, setFailure] = useState<SaveError>(null);
-  async function run<T>(call: () => Promise<ApiResult<T>>): Promise<T | undefined> {
-    setBusy(true);
-    setFailure(null);
-    const result = await call();
-    setBusy(false);
-    const outcome = saveOutcome(result);
-    setErrors(outcome.errors);
-    setFailure(outcome.failure);
-    return result.ok ? result.data : undefined;
-  }
-  return { busy, errors, failure, run };
-}
-
 interface CreateActorPanelProps {
   actors: readonly ActorView[];
   units: readonly OrgUnitView[];
   topId: string | undefined;
-  /** Role templates the viewer may give completely in this unit (Task_07). */
-  templatesFor: (orgUnitId: string | null) => RoleTemplateCode[];
+  /** Task_33: roles the viewer may give completely in this unit. */
+  rolesFor: (orgUnitId: string | null) => { id: string; label: string }[];
   onCancel: () => void;
   onSaved: (actorId: string) => void;
   onRequested: (approval: ApprovalDetailView) => void;
@@ -1054,7 +1898,7 @@ function CreateActorPanel(props: CreateActorPanelProps) {
     roleTemplate: '',
   });
   const human = form.kind === 'human';
-  const templates = props.templatesFor(form.orgUnitId || null);
+  const templates = props.rolesFor(form.orgUnitId || null);
 
   function bind(field: keyof typeof form) {
     return {
@@ -1064,18 +1908,19 @@ function CreateActorPanel(props: CreateActorPanelProps) {
       onChange: (event: { target: { value: string } }) =>
         setForm((current) => {
           const next = { ...current, [field]: event.target.value };
-          // A template the viewer may not give in the new unit is dropped.
-          const allowed: readonly string[] = props.templatesFor(next.orgUnitId || null);
+          // A role the viewer may not give in the new unit is dropped.
+          const allowed = props.rolesFor(next.orgUnitId || null).map((role) => role.id);
           return allowed.includes(next.roleTemplate) ? next : { ...next, roleTemplate: '' };
         }),
     };
   }
 
   async function submit() {
+    // Task_33: the select holds the id of a role (field roleId of actor.create).
     const input = Object.fromEntries(
-      Object.entries(form).filter(
-        ([field, value]) => value !== '' && (human || field !== 'password'),
-      ),
+      Object.entries(form)
+        .filter(([field, value]) => value !== '' && (human || field !== 'password'))
+        .map(([field, value]) => [field === 'roleTemplate' ? 'roleId' : field, value]),
     );
     const data = await run(() => api.createActor(input));
     if (!data) return;
@@ -1154,9 +1999,9 @@ function CreateActorPanel(props: CreateActorPanelProps) {
         {...bind('roleTemplate')}
       >
         <option value="">{t('org.create.roleTemplate.none')}</option>
-        {templates.map((code) => (
-          <option key={code} value={code}>
-            {t(`roleTitle.${code}`)}
+        {templates.map((role) => (
+          <option key={role.id} value={role.id}>
+            {role.label}
           </option>
         ))}
       </SelectField>
@@ -1378,8 +2223,12 @@ interface RightsPanelProps {
   /** The viewer's own rights: shown, never changed by himself. */
   self: boolean;
   units: readonly OrgUnitView[];
+  /** Task_33: the roles of the company (names, choices for another role). */
+  roles: readonly RolesView['roles'][number][];
   panelRef: RefObject<HTMLElement | null>;
   onClose: () => void;
+  /** After a change of the role: the chart shows the new role. */
+  onChanged: () => void;
 }
 
 /**
@@ -1387,12 +2236,16 @@ interface RightsPanelProps {
  * scope and origin, "Nehmen" where the delegation rule allows it, and a form to
  * give what the viewer may give. The server decides; the panel only offers.
  */
-function RightsPanel({ actor, self, units, panelRef, onClose }: RightsPanelProps) {
+function RightsPanel(props: RightsPanelProps) {
+  const { actor, self, units, roles, panelRef, onClose } = props;
   const i18n = useI18n();
   const { t } = i18n;
+  const dates = useDateFormats();
   const [load, setLoad] = useState<RightsLoad>({ status: 'loading' });
   const [permission, setPermission] = useState('');
   const [scope, setScope] = useState('');
+  const [reason, setReason] = useState('');
+  const [nextRole, setNextRole] = useState('');
   const { busy, errors, failure, run } = useSave();
   const giveRef = useFirstErrorFocus(errors);
 
@@ -1407,6 +2260,17 @@ function RightsPanel({ actor, self, units, panelRef, onClose }: RightsPanelProps
   }, [refresh]);
 
   const grantable = load.status === 'ready' ? load.view.grantable : [];
+  const assignable =
+    load.status === 'ready'
+      ? roles.filter((role) => load.view.assignableRoleIds.includes(role.id))
+      : [];
+  const ownRole = load.status === 'ready' ? load.view.role : null;
+  const ownRoleName = ownRole ? roleName(i18n, ownRole) : t('roles.none');
+  // The CEO role gives every right: listed as one line, not one per right.
+  const shownGrants =
+    load.status === 'ready'
+      ? load.view.grants.filter((grant) => !(ownRole?.isCeo && grant.origin === 'role'))
+      : [];
   const chosen = grantable.find((entry) => entry.permission === permission) ?? grantable[0];
   const scopes = chosen?.scopes ?? [];
   const chosenScope = scopes.find((entry) => scopeValue(entry) === scope) ?? scopes[0];
@@ -1419,13 +2283,34 @@ function RightsPanel({ actor, self, units, panelRef, onClose }: RightsPanelProps
   async function give(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (busy || !chosen || !chosenScope) return;
-    const done = await run(() => api.grantPermission(actor.id, chosen.permission, chosenScope));
-    if (done !== undefined) await refresh();
+    const done = await run(() =>
+      api.grantPermission(actor.id, chosen.permission, chosenScope, reason.trim() || undefined),
+    );
+    if (done !== undefined) {
+      setReason('');
+      await refresh();
+      props.onChanged();
+    }
+  }
+
+  async function assign(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const roleId = nextRole || assignable[0]?.id;
+    if (busy || !roleId) return;
+    const done = await run(() => api.assignRole(actor.id, roleId));
+    if (done !== undefined) {
+      setNextRole('');
+      await refresh();
+      props.onChanged();
+    }
   }
 
   async function take(name: string, value: Parameters<typeof scopeText>[0]) {
     const done = await run(() => api.revokePermission(actor.id, name, value));
-    if (done !== undefined) await refresh();
+    if (done !== undefined) {
+      await refresh();
+      props.onChanged();
+    }
   }
 
   return (
@@ -1455,26 +2340,57 @@ function RightsPanel({ actor, self, units, panelRef, onClose }: RightsPanelProps
       ) : null}
       {load.status === 'ready' ? (
         <>
-          {load.view.roleTemplate && i18n.has(`roleTitle.${load.view.roleTemplate}`) ? (
-            <p className="field-hint">
-              {t('rights.template', {
-                template: t(`roleTitle.${load.view.roleTemplate}` as 'roleTitle.ceo'),
-              })}
-            </p>
+          <p className="org-rights-role">
+            <BadgeCheck className="icon icon-sm" aria-hidden="true" />
+            {ownRole?.isCeo ? t('rights.role.ceo') : t('rights.role', { role: ownRoleName })}
+          </p>
+          {!self && assignable.length > 0 ? (
+            <form className="org-rights-assign" noValidate onSubmit={(event) => void assign(event)}>
+              <SelectField
+                id="rights-role"
+                label={t('rights.assign.label')}
+                value={nextRole || assignable[0]!.id}
+                disabled={busy}
+                onChange={(event) => setNextRole(event.target.value)}
+              >
+                {assignable.map((role) => (
+                  <option key={role.id} value={role.id}>
+                    {roleName(i18n, role)}
+                  </option>
+                ))}
+              </SelectField>
+              <button type="submit" className="btn btn-secondary" aria-busy={busy || undefined}>
+                {t('rights.assign.submit')}
+              </button>
+            </form>
           ) : null}
-          {load.view.grants.length === 0 ? (
+          {shownGrants.length === 0 && !ownRole?.isCeo ? (
             <p className="muted">{t('rights.none')}</p>
           ) : (
             <ul className="list">
-              {load.view.grants.map((grant) => (
-                <li className="list-item" key={`${grant.permission} ${scopeValue(grant.scope)}`}>
+              {shownGrants.map((grant) => (
+                <li
+                  className={`list-item${grant.origin === 'special' ? ' is-special' : ''}`}
+                  key={`${grant.origin} ${grant.permission} ${scopeValue(grant.scope)}`}
+                >
                   <span className="list-main">
-                    <span className="list-title">{permissionLabel(i18n, grant.permission)}</span>
+                    <span className="list-title">
+                      {grant.origin === 'special' ? (
+                        <Star className="icon icon-sm org-special-star" aria-hidden="true" />
+                      ) : null}
+                      {permissionLabel(i18n, grant.permission)}
+                    </span>
                     <span className="list-meta">
                       {scopeLabel(grant.scope)} ·{' '}
-                      {grant.grantedBy
-                        ? t('rights.grantedBy', { name: grant.grantedBy.displayName })
-                        : t('rights.grantedByTemplate')}
+                      {grant.origin === 'role'
+                        ? t('rights.fromRole', { role: ownRoleName })
+                        : grant.grantedBy
+                          ? t('rights.special.meta', {
+                              name: grant.grantedBy.displayName,
+                              date: dates.date(grant.grantedAt),
+                            })
+                          : t('rights.special')}
+                      {grant.reason ? ` · ${grant.reason}` : ''}
                     </span>
                   </span>
                   {grant.revocable ? (
@@ -1531,6 +2447,16 @@ function RightsPanel({ actor, self, units, panelRef, onClose }: RightsPanelProps
                   </option>
                 ))}
               </SelectField>
+              <TextField
+                id="rights-reason"
+                type="text"
+                label={t('rights.add.reason')}
+                autoComplete="off"
+                maxLength={200}
+                value={reason}
+                disabled={busy}
+                onChange={(event) => setReason(event.target.value)}
+              />
               <div className="detail-actions">
                 <button type="submit" className="btn" aria-busy={busy || undefined}>
                   <Plus className="icon" aria-hidden="true" />
@@ -1991,6 +2917,8 @@ interface HirePanelProps {
   /** Entries kept from before a detour to "Bereich anlegen" (B4). */
   draft?: HireDraft;
   onCreateUnit: (draft: HireDraft) => void;
+  /** Task_40: the position it reports to (default: the viewer). */
+  supervisorId?: string;
 }
 
 /**
@@ -2008,6 +2936,7 @@ function HirePanel({
   onFiled,
   draft,
   onCreateUnit,
+  supervisorId: presetSupervisor,
 }: HirePanelProps) {
   const i18n = useI18n();
   const { t, language } = i18n;
@@ -2024,7 +2953,7 @@ function HirePanel({
     return {
       displayName: '',
       roleTitle: template.roleTitle[lang],
-      supervisorId: viewer?.id ?? '',
+      supervisorId: presetSupervisor ?? viewer?.id ?? '',
       orgUnitId: viewer?.orgUnitId ?? (needsUnit && units.length === 1 ? units[0]!.id : ''),
       mission: template.mission[lang],
       budget: new Intl.NumberFormat(language, {
@@ -2227,4 +3156,273 @@ function useIntoView(ref: RefObject<HTMLElement | null>): void {
       element.closest('aside')?.scrollIntoView({ block: 'start' });
     }
   }, [ref]);
+}
+
+interface CompanyDetailProps {
+  tenant: TenantView;
+  top: OrgChartNodeView | null;
+  counts: PositionCounts;
+  own: OwnPermissionsView;
+  panelRef: RefObject<HTMLElement | null>;
+  /** Task_41: a setting opens over the canvas; the link stays for a new tab. */
+  onOpenSetting: (code: SettingCode) => void;
+}
+
+/** Task_32: the company node: facts and the ways into the settings (knoten.html#unternehmen). */
+function CompanyDetail({ tenant, top, counts, own, panelRef, onOpenSetting }: CompanyDetailProps) {
+  const { t } = useI18n();
+  const has = (...permissions: string[]) =>
+    own.grants.some((grant) => permissions.includes(grant.permission));
+  const entries: Array<{ to: string; icon: ReactNode; title: string; sub: string; show: boolean }> =
+    [
+      {
+        to: '/settings/models',
+        icon: <Bot className="icon" aria-hidden="true" />,
+        title: t('org.company.models'),
+        sub: t('org.company.models.sub'),
+        show: has('model_settings.update'),
+      },
+      {
+        to: '/costs',
+        icon: <CircleDollarSign className="icon" aria-hidden="true" />,
+        title: t('org.company.budgets'),
+        sub: t('org.company.budgets.sub'),
+        show: has('cost.read'),
+      },
+      {
+        to: '/approvals/standing',
+        icon: <FileCheck className="icon" aria-hidden="true" />,
+        title: t('org.company.approvals'),
+        sub: t('org.company.approvals.sub'),
+        show: true,
+      },
+      {
+        to: '/settings/inbox',
+        icon: <MailCheck className="icon" aria-hidden="true" />,
+        title: t('org.company.inbox'),
+        sub: t('org.company.inbox.sub'),
+        show: has('inbox.configure', 'decision_settings.update'),
+      },
+      {
+        to: '/control-room',
+        icon: <Gauge className="icon" aria-hidden="true" />,
+        title: t('org.company.simulation'),
+        sub: t('org.company.simulation.sub'),
+        show: true,
+      },
+    ];
+  return (
+    <aside className="card detail" aria-labelledby="org-h-company" ref={panelRef} tabIndex={-1}>
+      <div className="detail-head">
+        <span className="org-company-avatar org-company-avatar-lg" aria-hidden="true">
+          <Factory className="icon" />
+        </span>
+        <div className="stack" style={{ gap: 2 }}>
+          <h2 className="card-title" id="org-h-company">
+            {tenant.name}
+          </h2>
+          <span className="actor-role">
+            {t('org.company.sub', { mode: t(`org.company.mode.${tenant.operatingMode}`) })}
+          </span>
+        </div>
+      </div>
+      <dl className="facts">
+        <dt>{t('org.company.top')}</dt>
+        <dd>{top ? `${top.displayName} (${top.roleTitle})` : '–'}</dd>
+        <dt>{t('org.company.positions')}</dt>
+        <dd>
+          {t('org.company.positions.value', {
+            count: counts.positions,
+            humans: counts.humans,
+            agents: counts.agents,
+          })}
+        </dd>
+      </dl>
+      <nav className="stack" aria-labelledby="org-h-settings" style={{ gap: 'var(--space-2)' }}>
+        <h3 className="section-title" id="org-h-settings">
+          {t('org.company.settings')}
+        </h3>
+        <div className="list org-settings">
+          {entries
+            .filter((entry) => entry.show)
+            .map((entry) => (
+              <Link
+                key={entry.to}
+                to={entry.to}
+                className="list-item org-settings-item"
+                onClick={(event) => {
+                  const code = settingOfPath(entry.to);
+                  // A new tab or window keeps the page; a plain click opens over the canvas.
+                  if (
+                    !code ||
+                    event.metaKey ||
+                    event.ctrlKey ||
+                    event.shiftKey ||
+                    event.button !== 0
+                  )
+                    return;
+                  event.preventDefault();
+                  onOpenSetting(code);
+                }}
+              >
+                <span className="org-settings-icon">{entry.icon}</span>
+                <span className="list-main">
+                  <span className="list-title">{entry.title}</span>
+                  <span className="list-meta">{entry.sub}</span>
+                </span>
+                <ChevronRight className="icon" aria-hidden="true" />
+              </Link>
+            ))}
+        </div>
+      </nav>
+    </aside>
+  );
+}
+
+/** Task_40: an open menu: of a node, of the canvas, the suggestions or the modules of a view. */
+interface OpenMenu {
+  at: { x: number; y: number };
+  above?: boolean;
+  title: string;
+  entries: { id: string; label: string }[];
+  onChoose: (id: string) => void;
+}
+
+interface RoleConfirmProps {
+  actor: ActorView;
+  roleName: string;
+  before: string;
+  roleId: string;
+  onCancel: () => void;
+  onSaved: () => void;
+}
+
+/** Task_40: a line from a position to a role: the question, then actor.assign_role. */
+function RoleConfirm({
+  actor,
+  roleName: name,
+  before,
+  roleId,
+  onCancel,
+  onSaved,
+}: RoleConfirmProps) {
+  const { t } = useI18n();
+  const { busy, errors, failure, run } = useSave();
+  const refused = failure ?? (Object.keys(errors).length ? 'refused' : null);
+  const confirm = useRef<HTMLButtonElement>(null);
+  useEffect(() => confirm.current?.focus(), []);
+  return (
+    <aside
+      className="card detail"
+      role="dialog"
+      aria-modal="false"
+      aria-labelledby="org-h-role-confirm"
+      onKeyDown={(event) => {
+        if (event.key === 'Escape') onCancel();
+      }}
+    >
+      <h2 className="card-title" id="org-h-role-confirm">
+        {t('canvas.role.title')}
+      </h2>
+      <p>{t('canvas.role.body', { name: actor.displayName, role: name, before })}</p>
+      {refused ? (
+        <Alert
+          kind="error"
+          title={t('org.saveError.title')}
+          body={t(refused === 'forbidden' ? 'org.saveError.forbidden' : 'org.saveError.body')}
+        />
+      ) : null}
+      <div className="detail-actions">
+        <button
+          ref={confirm}
+          type="button"
+          className="btn"
+          disabled={busy}
+          onClick={() =>
+            void run(() => api.assignRole(actor.id, roleId)).then((data) => {
+              if (data !== undefined) onSaved();
+            })
+          }
+        >
+          <BadgeCheck className="icon" aria-hidden="true" />
+          {t('canvas.role.confirm')}
+        </button>
+        <button type="button" className="btn btn-secondary" disabled={busy} onClick={onCancel}>
+          {t('org.moveConfirm.cancel')}
+        </button>
+      </div>
+    </aside>
+  );
+}
+
+interface MoveConfirmProps {
+  actor: ActorView;
+  supervisor: ActorView;
+  onCancel: () => void;
+  onSaved: () => void;
+}
+
+/** Task_32: "Neu unterordnen?" after a line was drawn; runs actor.move (no approval). */
+function MoveConfirm({ actor, supervisor, onCancel, onSaved }: MoveConfirmProps) {
+  const { t } = useI18n();
+  const { busy, errors, failure, run } = useSave();
+  const refused = failure ?? (Object.keys(errors).length ? 'refused' : null);
+  const confirm = useRef<HTMLButtonElement>(null);
+  useEffect(() => confirm.current?.focus(), []);
+  return (
+    <aside
+      className="card detail"
+      role="dialog"
+      aria-modal="false"
+      aria-labelledby="org-h-move-confirm"
+      onKeyDown={(event) => {
+        if (event.key === 'Escape') onCancel();
+      }}
+    >
+      <h2 className="card-title" id="org-h-move-confirm">
+        {t('org.moveConfirm.title')}
+      </h2>
+      <p>
+        {t('org.moveConfirm.body', { name: actor.displayName, supervisor: supervisor.displayName })}
+      </p>
+      {refused ? (
+        <Alert
+          kind="error"
+          title={t('org.saveError.title')}
+          body={t(
+            refused === 'forbidden'
+              ? 'org.saveError.forbidden'
+              : refused === 'refused'
+                ? 'org.moveConfirm.refused'
+                : 'org.saveError.body',
+          )}
+        />
+      ) : null}
+      <div className="detail-actions">
+        <button
+          ref={confirm}
+          type="button"
+          className="btn"
+          disabled={busy}
+          onClick={() =>
+            // The area stays as it is (a missing orgUnitId would mean "no area").
+            void run(() =>
+              api.moveActor(actor.id, {
+                supervisorId: supervisor.id,
+                ...(actor.orgUnitId ? { orgUnitId: actor.orgUnitId } : {}),
+              }),
+            ).then((data) => {
+              if (data) onSaved();
+            })
+          }
+        >
+          <Network className="icon" aria-hidden="true" />
+          {t('org.moveConfirm.submit')}
+        </button>
+        <button type="button" className="btn btn-secondary" disabled={busy} onClick={onCancel}>
+          {t('org.moveConfirm.cancel')}
+        </button>
+      </div>
+    </aside>
+  );
 }

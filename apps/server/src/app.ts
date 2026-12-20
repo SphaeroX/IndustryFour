@@ -97,12 +97,21 @@ import {
   auditVisibility,
   ownPermissionsView,
   actorPermissionsView,
+  rolesView,
 } from './permissions/permission-views.ts';
 import { loadHolder } from './permissions/permission-repository.ts';
 import type { RouteAccess } from './permissions/route-access.ts';
 import { startInboxSweep } from './inbox/inbox-sweep.ts';
 import { startDeadlineSweep } from './tasks/deadline-sweep.ts';
-import { countOpenAssigned, listGoals, listTaskTypes } from './tasks/task-repository.ts';
+import {
+  countOpenAssigned,
+  findTaskRow,
+  listGoals,
+  listTaskTypes,
+} from './tasks/task-repository.ts';
+import { commissionsView } from './tasks/commission-repository.ts';
+import { goalDetailView, goalsView } from './goals/goal-repository.ts';
+import { canvasLayoutView } from './canvas/canvas-repository.ts';
 import { taskDetailView, taskListView, taskSetupView } from './tasks/task-views.ts';
 import { createDemoTenant, type DemoTenant, type DemoTenantOptions } from './demo/demo-tenant.ts';
 import { DEMO_LABEL } from './demo/demo-content.ts';
@@ -230,6 +239,7 @@ export async function buildApp(options: AppOptions): Promise<App> {
     connectors: outside,
     authorize: options.authorize ?? rightsAuthorizer,
     documentTypesDir: options.documentTypesDir,
+    agentTemplatesDir: options.agentTemplatesDir,
   });
   const app = Fastify({ logger: options.logger, exposeHeadRoutes: false });
 
@@ -942,6 +952,58 @@ export async function buildApp(options: AppOptions): Promise<App> {
     return reply.code(201).send(setup.goals.find((goal) => goal.id === outcome.goalId));
   });
 
+  // Task_38: the shared arrangement of the canvas (the own view lies in the browser).
+  app.get('/api/canvas', anyone, async (request) =>
+    inTenant(db, request, (scope) => canvasLayoutView(scope, authOf(request).actorId)),
+  );
+
+  app.post('/api/canvas', action('canvas.arrange'), async (request, reply) => {
+    const outcome = await runAction(catalog, request, reply, 'canvas.arrange', request.body);
+    if (!outcome) return reply;
+    return inTenant(db, request, (scope) => canvasLayoutView(scope, authOf(request).actorId));
+  });
+
+  // Task_37: the goal tree with responsible positions.
+  app.get('/api/goals', anyone, async (request) =>
+    inTenant(db, request, (scope) => goalsView(scope, authOf(request).actorId)),
+  );
+
+  app.get<{ Params: { id: string } }>('/api/goals/:id', anyone, async (request, reply) => {
+    const view = await inTenant(db, request, (scope) =>
+      goalDetailView(scope, authOf(request).actorId, request.params.id),
+    );
+    return view ?? sendError(reply, 404, { error: 'not_found' });
+  });
+
+  const goalRoutes = [
+    ['move', 'goal.move'],
+    ['state', 'goal.set_state'],
+    ['owners', 'goal.assign_owner'],
+  ] as const;
+  for (const [path, name] of goalRoutes) {
+    app.post<{ Params: { id: string } }>(
+      `/api/goals/:id/${path}`,
+      action(name),
+      async (request, reply) => {
+        const input = { ...bodyObject(request.body), goalId: request.params.id };
+        const outcome = await runAction(catalog, request, reply, name, input);
+        if (!outcome) return reply;
+        return inTenant(db, request, (scope) => goalsView(scope, authOf(request).actorId));
+      },
+    );
+  }
+
+  app.post<{ Params: { id: string; actorId: string } }>(
+    '/api/goals/:id/owners/:actorId/delete',
+    action('goal.unassign_owner'),
+    async (request, reply) => {
+      const input = { goalId: request.params.id, actorId: request.params.actorId };
+      const outcome = await runAction(catalog, request, reply, 'goal.unassign_owner', input);
+      if (!outcome) return reply;
+      return inTenant(db, request, (scope) => goalsView(scope, authOf(request).actorId));
+    },
+  );
+
   app.post('/api/task-types', action('task_type.create'), async (request, reply) => {
     const outcome = await runAction<{ code: string }>(
       catalog,
@@ -1142,6 +1204,138 @@ export async function buildApp(options: AppOptions): Promise<App> {
       );
     },
   );
+
+  // Roles (Task_33): the roles of the company, new roles, their rights, the role of an actor.
+  app.get('/api/roles', anyone, async (request) =>
+    inTenant(db, request, (scope) => rolesView(scope, authOf(request).actorId)),
+  );
+
+  app.post('/api/roles', action('role.create'), async (request, reply) => {
+    const outcome = await runAction<{ roleId: string }>(
+      catalog,
+      request,
+      reply,
+      'role.create',
+      request.body,
+    );
+    if (!outcome) return reply;
+    return reply
+      .code(201)
+      .send(await inTenant(db, request, (scope) => rolesView(scope, authOf(request).actorId)));
+  });
+
+  app.post<{ Params: { id: string } }>(
+    '/api/roles/:id/entries',
+    action('role.update'),
+    async (request, reply) => {
+      const input = { ...bodyObject(request.body), roleId: request.params.id };
+      const outcome = await runAction(catalog, request, reply, 'role.update', input);
+      if (!outcome) return reply;
+      return inTenant(db, request, (scope) => rolesView(scope, authOf(request).actorId));
+    },
+  );
+
+  // Task_34: access to a module as a level, for a role or as a special right of one actor.
+  app.post<{ Params: { id: string } }>(
+    '/api/roles/:id/access',
+    action('role.set_access'),
+    async (request, reply) => {
+      const input = { ...bodyObject(request.body), roleId: request.params.id };
+      const outcome = await runAction(catalog, request, reply, 'role.set_access', input);
+      if (!outcome) return reply;
+      return inTenant(db, request, (scope) => rolesView(scope, authOf(request).actorId));
+    },
+  );
+
+  app.post<{ Params: { id: string } }>(
+    '/api/actors/:id/access',
+    action('actor.set_access'),
+    async (request, reply) => {
+      const input = { ...bodyObject(request.body), actorId: request.params.id };
+      const outcome = await runAction(catalog, request, reply, 'actor.set_access', input);
+      if (!outcome) return reply;
+      return inTenant(db, request, (scope) => rolesView(scope, authOf(request).actorId));
+    },
+  );
+
+  app.post<{ Params: { id: string } }>(
+    '/api/actors/:id/role',
+    action('actor.assign_role'),
+    async (request, reply) => {
+      const input = { ...bodyObject(request.body), actorId: request.params.id };
+      const outcome = await runAction(catalog, request, reply, 'actor.assign_role', input);
+      if (!outcome) return reply;
+      return inTenant(db, request, (scope) =>
+        actorPermissionsView(scope, authOf(request).actorId, request.params.id),
+      );
+    },
+  );
+
+  // Task_36: commission paths between roles; tasks and messages along them.
+  app.get<{ Querystring: { roleId?: string } }>('/api/commissions', anyone, async (request) =>
+    inTenant(db, request, (scope) =>
+      commissionsView(scope, authOf(request).actorId, request.query.roleId ?? null),
+    ),
+  );
+
+  app.post('/api/commission-paths', action('commission_path.create'), async (request, reply) => {
+    const outcome = await runAction(
+      catalog,
+      request,
+      reply,
+      'commission_path.create',
+      request.body,
+    );
+    if (!outcome) return reply;
+    return reply
+      .code(201)
+      .send(
+        await inTenant(db, request, (scope) =>
+          commissionsView(scope, authOf(request).actorId, null),
+        ),
+      );
+  });
+
+  app.post<{ Params: { id: string } }>(
+    '/api/commission-paths/:id/delete',
+    action('commission_path.delete'),
+    async (request, reply) => {
+      const outcome = await runAction(catalog, request, reply, 'commission_path.delete', {
+        pathId: request.params.id,
+      });
+      if (!outcome) return reply;
+      return inTenant(db, request, (scope) =>
+        commissionsView(scope, authOf(request).actorId, null),
+      );
+    },
+  );
+
+  // The run checks the path to the target role and says why it refuses
+  // (`no_commission_path`); a check before the input would only say "forbidden".
+  app.post('/api/commissions/tasks', anyone, async (request, reply) => {
+    const outcome = await runAction<{ taskId: string }>(
+      catalog,
+      request,
+      reply,
+      'task.commission',
+      request.body,
+    );
+    if (!outcome) return reply;
+    const task = await inTenant(db, request, (scope) => findTaskRow(scope, outcome.taskId));
+    return reply.code(201).send({ id: outcome.taskId, assigneeId: task?.assigneeId ?? null });
+  });
+
+  app.post('/api/commissions/messages', anyone, async (request, reply) => {
+    const outcome = await runAction<{ messageId: string; recipientId: string }>(
+      catalog,
+      request,
+      reply,
+      'message.commission',
+      request.body,
+    );
+    if (!outcome) return reply;
+    return reply.code(201).send({ messageId: outcome.messageId, recipientId: outcome.recipientId });
+  });
 
   // Approvals (Task_08): the inbox, the three outcomes, resubmitting, standing approvals.
   app.get('/api/approvals', anyone, async (request) =>

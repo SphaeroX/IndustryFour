@@ -7,6 +7,7 @@ import {
   isUnitWithin,
   nextRecipient,
   orderCandidates,
+  poolByRole,
   unitLocation,
   WORKLOAD_STATES,
   type ActorRefView,
@@ -21,8 +22,12 @@ import {
   type UnitNode,
 } from '@industryfour/core';
 import type { TenantScope } from '../db/database.ts';
-import { actorPermissions, actors, goals, tasks, taskTypes } from '../db/schema.ts';
-import { listGrants, listUnitNodes, scopeOfRow } from '../permissions/permission-repository.ts';
+import { actors, goals, tasks, taskTypes } from '../db/schema.ts';
+import {
+  listGrants,
+  listTenantGrants,
+  listUnitNodes,
+} from '../permissions/permission-repository.ts';
 import { visibleProjectIds } from '../projects/project-repository.ts';
 
 /** Read side of tasks, goals and task types (Task_07). Writes happen only in ./actions. */
@@ -97,6 +102,7 @@ interface ActorFacts {
   status: string;
   supervisorId: string | null;
   orgUnitId: string | null;
+  roleId: string | null;
   order: number;
 }
 
@@ -110,6 +116,7 @@ async function actorFacts(scope: TenantScope): Promise<ActorFacts[]> {
       status: actors.status,
       supervisorId: actors.supervisorId,
       orgUnitId: actors.orgUnitId,
+      roleId: actors.roleId,
       order: sql<number>`${actors.createdSeq}::int`,
     })
     .from(actors)
@@ -119,24 +126,13 @@ async function actorFacts(scope: TenantScope): Promise<ActorFacts[]> {
 
 /** Actors that hold `task.work` covering their own place (they can take a task). */
 async function workers(scope: TenantScope, facts: readonly ActorFacts[], units: UnitNode[]) {
-  const rows = await scope.tx
-    .select({
-      actorId: actorPermissions.actorId,
-      scopeType: actorPermissions.scopeType,
-      scopeId: actorPermissions.scopeId,
-    })
-    .from(actorPermissions)
-    .where(
-      and(
-        eq(actorPermissions.tenantId, scope.tenantId),
-        eq(actorPermissions.permission, 'task.work'),
-      ),
-    );
+  // Task_33: rights of the role and special rights together.
+  const grants = await listTenantGrants(scope, 'task.work');
   const place = new Map(facts.map((actor) => [actor.id, unitLocation(actor.orgUnitId)]));
   const result = new Set<string>();
-  for (const row of rows) {
-    const location = place.get(row.actorId);
-    if (location && covers(units, scopeOfRow(row), location)) result.add(row.actorId);
+  for (const [actorId, own] of grants) {
+    const location = place.get(actorId);
+    if (location && own.some((grant) => covers(units, grant.scope, location))) result.add(actorId);
   }
   return result;
 }
@@ -186,7 +182,13 @@ async function workloads(scope: TenantScope): Promise<Map<string, number>> {
  */
 export async function orderedCandidates(
   scope: TenantScope,
-  pool: { rule: TaskTypeView['rule']; orgUnitId: string | null; roleTitle: string | null },
+  pool: {
+    rule: TaskTypeView['rule'];
+    orgUnitId: string | null;
+    roleTitle: string | null;
+    /** Task_36: only holders of this role (a task along a commission path). */
+    roleId?: string;
+  },
   creatorId: string | null,
   /** Task_14: only humans (a message the decision AI could not sort goes to a human). */
   options: { humansOnly?: boolean } = {},
@@ -195,24 +197,24 @@ export async function orderedCandidates(
   const units = await listUnitNodes(scope);
   const canWork = await workers(scope, facts, units);
   const load = await workloads(scope);
-  const role = pool.roleTitle?.trim().toLowerCase() ?? null;
-  const candidates: CandidateInfo[] = facts
-    .filter(
-      (actor) =>
-        actor.status === 'active' &&
-        actor.id !== creatorId &&
-        (!options.humansOnly || actor.kind === 'human') &&
-        canWork.has(actor.id) &&
-        (pool.orgUnitId === null ||
-          (actor.orgUnitId !== null && isUnitWithin(units, pool.orgUnitId, actor.orgUnitId))) &&
-        (role === null || actor.roleTitle.trim().toLowerCase() === role),
-    )
-    .map((actor) => ({
-      id: actor.id,
-      kind: actor.kind,
-      workload: load.get(actor.id) ?? 0,
-      order: actor.order,
-    }));
+  const eligible = facts.filter(
+    (actor) =>
+      actor.status === 'active' &&
+      actor.id !== creatorId &&
+      (!options.humansOnly || actor.kind === 'human') &&
+      canWork.has(actor.id) &&
+      (pool.orgUnitId === null ||
+        (actor.orgUnitId !== null && isUnitWithin(units, pool.orgUnitId, actor.orgUnitId))) &&
+      (pool.roleId === undefined || actor.roleId === pool.roleId),
+  );
+  // Task_43: exact holders of the title first, else a lead holding it as a word.
+  const byRole = pool.roleTitle?.trim() ? poolByRole(eligible, pool.roleTitle) : eligible;
+  const candidates: CandidateInfo[] = byRole.map((actor) => ({
+    id: actor.id,
+    kind: actor.kind,
+    workload: load.get(actor.id) ?? 0,
+    order: actor.order,
+  }));
   return orderCandidates(pool.rule, candidates);
 }
 
@@ -282,6 +284,26 @@ export async function listVisibleTasks(scope: TenantScope, actorId: string): Pro
       ),
     )
     .orderBy(desc(tasks.createdSeq));
+}
+
+/** Task_37: the tasks of a goal the actor may see, open or closed, oldest first. */
+export async function listVisibleGoalTasks(
+  scope: TenantScope,
+  actorId: string,
+  goalId: string,
+): Promise<TaskRow[]> {
+  const visibility = await taskVisibility(scope, actorId);
+  return scope.tx
+    .select()
+    .from(tasks)
+    .where(
+      and(
+        eq(tasks.tenantId, scope.tenantId),
+        eq(tasks.goalId, goalId),
+        taskVisibilityFilter(actorId, visibility),
+      ),
+    )
+    .orderBy(asc(tasks.createdSeq));
 }
 
 /** Number of open tasks assigned to the actor (counter of the navigation). */

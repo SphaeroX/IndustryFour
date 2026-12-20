@@ -1,6 +1,9 @@
 import {
   checkPermission,
   checkTemplate,
+  NO_ROLE_CODE,
+  resolveRole,
+  withoutBaseChat,
   resolveRoleTemplate,
   ROLE_TEMPLATE_CODES,
   unitLocation,
@@ -8,6 +11,7 @@ import {
   type ActorView,
   type OrgUnitView,
   type OwnPermissionsView,
+  type RoleView,
   type Scope,
 } from '@industryfour/core';
 import type { MessageKey } from '../i18n/messages.de.ts';
@@ -88,4 +92,35 @@ export function grantableTemplates(
     const resolved = resolveRoleTemplate(code, orgUnitId);
     return resolved.ok && checkTemplate(holder, resolved.grants, units).allowed;
   });
+}
+
+/**
+ * Task_33: roles the viewer may give a new position in this org unit: every
+ * right the role gives there held by the viewer (delegation rule). Never the
+ * CEO role or "Ohne Rolle" (the empty choice); a role with rights of the own
+ * unit needs a unit.
+ */
+export function assignableRoles(
+  own: OwnPermissionsView,
+  viewerId: string,
+  roles: readonly RoleView[],
+  orgUnitId: string | null,
+  units: readonly OrgUnitView[],
+): RoleView[] {
+  const holder = { id: viewerId, active: true, grants: own.grants };
+  return roles.filter((role) => {
+    if (role.isCeo || role.code === NO_ROLE_CODE) return false;
+    if (!orgUnitId && role.entries.some((entry) => entry.scope === 'own_unit')) return false;
+    const grants = withoutBaseChat(resolveRole(role, { kind: 'human', orgUnitId }));
+    return checkTemplate(holder, grants, units).allowed;
+  });
+}
+
+/** How a role is named: a start role by its template's text, an own role by its name. */
+export function roleLabelKey(
+  role: Pick<RoleView, 'code' | 'name'>,
+): { key: MessageKey } | { name: string } {
+  if (role.code === NO_ROLE_CODE) return { key: 'roles.none' };
+  if (role.code) return { key: `roleTitle.${role.code}` as MessageKey };
+  return { name: role.name ?? '' };
 }

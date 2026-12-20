@@ -3,6 +3,7 @@ import {
   chatTaskProposalSchema,
   chatVentureProposalSchema,
   composeAnswer,
+  isPersonnelQuestion,
   knowledgeBlock,
   type ChatAnswerCode,
   type ChatSourceView,
@@ -129,6 +130,24 @@ export function createChatService(options: {
       if (asked.status !== 'done') return asked;
       const text = (question as { question: string }).question.trim();
       const questionId = asked.result.entryId;
+
+      // Task_35: personnel data are never part of the base chat. Always the same
+      // fixed answer, without search and without model: it tells nothing.
+      if (isPersonnelQuestion(text)) {
+        const stored = await system<{ entryId: string }>('chat.answer', {
+          questionId,
+          status: 'personnel',
+          segments: [],
+          sources: [],
+          proposal: null,
+        } satisfies ChatAnswerInput);
+        if (stored.status !== 'done') return stored;
+        return {
+          status: 'done',
+          result: { questionId, answerId: stored.result.entryId },
+          events: [...asked.events, ...stored.events],
+        };
+      }
 
       const found = await run<{ data: KnowledgeHit[] }>('knowledge.search', {
         query: text.slice(0, 500),
@@ -260,6 +279,7 @@ export function createChatService(options: {
           title: hit.title,
           meta: hit.meta,
           ...(hit.at ? { at: hit.at } : {}),
+          ...(hit.sight === 'overview' ? { overview: true as const } : {}),
         })),
         ...figures.map((figure) => ({
           n: figure.n,

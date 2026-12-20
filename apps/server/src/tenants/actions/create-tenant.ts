@@ -2,11 +2,12 @@ import {
   createTenantInputSchema,
   internalMailDomain,
   loginEmailFor,
-  resolveRoleTemplate,
+  resolveRole,
 } from '@industryfour/core';
 import { defineAction } from '../../actions/catalog.ts';
 import { insertActor } from '../../actors/actions/create-actor.ts';
 import { tenants } from '../../db/schema.ts';
+import { createStartRoles } from '../../permissions/actions/role-actions.ts';
 
 /** Role title of the master user, the first human actor of a tenant. */
 export const MASTER_USER_ROLE_TITLE = 'CEO';
@@ -44,10 +45,9 @@ export const createTenantAction = defineAction({
       details: { name: input.tenantName, mailDomain },
     });
     // The master user is the top of the org chart: no supervisor, no org unit. It
-    // gets the template "CEO" (every permission for the whole company): nobody
-    // exists yet who could give it, so this is the one grant without a granter.
-    const ceo = resolveRoleTemplate('ceo', null);
-    if (!ceo.ok) throw new Error('Template ceo must not need an org unit');
+    // gets the role CEO (Task_33: every permission for the whole company, fixed):
+    // nobody exists yet who could give it, so this is the one role without a giver.
+    const ceoRoleId = await createStartRoles(ctx);
     await insertActor(ctx, {
       id: masterActorId,
       kind: 'human',
@@ -58,7 +58,9 @@ export const createTenantAction = defineAction({
       orgUnitId: null,
       password: input.password,
       roleTemplate: 'ceo',
-      grants: ceo.grants,
+      roleId: ceoRoleId,
+      roleGrants: resolveRole({ isCeo: true, entries: [] }, { kind: 'human', orgUnitId: null }),
+      grants: [],
     });
     return { tenantId: ctx.scope.tenantId, actorId: masterActorId };
   },

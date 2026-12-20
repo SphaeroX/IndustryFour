@@ -301,6 +301,27 @@ export const hireFromCatalogInputSchema = s.object({
 });
 export type HireFromCatalogInput = Infer<typeof hireFromCatalogInputSchema>;
 
+/**
+ * Task_43: input of the agent tool `agent_hiring.request`: an agent proposes a
+ * hiring from the catalog. Mission, tools and permissions come from the
+ * template; a human decides (class personnel) and the hiring then runs with
+ * the rights of that human.
+ */
+export const requestHiringInputSchema = s.object({
+  templateCode: s.string({ pattern: AGENT_TEMPLATE_CODE, maxLength: 41 }),
+  displayName: s.string({ maxLength: 100 }),
+  /** Default: the German role title of the template. */
+  roleTitle: s.optional(s.string({ maxLength: 100 })),
+  /** Default: the agent that proposes the hiring. */
+  supervisorId: s.optional(s.uuid({ description: 'Default: you, the agent that proposes it' })),
+  orgUnitId: s.optional(s.uuid()),
+  /** Monthly operating budget in cent; default: the budget of the template. */
+  budgetMinor: s.optional(s.integer({ min: 0, max: MAX_AMOUNT_MINOR })),
+  /** Why the position is needed (shown to the human who decides). */
+  reason: s.optional(s.string({ maxLength: 500 })),
+});
+export type RequestHiringInput = Infer<typeof requestHiringInputSchema>;
+
 /** Where a hiring stands (derived from its requests and the data). */
 export const HIRING_STATES = [
   'awaiting_personnel',

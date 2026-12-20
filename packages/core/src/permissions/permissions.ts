@@ -15,6 +15,8 @@ export const PERMISSIONS = [
   'permission.revoke',
   /** See the permissions of other actors. */
   'permission.read',
+  /** Task_33: create roles and change their entries (they act on every actor of the role). */
+  'role.manage',
   /** Read the audit trail (event log). */
   'audit.read',
   /** Change company settings; the action follows with the settings. */
@@ -29,8 +31,12 @@ export const PERMISSIONS = [
   'task.cancel',
   /** Add task types with their assignment rule (data, not code). */
   'task_type.create',
-  /** Add company goals that tasks refer to. */
+  /** Add company goals that tasks refer to; Task_37: also move and close them. */
   'goal.create',
+  /** Task_37: link the positions responsible for a goal, at their place. */
+  'goal.assign',
+  /** Task_38: change the shared arrangement of the org chart canvas (company-wide). */
+  'canvas.arrange',
   /**
    * Decide approval requests (Task_08) of actors at its place: approve, reject,
    * ask for a revision. Humans only (enforced by the database).

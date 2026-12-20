@@ -145,11 +145,21 @@ function newActor(supervisor: ActorView, orgUnit: OrgUnitView, extra: object = {
 describe('single permissions instead of roles', () => {
   it('a foreman without the hiring permission cannot create an actor, another foreman can', async () => {
     const { firm, halle1, meister1, meister2 } = await company();
-    const revoke = await post(firm.cookie, `/api/actors/${meister1.actor.id}/permissions/revoke`, {
+    // Task_33 (user's decision of 20.12.2026: roles are linked, special rights only add):
+    // a right of the role is not taken at one actor; Meister Eins gets the role
+    // "Ohne Rolle" and keeps his special rights, so he loses the hiring permission.
+    const none = (
+      await get<{ roles: { id: string; code: string | null }[] }>(firm.cookie, '/api/roles')
+    ).body.roles.find((role) => role.code === 'none')!;
+    const reassign = await post(firm.cookie, `/api/actors/${meister1.actor.id}/role`, {
+      roleId: none.id,
+    });
+    expect(reassign.status).toBe(200);
+    const revoke = await post(firm.cookie, `/api/actors/${meister2.actor.id}/permissions/revoke`, {
       permission: 'actor.create',
       ...inUnit(halle1),
     });
-    expect(revoke.status).toBe(200);
+    expect(revoke.status).toBe(422);
 
     const refused = await post(meister1.cookie, '/api/actors', newActor(meister1.actor, halle1));
     expect(refused).toEqual({ status: 403, body: { error: 'forbidden' } });
@@ -204,8 +214,15 @@ describe('single permissions instead of roles', () => {
       // Task_08 (approved by the coordinating session): foreman template got task.work.
       'task.work',
     ]);
+    // Task_35 (changed under the user's mandate of 20.12.2026): every role carries the base
+    // chat at the own place ("Ein genereller Chat ist immer als basic vorhanden für jeden").
     expect((await get<OwnPermissionsView>(leser.cookie, '/api/session/permissions')).body).toEqual({
-      grants: [],
+      grants: [
+        {
+          permission: 'knowledge.search',
+          scope: { type: 'org_unit', id: leser.actor.orgUnitId },
+        },
+      ],
     });
   });
 });
@@ -228,7 +245,11 @@ describe('delegation: nobody gives more than he holds', () => {
       ...inUnit(halle1),
     });
     expect(same.status).toBe(201);
-    expect(same.body.grants).toMatchObject([
+    // Task_35 (changed under the user's mandate of 20.12.2026): every role carries the base
+    // chat at the own place ("Ein genereller Chat ist immer als basic vorhanden für jeden").
+    expect(
+      same.body.grants.filter((grant) => grant.permission !== 'knowledge.search'),
+    ).toMatchObject([
       {
         permission: 'actor.create',
         scope: { type: 'org_unit', id: halle1.id },
@@ -342,6 +363,9 @@ describe('events of permission changes', () => {
       (row) => row.subject_id === leser.actor.id && row.name.startsWith('permission.'),
     );
     const at = `org_unit:${linieA.id}`;
+    // Task_35 (changed under the user's mandate of 20.12.2026): every role carries the base
+    // chat at the own place ("Ein genereller Chat ist immer als basic vorhanden für jeden").
+    const base = `knowledge.search:org_unit:${leser.actor.orgUnitId}`;
     expect(rows.map((row) => [row.name, row.actor_id, row.payload])).toEqual([
       [
         'permission.granted',
@@ -350,8 +374,8 @@ describe('events of permission changes', () => {
           action: 'permission.grant',
           permission: 'actor.create',
           scope: at,
-          before: [],
-          after: [`actor.create:${at}`],
+          before: [base],
+          after: [base, `actor.create:${at}`],
         },
       ],
       [
@@ -361,8 +385,8 @@ describe('events of permission changes', () => {
           action: 'permission.grant',
           permission: 'actor.move',
           scope: at,
-          before: [`actor.create:${at}`],
-          after: [`actor.create:${at}`, `actor.move:${at}`],
+          before: [base, `actor.create:${at}`],
+          after: [base, `actor.create:${at}`, `actor.move:${at}`],
         },
       ],
       [
@@ -372,8 +396,8 @@ describe('events of permission changes', () => {
           action: 'permission.revoke',
           permission: 'actor.create',
           scope: at,
-          before: [`actor.create:${at}`, `actor.move:${at}`],
-          after: [`actor.move:${at}`],
+          before: [base, `actor.create:${at}`, `actor.move:${at}`],
+          after: [base, `actor.move:${at}`],
         },
       ],
     ]);

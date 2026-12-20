@@ -79,12 +79,212 @@ a.link { color: var(--accent-text); font-weight: 500; }
 .form-actions .btn { flex: 1 1 auto; }
 
 /* Organigramm */
-.org-layout { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: var(--space-6); align-items: start; }
-.org-chart { display: grid; gap: var(--space-5); justify-items: center; min-width: 0; }
-.org-top { width: min(320px, 100%); }
-.org-branches { position: relative; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: var(--space-4); width: 100%; padding-top: var(--space-5); border-top: 2px solid var(--border-subtle); }
-.org-branch { display: grid; gap: var(--space-3); align-content: start; min-width: 0; }
-.org-children { display: grid; gap: var(--space-3); margin-left: var(--space-4); padding-left: var(--space-4); border-left: 2px solid var(--border-subtle); }
+/* Organigramm als Knotenfläche (Task_32, Entwurf organigramm#knoten und knoten.html): die Knoten liegen absolut in der Welt, der DOM behält den Baum (display: contents). */
+.org-chart { display: grid; gap: var(--space-4); min-width: 0; }
+.org-hint { display: flex; align-items: flex-start; gap: var(--space-2); margin: 0; }
+.org-hint > .icon { flex: none; margin-top: 2px; }
+.org-stage { position: relative; min-width: 0; }
+.org-canvas { position: relative; overflow: clip; height: max(560px, calc(100vh - 272px)); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); background-color: var(--surface-sunken); background-image: radial-gradient(var(--border-control) 1px, transparent 1px); background-size: 20px 20px; touch-action: none; cursor: grab; }
+.org-canvas.is-drawing { cursor: crosshair; }
+.org-world { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+.org-edges { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; }
+.org-edge { fill: none; stroke: var(--border-control); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.org-edge.is-active { stroke: var(--accent); }
+.org-edge.is-dragging, .org-edge.is-preview { stroke: var(--accent); stroke-dasharray: 6 5; }
+.org-top, .org-branches, .org-branch, .org-children { display: contents; }
+.org-node { position: absolute; box-sizing: border-box; cursor: default; }
+.org-node .position { box-shadow: var(--shadow-raised); background: var(--surface-raised); }
+.org-node .position[aria-current="true"] { background: var(--surface-selected); }
+.org-node-card { border-radius: var(--radius-md); }
+.org-node-card.is-drop-target .position { border-color: var(--accent); box-shadow: 0 0 0 3px var(--focus-ring); }
+.org-node .position-name { flex-wrap: nowrap; }
+.org-node:has(.org-toggle) .position > :last-child { margin-right: 32px; }
+.org-node .position-name-text, .org-node .actor-role { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.org-node-ghost { display: grid; place-items: center; border: 1px dashed var(--accent); border-radius: var(--radius-md); background: var(--surface-base); color: var(--text-secondary); font-size: 13px; }
+.org-port { position: absolute; left: 50%; z-index: 1; width: 12px; height: 12px; margin-left: -6px; padding: 0; border-radius: var(--radius-full); background: var(--surface-raised); border: 2px solid var(--border-control); box-sizing: border-box; }
+.org-port-in { top: -6px; }
+.org-port-out, .org-port-out-static { bottom: -6px; }
+.org-port-out { cursor: crosshair; }
+.org-port-out:hover, .org-port-out:focus-visible { border-color: var(--accent); outline: none; box-shadow: 0 0 0 3px var(--focus-ring); }
+.org-node:has([aria-current="true"]) .org-port { border-color: var(--accent); }
+.org-node .org-toggle { position: absolute; right: var(--space-2); bottom: var(--space-2); z-index: 1; display: inline-flex; gap: 2px; width: auto; min-width: 28px; height: 28px; min-height: 28px; padding: 0 var(--space-1); font-size: 12px; }
+.org-toggle-count { font-variant-numeric: tabular-nums; }
+.org-node-add { position: absolute; left: 50%; top: calc(100% + 12px); z-index: 1; transform: translateX(-50%); border-radius: var(--radius-full); }
+.org-company { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-3) var(--space-4); text-align: left; font: inherit; color: inherit; background: var(--surface-raised); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); box-shadow: var(--shadow-raised); cursor: pointer; }
+.org-company:hover { border-color: var(--border-control); }
+.org-company.is-selected { background: var(--surface-selected); border-color: var(--accent); }
+.org-company:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+.org-company.is-selected .org-port { border-color: var(--accent); }
+.org-company-avatar { display: inline-grid; place-items: center; flex: none; width: 40px; height: 40px; border-radius: var(--radius-md); background: var(--accent-subtle); color: var(--accent); }
+.org-company-avatar-lg { width: 48px; height: 48px; }
+.org-company-text { display: grid; gap: 2px; min-width: 0; }
+.org-company-name { font-weight: 600; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.org-company .actor-role { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 12px; }
+.org-company-meta { display: flex; align-items: center; gap: var(--space-1); font-size: 12px; color: var(--text-secondary); white-space: nowrap; }
+.org-empty { margin-top: var(--space-4); }
+.org-loading { display: grid; align-content: start; justify-items: center; gap: var(--space-8); padding: var(--space-8) var(--space-4); cursor: default; }
+.org-loading-top { width: 220px; }
+.org-loading-row { display: flex; gap: var(--space-6); }
+.org-loading-row > * { width: 220px; flex: none; }
+/* Task_42: the canvas is the main page, also in an empty company (no 320px any more). */
+.org-drag-tip { position: absolute; z-index: 2; white-space: nowrap; font-size: 13px; padding: var(--space-1) var(--space-2); border-radius: var(--radius-sm); background: var(--surface-inverse); color: var(--text-inverse); box-shadow: var(--shadow-overlay); pointer-events: none; }
+.org-zoom { position: absolute; left: var(--space-3); bottom: var(--space-3); display: flex; align-items: center; gap: var(--space-2); padding: var(--space-1); background: var(--surface-raised); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); box-shadow: var(--shadow-raised); cursor: default; }
+.org-zoom-level { min-width: 44px; text-align: center; font-size: 13px; font-variant-numeric: tabular-nums; color: var(--text-secondary); }
+.org-inspector { position: absolute; top: var(--space-3); right: var(--space-3); z-index: 3; width: 360px; max-height: calc(100% - var(--space-6)); overflow: auto; border-radius: var(--radius-lg); box-shadow: var(--shadow-overlay); }
+.org-inspector > .detail { position: static; }
+.org-inspector-close { position: absolute; top: var(--space-2); right: var(--space-2); }
+.org-inspector .detail-head { padding-right: var(--space-6); }
+.org-settings-item { color: inherit; text-decoration: none; }
+.org-settings-icon { display: inline-grid; place-items: center; flex: none; width: 32px; height: 32px; border-radius: var(--radius-md); background: var(--accent-subtle); color: var(--accent); }
+/* Rollen als Knoten (Task_33, Entwurf knoten.html#gesamt): Spalte rechts vom Organigramm, gepunktete Linien von der gewählten Rolle zu ihren Stellen. */
+.org-rolelane-head, .org-goallane-head { position: absolute; display: flex; align-items: center; justify-content: space-between; height: 32px; }
+.org-rolelane-title, .org-modulelane-title, .org-goallane-title { font-size: 12px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--text-secondary); }
+.org-rolecard { display: flex; align-items: center; gap: var(--space-2); padding: 0 var(--space-3) 0 var(--space-4); font: inherit; font-size: 13px; font-weight: 600; text-align: left; color: inherit; background: var(--surface-raised); border: 1px solid var(--border-subtle); border-radius: var(--radius-full); box-shadow: var(--shadow-raised); cursor: pointer; }
+.org-rolecard:hover { border-color: var(--border-control); }
+.org-rolecard.is-fixed { border-color: var(--border-control); }
+.org-rolecard.is-selected { background: var(--surface-selected); border-color: var(--accent); }
+.org-rolecard:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+.org-rolecard > .icon { flex: none; color: var(--accent); }
+.org-rolecard-name { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.org-rolecard-count { font-size: 12px; font-weight: 500; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.org-rolecard-lock { flex: none; color: var(--text-muted); }
+.org-rolecard-avatar { display: inline-grid; place-items: center; flex: none; width: 40px; height: 40px; border-radius: var(--radius-md); background: var(--accent-subtle); color: var(--accent); }
+.org-rolelines { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; }
+.org-roleline { fill: none; stroke: var(--accent); stroke-width: 1.5; stroke-dasharray: 2 5; stroke-linecap: round; }
+/* Eigene Klasse statt .badge: das Zustandsabzeichen der Stelle bleibt das einzige .badge der Karte. */
+.org-node-rolechip { display: inline-flex; align-items: center; gap: var(--space-1); min-width: 0; max-width: 100%; padding: 2px var(--space-2) 2px 6px; border-radius: var(--radius-sm); font-size: 12px; font-weight: 600; line-height: 16px; white-space: nowrap; background: var(--status-neutral-bg); color: var(--status-neutral-fg); }
+.org-node-rolechip .icon { width: 14px; height: 14px; }
+.org-node-rolechip-text { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.org-node-specials { display: inline-flex; align-items: center; gap: 1px; margin-left: var(--space-1); color: var(--status-warning-fg); font-variant-numeric: tabular-nums; }
+.org-node .position > .row { flex-wrap: nowrap; min-width: 0; }
+.org-rights-role { display: flex; align-items: center; gap: var(--space-2); margin: 0; font-weight: 600; }
+.org-rights-role > .icon { color: var(--accent); }
+.org-rights-assign { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--space-2); }
+.org-rights-assign > .field { flex: 1 1 180px; }
+.list-item.is-special .list-title { display: inline-flex; align-items: center; gap: var(--space-1); }
+.org-special-star { color: var(--status-warning-fg); }
+/* Module und Zugriffe per Linie (Task_34, Entwurf knoten.html#zugriff): Spalte rechts der Rollen; blaue Linien Rolle → Modul mit Stufe, orange Linien Person → Modul (Sonderrecht), feste graue Linien der Rolle CEO. */
+.org-module { display: flex; align-items: center; gap: var(--space-2); padding: 0 var(--space-3); font: inherit; text-align: left; color: inherit; background: var(--surface-raised); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); cursor: pointer; }
+.org-module:hover { border-color: var(--border-control); }
+.org-module.is-linked { border-color: var(--status-info-border); background: var(--status-info-bg); }
+.org-module.is-selected { background: var(--surface-selected); border-color: var(--accent); }
+.org-module.is-drop-target { border-color: var(--accent); box-shadow: 0 0 0 3px var(--focus-ring); }
+.org-module:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+.org-module-text { display: flex; flex-direction: column; min-width: 0; }
+.org-module-title { font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.org-module-sub { font-size: 12px; color: var(--text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.org-module-icon { flex: none; display: inline-grid; place-items: center; width: 32px; height: 32px; border-radius: var(--radius-md); background: var(--status-info-bg); color: var(--status-info-fg); }
+.org-module-icon-sm { width: 28px; height: 28px; }
+.org-module-icon-sm .icon { width: 16px; height: 16px; }
+.org-port-module { top: 50%; left: -6px; margin: -6px 0 0; border-radius: 3px; border-color: var(--status-info-fg); }
+.org-port-access { margin: 0; border-radius: 3px; border-color: var(--status-info-fg); cursor: crosshair; }
+.org-port-access:hover, .org-port-access:focus-visible { border-color: var(--accent); outline: none; box-shadow: 0 0 0 3px var(--focus-ring); }
+.org-accesslines { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; }
+.org-access { fill: none; stroke: var(--status-info-fg); stroke-width: 2; }
+.org-access.is-fixed { stroke: var(--text-muted); stroke-width: 1.5; }
+.org-access.is-preview { stroke: var(--accent); stroke-dasharray: 6 5; }
+.org-access-label rect { fill: var(--surface-raised); stroke: var(--status-info-border); }
+.org-access-label text { fill: var(--status-info-fg); font-size: 10px; font-weight: 600; font-family: inherit; }
+.org-special { fill: none; stroke: var(--status-warning-fg); stroke-width: 2; }
+.org-special-label rect { fill: var(--surface-raised); stroke: var(--status-warning-border); }
+.org-special-label text { fill: var(--status-warning-fg); font-size: 10px; font-weight: 600; font-family: inherit; }
+.org-access-toggle { font-size: 12px; }
+.org-access-level { align-items: baseline; flex-wrap: wrap; }
+.org-access-level .field-hint { flex-basis: 100%; margin-left: 24px; }
+.org-details summary { cursor: pointer; font-size: 13px; color: var(--text-secondary); }
+.org-rights { margin: var(--space-2) 0 0; padding-left: var(--space-5); font-size: 13px; }
+.org-access-list .list-item { padding: var(--space-2) var(--space-3); }
+.org-access-name { justify-content: flex-start; align-self: flex-start; padding-left: 0; padding-right: 0; font-weight: 600; }
+.org-special-title { display: flex; align-items: center; gap: var(--space-2); }
+.org-special-title .icon { width: 16px; height: 16px; color: var(--status-warning-fg); }
+.org-access-give { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--space-2); }
+.org-access-give > .field { flex: 1 1 180px; }
+
+/* Basis-Chat, Chat und Aufgaben als Knoten (Task_35, Entwurf knoten.html#chat, #chat-offen): Modul „Chat“ mit Rand status-ok-border und Plakette „Für alle“, feste gepunktete Linien von jeder Rolle; Seitenfeld mit den Datenklassen; der Chat selbst im Seitenfeld (380px). */
+.org-module.is-base { border-color: var(--status-ok-border); }
+.org-module.is-base .org-module-icon { background: var(--status-ok-bg); color: var(--status-ok-fg); }
+.org-module-badge { margin-left: auto; flex: none; }
+.org-module-icon.is-base { background: var(--status-ok-bg); color: var(--status-ok-fg); }
+.org-basechat { fill: none; stroke: var(--status-ok-border); stroke-width: 1.5; stroke-dasharray: 2 4; stroke-linecap: round; }
+.org-chat-classes { display: grid; gap: var(--space-1); margin: 0; }
+.org-chat-class { display: grid; grid-template-columns: 128px 1fr; gap: var(--space-2); padding: var(--space-2) 0; border-bottom: 1px solid var(--border-subtle); font-size: 13px; }
+.org-chat-class:last-child { border-bottom: 0; }
+.org-chat-class dt { font-weight: 600; }
+.org-chat-class dd { margin: 0; color: var(--text-secondary); }
+.org-chat-class.is-strictly_confidential dd { color: var(--status-error-fg); }
+.org-inspector:has(.org-chat-panel) { width: 380px; }
+.org-chat-panel { display: flex; flex-direction: column; gap: var(--space-3); }
+.org-chat-messages { display: flex; flex-direction: column; gap: var(--space-3); max-height: 300px; overflow: auto; }
+.org-chat-panel .chat-compose { padding: 0; border-top: 0; }
+/* Beauftragungswege (Task_36, Entwurf knoten.html#beauftragen): lila Pfeile (actor-agent-fg) links an der Rollenspalte, Schleife „untereinander“; linker Punkt der Rolle zum Ziehen; Ziel beim Ziehen wie ein Modul hervorgehoben. */
+.org-commissionlines { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; }
+.org-commission { fill: none; stroke: var(--actor-agent-fg); stroke-width: 2; }
+.org-commission.is-preview { stroke-dasharray: 5 4; }
+.org-commission-head { fill: var(--actor-agent-fg); }
+.org-port-commission { margin: 0; border-color: var(--actor-agent-fg); cursor: crosshair; }
+.org-port-commission:hover, .org-port-commission:focus-visible { border-color: var(--accent); outline: none; box-shadow: 0 0 0 3px var(--focus-ring); }
+.org-rolecard.is-drop-target { border-color: var(--accent); box-shadow: 0 0 0 3px var(--focus-ring); }
+/* Ziele als Knoten (Task_37, ohne eigenen Entwurf, nach der Knotenfläche): Spalte „Ziele“ links vom Organigramm, Unterziele 20px eingerückt, rechter Punkt zum Ziehen; Zielknoten mit Fahne in status-ok-fg, offene Ziele mit Fortschritt, erreichte mit status-ok-bg, verworfene gedämpft; „+“ rechts am Ziel für ein Unterziel; Linien status-ok-fg gestrichelt vom gewählten Ziel zu seinen Stellen. */
+.org-goal { display: flex; align-items: center; gap: var(--space-2); padding: 0 var(--space-3); font: inherit; text-align: left; color: inherit; background: var(--surface-raised); border: 1px solid var(--border-subtle); border-left: 3px solid var(--status-ok-fg); border-radius: var(--radius-md); box-shadow: var(--shadow-raised); cursor: pointer; box-sizing: border-box; }
+.org-goal:hover { border-color: var(--border-control); border-left-color: var(--status-ok-fg); }
+.org-goal:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+.org-goal > .icon { flex: none; color: var(--status-ok-fg); }
+.org-goal.is-selected { background: var(--surface-selected); border-color: var(--accent); border-left-color: var(--status-ok-fg); }
+.org-goal.is-achieved { background: var(--status-ok-bg); }
+.org-goal.is-dropped { border-left-color: var(--border-control); color: var(--text-muted); }
+.org-goal.is-dropped > .icon { color: var(--text-muted); }
+.org-goal-text { display: grid; min-width: 0; }
+.org-goal-title { font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.org-goal-meta { font-size: 12px; color: var(--text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
+.org-goal-empty { position: absolute; margin: 0; font-size: 13px; }
+.org-goal-add { position: absolute; width: 28px; height: 28px; }
+.org-goallines { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; }
+.org-goalline { fill: none; stroke: var(--status-ok-fg); stroke-width: 2; stroke-dasharray: 6 4; stroke-linecap: round; }
+.org-goalline.is-preview { stroke: var(--accent); }
+.org-port-goal { margin: 0; border-color: var(--status-ok-fg); cursor: crosshair; }
+.org-port-goal:hover, .org-port-goal:focus-visible { border-color: var(--accent); outline: none; box-shadow: 0 0 0 3px var(--focus-ring); }
+.org-goal-avatar { background: var(--status-ok-bg); color: var(--status-ok-fg); }
+.org-goal-link { padding-inline: 0; justify-content: flex-start; font-weight: 600; }
+.org-goal-duty-icon { flex: none; color: var(--status-ok-fg); }
+/* Freie Anordnung (Task_38, ohne eigenen Entwurf, Auftrag des Nutzers „direkt bauen“): jeder Knoten wird am Körper gezogen (Maus nach 4px, Finger nach langem Drücken), rastet auf 8px ein; der gezogene Knoten hebt sich mit Schatten ab; Linien folgen und dürfen über die Spalten hinaus reichen; Unterziele hängen mit einer feinen Linie an ihrem Ziel; „Anordnen“ und „Gemeinsame Anordnung“ stehen neben dem Zoom. */
+.org-world svg { overflow: visible; }
+.org-canvas.is-moving, .org-canvas.is-moving * { cursor: grabbing; }
+.org-node.is-moving { z-index: 5; box-shadow: var(--shadow-raised); opacity: .92; }
+.org-goallinks { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; }
+.org-goallink { fill: none; stroke: var(--status-ok-fg); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; opacity: .6; }
+.org-arrange-ask { display: inline-flex; align-items: center; gap: var(--space-2); }
+.org-arrange-ask-text { font-size: 13px; padding-inline: var(--space-1); }
+/* Rechtsklick-Menü (Task_39, ohne eigenen Entwurf): Karte wie ein Dialog (surface-overlay, shadow-overlay), 240px breit, Kopf 12px/600 text-secondary mit dem Namen des Knotens oder „Hier anlegen“, ab vier Einträgen ein Suchfeld, Einträge 32px hoch, Zeiger und Fokus surface-hover. */
+.org-menu { position: absolute; z-index: 30; width: 240px; padding: var(--space-1); background: var(--surface-overlay); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); box-shadow: var(--shadow-overlay); display: grid; gap: 2px; }
+.org-menu-title { font-size: 12px; font-weight: 600; color: var(--text-secondary); padding: var(--space-1) var(--space-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.org-menu-search { display: flex; align-items: center; gap: var(--space-2); margin: 0 var(--space-1) var(--space-1); padding: 0 var(--space-2); border: 1px solid var(--border-control); border-radius: var(--radius-sm); background: var(--surface-base); color: var(--text-secondary); }
+.org-menu-search input { flex: 1; min-width: 0; height: 30px; border: 0; background: transparent; font: inherit; font-size: 14px; color: var(--text-primary); outline: none; }
+.org-menu-search:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px var(--focus-ring); }
+.org-menu-item { display: flex; align-items: center; min-height: 32px; padding: 0 var(--space-2); border: 0; border-radius: var(--radius-sm); background: transparent; font: inherit; font-size: 14px; color: var(--text-primary); text-align: left; cursor: pointer; }
+.org-menu-item:hover, .org-menu-item:focus-visible { background: var(--surface-hover); outline: none; }
+.org-menu-empty { margin: 0; padding: var(--space-2); font-size: 13px; }
+/* Verknüpfen überall (Task_40, ohne eigenen Entwurf): Modul-Ansichten hängen rechts an einer Person, Karte wie ein Modul (176×44, Rand gestrichelt), Linie gestrichelt in border-control; ein Ziel als Ziel einer Linie bekommt den Fokusrand; Hinweise über der Fläche als schmale Leiste. */
+.org-view { position: absolute; display: flex; align-items: center; gap: var(--space-2); padding: 0 var(--space-3); font: inherit; text-align: left; color: inherit; background: var(--surface-raised); border: 1px dashed var(--border-control); border-radius: var(--radius-md); cursor: pointer; }
+.org-view:hover { border-color: var(--accent); }
+.org-view-of { display: block; font-size: 12px; color: var(--text-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.org-viewlinks { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; }
+.org-viewlink { fill: none; stroke: var(--border-control); stroke-width: 1.5; stroke-dasharray: 4 4; }
+.org-goal.is-drop-target { border-color: var(--accent); box-shadow: 0 0 0 3px var(--focus-ring); }
+.org-notice { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); margin-bottom: var(--space-2); padding: var(--space-1) var(--space-1) var(--space-1) var(--space-3); border: 1px solid var(--status-info-border); background: var(--status-info-bg); border-radius: var(--radius-md); font-size: 14px; }
+.org-notice.is-error { border-color: var(--status-error-border); background: var(--status-error-bg); }
+/* Einstellungen über der Fläche (Task_41, ohne eigenen Entwurf): großes Popup über einem Schleier (scrim), Karte surface-overlay mit shadow-overlay, höchstens 1120px breit und 100vh − 48px hoch, darin der Inhalt der Einstellungsseite; „Schließen“ oben rechts. Einstellungen als Knoten wie Module (200×52), Linien punktiert in accent. */
+/* Arbeitsleiste (Task_42, ohne eigenen Entwurf): oben links über der Fläche wie die Zoomleiste (surface-raised, shadow-raised), Knöpfe ghost klein mit Symbol und Zähler. */
+.org-work { position: absolute; left: var(--space-3); top: var(--space-3); z-index: 5; display: flex; flex-wrap: wrap; align-items: center; gap: 2px; padding: var(--space-1); background: var(--surface-raised); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); box-shadow: var(--shadow-raised); cursor: default; max-width: calc(100% - 2 * var(--space-3)); }
+.org-work-item { gap: var(--space-1); }
+.org-settings-backdrop { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: var(--space-6); background: var(--scrim); }
+.org-settings-dialog { position: relative; width: min(1120px, 100%); max-height: calc(100vh - 48px); overflow: auto; background: var(--surface-overlay); border-radius: var(--radius-lg); box-shadow: var(--shadow-overlay); padding: var(--space-5) var(--space-6) var(--space-6); }
+.org-settings-close { position: sticky; top: 0; float: right; z-index: 1; }
+.org-settings-body > * { max-width: none; }
+.org-setting { position: absolute; display: flex; align-items: center; gap: var(--space-2); padding: 0 var(--space-3); font: inherit; text-align: left; color: inherit; background: var(--surface-raised); border: 1px solid var(--border-control); border-radius: var(--radius-md); cursor: pointer; }
+.org-setting:hover { border-color: var(--accent); }
+.org-settinglinks { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; }
+.org-settinglink { fill: none; stroke: var(--accent); stroke-width: 1.5; stroke-dasharray: 2 4; stroke-linecap: round; opacity: .7; }
+@container app (max-width: 767px) { .org-settings-backdrop { padding: 0; } .org-settings-dialog { max-height: 100vh; height: 100vh; border-radius: 0; padding: var(--space-4); } }
 .position { display: grid; gap: var(--space-2); padding: var(--space-3) var(--space-4); text-align: left; font: inherit; color: inherit; width: 100%; box-sizing: border-box; }
 .position[aria-current="true"] { background: var(--surface-selected); border-color: var(--accent); }
 .position-head { display: flex; align-items: center; gap: var(--space-3); min-width: 0; }
@@ -184,7 +384,6 @@ a.link { color: var(--accent-text); font-weight: 500; }
 /* ---------- Smartphone (Bereich schmaler als 1024px) ---------- */
 /* Organigramm im Aufbau (Ergänzung Task_05): Stellen als Links ohne Unterstreichung, Zweig ein- und ausklappen. */
 a.position { text-decoration: none; }
-.org-toggle { justify-self: start; }
 
 @container app (max-width: 1023px) {
   .shell { grid-template-columns: minmax(0, 1fr); }
@@ -197,10 +396,10 @@ a.position { text-decoration: none; }
   .page { padding: var(--space-4) var(--space-4) var(--space-8); gap: var(--space-5); }
   .page-title { font-size: 19px; line-height: 26px; }
   .desk-only { display: none !important; }
-  .split, .org-layout, .chat-layout, .inbox-layout, .room-bottom { grid-template-columns: minmax(0, 1fr); }
+  .split, .chat-layout, .inbox-layout, .room-bottom { grid-template-columns: minmax(0, 1fr); }
   .detail { position: static; }
-  .org-top { width: 100%; }
-  .org-branches { grid-template-columns: minmax(0, 1fr); border-top: 0; padding-top: 0; }
+  .org-canvas { height: max(420px, calc(100vh - 300px)); touch-action: pan-y; }
+  .org-inspector { position: relative; top: auto; right: auto; width: auto; max-height: none; margin-top: var(--space-4); box-shadow: none; }
   .board { grid-template-columns: minmax(0, 1fr); }
   .field-row { grid-template-columns: minmax(0, 1fr); }
   .room-chat { order: -1; }
@@ -224,7 +423,6 @@ a.position { text-decoration: none; }
   .audit-layout.is-detail-open > .audit-list, .audit-layout:not(.is-detail-open) > .audit-detail { display: none; }
 }
 @container app (min-width: 1024px) and (max-width: 1279px) {
-  .org-layout { grid-template-columns: minmax(0, 1fr) 320px; }
   .inbox-layout { grid-template-columns: 300px minmax(0, 1fr); }
   .audit-layout { grid-template-columns: minmax(0, 1fr) 340px; }
   .chat-layout { grid-template-columns: 240px minmax(0, 1fr); }

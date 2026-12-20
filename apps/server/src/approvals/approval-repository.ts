@@ -11,14 +11,8 @@ import {
   type StandingPeriod,
 } from '@industryfour/core';
 import type { TenantScope } from '../db/database.ts';
-import {
-  actorPermissions,
-  actors,
-  approvals,
-  standingApprovalUses,
-  tenants,
-} from '../db/schema.ts';
-import { listUnitNodes, scopeOfRow } from '../permissions/permission-repository.ts';
+import { actors, approvals, standingApprovalUses, tenants } from '../db/schema.ts';
+import { listTenantGrants, listUnitNodes } from '../permissions/permission-repository.ts';
 
 /** Reads of approvals (Task_08). Every change runs through the approval actions. */
 
@@ -80,24 +74,11 @@ export async function deciderCandidates(
     })
     .from(actors)
     .where(eq(actors.tenantId, scope.tenantId));
-  const grants = await scope.tx
-    .select()
-    .from(actorPermissions)
-    .where(
-      and(
-        eq(actorPermissions.tenantId, scope.tenantId),
-        eq(actorPermissions.permission, 'approval.decide'),
-      ),
-    );
+  // Task_33: rights of the role and special rights together.
+  const grants = await listTenantGrants(scope, 'approval.decide');
   const units = await listUnitNodes(scope);
   return people.map((person) => {
-    const own: Grant[] = grants
-      .filter((grant) => grant.actorId === person.id)
-      .map((grant) => ({
-        permission: grant.permission,
-        scope: scopeOfRow(grant),
-        level: grant.level,
-      }));
+    const own: Grant[] = grants.get(person.id) ?? [];
     const active = person.status === 'active';
     const decision = checkPermissionLevel(
       { id: person.id, active, grants: own },

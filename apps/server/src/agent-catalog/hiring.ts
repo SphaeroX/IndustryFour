@@ -15,6 +15,7 @@ import type { ActionCatalog, ActionOutcome } from '../actions/catalog.ts';
 import { withTenant, type Database, type TenantScope } from '../db/database.ts';
 import { actors, agentHirings, approvals, events, type HiringPlan } from '../db/schema.ts';
 import { loadAgentCatalog } from './template-files.ts';
+import type { FrozenHiringRequest } from './actions/request-hiring.ts';
 
 /**
  * Hiring from the agent catalog (Task_15). Filling a position is a personnel
@@ -193,7 +194,38 @@ export function createHiringService(options: {
     return row?.subjectId ?? null;
   }
 
-  return {
+  /**
+   * Task_43: an approved proposal of an agent (`agent_hiring.request`) becomes
+   * a hiring from the catalog, filed by the human who approved it, with the
+   * mission, tools and permissions of the template. The new position reports
+   * to the proposing agent unless the proposal named another supervisor.
+   */
+  async function hireProposal(tenantId: string, approvalId: string) {
+    const [row] = await withTenant(db, tenantId, (scope) =>
+      scope.tx
+        .select()
+        .from(approvals)
+        .where(and(eq(approvals.tenantId, tenantId), eq(approvals.id, approvalId))),
+    );
+    if (!row || row.actionName !== 'agent_hiring.request') return;
+    if (row.state !== 'approved' || !row.decidedBy || row.decidedByKind !== 'human') return;
+    const proposal = row.input as unknown as FrozenHiringRequest;
+    const { templates } = await load();
+    const template = templates.find((item) => item.code === proposal.templateCode);
+    if (!template) return;
+    await this_.hire(tenantId, row.decidedBy, {
+      templateCode: template.code,
+      displayName: proposal.displayName,
+      ...(proposal.roleTitle ? { roleTitle: proposal.roleTitle } : {}),
+      supervisorId: proposal.supervisorId ?? row.requesterId,
+      ...(proposal.orgUnitId ? { orgUnitId: proposal.orgUnitId } : {}),
+      mission: template.mission.de,
+      tools: template.tools,
+      budgetMinor: proposal.amountMinor ?? proposal.budgetMinor ?? template.budget.amountMinor,
+    });
+  }
+
+  const this_: HiringService = {
     async catalogView(tenantId, actorId) {
       const { templates, problems } = await load();
       return withTenant(db, tenantId, async (scope) => {
@@ -279,6 +311,7 @@ export function createHiringService(options: {
     },
 
     async afterDecision(tenantId, approvalId) {
+      await hireProposal(tenantId, approvalId);
       const waiting = await withTenant(db, tenantId, (scope) =>
         scope.tx
           .select()
@@ -319,4 +352,5 @@ export function createHiringService(options: {
       }
     },
   };
+  return this_;
 }

@@ -12,6 +12,8 @@ const actorColumns = {
   status: actors.status,
   supervisorId: actors.supervisorId,
   orgUnitId: actors.orgUnitId,
+  // Task_33: the role of the actor (the role lane of the org chart).
+  roleId: actors.roleId,
 };
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;

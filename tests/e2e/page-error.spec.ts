@@ -36,8 +36,9 @@ test('a page that fails to draw keeps the navigation and offers a reload', async
 
   // The navigation still works and the next page draws normally.
   // Side navigation on the desktop, bottom navigation on the phone.
-  await page.locator('nav a[href="/tasks"]:visible').first().click();
-  await expect(page).toHaveURL(/\/tasks$/);
+  // Task_42: the navigation holds org chart, project rooms and control room only.
+  await page.locator('nav a[href="/project-rooms"]:visible').first().click();
+  await expect(page).toHaveURL(/\/project-rooms$/);
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
   await expect(page.getByText('Diese Seite ließ sich nicht anzeigen')).toHaveCount(0);
 
