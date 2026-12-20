@@ -1,0 +1,116 @@
+# Task_35: Basis-Chat für alle, Chat und Aufgaben als Knoten (Research)
+
+> ## ⚠️ PFLICHT – BEVOR DU IRGENDETWAS ANDERES TUST
+>
+> 1. **Lies als Allererstes die Datei `AGENTS.md` im übergeordneten Ordner `Roadmap/`** (von hier: `../AGENTS.md`) und befolge sie strikt.
+> 2. **Deine allererste Aktion** ist, diese Datei in `RUN_Task_35.md` umzubenennen, um den Task als laufend zu markieren. Das passiert **noch bevor irgendein Code geschrieben** wird.
+
+## Ziel
+
+Jede Rolle hat immer einen Basis-Chat: Er kennt die ganze Firma im Überblick und nennt seine Quellen, gibt Einzelheiten aber nur aus Modulen, auf die die Rolle Zugriff hat, und nie Personaldaten. So bekommt ein Mitarbeiter an der Anlage, was er zu einem Produkt für Qualität und Weiterlernen braucht, aber nicht, was ein Kollege verdient. Chat und Aufgaben werden Knoten und öffnen sich im Seitenfeld.
+
+## Kontext & Abhängigkeiten
+
+- **Voraussetzung:** Task_34 archiviert (Module und Zugriffe).
+- **Auftrag des Nutzers (20.12.2026):** Die ganze Oberfläche wird eine Fläche aus Knoten: ganz oben das Unternehmen mit den Einstellungen, darunter der CEO und alle Stellen. Zugriffe werden **je Rolle** grafisch verknüpft (CEO, Teamleiter, Mitarbeiter …); einzelne Personen können **Sonderrechte** zusätzlich zur Rolle haben. Chat und Aufgaben sind Knoten. Ein **Basis-Chat** ist für jede Rolle immer da: informativ, Überblick über alles, ohne Einzelheiten, nie Personaldaten. Der **CEO hat immer alle Rechte**. Rollen und Agenten **beauftragen sich gegenseitig** und kommunizieren untereinander. Aufteilung in Task_32 bis Task_36 mit Zustimmung des Nutzers vom 20.12.2026 („Passt so, teile den Task auf“).
+- **Design (abgenommen am 20.12.2026):** `docs/design/screens/knoten.html` (Entwurf 3) und für „+“ und Unterordnen per Linie `docs/design/screens/organigramm.html#knoten`, `#knoten-verbinden`, `#knoten-zuordnen`, `#knoten-anlegen`; Werte in `docs/design.md`, Abschnitte „Entwurf aus Task_32“, „Entwurf 2 …“ und „Entwurf 3 …“.
+- **Relevantes Vorwissen:** `docs/Konzept.md`, Abschnitte 5.2 (Wissensdatenbank), 5.3 (Zentraler Chat) und 5.7 (Datenklassen öffentlich, intern, vertraulich, streng vertraulich); Task_13 (Zentraler Chat mit Wissensabruf), Task_10 (Platzhalter), Task_09 (Modell-Schicht, Datenklassen), Task_07 (Aufgaben).
+
+## Research vorab
+
+Vom Nutzer für diesen Task gewählt. Vor dem ersten Code (aber nach der `RUN_`-Umbenennung) wird die Theorie aufgearbeitet. Erst wenn die Aufarbeitung steht, beginnen die Umsetzungsschritte.
+
+**Aufarbeitung:** `docs/research/Task_35-basis-chat.md` (entsteht in diesem Task)
+
+- **Zu klärende Fragen:**
+  - Was heißt „im Überblick, ohne Einzelheiten“ prüfbar? Varianten: Filter der Quellen nach Datenklasse vor der Suche, Zusammenfassen statt Zitieren, feste Felder je Dokumenttyp, die als Überblick gelten. Welche Variante lässt sich mit dem Testmodell ohne echten Anbieter belegen?
+  - Wie wird verhindert, dass der Chat aus Überblicksquellen Einzelheiten zusammensetzt (z. B. Gehalt aus mehreren internen Hinweisen erschließen)?
+  - Wie werden Quellen den Modulen zugeordnet, damit „vertraulich nur mit Zugriff der Rolle“ prüfbar ist, und wie wird Personal sicher ausgeschlossen, auch in Postfach und Projekträumen?
+  - Wie antwortet der Chat bei einer verbotenen Frage (freundlich, ohne zu verraten, ob es Daten gibt)?
+  - Welche Testfälle (Fragen mit erwarteter erlaubter oder verweigerter Antwort) bilden das Testorakel?
+- **Vorgegebene Quellen / Normen / Referenzwerte:** nur als Lesetipp: Literatur zu zugriffsgesteuertem Wissensabruf (Retrieval mit Zugriffsfiltern), OWASP Top 10 für LLM-Anwendungen (Abfluss sensibler Daten), die eigene Aufarbeitung zu Platzhaltern (`docs/research/Task_10-platzhalter-verfahren.md`).
+- **Freigabe durch den Nutzer vor der Umsetzung:** ja – die Regel „Überblick vs. Einzelheit“ und das Testorakel vor dem Code vorlegen
+
+Vorgehen:
+
+1. Recherchieren (Websuche, Fachliteratur, Dokumentation, Papers). Quellen mit Link notieren; keine Formel ohne Quelle oder eigene Herleitung übernehmen.
+2. Die Theorie in `docs/research/Task_35-basis-chat.md` aufarbeiten: Modell, betrachtete Varianten mit Vor- und Nachteilen, gewählter Ansatz mit Begründung, Gültigkeitsgrenzen und Annahmen, Fallstricke.
+3. **Testorakel ableiten:** Referenzwerte, Grenzfälle oder Entscheidungstabellen festhalten, gegen die die Tests in `tests/` prüfen. Die Tests prüfen gegen diese Werte, nicht gegen die eigene Implementierung.
+4. Weicht das Ergebnis vom Plan dieses Tasks ab, Umsetzungsschritte und Akzeptanzkriterien anpassen und den Nutzer informieren, bevor Code entsteht. Ist oben eine Freigabe verlangt, die Aufarbeitung dem Nutzer vorlegen und erst nach seiner ausdrücklichen Zustimmung mit der Umsetzung beginnen.
+5. Link auf die Aufarbeitung hier eintragen.
+
+## Umfang
+
+**Gehört dazu:**
+
+- Basis-Chat für jede Rolle, fest und nicht entziehbar; Antworten nach Datenklasse: öffentlich mit Einzelheiten, intern im Überblick, vertraulich nur bei Zugriff der Rolle auf das Modul der Quelle, streng vertraulich nie; Modul Personal nie über den Basis-Chat.
+- Einstellung am Unternehmensknoten „Basis-Chat“ (was er beantwortet), im Rahmen der Aufarbeitung.
+- Chat-Knoten mit Plakette „Für alle“ und festen gepunkteten Linien zu jeder Rolle; Seitenfeld mit Erklärung nach Datenklassen; „Chat öffnen“ zeigt den Chat im Seitenfeld (380px) mit Quellen.
+- Aufgaben-Knoten mit Anzahl offener Aufgaben; öffnet die eigene Aufgabenliste im Seitenfeld. Chat und Aufgaben verschwinden aus der schmalen Navigation.
+- Agenten nutzen den Basis-Chat über ihr Werkzeug `knowledge.search` mit denselben Grenzen.
+
+**Gehört nicht dazu:**
+
+- Neue Modellanbieter; Läufe mit echten Modellen ohne Absprache mit dem Nutzer.
+
+## Hinweise und Tipps
+
+- Gefiltert wird vor dem Modellaufruf, nie erst in der Antwort: Was das Modell nicht sieht, kann es nicht verraten.
+- Tests nur mit dem Testmodell (`AGENTS.md`, Regel 1).
+
+## Umsetzungsschritte
+
+1. Research abschließen, Regel und Testorakel dem Nutzer vorlegen.
+2. Quellenfilter nach Datenklasse, Modul und Rolle (Tests zuerst).
+3. Verweigerte Fragen, Antworttexte.
+4. Chat- und Aufgaben-Knoten, Seitenfelder, Navigation.
+5. Doku.
+
+## Tests
+
+Alle Tests dieses Tasks werden permanent in `tests/` im Hauptverzeichnis des Projekts abgelegt (siehe `AGENTS.md`).
+
+Task-Testbefehl: `npx vitest run tests/unit/knowledge && npx vitest run --project integration tests/integration/knowledge && npx playwright test tests/e2e/base-chat.spec.ts`
+
+- Rolle Mitarbeiter fragt nach der Prüfanweisung eines Produkts und bekommt die Antwort mit Quelle.
+- Rolle Mitarbeiter fragt nach einem Gehalt und bekommt eine Verweigerung, die nicht verrät, ob es Daten gibt; keine Personalquelle erreicht das Modell.
+- Vertrauliche Quellen erscheinen nur, wenn die Rolle Zugriff auf das Modul hat.
+- Streng vertrauliche Quellen erscheinen im Basis-Chat nie, auch nicht für Agenten.
+- Der Basis-Chat lässt sich keiner Rolle entziehen.
+- Chat und Aufgaben öffnen sich aus ihren Knoten im Seitenfeld.
+
+## Akzeptanzkriterien
+
+Der Task gilt erst als fertig, wenn alle Punkte erfüllt und durch Tests oder einen konkreten Befehl belegt sind:
+
+- [ ] Research abgeschlossen, verlinkt und vom Nutzer freigegeben.
+- [ ] Alle unter „Tests“ genannten Fälle laufen grün.
+- [ ] Im Browser: als Mitarbeiterin die Produktfrage und die Gehaltsfrage aus dem Entwurf (`knoten.html#chat-offen`) nachstellen.
+
+## Offene Fragen / Annahmen
+
+- Annahme: Der CEO nutzt denselben Chat, sieht aber wegen seiner Rolle alles.
+
+## Notizen zu diesem Task
+
+Taskspezifische Informationen während der Arbeit hier festhalten. Taskübergreifendes gehört in `Roadmap/README.md`.
+
+## Abschluss-Checkliste
+
+Reihenfolge und Details stehen in `AGENTS.md`, Abschnitt "Abschluss- und Archivierungs-Workflow".
+
+- [ ] Falls vorhanden: "Research vorab" abgeschlossen und verlinkt
+- [ ] Alle Akzeptanzkriterien erfüllt, Tests liegen permanent in `tests/` und laufen grün
+- [ ] Abschnitt "Erkenntnisse für Folge-Agenten" unten ausgefüllt
+- [ ] Folge-Tasks und `Roadmap/README.md` geprüft und bei Bedarf angepasst
+- [ ] Datei ohne `RUN_` nach `Roadmap/Archiv/` verschoben
+
+## Erkenntnisse für Folge-Agenten
+
+Vor der Archivierung vom Agenten auszufüllen. Schreibe so, dass ein Agent, der diesen Task nie gesehen hat, davon bei späteren Tasks profitiert:
+
+- **Umgesetzt (und Abweichungen vom Plan):**
+- **Learnings & Stolpersteine:**
+- **Wichtige Entscheidungen und ihre Gründe:**
+- **Auswirkungen auf Folge-Tasks:**
+- **Hinweise zu Tests und Befehlen:**
