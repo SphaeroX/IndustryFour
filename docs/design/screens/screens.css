@@ -794,7 +794,7 @@ a.position { text-decoration: none; }
 }
 .page-canvas { max-width: none; padding: 0; gap: 0; }
 .org-stage-full { height: calc(100vh - 61px); }
-.org-canvas-full { height: 100%; min-height: 0; border: 0; border-radius: 0; padding: 72px var(--space-6) 72px; box-sizing: border-box; }
+.org-canvas-full { height: 100%; min-height: 0; border: 0; border-radius: 0; padding: 72px var(--space-4) 72px; box-sizing: border-box; }
 .org-world.is-zoom-90 { transform: scale(0.9); }
 .org-toolbar { position: absolute; display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); padding: var(--space-1) var(--space-2); background: var(--surface-raised); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); box-shadow: var(--shadow-raised); z-index: 2; }
 .org-toolbar-top { left: var(--space-3); top: var(--space-3); }
@@ -828,7 +828,7 @@ a.position { text-decoration: none; }
 .org-access { fill: none; stroke: var(--status-info-fg); stroke-width: 2; }
 .org-access.is-preview { stroke: var(--accent); stroke-dasharray: 6 5; }
 .org-access-label rect { fill: var(--surface-raised); stroke: var(--status-info-border); }
-.org-access-label text { fill: var(--status-info-fg); font-size: 11px; font-weight: 600; font-family: inherit; }
+.org-access-label text { fill: var(--status-info-fg); font-size: 10px; font-weight: 600; font-family: inherit; }
 .org-access-list .list-item, .org-settings-list .list-item { padding: var(--space-2) var(--space-3); }
 .org-details summary { cursor: pointer; font-size: 13px; color: var(--text-secondary); }
 .org-rights { margin: var(--space-2) 0 0; padding-left: var(--space-5); font-size: 13px; }
@@ -843,4 +843,34 @@ a.position { text-decoration: none; }
   .org-chip { width: 32px; padding: 0; justify-content: center; }
   .org-toolbar-view { display: none; }
   .org-stage-full .org-inspector { position: relative; top: auto; right: auto; width: auto; margin: var(--space-4); }
+}
+/* Knoten-Oberfläche, Entwurf 3 (Task_32): Rollen als Knoten, Basis-Chat, Chat im Seitenfeld. */
+.org-world.is-zoom-85 { transform: scale(0.85); }
+.org-stage-full .org-inspector { width: 320px; }
+.org-stage-full .org-inspector-chat { width: 380px; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: var(--space-3); bottom: var(--space-3); }
+.org-node-role { display: inline-flex; align-items: center; gap: var(--space-1); }
+.org-node-role .icon, .org-role-body .icon { width: 14px; height: 14px; }
+.org-role { position: absolute; box-sizing: border-box; background: var(--surface-raised); border: 1px solid var(--border-subtle); border-radius: 999px; }
+.org-role.is-selected { background: var(--surface-selected); border-color: var(--accent); }
+.org-role.is-fixed { border-color: var(--border-control); }
+.org-role-body { display: flex; align-items: center; gap: var(--space-2); height: 100%; padding: 0 var(--space-3) 0 var(--space-4); color: inherit; text-decoration: none; font-size: 13px; font-weight: 600; }
+.org-role-title { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.org-role-count { font-size: 12px; font-weight: 500; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.org-role-lock { display: inline-flex; color: var(--text-muted); }
+.org-port-role-in { top: 50%; left: -6px; margin: -6px 0 0; }
+.org-role .org-port-access { right: -6px; }
+.org-role-icon { background: var(--accent-subtle); color: var(--accent-text); }
+.org-member { fill: none; stroke: var(--accent); stroke-width: 1.5; stroke-dasharray: 2 4; stroke-linecap: round; }
+.org-base { fill: none; stroke: var(--status-ok-border); stroke-width: 1.5; stroke-dasharray: 2 4; stroke-linecap: round; }
+.org-access.is-fixed { stroke: var(--text-muted); stroke-width: 1.5; }
+.org-module.is-base { border-color: var(--status-ok-border); }
+.org-module-badge { margin-left: auto; flex: none; font-size: 11px; }
+.org-text { margin: 0; font-size: 14px; color: var(--text-secondary); }
+.org-wrap { white-space: normal; }
+.org-chat-scroll { display: grid; gap: var(--space-4); align-content: start; overflow: auto; min-height: 0; padding-right: var(--space-1); }
+.org-chat-scroll .msg-bubble { font-size: 14px; }
+.org-chat-compose { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-2); }
+@container app (max-width: 1023px) {
+  .org-world.is-zoom-85 { transform: scale(0.3); }
+  .org-stage-full .org-inspector, .org-stage-full .org-inspector-chat { width: auto; }
 }

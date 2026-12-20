@@ -471,6 +471,15 @@ Vorgelegt am 20.12.2026, **noch nicht abgenommen**. Datei `screens/knoten.html`,
 - **Module und Daten:** Spalte rechts in einem gestrichelten Rahmen (`surface-base`), Modulknoten 196 × 56px mit Symbol auf `status-info-bg`. Zugriffspunkte eckig in `status-info-fg` (rechts an jeder Stelle, links an jedem Modul).
 - **Zugriffslinien:** Kurven 2px `status-info-fg` mit Plakette der Stufe („Nutzen“, „Ansehen“, „Bearbeiten“); verknüpfte Module `status-info-bg`. Beim Ziehen gestrichelt `accent`, Ziel mit Fokusring. Formular „Zugriff auf <Modul>“ mit Stufe, Gültig für, aufklappbaren Einzelrechten und dem Hinweis zur Delegationsregel.
 
+### Entwurf 3 aus Task_32: Rollen, Basis-Chat, Chat und Aufgaben als Knoten (zur Abnahme durch den Nutzer)
+
+Vorgelegt am 20.12.2026, **noch nicht abgenommen**. Ersetzt die Zustände von Entwurf 2 in `screens/knoten.html`: `#gesamt` (Rolle gewählt), `#unternehmen`, `#ceo`, `#zugriff` (Linie Rolle → Modul), `#chat` (Basis-Chat erklärt), `#chat-offen` (Frage an der Anlage). Stile in `screens.css`, Abschnitt „Knoten-Oberfläche, Entwurf 3“.
+
+- **Rollen:** Spalte „Rollen“ zwischen Stellen und Modulen; Rollenknoten als Pille (150 × 40px) mit Symbol `BadgeCheck`, Anzahl der Stellen; CEO mit Schloss statt Anzahl. Jede Stelle zeigt ihre Rolle als Feld unten. Gewählte Rolle: Linien zu ihren Stellen gepunktet in `accent`, Zugriffslinien zu Modulen mit Stufe.
+- **Basis-Chat:** Modulknoten „Chat“ mit Rand `status-ok-border` und Plakette „Für alle“; von jeder Rolle eine feste gepunktete Linie in `status-ok-border`. Seitenfeld mit den Datenklassen (öffentlich ja, intern im Überblick, vertraulich nur mit Zugriff der Rolle, streng vertraulich nie) und dem Hinweis „Nie im Basis-Chat: Personal“.
+- **CEO:** Info-Hinweis „Alle Rechte, fest“; Linien zu allen Modulen in `text-muted` ohne Stufe, kein Entfernen.
+- **Chat im Seitenfeld:** 380px, Nachrichten wie im Screen „Chat“ mit Quellen; Eingabe unten.
+
 ## Kontraste (gemessen, WCAG 2.1)
 
 Text mindestens 4,5:1, Bedienelemente, Fokusrahmen und Symbole mindestens 3:1. Alle Paare erfüllen AA in beiden Schemata.
