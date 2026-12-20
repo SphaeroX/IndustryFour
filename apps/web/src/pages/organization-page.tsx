@@ -85,6 +85,7 @@ import {
 } from '../lib/org-chart.ts';
 import { OrgCanvas } from './org-canvas.tsx';
 import { CreateRolePanel, RoleDetail, roleLane, roleName } from './org-roles.tsx';
+import { ChatDetail, ChatPanel, OwnTasks } from './org-chat.tsx';
 import { AccessPanel, ModuleDetail, useAccessDrag, type AccessTarget } from './org-modules.tsx';
 import { FormPanel, useSave } from './org-forms.tsx';
 import {
@@ -113,6 +114,8 @@ type Load =
       period: string | null;
       /** Task_33: the roles of the company (null: not loaded, the chart shows without). */
       roles: RolesView | null;
+      /** Task_35: open tasks of the viewer, shown at the node "Aufgaben". */
+      openTasks: number | null;
     };
 
 /** Side panel next to the chart; without one it shows the selected position. */
@@ -173,9 +176,13 @@ export function OrganizationPage() {
   const [selectedRoleId, setSelectedRoleId] = useState<string | null>(null);
   /** Task_34: a module node is selected (who has access in the inspector). */
   const [selectedModule, setSelectedModule] = useState<ModuleCode | null>(null);
+  /** Task_35: the chat itself open in the side panel (from the node "Chat"). */
+  const [chatOpen, setChatOpen] = useState(false);
   /** Task_34: "Alle Zugriffe" instead of only those of the selection. */
   const [showAllAccess, setShowAllAccess] = useState(false);
   const accessDrag = useAccessDrag((roleId, module) => {
+    // Task_35: the chat is the base chat of every role, no line is drawn to it.
+    if (module === 'chat') return;
     focusPending.current = true;
     setPendingMove(null);
     setPanel({ kind: 'access', target: { kind: 'role', roleId }, ...(module ? { module } : {}) });
@@ -186,11 +193,12 @@ export function OrganizationPage() {
   const focusPending = useRef(false);
 
   const reload = useCallback(async () => {
-    const [chart, actors, own, roles] = await Promise.all([
+    const [chart, actors, own, roles, summary] = await Promise.all([
       api.getOrgChart(),
       api.listActors(),
       api.getOwnPermissions(),
       api.getRoles(),
+      api.getTaskSummary(),
     ]);
     if (!chart.ok || !actors.ok || !own.ok) return setLoad({ status: 'error' });
     // Budgets are extra: without the right or on a failure the chart shows without them.
@@ -206,6 +214,7 @@ export function OrganizationPage() {
       ),
       period: costs?.ok ? costs.data.period : null,
       roles: roles.ok ? roles.data : null,
+      openTasks: summary.ok ? summary.data.open : null,
     });
   }, []);
 
@@ -523,6 +532,7 @@ export function OrganizationPage() {
                         ...(selectedModule ? { module: selectedModule } : {}),
                       },
                       selectedModule,
+                      openTasks: load.status === 'ready' ? load.openTasks : null,
                       showAll: showAllAccess,
                       onToggleAll: () => setShowAllAccess((value) => !value),
                       onSelectModule: (module) => {
@@ -530,6 +540,7 @@ export function OrganizationPage() {
                         setPanel(null);
                         setCompanySelected(false);
                         setSelectedRoleId(null);
+                        setChatOpen(false);
                         setSelectedModule(module);
                         if (selectedId) navigate('/organization');
                       },
@@ -562,6 +573,7 @@ export function OrganizationPage() {
                         setCompanySelected(false);
                         setSelectedRoleId(null);
                         setSelectedModule(null);
+                        setChatOpen(false);
                         navigate('/organization');
                       }}
                     >
@@ -685,9 +697,31 @@ export function OrganizationPage() {
         />
       );
     }
+    if (selectedModule === 'chat' && !selectedId) {
+      return chatOpen ? (
+        <ChatPanel
+          panelRef={detailRef}
+          viewer={{
+            id: viewerId,
+            displayName:
+              session.status === 'authenticated' ? session.session.actor.displayName : '',
+          }}
+          roles={roles}
+        />
+      ) : (
+        <ChatDetail
+          panelRef={detailRef}
+          onOpen={() => {
+            focusPending.current = true;
+            setChatOpen(true);
+          }}
+        />
+      );
+    }
     if (selectedModule && roles && !selectedId) {
       return (
         <ModuleDetail
+          {...(selectedModule === 'tasks' ? { top: <OwnTasks /> } : {})}
           key={selectedModule}
           module={selectedModule}
           view={roles}

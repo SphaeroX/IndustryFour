@@ -199,6 +199,23 @@ a.link { color: var(--accent-text); font-weight: 500; }
 .org-special-title .icon { width: 16px; height: 16px; color: var(--status-warning-fg); }
 .org-access-give { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--space-2); }
 .org-access-give > .field { flex: 1 1 180px; }
+
+/* Basis-Chat, Chat und Aufgaben als Knoten (Task_35, Entwurf knoten.html#chat, #chat-offen): Modul „Chat“ mit Rand status-ok-border und Plakette „Für alle“, feste gepunktete Linien von jeder Rolle; Seitenfeld mit den Datenklassen; der Chat selbst im Seitenfeld (380px). */
+.org-module.is-base { border-color: var(--status-ok-border); }
+.org-module.is-base .org-module-icon { background: var(--status-ok-bg); color: var(--status-ok-fg); }
+.org-module-badge { margin-left: auto; flex: none; }
+.org-module-icon.is-base { background: var(--status-ok-bg); color: var(--status-ok-fg); }
+.org-basechat { fill: none; stroke: var(--status-ok-border); stroke-width: 1.5; stroke-dasharray: 2 4; stroke-linecap: round; }
+.org-chat-classes { display: grid; gap: var(--space-1); margin: 0; }
+.org-chat-class { display: grid; grid-template-columns: 128px 1fr; gap: var(--space-2); padding: var(--space-2) 0; border-bottom: 1px solid var(--border-subtle); font-size: 13px; }
+.org-chat-class:last-child { border-bottom: 0; }
+.org-chat-class dt { font-weight: 600; }
+.org-chat-class dd { margin: 0; color: var(--text-secondary); }
+.org-chat-class.is-strictly_confidential dd { color: var(--status-error-fg); }
+.org-inspector:has(.org-chat-panel) { width: 380px; }
+.org-chat-panel { display: flex; flex-direction: column; gap: var(--space-3); }
+.org-chat-messages { display: flex; flex-direction: column; gap: var(--space-3); max-height: 300px; overflow: auto; }
+.org-chat-panel .chat-compose { padding: 0; border-top: 0; }
 .position { display: grid; gap: var(--space-2); padding: var(--space-3) var(--space-4); text-align: left; font: inherit; color: inherit; width: 100%; box-sizing: border-box; }
 .position[aria-current="true"] { background: var(--surface-selected); border-color: var(--accent); }
 .position-head { display: flex; align-items: center; gap: var(--space-3); min-width: 0; }

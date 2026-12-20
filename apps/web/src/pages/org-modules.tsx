@@ -75,6 +75,14 @@ export function moduleName(i18n: T, module: ModuleCode): string {
   return i18n.t(`modules.${module}.name` as 'modules.chat.name');
 }
 
+/** Task_35: the chat is the base, the tasks show the open count of the viewer. */
+function moduleSub(i18n: T, module: ModuleCode, openTasks: number | null | undefined): string {
+  if (module === 'chat') return i18n.t('basechat.sub');
+  if (module === 'tasks' && typeof openTasks === 'number')
+    return i18n.t('tasknode.open', { count: openTasks });
+  return i18n.t(`modules.${module}.sub` as 'modules.chat.sub');
+}
+
 export function levelText(i18n: T, level: LineLevel): string {
   return i18n.t(`access.level.${level}` as 'access.level.view');
 }
@@ -95,6 +103,8 @@ export interface ModuleLaneProps {
   /** A line was drawn from a role to a module. */
   onDrop: (roleId: string, module: ModuleCode) => void;
   i18n: T;
+  /** Task_35: open tasks of the viewer, shown at the node "Aufgaben". */
+  openTasks?: number | null;
 }
 
 /** Where the lines start: right edge of a role card or of a position node. */
@@ -119,7 +129,24 @@ export function ModuleLane(props: {
 }) {
   const { lane, origin, chart, anchors, drag } = props;
   const { i18n, view } = lane;
-  const lines = accessLines(view, lane.selection, lane.showAll);
+  // Task_35: the chat is the base chat of every role; its fixed lines are drawn apart.
+  const lines = accessLines(view, lane.selection, lane.showAll).filter(
+    (line) => line.module !== 'chat',
+  );
+  const chatEnd = { x: origin.x, y: moduleY(origin, 'chat') + MODULE_HEIGHT / 2 };
+  const baseLines = view.roles.flatMap((role) => {
+    const start = anchors.role(role.id);
+    if (!start) return [];
+    const mid = (start.x + chatEnd.x) / 2;
+    return [
+      <path
+        key={`base-${role.id}`}
+        className="org-basechat"
+        data-line={`${role.id}>chat`}
+        d={`M ${start.x} ${start.y} C ${mid} ${start.y}, ${mid} ${chatEnd.y}, ${chatEnd.x} ${chatEnd.y}`}
+      />,
+    ];
+  });
   const linked = new Set(lines.map((line) => line.module));
   const paths: ReactNode[] = [];
   const labels: ReactNode[] = [];
@@ -174,6 +201,7 @@ export function ModuleLane(props: {
         aria-hidden="true"
         focusable="false"
       >
+        {baseLines}
         {paths}
         {labels}
         {drag ? (
@@ -200,7 +228,8 @@ export function ModuleLane(props: {
       {MODULE_CODES.map((module) => {
         const Icon = MODULE_ICONS[module];
         const classes = ['org-node', 'org-module'];
-        if (linked.has(module)) classes.push('is-linked');
+        if (module === 'chat') classes.push('is-base');
+        else if (linked.has(module)) classes.push('is-linked');
         if (lane.selectedModule === module) classes.push('is-selected');
         if (drag?.over === module) classes.push('is-drop-target');
         return (
@@ -224,10 +253,11 @@ export function ModuleLane(props: {
             </span>
             <span className="org-module-text">
               <span className="org-module-title">{moduleName(i18n, module)}</span>
-              <span className="org-module-sub">
-                {i18n.t(`modules.${module}.sub` as 'modules.chat.sub')}
-              </span>
+              <span className="org-module-sub">{moduleSub(i18n, module, lane.openTasks)}</span>
             </span>
+            {module === 'chat' ? (
+              <span className="badge badge-ok org-module-badge">{i18n.t('basechat.badge')}</span>
+            ) : null}
           </button>
         );
       })}
@@ -379,7 +409,7 @@ export function AccessPanel(props: AccessPanelProps) {
           disabled={busy}
           onChange={(event) => setModule(event.target.value as ModuleCode)}
         >
-          {MODULE_CODES.map((code) => (
+          {MODULE_CODES.filter((code) => code !== 'chat').map((code) => (
             <option key={code} value={code}>
               {moduleName(i18n, code)}
             </option>
@@ -474,6 +504,8 @@ export interface ModuleDetailProps {
   onChanged: (view: RolesView) => void;
   onGiveSpecial: (actorId: string) => void;
   onSelectRole: (roleId: string) => void;
+  /** Task_35: shown above who has access (the own tasks at the node "Aufgaben"). */
+  top?: ReactNode;
 }
 
 function scopeText(i18n: T, scope: Scope | RoleScopeMode | null, units: readonly OrgUnitView[]) {
@@ -531,6 +563,7 @@ export function ModuleDetail(props: ModuleDetailProps) {
         </div>
       </div>
       <SaveFailure failure={failure} />
+      {props.top}
       <section className="stack" aria-labelledby="org-h-module-roles">
         <h3 className="section-title" id="org-h-module-roles">
           {t('access.detail.roles')}

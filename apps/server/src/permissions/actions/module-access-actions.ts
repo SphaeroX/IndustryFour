@@ -70,6 +70,9 @@ export const setRoleAccessAction = defineAction({
     if (!role) throw new InvalidInputError({ roleId: 'not_found' });
     const changer = await loadHolder(ctx.scope, ctx.actor);
     if (!changer) throw new ActionDeniedError('unknown_actor');
+    // Task_35: the base chat belongs to every role; nobody takes it.
+    if (input.module === 'chat' && input.level === 'none')
+      throw new InvalidInputError({ module: 'base_chat' });
     const own = modulePermissions(input.module) as readonly string[];
     const current = role.entries.filter((entry) => own.includes(entry.permission));
     const wanted: RoleEntry[] =

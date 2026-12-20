@@ -3,6 +3,7 @@ import { and, eq } from 'drizzle-orm';
 import {
   assignRoleInputSchema,
   checkRoleAssignment,
+  BASE_CHAT_PERMISSION,
   checkRoleEdit,
   createRoleInputSchema,
   FIXED_ROLE_CODES,
@@ -150,6 +151,9 @@ export const updateRoleAction = defineAction({
   async handler(ctx, input) {
     const role = await findRole(ctx.scope, input.roleId);
     if (!role) throw new InvalidInputError({ roleId: 'not_found' });
+    // Task_35: the base chat belongs to every role; nobody takes it.
+    if (input.change === 'remove' && input.permission === BASE_CHAT_PERMISSION)
+      throw new InvalidInputError({ permission: 'base_chat' });
     const changer = await loadHolder(ctx.scope, ctx.actor);
     if (!changer) throw new ActionDeniedError('unknown_actor');
     const decision = checkRoleEdit({

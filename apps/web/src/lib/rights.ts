@@ -3,6 +3,7 @@ import {
   checkTemplate,
   NO_ROLE_CODE,
   resolveRole,
+  withoutBaseChat,
   resolveRoleTemplate,
   ROLE_TEMPLATE_CODES,
   unitLocation,
@@ -110,7 +111,7 @@ export function assignableRoles(
   return roles.filter((role) => {
     if (role.isCeo || role.code === NO_ROLE_CODE) return false;
     if (!orgUnitId && role.entries.some((entry) => entry.scope === 'own_unit')) return false;
-    const grants = resolveRole(role, { kind: 'human', orgUnitId });
+    const grants = withoutBaseChat(resolveRole(role, { kind: 'human', orgUnitId }));
     return checkTemplate(holder, grants, units).allowed;
   });
 }

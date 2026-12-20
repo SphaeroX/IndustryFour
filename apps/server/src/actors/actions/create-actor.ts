@@ -7,6 +7,7 @@ import {
   createActorInputSchema,
   NO_ROLE_CODE,
   resolveRole,
+  withoutBaseChat,
   scopeKey,
   uniqueLocalPart,
   type ActorKind,
@@ -201,7 +202,7 @@ export const createActorAction = defineAction({
       ) ?? false;
     if (needsUnit && !orgUnitId) errors.orgUnitId ??= 'required';
     if (Object.keys(errors).length > 0) throw new InvalidInputError(errors);
-    const roleGrants = resolveRole(role!, { kind, orgUnitId });
+    const roleGrants = withoutBaseChat(resolveRole(role!, { kind, orgUnitId }));
     if (roleGrants.length > 0) {
       // A role is a grant of all its rights: only what the creator holds himself.
       const creator = await loadHolder(ctx.scope, ctx.actor);

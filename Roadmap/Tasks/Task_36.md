@@ -73,6 +73,7 @@ Der Task gilt erst als fertig, wenn alle Punkte erfüllt und durch Tests oder ei
 Taskspezifische Informationen während der Arbeit hier festhalten. Taskübergreifendes gehört in `Roadmap/README.md`.
 
 - 20.12.2026 (aus Task_33): Rollen sind Objekte mit Kennung (`roles`), jede Stelle hat genau eine (`actors.role_id`); ein Beauftragungsweg Rolle → Rolle kann daran hängen. `message.send` ist Eintrag `humansOnly` der Startrollen: Agenten bekommen es weder über die Rolle noch als Sonderrecht. Die Entscheidung, ob Agenten über einen Beauftragungsweg Nachrichten schicken dürfen, ist in diesem Task zu treffen (Vollmacht des Nutzers vom 20.12.2026).
+- 20.12.2026 (aus Task_35): Jede Rolle hat den Basis-Chat (`knowledge.search`) fest; Agenten sehen damit freigegebene Unterlagen im Überblick, nie Personaldaten. Für Beauftragungen bleibt `message.send` in Rollen `humansOnly` (Postfach, Stufe „Bearbeiten“): die Entscheidung, ob Agenten andere Stellen beauftragen dürfen, setzt dort an.
 
 ## Abschluss-Checkliste
 

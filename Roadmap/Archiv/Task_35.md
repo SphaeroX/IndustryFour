@@ -20,7 +20,7 @@ Jede Rolle hat immer einen Basis-Chat: Er kennt die ganze Firma im Überblick un
 
 Vom Nutzer für diesen Task gewählt. Vor dem ersten Code (aber nach der `RUN_`-Umbenennung) wird die Theorie aufgearbeitet. Erst wenn die Aufarbeitung steht, beginnen die Umsetzungsschritte.
 
-**Aufarbeitung:** `docs/research/Task_35-basis-chat.md` (entsteht in diesem Task)
+**Aufarbeitung:** [`docs/research/Task_35-basis-chat.md`](../../docs/research/Task_35-basis-chat.md) (abgeschlossen am 20.12.2026; Freigabe durch die Vollmacht des Nutzers vom 20.12.2026)
 
 - **Zu klärende Fragen:**
   - Was heißt „im Überblick, ohne Einzelheiten“ prüfbar? Varianten: Filter der Quellen nach Datenklasse vor der Suche, Zusammenfassen statt Zitieren, feste Felder je Dokumenttyp, die als Überblick gelten. Welche Variante lässt sich mit dem Testmodell ohne echten Anbieter belegen?
@@ -83,9 +83,9 @@ Task-Testbefehl: `npx vitest run tests/unit/knowledge && npx vitest run --projec
 
 Der Task gilt erst als fertig, wenn alle Punkte erfüllt und durch Tests oder einen konkreten Befehl belegt sind:
 
-- [ ] Research abgeschlossen, verlinkt und vom Nutzer freigegeben.
-- [ ] Alle unter „Tests“ genannten Fälle laufen grün.
-- [ ] Im Browser: als Mitarbeiterin die Produktfrage und die Gehaltsfrage aus dem Entwurf (`knoten.html#chat-offen`) nachstellen.
+- [x] Research abgeschlossen, verlinkt und vom Nutzer freigegeben.
+- [x] Alle unter „Tests“ genannten Fälle laufen grün.
+- [x] Im Browser: als Mitarbeiterin die Produktfrage und die Gehaltsfrage aus dem Entwurf (`knoten.html#chat-offen`) nachstellen.
 
 ## Offene Fragen / Annahmen
 
@@ -102,18 +102,18 @@ Taskspezifische Informationen während der Arbeit hier festhalten. Taskübergrei
 
 Reihenfolge und Details stehen in `AGENTS.md`, Abschnitt "Abschluss- und Archivierungs-Workflow".
 
-- [ ] Falls vorhanden: "Research vorab" abgeschlossen und verlinkt
-- [ ] Alle Akzeptanzkriterien erfüllt, Tests liegen permanent in `tests/` und laufen grün
-- [ ] Abschnitt "Erkenntnisse für Folge-Agenten" unten ausgefüllt
-- [ ] Folge-Tasks und `Roadmap/README.md` geprüft und bei Bedarf angepasst
-- [ ] Datei ohne `RUN_` nach `Roadmap/Archiv/` verschoben
+- [x] Falls vorhanden: "Research vorab" abgeschlossen und verlinkt
+- [x] Alle Akzeptanzkriterien erfüllt, Tests liegen permanent in `tests/` und laufen grün
+- [x] Abschnitt "Erkenntnisse für Folge-Agenten" unten ausgefüllt
+- [x] Folge-Tasks und `Roadmap/README.md` geprüft und bei Bedarf angepasst
+- [x] Datei ohne `RUN_` nach `Roadmap/Archiv/` verschoben
 
 ## Erkenntnisse für Folge-Agenten
 
 Vor der Archivierung vom Agenten auszufüllen. Schreibe so, dass ein Agent, der diesen Task nie gesehen hat, davon bei späteren Tasks profitiert:
 
-- **Umgesetzt (und Abweichungen vom Plan):**
-- **Learnings & Stolpersteine:**
-- **Wichtige Entscheidungen und ihre Gründe:**
-- **Auswirkungen auf Folge-Tasks:**
-- **Hinweise zu Tests und Befehlen:**
+- **Umgesetzt (und Abweichungen vom Plan):** Regel des Basis-Chats in `packages/core/src/chat/base-chat.ts` (Sicht je Quelle, Modul eines Ereignisses, Personaldaten, Wortliste, Basis-Recht in `resolveRole`); Überblicksquellen und Filter in `apps/server/src/knowledge/knowledge-search.ts`; feste Antwort `personnel` im Chat (Migration `0031_base_chat.sql`); `role.update`/`role.set_access` lehnen das Nehmen mit `base_chat` ab; Chat-Knoten „Für alle“ mit festen Linien, Seitenfeld mit den Datenklassen, Chat im Seitenfeld, Aufgaben-Knoten mit „n offen“ (`apps/web/src/pages/org-chat.tsx`). Abweichungen: keine Einstellung „Basis-Chat“ am Unternehmen (die Regel ist fest, Aufarbeitung Abschnitt 5); Chat und Aufgaben bleiben in der Navigation, wie der abgenommene Entwurf zeigt; Aufgaben gibt es nicht im Überblick (widersprach Task_13 und dem Entwurf).
+- **Learnings & Stolpersteine:** Das Basis-Recht in `resolveRole` tauchte überall auf, wo Rechte genau verglichen werden (Delegation beim Vergeben einer Rolle, `permission.grant` „taken“, Ereignisse mit Vorher/Nachher): `withoutBaseChat` und die Ausnahme in `grant-permission.ts` halten die Delegation sauber. Das eigene Postfach braucht eine Ausnahme von der Modulschranke, sonst sieht ein Agent ohne `message.read` seine eigene Post nicht mehr (Zweierregel-Test). Statuswerte von Chat-Antworten stehen auch in einer Check-Bedingung der Tabelle `chat_entries`. Überblicksquellen kann der Fragende nicht öffnen: im Chat ohne Link (`ChatSourceView.overview`).
+- **Wichtige Entscheidungen und ihre Gründe:** Gefiltert wird vor dem Modell, nie in der Antwort (OWASP LLM02). Überblick = freigegebene Unterlagen und Lehren aus dem Logbuch, sonst nichts. Personaldaten sind Lohn- und Gehaltsangaben (und künftig Verträge, Bewertungen, Krankmeldungen), nicht „wer hat welche Stelle“. Die Wortliste der Personalfragen ist Höflichkeit, kein Schutz.
+- **Auswirkungen auf Folge-Tasks:** Task_36: `message.send` steckt in der Stufe „Bearbeiten“ des Postfachs, in Rollen immer `humansOnly`; ein Agent, der eine andere Stelle beauftragt, braucht dafür eine eigene Entscheidung. Task_37: Ziele als Quelle der Wissenssuche bräuchten `module` (keins oder `tasks`) und eine Entscheidung zum Überblick. Neue Wissensquellen setzen `module`/`personnel`.
+- **Hinweise zu Tests und Befehlen:** `npx vitest run tests/unit/knowledge`, `npx vitest run --project integration tests/integration/knowledge tests/integration/chat`, `npx playwright test tests/e2e/base-chat.spec.ts`. Geänderte Tests mit Begründung (Vollmacht vom 20.12.2026): `chat.test.ts` (Chat ohne Recht in der Rolle), `agent-knowledge.test.ts` (Agent ohne Recht sucht), `rights-model.test.ts` und `roles.test.ts` (Rechtelisten mit Basis-Recht). Das Referenzbild `agents.spec.ts/agent-detail-mobile.png` hängt an der Uhrzeit des ersten Laufs (nicht maskiert) und schlägt unabhängig von diesem Task fehl, sobald die Minute eine andere ist.

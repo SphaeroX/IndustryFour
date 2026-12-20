@@ -40,6 +40,7 @@ export * from './agents/agent-views.ts';
 export * from './agents/helpers.ts';
 export * from './agents/agent-catalog.ts';
 export * from './chat/chat.ts';
+export * from './chat/base-chat.ts';
 export * from './inbox/decision.ts';
 export * from './inbox/anomalies.ts';
 export * from './inbox/inbox.ts';

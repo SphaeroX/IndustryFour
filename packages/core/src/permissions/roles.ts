@@ -6,6 +6,7 @@ import {
   type PermissionDecision,
   type PermissionLevel,
 } from './check.ts';
+import { BASE_CHAT_PERMISSION, withoutBaseChat } from '../chat/base-chat.ts';
 import { HUMAN_ONLY_PERMISSIONS, PERMISSIONS } from './permissions.ts';
 import { ROLE_TEMPLATES, type RoleTemplateCode } from './role-templates.ts';
 import { sameScope, type Scope, type UnitNode } from './scope.ts';
@@ -71,6 +72,13 @@ export function resolveRole(role: RoleDefinition, place: RolePlace): Grant[] {
       permission: entry.permission,
       scope,
       ...(entry.level === 'with_approval' ? { level: entry.level } : {}),
+    });
+  }
+  // Task_35: the base chat belongs to every role at the own place, never taken.
+  if (!grants.some((grant) => grant.permission === BASE_CHAT_PERMISSION)) {
+    grants.push({
+      permission: BASE_CHAT_PERMISSION,
+      scope: place.orgUnitId ? { type: 'org_unit', id: place.orgUnitId } : { type: 'tenant' },
     });
   }
   return grants;
@@ -163,7 +171,7 @@ export function checkRoleAssignment(request: RoleAssignmentRequest): PermissionD
     const own = checkPermission(actor, needed, [target.location], units);
     if (!own.allowed) return own;
   }
-  const all = [...request.before, ...request.after];
+  const all = withoutBaseChat([...request.before, ...request.after]);
   return all.every((grant) => holdsAtLeast(actor, grant, units))
     ? ALLOWED
     : { allowed: false, reason: 'exceeds_own_permissions' };

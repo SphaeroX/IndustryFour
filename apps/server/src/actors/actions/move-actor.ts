@@ -5,6 +5,7 @@ import {
   hasGrant,
   moveActorInputSchema,
   resolveRole,
+  withoutBaseChat,
   type FieldErrorCode,
 } from '@industryfour/core';
 import { ActionDeniedError, defineAction, InvalidInputError } from '../../actions/catalog.ts';
@@ -66,7 +67,7 @@ export const moveActorAction = defineAction({
     if (orgUnitId !== actor.orgUnitId) {
       const { role, grants: before } = await roleGrantsOf(ctx.scope, actor.id);
       const after = role ? resolveRole(role, { kind: actor.kind, orgUnitId }) : [];
-      const gained = after.filter((grant) => !hasGrant(before, grant));
+      const gained = withoutBaseChat(after).filter((grant) => !hasGrant(before, grant));
       const mover = gained.length > 0 ? await loadHolder(ctx.scope, ctx.actor) : null;
       if (mover) {
         const decision = checkTemplate(mover, gained, await listUnitNodes(ctx.scope));

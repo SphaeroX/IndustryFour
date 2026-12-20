@@ -257,7 +257,7 @@ function PhoneSwitcher({
 
 // ---------------------------------------------------------------- messages
 
-function Mine({
+export function Mine({
   name,
   at,
   children,
@@ -344,7 +344,8 @@ function Sources({ sources }: { sources: ChatSourceView[] }) {
       <span className="sources-label">{t('chat.sources')}</span>
       {sources.map((source) => {
         const Icon = SOURCE_ICONS[source.kind];
-        const href = sourceHref(source);
+        // Task_35: a source found in overview only cannot be opened by the asker.
+        const href = source.overview ? null : sourceHref(source);
         const translate = (key: string) => t(key as MessageKey);
         const text = sourceText(source, translate, dates.moment);
         const title =
@@ -506,7 +507,7 @@ function Proposal({
   );
 }
 
-function Answer({
+export function Answer({
   entry,
   goals,
   onChanged,
@@ -551,6 +552,9 @@ function Answer({
         {entry.proposal ? <Proposal entry={entry} goals={goals} onChanged={onChanged} /> : null}
       </>
     );
+  } else if (status === 'personnel') {
+    // Task_35: always the same text, whether there are data or not.
+    content = <div className="msg-bubble">{t('chat.personnel')}</div>;
   } else if (status === 'no_hit') {
     content = (
       <>
@@ -636,7 +640,7 @@ function DirectMessage({
 
 // ---------------------------------------------------------------- composer
 
-function Composer({
+export function Composer({
   placeholder,
   hint,
   disabled,

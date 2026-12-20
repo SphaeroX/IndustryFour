@@ -6,6 +6,8 @@ export type FieldErrorCode =
   | 'invalid_format'
   | 'not_selectable'
   | 'taken'
+  // Task_35: the base chat belongs to every role and is never taken.
+  | 'base_chat'
   // Rules of the org chart (Task_05): unknown or deactivated reference, a move
   // that would create a cycle, the human top that stays in place.
   | 'not_found'

@@ -516,6 +516,16 @@ Umgesetzt nach Entwurf 3 (`knoten.html#zugriff`). Die Bildvergleiche des Organig
 - **Seitenfeld des Moduls:** Kopf mit Symbol 32px, „Über Rollen“ (Rolle als Schaltfläche zur Rolle, Stufe · Geltung, „Nehmen“; CEO „Alle Rechte, fest“ mit Schloss), „Sonderrechte“ mit Stern (Person, Stufe · Geltung, „Nehmen“), darunter „Sonderrecht für“ mit Auswahl der Person und „Weiter“.
 - **Abweichungen vom Entwurf:** Sonderrecht-Linien zieht man nicht von der Person aus, sie entstehen im Seitenfeld des Moduls (die Stellenkarte hat unten schon den Punkt zum Unterordnen); der Schalter der Linien steht im Kopf der Modulspalte statt in einer Werkzeugleiste.
 
+### Umsetzung Task_35: Basis-Chat, Chat und Aufgaben als Knoten
+
+Umgesetzt nach Entwurf 3 (`knoten.html#chat`, `#chat-offen`). Bildvergleiche des Organigramms neu erzeugt (Vollmacht des Nutzers vom 20.12.2026).
+
+- **Knoten „Chat“:** Rand `status-ok-border`, Symbol in `status-ok-bg`/`status-ok-fg`, Unterzeile „Basis“, Plakette „Für alle“ (`badge badge-ok`) rechts. Von jeder Rolle eine feste gepunktete Linie (1,5px `status-ok-border`, `stroke-dasharray: 2 4`). Auf den Chat lässt sich keine Zugriffslinie ziehen; im Formular „Zugriff auf …“ fehlt der Chat in der Modulauswahl.
+- **Seitenfeld „Chat“:** Kopf „Chat“, „Basis für alle Rollen, fest“; Erklärung; „Was der Basis-Chat beantwortet“ als Liste (Datenklasse 128px, Antwort in `text-secondary`, „nie im Basis-Chat“ in `status-error-fg`); Hinweis `alert-warning` „Nie im Basis-Chat“ mit Symbol `ShieldOff`; „Chat öffnen“ (Haupt).
+- **Chat im Seitenfeld:** Seitenfeld 380px, Kopf „Chat“ mit „<Name> · Rolle <Rolle>“, Nachrichten wie im Screen „Chat“ (höchstens 300px hoch, scrollt zur neuesten), Eingabe unten. Die feste Antwort auf Personalfragen steht als normale Antwortblase. Quellen, die nur im Überblick gefunden wurden, sind kein Link.
+- **Knoten „Aufgaben“:** Unterzeile „n offen“ (eigene offene Aufgaben); im Seitenfeld oben „Meine Aufgaben“ mit Links und „Alle Aufgaben“, darunter wie bei jedem Modul, wer Zugriff hat.
+- **Abweichung:** Chat und Aufgaben bleiben in der Navigation (der abgenommene Entwurf zeigt sie dort weiterhin; der Task-Text wollte sie entfernen). Keine Einstellung „Basis-Chat“ am Unternehmen: Die Regel ist fest (Aufarbeitung, Abschnitt 5).
+
 ## Kontraste (gemessen, WCAG 2.1)
 
 Text mindestens 4,5:1, Bedienelemente, Fokusrahmen und Symbole mindestens 3:1. Alle Paare erfüllen AA in beiden Schemata.

@@ -1,6 +1,11 @@
-import { and, desc, eq, inArray, or, sql, type SQL } from 'drizzle-orm';
+import { and, desc, eq, inArray, isNotNull, notInArray, or, sql, type SQL } from 'drizzle-orm';
 import {
+  baseChatSight,
+  eventModule,
   externalContentBlock,
+  isPersonnelEvent,
+  MODULES,
+  type ModuleCode,
   KNOWLEDGE_HIT_LIMIT,
   searchTermsOf,
   type DataClass,
@@ -24,6 +29,7 @@ import {
 } from '../db/schema.ts';
 import { eventVisibilityFilter } from '../events/event-repository.ts';
 import { memberGroupIds } from '../inbox/inbox-repository.ts';
+import { listGrants } from '../permissions/permission-repository.ts';
 import { auditVisibility } from '../permissions/permission-views.ts';
 import { visibleMachines } from '../production/production-repository.ts';
 import { visibleProjectIds } from '../projects/project-repository.ts';
@@ -131,6 +137,7 @@ export const taskKnowledge: KnowledgeSource = async (scope, actorId, match, limi
       // Task text is internal (as for the agents, Task_12).
       dataClass: 'internal' as DataClass,
       rank: Number(rank),
+      module: 'tasks' as const,
     };
   });
 };
@@ -170,6 +177,8 @@ export const eventKnowledge: KnowledgeSource = async (scope, actorId, match, lim
       dataClass: event.dataClass,
       rank: Number(rank),
       about: `${event.subjectType}:${event.subjectId}`,
+      module: eventModule(event.name),
+      personnel: isPersonnelEvent(event.name, event.details),
     };
   });
 };
@@ -268,6 +277,10 @@ export const messageKnowledge: KnowledgeSource = async (scope, actorId, match, l
         : `Message from ${from} on ${day(message.sentAt)}: ${message.body}`,
       dataClass: (external ? 'confidential' : 'internal') as DataClass,
       rank: Number(rank),
+      // Task_35: the own mailbox is always the asker's own (no module bar); the
+      // collective addresses belong to the module "Postfach".
+      module:
+        message.recipientId === actorId || message.senderId === actorId ? null : ('inbox' as const),
       ...(external ? { origin: 'external' as const } : {}),
     };
   });
@@ -316,6 +329,7 @@ export const projectMessageKnowledge: KnowledgeSource = async (scope, actorId, m
       dataClass: 'internal' as DataClass,
       rank: Number(rank),
       about: `project:${message.projectId}`,
+      module: 'projects' as const,
     };
   });
 };
@@ -360,6 +374,7 @@ export const documentKnowledge: KnowledgeSource = async (scope, actorId, match, 
 ${body}`,
     dataClass: row.dataClass,
     rank: Number(rank),
+    module: 'projects' as const,
   }));
 };
 
@@ -427,6 +442,7 @@ export const machineLogKnowledge: KnowledgeSource = async (scope, actorId, match
       dataClass: 'internal' as DataClass,
       rank: Number(rank),
       about: `machine:${entry.machineId}`,
+      module: 'machines' as const,
     };
   });
 };
@@ -439,6 +455,142 @@ async function knowledgeActor(scope: TenantScope, actorId: string) {
     .where(and(eq(actors.tenantId, scope.tenantId), eq(actors.id, actorId)));
   return { kind: row?.kind === 'agent' ? ('agent' as const) : ('human' as const), id: actorId };
 }
+
+// ---------------------------------------------------------------- Task_35: overview
+
+/**
+ * Task_35 (docs/research/Task_35-basis-chat.md, section 3): approved documents
+ * of projects the asker does not see, internal or public: released company
+ * knowledge (instructions, test characteristics, product data). Drafts never.
+ */
+export const documentOverview: KnowledgeSource = async (scope, actorId, match, limit) => {
+  const visible = await visibleProjectIds(scope, actorId);
+  const document = sql`${documents.title} || ' ' || ${documentVersions.body}`;
+  const rank = match.rank(document);
+  const rows = await scope.tx
+    .select({ document: documents, body: documentVersions.body, rank })
+    .from(documents)
+    .innerJoin(
+      documentVersions,
+      and(
+        eq(documentVersions.tenantId, documents.tenantId),
+        eq(documentVersions.documentId, documents.id),
+        eq(documentVersions.version, documents.approvedVersion),
+      ),
+    )
+    .where(
+      and(
+        eq(documents.tenantId, scope.tenantId),
+        isNotNull(documents.approvedVersion),
+        inArray(documents.dataClass, ['public', 'internal']),
+        visible.length > 0 ? notInArray(documents.projectId, visible) : undefined,
+        match.where(document),
+      ),
+    )
+    .orderBy(desc(rank))
+    .limit(limit);
+  return rows.map(({ document: row, body, rank }) => ({
+    kind: 'document' as const,
+    id: row.id,
+    title: row.title,
+    meta: `${row.typeCode} · v${row.approvedVersion}`,
+    text: `Document ${row.title} (type ${row.typeCode}, approved version ${row.approvedVersion}):\n${body}`,
+    dataClass: row.dataClass,
+    rank: Number(rank),
+    module: 'projects' as const,
+    sight: 'overview' as const,
+  }));
+};
+
+/** Task_35: logbook entries of machines the asker does not read; no author name. */
+export const machineLogOverview: KnowledgeSource = async (scope, actorId, match, limit) => {
+  const visible = await visibleMachines(scope, await knowledgeActor(scope, actorId));
+  const document = sql`${machineLogEntries.text} || ' ' || ${machines.name} || ' ' || coalesce(${machineFaults.modeName}, '')`;
+  const rank = match.rank(document);
+  const rows = await scope.tx
+    .select({
+      entry: machineLogEntries,
+      machine: machines.name,
+      fault: machineFaults.modeName,
+      rank,
+    })
+    .from(machineLogEntries)
+    .innerJoin(
+      machines,
+      and(
+        eq(machines.tenantId, machineLogEntries.tenantId),
+        eq(machines.id, machineLogEntries.machineId),
+      ),
+    )
+    .leftJoin(
+      machineFaults,
+      and(
+        eq(machineFaults.tenantId, machineLogEntries.tenantId),
+        eq(machineFaults.id, machineLogEntries.faultId),
+      ),
+    )
+    .where(
+      and(
+        eq(machineLogEntries.tenantId, scope.tenantId),
+        visible.length > 0
+          ? notInArray(
+              machineLogEntries.machineId,
+              visible.map((machine) => machine.id),
+            )
+          : undefined,
+        match.where(document),
+      ),
+    )
+    .orderBy(desc(rank))
+    .limit(limit);
+  return rows.map(({ entry, machine, fault, rank }) => {
+    const origin = entry.authorKind === 'agent' ? 'Agent' : 'Mensch';
+    const about = fault ? `Störung: ${fault}` : 'Wartung';
+    return {
+      kind: 'machine_log' as const,
+      id: entry.id,
+      title: `Logbuch ${machine}: ${about}`,
+      meta: origin,
+      at: entry.createdAt.toISOString(),
+      text: [`Maschine: ${machine}`, about, `Eingetragen von: ${origin}`, entry.text].join('\n'),
+      dataClass: 'internal' as DataClass,
+      rank: Number(rank),
+      about: `machine:${entry.machineId}`,
+      module: 'machines' as const,
+      sight: 'overview' as const,
+    };
+  });
+};
+
+/**
+ * Task_35: the rule of the base chat on every hit, before the model: personnel
+ * data and strictly confidential sources never, confidential ones only with a
+ * right of "view" of their module, sources not seen only in overview.
+ */
+export async function baseChatFilter(
+  scope: TenantScope,
+  actorId: string,
+  hits: KnowledgeHit[],
+): Promise<KnowledgeHit[]> {
+  const held = new Set((await listGrants(scope, actorId)).map((grant) => grant.permission));
+  const access = (module: ModuleCode | null | undefined): boolean | null => {
+    if (!module) return null;
+    const definition = MODULES.find((entry) => entry.code === module);
+    return definition ? definition.view.some((permission) => held.has(permission)) : null;
+  };
+  return hits.filter(
+    (hit) =>
+      baseChatSight({
+        personnel: hit.personnel === true,
+        dataClass: hit.dataClass,
+        seen: hit.sight !== 'overview',
+        moduleAccess: access(hit.module),
+        overview: hit.sight === 'overview',
+      }) !== 'none',
+  );
+}
+
+export const OVERVIEW_KNOWLEDGE_SOURCES: KnowledgeSource[] = [documentOverview, machineLogOverview];
 
 export const DEFAULT_KNOWLEDGE_SOURCES: KnowledgeSource[] = [
   taskKnowledge,
@@ -455,7 +607,7 @@ export const DEFAULT_KNOWLEDGE_SOURCES: KnowledgeSource[] = [
 export function createPostgresKnowledgeSearch(
   options: { sources?: KnowledgeSource[]; limit?: number } = {},
 ): KnowledgeSearch {
-  const sources = options.sources ?? DEFAULT_KNOWLEDGE_SOURCES;
+  const sources = options.sources ?? [...DEFAULT_KNOWLEDGE_SOURCES, ...OVERVIEW_KNOWLEDGE_SOURCES];
   const limit = options.limit ?? KNOWLEDGE_HIT_LIMIT;
   return {
     async search(scope, actorId, query) {
@@ -468,7 +620,8 @@ export function createPostgresKnowledgeSearch(
       const tasksFound = new Set(
         hits.flatMap((hit) => (hit.kind === 'task' ? [`task:${hit.id}`] : [])),
       );
-      return hits
+      const allowed = await baseChatFilter(scope, actorId, hits);
+      return allowed
         .filter((hit) => !hit.about || !tasksFound.has(hit.about))
         .sort((a, b) => b.rank - a.rank)
         .slice(0, limit);

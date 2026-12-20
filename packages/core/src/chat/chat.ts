@@ -1,5 +1,6 @@
 import type { DataClass } from '../events/event-rules.ts';
 import { s, type Infer } from '../validation/schema.ts';
+import type { ModuleCode } from '../permissions/modules.ts';
 
 /**
  * The central chat (Task_13, concept 5.2/5.3). Answers come only from knowledge
@@ -113,6 +114,14 @@ export interface KnowledgeHit {
    * instruction; an agent run that reads it is tainted (rule of two).
    */
   origin?: 'external';
+  /**
+   * Task_35: the module of the source (null: org chart, or an event without
+   * module), personnel data, and `overview` for a source the asker does not see
+   * through the normal read path (only fixed fields).
+   */
+  module?: ModuleCode | null;
+  personnel?: boolean;
+  sight?: 'overview';
 }
 
 /** A source under an answer; `figure` is a value the system read from the data. */
@@ -124,6 +133,8 @@ export interface ChatSourceView {
   meta: string;
   /** When it happened (ISO 8601 instant); see `KnowledgeHit.at`. */
   at?: string;
+  /** Task_35: found in overview only; the asker cannot open it, so it has no link. */
+  overview?: true;
 }
 
 export type ChatSegment =
@@ -138,6 +149,8 @@ export type ChatSegment =
  */
 export const CHAT_ANSWER_CODES = [
   'no_hit',
+  // Task_35: a question about personnel data; fixed text, no search, no model.
+  'personnel',
   'no_model',
   'no_budget',
   'budget_exhausted',

@@ -164,8 +164,16 @@ describe('a role is linked: changes hold at once for all its actors', () => {
     expect(added.body.roles.find((r) => r.id === role.id)?.memberIds.sort()).toEqual(
       [a.actor.id, b.actor.id].sort(),
     );
-    expect(await own(a.cookie)).toEqual([`audit.read@${halle1.id}`]);
-    expect(await own(b.cookie)).toEqual([`audit.read@${halle2.id}`]);
+    // Task_35 (changed under the user's mandate of 20.12.2026): every role carries the base
+    // chat at the own place ("Ein genereller Chat ist immer als basic vorhanden für jeden").
+    expect(await own(a.cookie)).toEqual([
+      `audit.read@${halle1.id}`,
+      `knowledge.search@${halle1.id}`,
+    ]);
+    expect(await own(b.cookie)).toEqual([
+      `audit.read@${halle2.id}`,
+      `knowledge.search@${halle2.id}`,
+    ]);
 
     // A special right for Anna only, then the role loses the right: Anna keeps hers.
     const special = await post<ActorPermissionsView>(
@@ -188,8 +196,12 @@ describe('a role is linked: changes hold at once for all its actors', () => {
       scope: 'own_unit',
     });
     expect(removed.status).toBe(200);
-    expect(await own(a.cookie)).toEqual([`task.read@${halle1.id}`]);
-    expect(await own(b.cookie)).toEqual([]);
+    // Task_35 (changed under the user's mandate of 20.12.2026): the base chat stays.
+    expect(await own(a.cookie)).toEqual([
+      `knowledge.search@${halle1.id}`,
+      `task.read@${halle1.id}`,
+    ]);
+    expect(await own(b.cookie)).toEqual([`knowledge.search@${halle2.id}`]);
 
     const events = await eventsOf(firm.session.tenant.id);
     const names = events.map((event) => event.name);
@@ -450,16 +462,22 @@ describe('migration of existing companies (section 6)', () => {
     );
     expect((await roleOf(missing.actor.id)).role?.code).toBe('none');
     expect((await roleOf(helper.actor.id)).role?.code).toBe('none');
+    // Task_35 (changed under the user's mandate of 20.12.2026): every role carries the base
+    // chat at the own place ("Ein genereller Chat ist immer als basic vorhanden für jeden").
+    // The base chat is the one right a position may gain here (and the role may now give
+    // what a copied row gave twice); every other right stays.
+    const withBase = (list: string[], unit: string) =>
+      [...new Set([...list, `knowledge.search@${unit}`])].sort();
     expect({
-      exact: (await own(exact.cookie)).sort(),
-      extra: (await own(extra.cookie)).sort(),
-      missing: (await own(missing.cookie)).sort(),
-      helper: (await own(helper.cookie)).sort(),
+      exact: withBase(await own(exact.cookie), halle1.id),
+      extra: withBase(await own(extra.cookie), halle1.id),
+      missing: withBase(await own(missing.cookie), halle1.id),
+      helper: withBase(await own(helper.cookie), halle1.id),
     }).toEqual({
-      exact: before.exact.sort(),
-      extra: before.extra.sort(),
-      missing: before.missing.sort(),
-      helper: before.helper.sort(),
+      exact: withBase(before.exact, halle1.id),
+      extra: withBase(before.extra, halle1.id),
+      missing: withBase(before.missing, halle1.id),
+      helper: withBase(before.helper, halle1.id),
     });
   });
 });

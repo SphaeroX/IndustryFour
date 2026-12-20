@@ -283,13 +283,19 @@ describe('rights apply before the model (decision table, Task_06)', () => {
     },
   );
 
-  it('refuses the chat without its permission; nothing reaches a model', async () => {
+  // Task_35 (changed under the user's mandate of 20.12.2026): "Ein genereller Chat ist
+  // immer als basic vorhanden für jeden". Until then a position without knowledge.search
+  // was refused; now every role carries the base chat. What stays: the search runs with
+  // the rights of the asker, so Max sees none of the tasks he may not read.
+  it('gives the base chat also without the permission in the role, with the rights of the asker', async () => {
     const from = test.calls.length;
+    test.script({ text: 'Nichts für dich [S1].' });
     const reply = await ask(company.meister, 'Was gibt es zur Spindel?');
-    expect(reply.status).toBe(403);
-    expect(test.calls.length).toBe(from);
+    expect(reply.status).toBe(201);
+    const received = receivedSince(test, from);
+    for (const secret of Object.values(SECRETS)) expect(received).not.toContain(secret);
     const overview = await api.get<ChatOverviewView>(company.meister.cookie, '/api/chat');
-    expect(overview.body.canAsk).toBe(false);
+    expect(overview.body.canAsk).toBe(true);
   });
 
   it('keeps chat histories private to their asker', async () => {
