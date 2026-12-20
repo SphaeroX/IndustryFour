@@ -51,6 +51,7 @@ Stand: 18.12.2026 – Task_01 (Design-System) und Task_02 (Kern-Screens) abgenom
 | 29 | Gesamtdurchlauf mit Testmodell | erledigt |
 | 30 | Handlauf mit echten Modellen und Abschluss von Version 1 | erledigt |
 | 31 | DeepSeek als zweiter Cloud-Anbieter | erledigt |
+| 32 | Organigramm als Knoten mit Verbindungslinien | läuft (wartet auf Design-Abnahme) |
 
 Status ist `offen`, `läuft` (Datei trägt das Präfix `RUN_`) oder `erledigt` (Datei liegt in `Archiv/`). Die Tabelle wird beim Archivieren eines Tasks aktualisiert.
 
