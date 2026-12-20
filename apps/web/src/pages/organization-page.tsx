@@ -66,6 +66,8 @@ import {
   type RolesView,
   type RoleTemplateCode,
   type TenantView,
+  type CanvasPoint,
+  snapToGrid,
 } from '@industryfour/core';
 import { api } from '../api/client.ts';
 import { Alert } from '../components/alert.tsx';
@@ -89,7 +91,13 @@ import { OrgCanvas } from './org-canvas.tsx';
 import { CreateGoalPanel, GoalDetail, GoalDuties, goalLane, useGoalDrag } from './org-goals.tsx';
 import { CreateRolePanel, RoleDetail, roleLane, roleName } from './org-roles.tsx';
 import { ChatDetail, ChatPanel, OwnTasks } from './org-chat.tsx';
-import { AccessPanel, ModuleDetail, useAccessDrag, type AccessTarget } from './org-modules.tsx';
+import {
+  AccessPanel,
+  ModuleDetail,
+  moduleName,
+  useAccessDrag,
+  type AccessTarget,
+} from './org-modules.tsx';
 import { CommissionSection, useCommissionDrag } from './org-commissions.tsx';
 import { FormPanel, useSave } from './org-forms.tsx';
 import {
@@ -103,6 +111,9 @@ import {
 import { useDateFormats } from '../lib/use-dates.ts';
 import { useSession } from '../session/session.tsx';
 import { useCanvasArrangement } from './org-arrange.tsx';
+import { CanvasMenu } from './org-menu.tsx';
+import type { MenuRequest } from './org-canvas.tsx';
+import { canvasMenuEntries, type MenuEntryId, type MenuTarget } from '../lib/canvas-menu.ts';
 import { fieldErrorText } from './field-errors.ts';
 
 type Load =
@@ -227,6 +238,14 @@ export function OrganizationPage() {
     setLoad((current) => (current.status === 'ready' ? { ...current, paths } : current));
   const { state: session } = useSession();
   const viewerId = session.status === 'authenticated' ? session.session.actor.id : '';
+  /** Task_39: the open context menu of the canvas. */
+  const [menu, setMenu] = useState<(MenuRequest & { target: MenuTarget }) | null>(null);
+  /** Task_39: where a node created from the menu is placed once it exists. */
+  const placeAt = useRef<CanvasPoint | null>(null);
+  // A form closed without a new node (cancelled, or a request for approval) forgets the point.
+  useEffect(() => {
+    if (panel === null) placeAt.current = null;
+  }, [panel]);
   const arrangement = useCanvasArrangement(
     session.status === 'authenticated' ? session.session.tenant.id : '',
     viewerId,
@@ -382,11 +401,139 @@ export function OrganizationPage() {
 
   /** After a change: fresh data, the panel closes, the changed position is selected. */
   async function saved(actorId?: string) {
+    if (actorId) placeNew(`actor:${actorId}`);
     setPanel(null);
     setUnitCreated(null);
     setCollapsed(new Set());
     await reload();
     if (actorId) navigate(`/organization/${actorId}`);
+  }
+
+  /** Task_39: a node created from the menu comes to the point of the click. */
+  function placeNew(key: string) {
+    const point = placeAt.current;
+    placeAt.current = null;
+    if (point) arrangement.onPlace(key, snapToGrid(point));
+  }
+
+  function menuTarget(key: string | null): MenuTarget {
+    if (!key) return { kind: 'canvas' };
+    if (key === 'company') return { kind: 'company' };
+    const [kind, id = ''] = key.split(/:(.*)/s) as [string, string];
+    if (kind === 'actor') {
+      const actor = actors.find((candidate) => candidate.id === id);
+      const active = actor?.status === 'active';
+      return {
+        kind: 'actor',
+        id,
+        addBelow: !!actor && active && permissions.createActor,
+        move:
+          !!actor &&
+          active &&
+          permissions.moveActor &&
+          mayActOn(own, viewerId, 'actor.move', actor, chart.units),
+        deactivate:
+          !!actor &&
+          active &&
+          actor.supervisorId !== null &&
+          permissions.deactivateActor &&
+          mayActOn(own, viewerId, 'actor.deactivate', actor, chart.units),
+        rights: !!actor && mayOpenRights(own, viewerId, actor, chart.units),
+      };
+    }
+    if (kind === 'goal') {
+      const goal = goalsView?.goals.find((candidate) => candidate.id === id);
+      return { kind: 'goal', id, open: goal?.state === 'open' };
+    }
+    if (kind === 'role') return { kind: 'role', id };
+    return { kind: 'module', id };
+  }
+
+  const menuRights = {
+    createActor: permissions.createActor,
+    createOrgUnit: permissions.createOrgUnit,
+    manageRoles: !!roles?.mayManage,
+    createGoal: !!goalsView?.mayCreate,
+  };
+
+  function menuTitle(target: MenuTarget): string | null {
+    switch (target.kind) {
+      case 'company':
+        return session.status === 'authenticated' ? session.session.tenant.name : null;
+      case 'actor':
+        return actors.find((actor) => actor.id === target.id)?.displayName ?? null;
+      case 'goal':
+        return goalsView?.goals.find((goal) => goal.id === target.id)?.title ?? null;
+      case 'role': {
+        const role = roles?.roles.find((candidate) => candidate.id === target.id);
+        return role ? roleName(i18n, role) : null;
+      }
+      case 'module':
+        return moduleName(i18n, target.id as ModuleCode);
+      default:
+        return null;
+    }
+  }
+
+  function chooseMenu(entry: MenuEntryId) {
+    const current = menu;
+    setMenu(null);
+    if (!current) return;
+    const { target } = current;
+    const create = (next: Panel) => {
+      placeAt.current = current.world;
+      setCompanySelected(false);
+      setSelectedRoleId(null);
+      setSelectedGoalId(null);
+      if (selectedId) navigate('/organization');
+      setPanel(next);
+    };
+    const onActor = (next: Panel | null) => {
+      if (target.kind !== 'actor') return;
+      selectPosition();
+      navigate(`/organization/${target.id}`);
+      if (next) setPanel(next);
+    };
+    switch (entry) {
+      case 'hire-human':
+        return create({ kind: 'create' });
+      case 'hire-agent':
+        return create({ kind: 'catalog' });
+      case 'goal':
+        return create({ kind: 'goal-create', parentId: null });
+      case 'role':
+        return create({ kind: 'role-create' });
+      case 'unit':
+        return create({ kind: 'unit' });
+      case 'sub-goal':
+        if (target.kind === 'goal') setPanel({ kind: 'goal-create', parentId: target.id });
+        return;
+      case 'add-below':
+        return target.kind === 'actor'
+          ? onActor({ kind: 'create', supervisorId: target.id })
+          : undefined;
+      case 'move':
+        return target.kind === 'actor' ? onActor({ kind: 'move', actorId: target.id }) : undefined;
+      case 'deactivate':
+        return target.kind === 'actor'
+          ? onActor({ kind: 'deactivate', actorId: target.id })
+          : undefined;
+      case 'rights':
+        return target.kind === 'actor'
+          ? onActor({ kind: 'rights', actorId: target.id })
+          : undefined;
+      case 'open': {
+        // The same as a click on the node.
+        const node = document.querySelector<HTMLElement>(
+          `[data-place="${CSS.escape(current.key ?? '')}"]`,
+        );
+        const link = node?.matches('button')
+          ? node
+          : node?.querySelector<HTMLElement>('a.position');
+        link?.click();
+        return;
+      }
+    }
   }
 
   const selected = selectedId ? actors.find((actor) => actor.id === selectedId) : undefined;
@@ -530,6 +677,27 @@ export function OrganizationPage() {
               }),
               meta: t('org.company.meta', { count: countPositions(actors).positions }),
             }}
+            onMenu={(request) => {
+              const target = menuTarget(request.key);
+              // Nothing to offer (no rights to create here): no menu.
+              if (canvasMenuEntries(target, menuRights).length > 0) setMenu({ ...request, target });
+            }}
+            menu={
+              menu ? (
+                <CanvasMenu
+                  at={menu.at}
+                  {...(menu.above ? { above: true } : {})}
+                  title={
+                    menu.target.kind === 'canvas'
+                      ? t('canvas.menu.title')
+                      : (menuTitle(menu.target) ?? t('canvas.menu.title'))
+                  }
+                  entries={canvasMenuEntries(menu.target, menuRights)}
+                  onChoose={chooseMenu}
+                  onClose={() => setMenu(null)}
+                />
+              ) : null
+            }
             positions={arrangement.positions}
             onPlace={arrangement.onPlace}
             arrangeTools={arrangement.tools}
@@ -764,6 +932,7 @@ export function OrganizationPage() {
         <CreateRolePanel
           onCancel={close}
           onSaved={(view, roleId) => {
+            if (roleId) placeNew(`role:${roleId}`);
             setPanel(null);
             setLoad((current) =>
               current.status === 'ready' ? { ...current, roles: view } : current,
@@ -805,6 +974,7 @@ export function OrganizationPage() {
           parent={parent}
           onCancel={close}
           onSaved={(view, goalId) => {
+            placeNew(`goal:${goalId}`);
             setPanel(null);
             setGoals(view);
             selectGoal(goalId);

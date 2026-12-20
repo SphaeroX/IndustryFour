@@ -60,8 +60,8 @@ Task-Testbefehl: `npx vitest run tests/unit/web/org-context-menu.test.ts && npx 
 
 Der Task gilt erst als fertig, wenn alle Punkte erfüllt und durch Tests oder einen konkreten Befehl belegt sind:
 
-- [ ] Alle unter „Tests“ genannten Fälle laufen grün.
-- [ ] Im Browser: auf einer leeren Firma per Rechtsklick eine Teamleitung einstellen, ein Ziel anlegen und eine Rolle anlegen, ohne die Seite zu wechseln.
+- [x] Alle unter „Tests“ genannten Fälle laufen grün.
+- [x] Im Browser: auf einer leeren Firma per Rechtsklick eine Teamleitung einstellen, ein Ziel anlegen und eine Rolle anlegen, ohne die Seite zu wechseln.
 
 ## Offene Fragen / Annahmen
 
@@ -71,22 +71,24 @@ Der Task gilt erst als fertig, wenn alle Punkte erfüllt und durch Tests oder ei
 
 Taskspezifische Informationen während der Arbeit hier festhalten. Taskübergreifendes gehört in `Roadmap/README.md`.
 
+- Belege: `tests/unit/web/org-context-menu.test.ts` (7 grün), `tests/e2e/org-context-menu.spec.ts` (Desktop 2, Smartphone 1 grün), Organigramm-Abläufe samt Katalog (45 grün), Bildvergleiche des Organigramms neu erzeugt (nur die 8 bekannten `org-chart-error`-Bilder des Container-Browsers rot). Die Kopfknöpfe bleiben als zweiter Weg.
+
 ## Abschluss-Checkliste
 
 Reihenfolge und Details stehen in `AGENTS.md`, Abschnitt "Abschluss- und Archivierungs-Workflow".
 
-- [ ] Falls vorhanden: "Research vorab" abgeschlossen und verlinkt
-- [ ] Alle Akzeptanzkriterien erfüllt, Tests liegen permanent in `tests/` und laufen grün
-- [ ] Abschnitt "Erkenntnisse für Folge-Agenten" unten ausgefüllt
-- [ ] Folge-Tasks und `Roadmap/README.md` geprüft und bei Bedarf angepasst
-- [ ] Datei ohne `RUN_` nach `Roadmap/Archiv/` verschoben
+- [x] Falls vorhanden: "Research vorab" abgeschlossen und verlinkt
+- [x] Alle Akzeptanzkriterien erfüllt, Tests liegen permanent in `tests/` und laufen grün
+- [x] Abschnitt "Erkenntnisse für Folge-Agenten" unten ausgefüllt
+- [x] Folge-Tasks und `Roadmap/README.md` geprüft und bei Bedarf angepasst
+- [x] Datei ohne `RUN_` nach `Roadmap/Archiv/` verschoben
 
 ## Erkenntnisse für Folge-Agenten
 
 Vor der Archivierung vom Agenten auszufüllen. Schreibe so, dass ein Agent, der diesen Task nie gesehen hat, davon bei späteren Tasks profitiert:
 
-- **Umgesetzt (und Abweichungen vom Plan):**
-- **Learnings & Stolpersteine:**
-- **Wichtige Entscheidungen und ihre Gründe:**
-- **Auswirkungen auf Folge-Tasks:**
-- **Hinweise zu Tests und Befehlen:**
+- **Umgesetzt (und Abweichungen vom Plan):** Menü auf der Fläche (Rechtsklick, langes Drücken, Knopf „Neu“) mit Suche; Einträge je Recht; Stellen, KI-Agenten, Ziele und Rollen entstehen am Ort des Klicks; Menü auf Knoten (Stelle: Öffnen, Darunter besetzen, Neu unterordnen, Deaktivieren, Rechte; Ziel: Öffnen, Unterziel; sonst Öffnen); Kontextmenü-Taste und Umschalt+F10. **Abweichungen:** Angelegt wird im bestehenden Seitenfeld (liegt auf dem Desktop über der Fläche) statt in einem eigenen Popup – ein Formular je Sache, alle Prüfungen bleiben; die Karte „Noch keine weiteren Stellen“ bleibt (erster Schritt einer neuen Firma, eigene Abläufe hängen daran); „Modul oder Daten hinzufügen“ kommt mit den Modul-Ansichten in Task_40; ohne Recht zum Anlegen öffnet sich gar kein Menü (statt eines leeren).
+- **Learnings & Stolpersteine:** Nach einem neuen Knoten passt sich die Fläche neu ein (Task_32); Bildschirmorte verschieben sich, die Welt-Orte stimmen. `setPointerCapture` wirft bei einem Zeiger, der schon weg ist (oder einem synthetischen im Test): jetzt in `capture()` abgefangen. Die Überschrift des Rollen-Formulars heißt „Neue Rolle“.
+- **Wichtige Entscheidungen und ihre Gründe:** Die Einträge sind eine reine Funktion, damit Rechte ohne Browser prüfbar sind. „Öffnen“ klickt den Knoten selbst an, damit Auswahl und Seitenfeld genau wie beim Klick reagieren. Der Ort wird erst nach dem Anlegen gesetzt (der Knoten hat vorher keine Kennung).
+- **Auswirkungen auf Folge-Tasks:** Task_40 ergänzt im Menü einer Stelle „Modul-Ansicht anhängen“ und auf der Fläche „Modul oder Daten“ (`canvasMenuEntries`, `chooseMenu`). Task_42 kann den Hinweis über der Fläche („Mit + unter einer Stelle …“) um den Rechtsklick ergänzen (ändert die Bildvergleiche).
+- **Hinweise zu Tests und Befehlen:** Rechtsklick im Test: `page.mouse.click(x, y, { button: 'right' })`; langes Drücken: `dispatchEvent('pointerdown', { pointerType: 'touch', … })`, 700ms warten. Bildvergleiche neu: Ablauf mit `zz-capture.spec.ts` und `gen-org.py` wie in Task_34 (Scratchpad), danach `--update-snapshots` und die `org-chart-error`-Bilder zurücksetzen.

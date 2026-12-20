@@ -254,6 +254,15 @@ a.link { color: var(--accent-text); font-weight: 500; }
 .org-goallink { fill: none; stroke: var(--status-ok-fg); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; opacity: .6; }
 .org-arrange-ask { display: inline-flex; align-items: center; gap: var(--space-2); }
 .org-arrange-ask-text { font-size: 13px; padding-inline: var(--space-1); }
+/* Rechtsklick-Menü (Task_39, ohne eigenen Entwurf): Karte wie ein Dialog (surface-overlay, shadow-overlay), 240px breit, Kopf 12px/600 text-secondary mit dem Namen des Knotens oder „Hier anlegen“, ab vier Einträgen ein Suchfeld, Einträge 32px hoch, Zeiger und Fokus surface-hover. */
+.org-menu { position: absolute; z-index: 30; width: 240px; padding: var(--space-1); background: var(--surface-overlay); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); box-shadow: var(--shadow-overlay); display: grid; gap: 2px; }
+.org-menu-title { font-size: 12px; font-weight: 600; color: var(--text-secondary); padding: var(--space-1) var(--space-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.org-menu-search { display: flex; align-items: center; gap: var(--space-2); margin: 0 var(--space-1) var(--space-1); padding: 0 var(--space-2); border: 1px solid var(--border-control); border-radius: var(--radius-sm); background: var(--surface-base); color: var(--text-secondary); }
+.org-menu-search input { flex: 1; min-width: 0; height: 30px; border: 0; background: transparent; font: inherit; font-size: 14px; color: var(--text-primary); outline: none; }
+.org-menu-search:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px var(--focus-ring); }
+.org-menu-item { display: flex; align-items: center; min-height: 32px; padding: 0 var(--space-2); border: 0; border-radius: var(--radius-sm); background: transparent; font: inherit; font-size: 14px; color: var(--text-primary); text-align: left; cursor: pointer; }
+.org-menu-item:hover, .org-menu-item:focus-visible { background: var(--surface-hover); outline: none; }
+.org-menu-empty { margin: 0; padding: var(--space-2); font-size: 13px; }
 .position { display: grid; gap: var(--space-2); padding: var(--space-3) var(--space-4); text-align: left; font: inherit; color: inherit; width: 100%; box-sizing: border-box; }
 .position[aria-current="true"] { background: var(--surface-selected); border-color: var(--accent); }
 .position-head { display: flex; align-items: center; gap: var(--space-3); min-width: 0; }

@@ -125,6 +125,22 @@ export interface OrgCanvasProps {
   onPlace?: (key: string, point: CanvasPoint) => void;
   /** Task_38: buttons beside the zoom ("Anordnen", "Gemeinsame Anordnung"). */
   arrangeTools?: ReactNode;
+  /**
+   * Task_39: a context menu was asked for (right click, long press on the empty
+   * canvas, context menu key or Shift+F10 on a node, the button "Neu"): the
+   * node (`data-place`) or null, the point in the world and inside the stage.
+   */
+  onMenu?: (request: MenuRequest) => void;
+  /** Task_39: the open menu, drawn over the canvas. */
+  menu?: ReactNode;
+}
+
+export interface MenuRequest {
+  key: string | null;
+  world: CanvasPoint;
+  at: { x: number; y: number };
+  /** The menu opens upwards (asked for from the bar at the bottom). */
+  above?: boolean;
 }
 
 interface Moving {
@@ -170,6 +186,8 @@ export function OrgCanvas(props: OrgCanvasProps) {
   movingRef.current = moving;
   const holdTimer = useRef<number | null>(null);
   const suppressClick = useRef(false);
+  const stageRef = useRef<HTMLDivElement>(null);
+  const menuHold = useRef<{ timer: number; x: number; y: number } | null>(null);
 
   const positions = useMemo(() => {
     const base = props.positions ?? new Map<string, CanvasPoint>();
@@ -381,8 +399,20 @@ export function OrgCanvas(props: OrgCanvasProps) {
       return;
     }
     if (target.closest('.org-node, .org-zoom, button, a')) return;
+    if (event.pointerType === 'touch' && props.onMenu) {
+      const { clientX, clientY } = event;
+      menuHold.current = {
+        x: clientX,
+        y: clientY,
+        timer: window.setTimeout(() => {
+          menuHold.current = null;
+          pan.current = null;
+          openMenu(null, clientX, clientY);
+        }, LONG_PRESS),
+      };
+    }
     pan.current = { x: event.clientX, y: event.clientY, vx: current.x, vy: current.y };
-    event.currentTarget.setPointerCapture?.(event.pointerId);
+    capture(event.currentTarget, event.pointerId);
   }
 
   // --- Task_38: moving a node. A mouse moves it after a few pixels; a finger
@@ -410,10 +440,28 @@ export function OrgCanvas(props: OrgCanvasProps) {
         holdTimer.current = null;
         const current = movingRef.current;
         if (!current) return;
-        canvas.setPointerCapture?.(current.pointerId);
+        capture(canvas, current.pointerId);
         setMoving({ ...current, active: true });
       }, LONG_PRESS);
     }
+  }
+
+  function cancelMenuHold() {
+    if (menuHold.current) window.clearTimeout(menuHold.current.timer);
+    menuHold.current = null;
+  }
+
+  /** Task_39: the menu at a point of the screen, for a node (key) or the empty canvas. */
+  function openMenu(key: string | null, clientX: number, clientY: number, above = false) {
+    const stage = stageRef.current;
+    if (!props.onMenu || !stage) return;
+    const frame = stage.getBoundingClientRect();
+    props.onMenu({
+      key,
+      world: worldPoint(clientX, clientY),
+      at: { x: clientX - frame.left, y: clientY - frame.top },
+      above,
+    });
   }
 
   function cancelHold() {
@@ -438,7 +486,7 @@ export function OrgCanvas(props: OrgCanvasProps) {
         };
         return;
       }
-      event.currentTarget.setPointerCapture?.(event.pointerId);
+      capture(event.currentTarget, event.pointerId);
     }
     setMoving({
       ...current,
@@ -479,6 +527,12 @@ export function OrgCanvas(props: OrgCanvasProps) {
       moveNode(event, movingRef.current);
       return;
     }
+    if (
+      menuHold.current &&
+      Math.hypot(event.clientX - menuHold.current.x, event.clientY - menuHold.current.y) >=
+        MOVE_THRESHOLD
+    )
+      cancelMenuHold();
     if (pan.current) {
       const start = pan.current;
       setView({
@@ -500,6 +554,7 @@ export function OrgCanvas(props: OrgCanvasProps) {
 
   function onUp() {
     pan.current = null;
+    cancelMenuHold();
     if (movingRef.current) endMoving();
     if (!drag) return;
     const { from, over } = drag;
@@ -517,6 +572,17 @@ export function OrgCanvas(props: OrgCanvasProps) {
       ArrowDown: [0, KEY_STEP],
     };
     const placeable = (event.target as Element).closest<HTMLElement>('[data-place]');
+    // Task_39: the context menu of a node by keyboard.
+    if (
+      props.onMenu &&
+      placeable &&
+      (event.key === 'ContextMenu' || (event.shiftKey && event.key === 'F10'))
+    ) {
+      event.preventDefault();
+      const rect = placeable.getBoundingClientRect();
+      openMenu(placeable.dataset.place!, rect.left + 12, rect.bottom);
+      return;
+    }
     if (event.altKey && props.onPlace && placeable && event.key in arrows) {
       event.preventDefault();
       const [dx, dy] = arrows[event.key]!;
@@ -666,7 +732,7 @@ export function OrgCanvas(props: OrgCanvasProps) {
   const over = drag?.over ? byId.get(drag.over) : undefined;
 
   return (
-    <div className="org-stage">
+    <div className="org-stage" ref={stageRef}>
       <div
         className={`org-canvas${drag ? ' is-drawing' : ''}${moving?.active ? ' is-moving' : ''}`}
         ref={canvasRef}
@@ -678,6 +744,16 @@ export function OrgCanvas(props: OrgCanvasProps) {
           cancelHold();
           setMoving(null);
           pan.current = null;
+        }}
+        onContextMenu={(event) => {
+          if (!props.onMenu) return;
+          const target = event.target as Element;
+          if (target.closest('.org-zoom, input, textarea, select')) return;
+          event.preventDefault();
+          cancelHold();
+          setMoving(null);
+          const key = target.closest<HTMLElement>('[data-place]')?.dataset.place ?? null;
+          openMenu(key, event.clientX, event.clientY);
         }}
         onDragStart={(event) => {
           // Links in nodes are moved by the canvas, never dragged by the browser.
@@ -814,13 +890,45 @@ export function OrgCanvas(props: OrgCanvasProps) {
             <Maximize className="icon" aria-hidden="true" />
             {t('org.zoom.fit')}
           </button>
+          {props.onMenu ? (
+            <button
+              type="button"
+              className="btn btn-secondary btn-sm"
+              aria-haspopup="menu"
+              onClick={(event) => {
+                const canvas = canvasRef.current!.getBoundingClientRect();
+                const button = event.currentTarget.getBoundingClientRect();
+                // New nodes from the bar come to the middle of the visible part.
+                const stage = stageRef.current!.getBoundingClientRect();
+                props.onMenu!({
+                  key: null,
+                  world: worldPoint(canvas.left + canvas.width / 2, canvas.top + canvas.height / 3),
+                  at: { x: button.left - stage.left, y: button.top - stage.top - 6 },
+                  above: true,
+                });
+              }}
+            >
+              <Plus className="icon" aria-hidden="true" />
+              {t('canvas.new')}
+            </button>
+          ) : null}
           {props.arrangeTools}
         </div>
       </div>
       {props.inspector ? <div className="org-inspector">{props.inspector}</div> : null}
+      {props.menu}
       {props.empty ? <div className="org-empty">{props.empty}</div> : null}
     </div>
   );
+}
+
+/** Pointer capture; a pointer that is gone already (or a synthetic one) is no error. */
+function capture(element: Element, pointerId: number) {
+  try {
+    element.setPointerCapture?.(pointerId);
+  } catch {
+    // Nothing to capture.
+  }
 }
 
 function clamp(value: number, min: number, max: number) {

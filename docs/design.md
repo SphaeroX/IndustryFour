@@ -554,6 +554,14 @@ Ohne eigenen Entwurf (Auftrag des Nutzers vom 20.12.2026: „Ich würde das Ganz
 - **Linien folgen:** Unterstellung wie bisher mit Knick, liegt der Untergebene nicht darunter eine Kurve; Unterziele hängen mit einer feinen Linie (1,5px `status-ok-fg`, Deckkraft 0,6) an ihrem Ziel.
 - **Knöpfe neben dem Zoom:** „Anordnen“ (nur mit Recht und gespeicherten Positionen; fragt „Alle Knoten für alle neu anordnen?“ mit „Neu anordnen“ / „Abbrechen“) und „Gemeinsame Anordnung“ (nur mit eigener Ansicht).
 
+### Umsetzung Task_39: Rechtsklick-Menü
+
+Ohne eigenen Entwurf (Auftrag des Nutzers vom 20.12.2026). Bildvergleiche des Organigramms neu erzeugt (Knopf „Neu“ in der Zoomleiste).
+
+- **Menü:** Karte 240px auf `surface-overlay` mit `shadow-overlay`, Kopf 12px/600 `text-secondary` („Hier anlegen“ oder der Name des Knotens), ab vier Einträgen Suchfeld (30px, Lupe), Einträge 32px, Zeiger und Fokus `surface-hover`, „Nichts gefunden.“ bei leerer Suche.
+- **Knopf „Neu“** (sekundär, klein, `Plus`) in der Zoomleiste hinter „Einpassen“; öffnet das Menü nach oben.
+- **Abweichung vom Task:** Angelegt wird weiter im Seitenfeld (das auf dem Desktop über der Fläche liegt) statt in einem eigenen Popup, damit es nur ein Formular je Sache gibt; die Karte „Noch keine weiteren Stellen“ bleibt als erster Schritt einer neuen Firma.
+
 ## Kontraste (gemessen, WCAG 2.1)
 
 Text mindestens 4,5:1, Bedienelemente, Fokusrahmen und Symbole mindestens 3:1. Alle Paare erfüllen AA in beiden Schemata.
