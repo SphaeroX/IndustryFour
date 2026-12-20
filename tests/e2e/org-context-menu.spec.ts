@@ -9,9 +9,33 @@ import { createTenantViaApi } from './support/tenants.ts';
 const menu = (page: Page) => page.getByRole('menu');
 
 async function emptySpot(page: Page) {
-  const canvas = (await page.locator('.org-canvas').boundingBox())!;
-  // Below the chart, left of the inspector: empty canvas.
-  return { x: canvas.x + canvas.width * 0.35, y: canvas.y + canvas.height - 90 };
+  // Task_42: the canvas fills the screen now, so "below the chart" is no fixed
+  // place any more: search a point (and one 260px to its right) on empty canvas.
+  return page.locator('.org-canvas').evaluate((canvas: HTMLElement) => {
+    const box = canvas.getBoundingClientRect();
+    const empty = (x: number, y: number) => {
+      const hit = document.elementFromPoint(x, y);
+      return (
+        !!hit &&
+        canvas.contains(hit) &&
+        !hit.closest('.org-node, .org-zoom, .org-work, .org-inspector, button, a, aside')
+      );
+    };
+    // Inside the world (nodes never stand left of or above its origin).
+    const world = canvas.querySelector('.org-world')!.getBoundingClientRect();
+    const start = Math.max(box.left + 40, world.left + 16);
+    for (let y = box.bottom - 90; y > Math.max(box.top + 120, world.top + 16); y -= 16) {
+      // Left of where the inspector opens on a wide canvas.
+      const end = box.width >= 900 ? box.right - 400 - 320 : box.right;
+      for (let x = start; x < end; x += 16) {
+        const free = [0, 60, 200, 260, 320]
+          .filter((dx) => x + dx < box.right - 8)
+          .every((dx) => empty(x + dx, y) && empty(x + dx, y + 50));
+        if (free) return { x, y };
+      }
+    }
+    throw new Error('no empty spot on the canvas');
+  });
 }
 
 const leftTop = async (page: Page, selector: string) =>
@@ -33,6 +57,7 @@ test('right click creates a goal and an agent where it was clicked', async ({ pa
 
   // A goal at the point of the click.
   const spot = await emptySpot(page);
+  const canvasThen = (await page.locator('.org-canvas').boundingBox())!;
   await page.mouse.click(spot.x, spot.y, { button: 'right' });
   await expect(menu(page)).toBeVisible();
   await expect(menu(page)).toContainText('Hier anlegen');
@@ -43,14 +68,18 @@ test('right click creates a goal and an agent where it was clicked', async ({ pa
   await expect(page.locator('.org-goal')).toBeVisible();
   const goalAt = await leftTop(page, '.org-goal');
   const goalBox = (await page.locator('.org-goal').boundingBox())!;
+  // Task_42: the page may scroll meanwhile (the hint below the full-height canvas):
+  // measured against the canvas.
+  const canvasNow = (await page.locator('.org-canvas').boundingBox())!;
   // The goal stands where the menu was opened (within the grid).
-  expect(Math.abs(goalBox.x - spot.x)).toBeLessThan(24);
-  expect(Math.abs(goalBox.y - spot.y)).toBeLessThan(24);
+  expect(Math.abs(goalBox.x - canvasNow.x - (spot.x - canvasThen.x))).toBeLessThan(24);
+  expect(Math.abs(goalBox.y - canvasNow.y - (spot.y - canvasThen.y))).toBeLessThan(24);
   expect(goalAt.left % 8).toBe(0);
 
   // An AI agent from the catalog, also at the click.
   const zoom = parseInt((await page.locator('.org-zoom-level').textContent())!, 10) / 100;
   const second = { x: spot.x + 260, y: spot.y };
+  await page.evaluate(() => window.scrollTo(0, 0)); // Task_42: back to the place of the spot.
   await page.mouse.click(second.x, second.y, { button: 'right' });
   await expect(menu(page)).toContainText('Hier anlegen');
   await menu(page).getByRole('menuitem', { name: 'KI-Agent einstellen' }).click();
@@ -75,6 +104,7 @@ test('right click creates a goal and an agent where it was clicked', async ({ pa
   expect(Math.abs(agent.y - goal.y)).toBeLessThanOrEqual(16);
 
   // The search: type and Enter takes the first hit.
+  await page.evaluate(() => window.scrollTo(0, 0));
   await page.mouse.click(spot.x, spot.y - 60, { button: 'right' });
   await page.keyboard.type('rolle');
   await expect(menu(page).getByRole('menuitem')).toHaveCount(1);

@@ -34,7 +34,8 @@ test('suggestions below a position, a role and a goal by line, a module view', a
     },
   });
   const robinId = ((await created.json()) as { actor: { id: string } }).actor.id;
-  const role = await page.request.post('/api/roles', { data: { name: 'Teamleitung' } });
+  // Task_42: the template role reads "Teamleitung" now (gender-neutral): this one is HR's.
+  const role = await page.request.post('/api/roles', { data: { name: 'Teamleitung HR' } });
   expect(role.status()).toBe(201);
   for (const title of ['Produkt am Markt', 'Marktforschung abgeschlossen']) {
     expect((await page.request.post('/api/goals', { data: { title } })).status()).toBe(201);
@@ -70,16 +71,18 @@ test('suggestions below a position, a role and a goal by line, a module view', a
   await drawLine(
     page,
     robin.locator('.org-port-out'),
-    page.locator('.org-rolecard').filter({ hasText: 'Teamleitung' }),
+    page.locator('.org-rolecard').filter({ hasText: 'Teamleitung HR' }),
   );
   const ask = page.getByRole('dialog', { name: 'Rolle geben?' });
-  await expect(ask).toContainText('Robin Kaya bekommt die Rolle Teamleitung');
+  await expect(ask).toContainText('Robin Kaya bekommt die Rolle Teamleitung HR');
   await ask.getByRole('button', { name: 'Rolle geben' }).click();
   await expect(ask).toHaveCount(0);
   const roles = (await (await page.request.get('/api/roles')).json()) as {
     roles: { name: string | null; memberIds: string[] }[];
   };
-  expect(roles.roles.find((entry) => entry.name === 'Teamleitung')!.memberIds).toContain(robinId);
+  expect(roles.roles.find((entry) => entry.name === 'Teamleitung HR')!.memberIds).toContain(
+    robinId,
+  );
 
   // 3. A line from one goal to another: it becomes a sub-goal.
   const research = page.locator('.org-goal').filter({ hasText: 'Marktforschung abgeschlossen' });

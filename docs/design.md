@@ -579,6 +579,16 @@ Ohne eigenen Entwurf (Auftrag des Nutzers vom 20.12.2026); die Bildvergleiche de
 - **Popup:** Schleier `scrim`, Karte `surface-overlay` mit `shadow-overlay` und `radius-lg`, höchstens 1120px breit, Höhe 100vh − 48px mit eigenem Scrollen; darin der Inhalt der Einstellungsseite mit ihrem Seitenkopf; Knopf „Schließen“ (sekundär, klein, `X`) oben rechts, bleibt beim Scrollen stehen. Unter 768px füllt das Popup den Bildschirm.
 - **Einstellung als Knoten:** 200×52 wie ein Modulknoten mit Symbol der Einstellung, Titel und Unterzeile des Unternehmensknotens; Linien punktiert (2/4) in `accent`, 70 % Deckkraft.
 
+### Umsetzung Task_42: Organigramm als Hauptseite
+
+Ohne eigenen Entwurf (Auftrag des Nutzers vom 20.12.2026: „Das ist meine Hauptseite“, geschlechterneutral). **Abweichung vom abgenommenen Navigationsentwurf aus Task_02, begründet mit dem Auftrag des Nutzers:** Die Seitennavigation hat nur noch Organigramm, Projekträume und Leitstand (ohne Abschnitt „Firma“), die untere Leiste am Smartphone dieselben drei mit dem Organigramm vorn. Übersicht, Aufgaben, Freigaben, Chat und Postfach liegen auf der Fläche.
+
+- **Leiste „Arbeit“:** oben links über der Fläche wie die Zoomleiste (`surface-raised`, `shadow-raised`), Knöpfe ghost klein mit Symbol; Zähler bei Aufgaben neutral, bei Freigaben in Akzentfarbe (wie bisher in der Navigation). Beim Einpassen beginnt das Organigramm unter der Leiste.
+- **Popup:** dasselbe wie die Einstellungen (Task_41), Name des Dialogs = Ziel („Aufgaben“, „Freigaben“ …); unter 768px als Vollbild-Blatt.
+- **Fläche:** Höhe wächst mit dem Fenster (Desktop mindestens 560px, `100vh − 272px`, die Hauptseite scrollt bei 900px Fensterhöhe nicht; Smartphone mindestens 420px), auch in einer leeren Firma (die frühere 320px-Fläche entfällt, der Hinweis steht darunter). Ein Knoten, der am Ort des Klicks entsteht, lässt die Ansicht stehen (kein erneutes Einpassen); ein frei platziertes Ziel wird beim Auswählen dort gezeigt, wo es steht. Die Fläche schneidet mit `overflow: clip` ab: Fokus scrollt ihren Inhalt nie nativ, sie schwenkt nur über die eigene Transformation.
+- **Bezeichnungen:** Teamleitung, Projektleitung, Fertigungsleitung, Instandhaltung, Mitarbeitende, Management, Verfahrensentwicklung, Unternehmensberatung. Hinweis über der Fläche nennt den Rechtsklick.
+- **Bildvergleiche:** die des Organigramms aus der Anwendung neu erzeugt; die übrigen Screens zeigen weiter die alte Navigation im Entwurf und waren schon vorher abweichend (184 bekannte Abweichungen vor diesem Task, siehe Notizen in `Roadmap/Archiv/Task_42.md`).
+
 ## Kontraste (gemessen, WCAG 2.1)
 
 Text mindestens 4,5:1, Bedienelemente, Fokusrahmen und Symbole mindestens 3:1. Alle Paare erfüllen AA in beiden Schemata.

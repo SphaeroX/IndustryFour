@@ -125,6 +125,10 @@ export interface OrgCanvasProps {
   onPlace?: (key: string, point: CanvasPoint) => void;
   /** Task_38: buttons beside the zoom ("Anordnen", "Gemeinsame Anordnung"). */
   arrangeTools?: ReactNode;
+  /** Task_42: key of a node just placed at a point: the next change of nodes keeps the view. */
+  placedNew?: string | null;
+  /** Task_42: the bar "Arbeit", top left over the canvas. */
+  dock?: ReactNode;
   /**
    * Task_39: a context menu was asked for (right click, long press on the empty
    * canvas, context menu key or Shift+F10 on a node, the button "Neu"): the
@@ -296,7 +300,10 @@ export function OrgCanvas(props: OrgCanvasProps) {
     // The inspector lies over the right side of a wide canvas: fit into the rest.
     const reserved = props.inspector && canvas.clientWidth >= 900 ? INSPECTOR_WIDTH + PAD : 0;
     const width = canvas.clientWidth - reserved - PAD * 2;
-    const height = canvas.clientHeight - PAD * 2 - 56;
+    // Task_42: the bar "Arbeit" lies over the top: the chart starts below it.
+    const dock = canvas.querySelector<HTMLElement>('.org-work');
+    const top = PAD + (dock ? dock.offsetHeight + 8 : 0);
+    const height = canvas.clientHeight - PAD - top - 56;
     const zoom = clamp(Math.min(1, width / worldWidth, height / worldHeight), 0.6, 1);
     const x = Math.max(PAD, (canvas.clientWidth - reserved - worldWidth * zoom) / 2);
     // Too wide even when zoomed out: the top stays in the middle.
@@ -311,17 +318,26 @@ export function OrgCanvas(props: OrgCanvasProps) {
       PAD,
       canvas.clientWidth - reserved - PAD - (company.x + company.width) * zoom,
     );
-    setView({ x: hasLeading ? Math.max(centred, leadingIn) : centred, y: PAD, zoom });
+    setView({ x: hasLeading ? Math.max(centred, leadingIn) : centred, y: top, zoom });
   }, [worldWidth, worldHeight, layout.company, props.inspector, hasLeading]);
 
   // Fit once the cards are measured and whenever the set of nodes changes.
   const shape = `${layout.nodes.size}:${props.extra ? 1 : 0}:${props.leading ? 1 : 0}`;
   const fitted = useRef<string | null>(null);
+  const held = useRef<string | null>(null);
   useLayoutEffect(() => {
     if (fitted.current === shape) return;
+    const first = fitted.current === null;
     fitted.current = shape;
+    // Task_42: a node just put down at a point (menu) keeps the view, so it stays
+    // where it was placed; any other change of the node set fits again.
+    const placed = props.placedNew ?? null;
+    if (!first && placed && placed !== held.current && view) {
+      held.current = placed;
+      return;
+    }
     fit();
-  }, [shape, fit]);
+  }, [shape, fit, props.placedNew, view]);
 
   const current = view ?? { x: PAD, y: PAD, zoom: 1 };
   const currentView = current;
@@ -354,7 +370,9 @@ export function OrgCanvas(props: OrgCanvasProps) {
     if (!key || !canvas || !props.leading) return;
     const reserved = props.inspector && canvas.clientWidth >= 900 ? INSPECTOR_WIDTH + PAD : 0;
     const width = canvas.clientWidth - reserved;
-    const left = current.x;
+    // Task_42: a goal placed freely is shown where it stands, not the lane at the left.
+    const placed = positions.get(`goal:${key}`);
+    const left = current.x + (placed ? placed.x * current.zoom : 0);
     const box = { left, right: left + props.leading.width * current.zoom, top: PAD, bottom: PAD };
     setView((before) =>
       panToShow(before ?? current, box, { width, height: canvas.clientHeight, pad: PAD }),
@@ -410,7 +428,7 @@ export function OrgCanvas(props: OrgCanvasProps) {
       startMoving(event, node);
       return;
     }
-    if (target.closest('.org-node, .org-zoom, button, a')) return;
+    if (target.closest('.org-node, .org-zoom, .org-work, button, a')) return;
     if (event.pointerType === 'touch' && props.onMenu) {
       const { clientX, clientY } = event;
       menuHold.current = {
@@ -809,7 +827,7 @@ export function OrgCanvas(props: OrgCanvasProps) {
         onContextMenu={(event) => {
           if (!props.onMenu) return;
           const target = event.target as Element;
-          if (target.closest('.org-zoom, input, textarea, select')) return;
+          if (target.closest('.org-zoom, .org-work, input, textarea, select')) return;
           event.preventDefault();
           cancelHold();
           setMoving(null);
@@ -940,6 +958,7 @@ export function OrgCanvas(props: OrgCanvasProps) {
             {t('org.node.dropTip', { name: over.displayName })}
           </div>
         ) : null}
+        {props.dock}
         <div className="org-zoom">
           <button
             type="button"

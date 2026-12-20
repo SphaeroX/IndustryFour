@@ -73,7 +73,7 @@
     {
       "key": "meister",
       "kind": "human",
-      "roleTitle": "Meister Fertigung",
+      "roleTitle": "Fertigungsleitung",
       "unit": "produktion",
       "supervisor": "leitung-produktion",
       "roleTemplate": "foreman",
@@ -82,7 +82,7 @@
     {
       "key": "instandhalter",
       "kind": "human",
-      "roleTitle": "Instandhalter",
+      "roleTitle": "Instandhaltung",
       "unit": "instandhaltung",
       "supervisor": "leitung-produktion",
       "roleTemplate": "maintenance",

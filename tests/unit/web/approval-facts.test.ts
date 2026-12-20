@@ -68,7 +68,8 @@ describe('facts of an approval', () => {
       { label: 'Rolle', value: 'Werkerin', num: false },
       { label: 'Vorgesetzt', value: 'Max Meister', num: false },
       { label: 'Bereich', value: 'Halle', num: false },
-      { label: 'Rollenvorlage', value: 'Meister', num: false },
+      // Task_42 (order of the user): the template's label is gender-neutral.
+      { label: 'Rollenvorlage', value: 'Fertigungsleitung', num: false },
       { label: 'Art', value: 'Mensch', num: false },
     ]);
   });

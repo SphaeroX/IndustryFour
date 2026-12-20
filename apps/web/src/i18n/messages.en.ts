@@ -305,7 +305,7 @@ export const en: Record<MessageKey, string> = {
 
   'org.title': 'Org chart',
   'org.hint':
-    'Use + below a position to fill a position under it. Draw a line from the point below a position to another one to place it there.',
+    'Use + below a position to fill a position under it. Draw a line from the point below a position to another one to place it there. A right click creates something new where you click.',
   'org.node.line': 'Draw a line from {name}',
   'org.node.add': 'Fill a position under {name}',
   'org.node.dropTip': 'Place {name} here',
@@ -342,6 +342,12 @@ export const en: Record<MessageKey, string> = {
   'org.settings.close': 'Close',
   'canvas.menu.toCanvas': '{name} onto the canvas',
   'canvas.menu.fromCanvas': 'Take off the canvas',
+  'work.bar': 'Work',
+  'work.overview': 'Overview',
+  'work.tasks': 'Tasks',
+  'work.approvals': 'Approvals',
+  'work.chat': 'Chat',
+  'work.mail': 'Inbox',
   'canvas.suggest.title': 'Below {name}',
   'canvas.suggest.position': 'Place {name} below',
   'canvas.suggest.template': 'AI agent: {name}',

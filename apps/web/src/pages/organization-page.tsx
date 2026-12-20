@@ -36,7 +36,7 @@ import {
   type ReactNode,
   type RefObject,
 } from 'react';
-import { Link, useNavigate, useParams } from 'react-router';
+import { Link, useMatch, useNavigate } from 'react-router';
 import {
   formatMicros,
   formatMinorUnits,
@@ -115,6 +115,7 @@ import { useSession } from '../session/session.tsx';
 import { useCanvasArrangement } from './org-arrange.tsx';
 import { CanvasMenu } from './org-menu.tsx';
 import { SettingNodes, SettingsDialog } from './org-settings.tsx';
+import { WorkBar } from './org-work.tsx';
 import {
   COMPANY_SETTINGS,
   settingKey,
@@ -190,7 +191,8 @@ export function OrganizationPage() {
   const i18n = useI18n();
   const { t } = i18n;
   const navigate = useNavigate();
-  const { actorId: selectedId } = useParams();
+  // Task_42: rendered outside the routes (canvas behind popups): read the address itself.
+  const selectedId = useMatch('/organization/:actorId')?.params.actorId;
   const [load, setLoad] = useState<Load>({ status: 'loading' });
   const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(new Set());
   const [panel, setPanel] = useState<Panel | null>(null);
@@ -282,6 +284,8 @@ export function OrganizationPage() {
   const [notice, setNotice] = useState<{ kind: 'info' | 'error'; text: string } | null>(null);
   /** Task_39: where a node created from the menu is placed once it exists. */
   const placeAt = useRef<CanvasPoint | null>(null);
+  // Task_42: the node just placed at the click keeps the view of the canvas.
+  const [placedNew, setPlacedNew] = useState<string | null>(null);
   // A form closed without a new node (cancelled, or a request for approval) forgets the point.
   useEffect(() => {
     if (panel === null) placeAt.current = null;
@@ -457,7 +461,9 @@ export function OrganizationPage() {
   function placeNew(key: string) {
     const point = placeAt.current;
     placeAt.current = null;
-    if (point) arrangement.onPlace(key, snapToGrid(point));
+    if (!point) return;
+    arrangement.onPlace(key, snapToGrid(point));
+    setPlacedNew(key);
   }
 
   function menuTarget(key: string | null): MenuTarget {
@@ -981,6 +987,8 @@ export function OrganizationPage() {
             positions={arrangement.positions}
             onPlace={arrangement.onPlace}
             arrangeTools={arrangement.tools}
+            dock={<WorkBar />}
+            placedNew={placedNew}
             companySelected={companySelected}
             onSelectCompany={() => {
               setPanel(null);

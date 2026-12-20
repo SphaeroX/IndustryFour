@@ -590,7 +590,7 @@ a.link { color: var(--accent-text); font-weight: 500; }
 .org-hint { display: flex; align-items: flex-start; gap: var(--space-2); margin: 0; }
 .org-hint > .icon { flex: none; margin-top: 2px; }
 .org-stage { position: relative; min-width: 0; }
-.org-canvas { position: relative; overflow: hidden; height: 560px; border: 1px solid var(--border-subtle); border-radius: var(--radius-md); background-color: var(--surface-sunken); background-image: radial-gradient(var(--border-control) 1px, transparent 1px); background-size: 20px 20px; touch-action: none; cursor: grab; }
+.org-canvas { position: relative; overflow: clip; height: max(560px, calc(100vh - 272px)); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); background-color: var(--surface-sunken); background-image: radial-gradient(var(--border-control) 1px, transparent 1px); background-size: 20px 20px; touch-action: none; cursor: grab; }
 .org-canvas.is-drawing { cursor: crosshair; }
 .org-world { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
 .org-edges { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; }
@@ -632,7 +632,7 @@ a.link { color: var(--accent-text); font-weight: 500; }
 .org-loading-top { width: 220px; }
 .org-loading-row { display: flex; gap: var(--space-6); }
 .org-loading-row > * { width: 220px; flex: none; }
-.org-canvas:has(+ .org-empty) { height: 320px; }
+/* Task_42: the canvas is the main page, also in an empty company (no 320px any more). */
 .org-drag-tip { position: absolute; z-index: 2; white-space: nowrap; font-size: 13px; padding: var(--space-1) var(--space-2); border-radius: var(--radius-sm); background: var(--surface-inverse); color: var(--text-inverse); box-shadow: var(--shadow-overlay); pointer-events: none; }
 .org-zoom { position: absolute; left: var(--space-3); bottom: var(--space-3); display: flex; align-items: center; gap: var(--space-2); padding: var(--space-1); background: var(--surface-raised); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); box-shadow: var(--shadow-raised); cursor: default; }
 .org-zoom-level { min-width: 44px; text-align: center; font-size: 13px; font-variant-numeric: tabular-nums; color: var(--text-secondary); }
@@ -779,6 +779,9 @@ a.link { color: var(--accent-text); font-weight: 500; }
 .org-notice { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); margin-bottom: var(--space-2); padding: var(--space-1) var(--space-1) var(--space-1) var(--space-3); border: 1px solid var(--status-info-border); background: var(--status-info-bg); border-radius: var(--radius-md); font-size: 14px; }
 .org-notice.is-error { border-color: var(--status-error-border); background: var(--status-error-bg); }
 /* Einstellungen über der Fläche (Task_41, ohne eigenen Entwurf): großes Popup über einem Schleier (scrim), Karte surface-overlay mit shadow-overlay, höchstens 1120px breit und 100vh − 48px hoch, darin der Inhalt der Einstellungsseite; „Schließen“ oben rechts. Einstellungen als Knoten wie Module (200×52), Linien punktiert in accent. */
+/* Arbeitsleiste (Task_42, ohne eigenen Entwurf): oben links über der Fläche wie die Zoomleiste (surface-raised, shadow-raised), Knöpfe ghost klein mit Symbol und Zähler. */
+.org-work { position: absolute; left: var(--space-3); top: var(--space-3); z-index: 5; display: flex; flex-wrap: wrap; align-items: center; gap: 2px; padding: var(--space-1); background: var(--surface-raised); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); box-shadow: var(--shadow-raised); cursor: default; max-width: calc(100% - 2 * var(--space-3)); }
+.org-work-item { gap: var(--space-1); }
 .org-settings-backdrop { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: var(--space-6); background: var(--scrim); }
 .org-settings-dialog { position: relative; width: min(1120px, 100%); max-height: calc(100vh - 48px); overflow: auto; background: var(--surface-overlay); border-radius: var(--radius-lg); box-shadow: var(--shadow-overlay); padding: var(--space-5) var(--space-6) var(--space-6); }
 .org-settings-close { position: sticky; top: 0; float: right; z-index: 1; }
@@ -901,7 +904,7 @@ a.position { text-decoration: none; }
   .desk-only { display: none !important; }
   .split, .chat-layout, .inbox-layout, .room-bottom { grid-template-columns: minmax(0, 1fr); }
   .detail { position: static; }
-  .org-canvas { height: 420px; touch-action: pan-y; }
+  .org-canvas { height: max(420px, calc(100vh - 300px)); touch-action: pan-y; }
   .org-inspector { position: relative; top: auto; right: auto; width: auto; max-height: none; margin-top: var(--space-4); box-shadow: none; }
   .board { grid-template-columns: minmax(0, 1fr); }
   .field-row { grid-template-columns: minmax(0, 1fr); }

@@ -55,6 +55,9 @@ test('create a role, give it to two positions, change its rights, add a special 
   await expect(inspector.getByRole('heading', { name: 'Teamleitung Montage' })).toBeVisible();
   await expect(inspector).toContainText('Diese Rolle gibt noch keine Rechte.');
 
+  // Task_42: the taller canvas shows the whole lane of roles beside the inspector, which
+  // pans the chart to the left: "Einpassen" brings both team leads back into view.
+  await page.getByRole('button', { name: 'Einpassen' }).click();
   // Both team leads get it in the rights panel of their position.
   for (const name of ['Tim Becker', 'Lea Hoffmann']) {
     await node(page, name).click();
@@ -127,9 +130,10 @@ test('without the right to manage roles the lane only shows them', async ({ page
   });
   expect(login.status()).toBe(200);
   await page.goto('/organization');
-  await expect(roleNode(page, 'Meister')).toContainText('1');
+  // Task_42: role names are gender-neutral now (the user's order).
+  await expect(roleNode(page, 'Fertigungsleitung')).toContainText('1');
   await expect(page.getByRole('button', { name: 'Rolle anlegen' })).toHaveCount(0);
-  await roleNode(page, 'Meister').click();
+  await roleNode(page, 'Fertigungsleitung').click();
   const inspector = page.locator('.org-inspector aside.detail');
   await expect(inspector).toContainText('Rollen ändert, wer Rollen verwalten darf.');
   await expect(inspector.getByRole('button', { name: 'Hinzufügen' })).toHaveCount(0);

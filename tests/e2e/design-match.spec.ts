@@ -283,6 +283,9 @@ const SCREENS: {
       await page.getByRole('button', { name: 'Stelle unter Jonas Krüger besetzen' }).click();
       await expect(page.locator('.org-node-ghost')).toBeVisible();
       await page.mouse.move(0, 0);
+      // Task_42: the taller canvas puts the form below the fold on the phone, the page
+      // scrolls to it; the full-page picture is taken from the top like the design.
+      await page.evaluate(() => window.scrollTo(0, 0));
     },
   },
   {

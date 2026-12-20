@@ -1,18 +1,4 @@
-import {
-  Factory,
-  FileCheck,
-  Folder,
-  Gauge,
-  House,
-  Info,
-  ListChecks,
-  Menu,
-  MessageSquare,
-  Moon,
-  Network,
-  Sun,
-  type LucideIcon,
-} from 'lucide-react';
+import { Factory, Folder, Gauge, Info, Moon, Network, Sun, type LucideIcon } from 'lucide-react';
 import { useEffect, useState, type ReactNode } from 'react';
 import { NavLink, useLocation } from 'react-router';
 import type { SessionView } from '@industryfour/core';
@@ -31,24 +17,16 @@ interface NavTarget {
   icon: LucideIcon;
 }
 
+/**
+ * Task_42 (order of the user, 20.12.2026): the org chart is the main page;
+ * the navigation keeps only the org chart, project rooms and the control
+ * room, on the phone too (org chart first). Overview, tasks, approvals, chat
+ * and inbox are on the canvas (bar "Arbeit").
+ */
 const MAIN: NavTarget[] = [
-  { to: '/', label: 'nav.overview', icon: House },
-  { to: '/chat', label: 'nav.chat', icon: MessageSquare },
-  { to: '/tasks', label: 'nav.tasks', icon: ListChecks },
-  { to: '/approvals', label: 'nav.approvals', icon: FileCheck },
-];
-const COMPANY: NavTarget[] = [
   { to: '/organization', label: 'nav.organization', icon: Network },
   { to: '/project-rooms', label: 'nav.projectRooms', icon: Folder },
   { to: '/control-room', label: 'nav.controlRoom', icon: Gauge },
-];
-/** Phone: at most five targets (design "Navigation"). */
-const PHONE: NavTarget[] = [
-  { to: '/', label: 'nav.start', icon: House },
-  { to: '/chat', label: 'nav.chat', icon: MessageSquare },
-  { to: '/tasks', label: 'nav.tasks', icon: ListChecks },
-  { to: '/approvals', label: 'nav.approvals', icon: FileCheck },
-  { to: '/organization', label: 'nav.more', icon: Menu },
 ];
 
 function NavItem({
@@ -105,7 +83,7 @@ function useOpenCount(
 }
 
 /** Open tasks assigned to the logged-in actor (Task_07). */
-const useOpenTasks = () => useOpenCount(TASKS_CHANGED_EVENT, api.getTaskSummary);
+export const useOpenTasks = () => useOpenCount(TASKS_CHANGED_EVENT, api.getTaskSummary);
 /** Pending requests the logged-in actor decides (Task_08). */
 export const useOpenApprovals = () => useOpenCount(APPROVALS_CHANGED_EVENT, api.getApprovalSummary);
 
@@ -145,8 +123,6 @@ interface AppShellProps {
 export function AppShell({ session, onLogout, children }: AppShellProps) {
   const { t } = useI18n();
   const simulation = session.tenant.operatingMode === 'simulation';
-  const openTasks = useOpenTasks();
-  const openApprovals = useOpenApprovals();
   const { pathname } = useLocation();
   return (
     <div className="app">
@@ -158,21 +134,6 @@ export function AppShell({ session, onLogout, children }: AppShellProps) {
               {simulation ? <ModeChip /> : null}
             </div>
             {MAIN.map((target) => (
-              <NavItem
-                key={target.to}
-                target={target}
-                count={
-                  target.to === '/tasks'
-                    ? openTasks
-                    : target.to === '/approvals'
-                      ? openApprovals
-                      : undefined
-                }
-                tone={target.to === '/approvals' ? 'accent' : 'neutral'}
-              />
-            ))}
-            <span className="nav-section">{t('nav.section.company')}</span>
-            {COMPANY.map((target) => (
               <NavItem key={target.to} target={target} />
             ))}
           </nav>
@@ -193,13 +154,8 @@ export function AppShell({ session, onLogout, children }: AppShellProps) {
             <PageErrorBoundary resetKey={pathname}>{children}</PageErrorBoundary>
           </main>
           <nav className="bottomnav bottomnav-app" aria-label={t('nav.mainPhone')}>
-            {PHONE.map((target) => (
-              <NavItem
-                key={target.label}
-                target={target}
-                count={target.to === '/approvals' ? openApprovals : undefined}
-                tone="accent"
-              />
+            {MAIN.map((target) => (
+              <NavItem key={target.to} target={target} />
             ))}
           </nav>
         </div>

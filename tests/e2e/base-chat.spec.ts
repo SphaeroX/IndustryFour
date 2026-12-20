@@ -67,7 +67,8 @@ test('asks the base chat at the line: the instruction with its source, never a s
   await detail.getByRole('button', { name: 'Chat öffnen' }).click();
 
   const panel = page.locator('aside.org-chat-panel');
-  await expect(panel).toContainText('Mia Wolf · Rolle Mitarbeiter');
+  // Task_42: role names are gender-neutral now (the user's order).
+  await expect(panel).toContainText('Mia Wolf · Rolle Mitarbeitende');
   await withScriptLock(page, async () => {
     await post(page, '/api/dev/test-model/script', {
       steps: [{ text: 'Gewinde ohne Grat, Kopf ohne Risse, Beschichtung gleichmäßig [S1].' }],

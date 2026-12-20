@@ -65,10 +65,14 @@ test('create, accept, document, complete, and find it in the audit trail', async
 
   // Anna: counter, accept, start, document, complete.
   await loginAs(page, anna.email);
-  await page.goto('/tasks');
+  // Task_42: the counter moved from the side navigation to the bar "Arbeit" on the org chart.
   if (isDesktop()) {
-    await expect(page.locator('.sidenav a.nav-item', { hasText: 'Aufgaben' })).toContainText('1');
+    await page.goto('/organization');
+    await expect(
+      page.getByRole('toolbar', { name: 'Arbeit' }).getByRole('button', { name: /Aufgaben/ }),
+    ).toContainText('1');
   }
+  await page.goto('/tasks');
   await page.locator('.list-item', { hasText: 'Angebot Hartmann Rahmenbau' }).click();
   await expect(card.getByText('Wenn du ablehnst')).toBeVisible();
   await card.getByRole('button', { name: 'Annehmen' }).click();
@@ -174,15 +178,16 @@ test('org chart: actions and templates only within the own scope', async ({ page
   // Holding "Aufgaben bearbeiten" himself, the foreman may hand on every template made of it.
   // Task_25 (approved by the user, 18.12.2026): "Vertrieb" carries the offer rights the
   // foreman does not hold, so he no longer hands it on.
+  // Task_42: role names are gender-neutral now (the user's order).
   await expect(templates).toHaveText([
     'Keine Rechte',
-    'Meister',
-    'Instandhalter',
-    'Mitarbeiter',
+    'Fertigungsleitung',
+    'Instandhaltung',
+    'Mitarbeitende',
     'Marketing',
-    'Verfahrensentwickler',
+    'Verfahrensentwicklung',
   ]);
-  await page.getByLabel('Rechte nach Vorlage').selectOption({ label: 'Meister' });
+  await page.getByLabel('Rechte nach Vorlage').selectOption({ label: 'Fertigungsleitung' });
   await page.getByLabel('Bereich', { exact: true }).selectOption({ label: 'Halle 2' });
   await expect(page.getByLabel('Rechte nach Vorlage')).toHaveValue('');
 });

@@ -56,9 +56,10 @@ test('links Teamleiter → HR, gives HR a task and sees it under "Zuletzt"', asy
   const hr = roles.roles.find((role) => role.code === 'hr')!.id;
 
   await page.goto('/organization');
-  await expect(roleCard(page, 'Teamleiter')).toBeVisible();
+  // Task_42: role names are gender-neutral now (the user's order).
+  await expect(roleCard(page, 'Teamleitung')).toBeVisible();
 
-  const port = page.getByRole('button', { name: 'Beauftragungsweg von Teamleiter ziehen' });
+  const port = page.getByRole('button', { name: 'Beauftragungsweg von Teamleitung ziehen' });
   if (testInfo.project.name === 'desktop') {
     const from = (await port.boundingBox())!;
     const to = (await roleCard(page, 'HR und Personalplanung').boundingBox())!;
@@ -67,7 +68,7 @@ test('links Teamleiter → HR, gives HR a task and sees it under "Zuletzt"', asy
     await page.mouse.move(to.x + 60, to.y + to.height / 2, { steps: 8 });
     await page.mouse.up();
   } else {
-    await press(page, roleCard(page, 'Teamleiter'));
+    await press(page, roleCard(page, 'Teamleitung'));
     const panel = page.locator('aside.detail');
     await panel.getByLabel('Weg zur Rolle').selectOption({ label: 'HR und Personalplanung' });
     await panel.getByRole('button', { name: 'Weg verknüpfen' }).click();
@@ -76,7 +77,7 @@ test('links Teamleiter → HR, gives HR a task and sees it under "Zuletzt"', asy
   // The purple arrow from Teamleiter to HR; the side panel lists the path.
   await expect(page.locator(`path.org-commission[data-line="${teamLead}>${hr}"]`)).toHaveCount(1);
   const detail = page.locator('aside.detail');
-  await expect(detail.getByRole('heading', { name: 'Teamleiter', level: 2 })).toBeVisible();
+  await expect(detail.getByRole('heading', { name: 'Teamleitung', level: 2 })).toBeVisible();
   const paths = detail.locator('.org-commission-list');
   await expect(paths).toContainText('HR und Personalplanung');
   await expect(paths).toContainText('HR-Agent · Aufgaben, Nachrichten');

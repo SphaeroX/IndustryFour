@@ -25,7 +25,8 @@ test('a template that needs a unit says so first and keeps the entries across cr
   await expect(needsUnit).toBeVisible();
   await expect(page.locator('#hire-unit option', { hasText: 'Kein Bereich' })).toHaveCount(0);
   await page.getByLabel('Name', { exact: true }).fill('Konto-Agent');
-  await page.getByLabel('Auftrag').fill('Prüft Rechnungen der Firma.');
+  // exact: since Task_36 the ports "Beauftragungsweg von … ziehen" also contain "Auftrag".
+  await page.getByLabel('Auftrag', { exact: true }).fill('Prüft Rechnungen der Firma.');
 
   // Detour: create the unit, then back to the hiring with everything kept.
   await needsUnit.getByRole('button', { name: 'Bereich anlegen' }).click();
@@ -33,7 +34,9 @@ test('a template that needs a unit says so first and keeps the entries across cr
   await page.getByRole('button', { name: 'Anlegen', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Buchhaltung einstellen' })).toBeVisible();
   await expect(page.getByLabel('Name', { exact: true })).toHaveValue('Konto-Agent');
-  await expect(page.getByLabel('Auftrag')).toHaveValue('Prüft Rechnungen der Firma.');
+  await expect(page.getByLabel('Auftrag', { exact: true })).toHaveValue(
+    'Prüft Rechnungen der Firma.',
+  );
   await expect(page.locator('#hire-unit option:checked')).toHaveText('Finanzen');
   await expect(
     page.getByRole('status').filter({ hasText: 'Bereich „Finanzen“ angelegt' }),

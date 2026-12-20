@@ -1,7 +1,7 @@
 import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
 import { createTenantViaApi } from './support/tenants.ts';
 
-// Task_34: modules as nodes. The role "Mitarbeiter" gets access to the machines
+// Task_34: modules as nodes. The role "Mitarbeitende" (until Task_42 "Mitarbeiter") gets access to the machines
 // by a line, one person a special right on the stock; both show at the module
 // and are taken again.
 
@@ -44,8 +44,8 @@ test('a role gets access to the machines by a line, a person a special right on 
   await expect(page.getByText('Module und Daten')).toBeVisible();
   await expect(moduleNode(page, 'Maschinen')).toContainText('Zustand, Störungen');
 
-  // The line from the role "Mitarbeiter" to the machines.
-  const port = page.getByRole('button', { name: 'Zugriff von Mitarbeiter verknüpfen' });
+  // The line from the role "Mitarbeitende" to the machines.
+  const port = page.getByRole('button', { name: 'Zugriff von Mitarbeitende verknüpfen' });
   if (testInfo.project.name === 'desktop') {
     const from = (await port.boundingBox())!;
     const to = (await moduleNode(page, 'Maschinen').boundingBox())!;
@@ -59,7 +59,8 @@ test('a role gets access to the machines by a line, a person a special right on 
   }
   const form = page.locator('aside.detail');
   await expect(form.getByRole('heading', { name: 'Zugriff auf Maschinen' })).toBeVisible();
-  await expect(form).toContainText('für die Rolle Mitarbeiter · gilt für 1 Stelle');
+  // Task_42: role names are gender-neutral now (the user's order).
+  await expect(form).toContainText('für die Rolle Mitarbeitende · gilt für 1 Stelle');
   await form.getByLabel('Ansehen').check();
   await form.getByLabel('Gültig für').selectOption({ label: 'Eigener Bereich der Stelle' });
   await expect(form.locator('.org-details summary')).toHaveText('Einzelrechte (1)');
@@ -73,7 +74,7 @@ test('a role gets access to the machines by a line, a person a special right on 
   await expect(roles.locator('.list-item').filter({ hasText: 'CEO' })).toContainText(
     'Alle Rechte, fest',
   );
-  await expect(roles.locator('.list-item').filter({ hasText: 'Mitarbeiter' })).toContainText(
+  await expect(roles.locator('.list-item').filter({ hasText: 'Mitarbeitende' })).toContainText(
     'Ansehen · Eigener Bereich der Stelle',
   );
   const roleList = (await (await page.request.get('/api/roles')).json()) as {
@@ -108,9 +109,9 @@ test('a role gets access to the machines by a line, a person a special right on 
   await expect(detail).toContainText('Niemand hat hier ein Sonderrecht.');
   await press(page, moduleNode(page, 'Maschinen'));
   await detail
-    .getByRole('button', { name: 'Zugriff von Mitarbeiter auf Maschinen nehmen' })
+    .getByRole('button', { name: 'Zugriff von Mitarbeitende auf Maschinen nehmen' })
     .click();
-  await expect(detail.locator('.list-item').filter({ hasText: 'Mitarbeiter' })).toHaveCount(0);
+  await expect(detail.locator('.list-item').filter({ hasText: 'Mitarbeitende' })).toHaveCount(0);
   // The CEO keeps everything; its line cannot be taken.
   await expect(
     detail.getByRole('button', { name: 'Zugriff von CEO auf Maschinen nehmen' }),
@@ -140,7 +141,7 @@ test('without the right to manage roles nobody draws an access line', async ({ p
   await press(page, moduleNode(page, 'Personal'));
   const detail = page.locator('aside.detail');
   // The foreman's role fills and moves positions in its unit: "Bearbeiten".
-  await expect(detail.locator('.list-item').filter({ hasText: 'Meister' })).toContainText(
+  await expect(detail.locator('.list-item').filter({ hasText: 'Fertigungsleitung' })).toContainText(
     'Bearbeiten · Eigener Bereich der Stelle',
   );
   await expect(detail.getByRole('button', { name: /^Zugriff von Meister/ })).toHaveCount(0);

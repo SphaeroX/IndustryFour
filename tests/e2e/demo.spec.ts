@@ -14,9 +14,9 @@ const CLERK = 'einkauf@demo.sim';
 
 /** Logged in (start page of the demo company) as the person with this name. */
 async function loggedInAs(page: Page, name: string) {
-  await expect(page.getByRole('heading', { level: 1 })).toContainText(
-    'Demo-Schraubenwerk Musterstadt GmbH',
-  );
+  // Task_42: the start page is the org chart; the company node carries the name.
+  await expect(page).toHaveURL(/\/organization$/);
+  await expect(page.locator('.org-company')).toContainText('Demo-Schraubenwerk Musterstadt GmbH');
   const session = (await (await page.request.get('/api/session')).json()) as {
     actor: { displayName: string };
   };

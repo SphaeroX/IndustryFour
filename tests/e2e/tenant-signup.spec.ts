@@ -16,9 +16,10 @@ test('creates a company, logs out and logs in again as master user', async ({ pa
   await page.getByLabel('Passwort').fill(PASSWORD);
   await page.getByRole('button', { name: 'Firma anlegen' }).click();
 
-  const welcome = page.getByRole('heading', { name: 'Willkommen bei Schraubenwerk Probe GmbH' });
+  // Task_42: the start page is the org chart; the company node carries the name.
+  const welcome = page.locator('.org-company').filter({ hasText: 'Schraubenwerk Probe GmbH' });
   await expect(welcome).toBeVisible();
-  await expect(page).toHaveURL(/\/$/);
+  await expect(page).toHaveURL(/\/organization$/);
 
   await page.getByRole('button', { name: 'Konto von Petra Lang' }).click();
   await expect(page.getByText(`petra.lang@${label}.sim`)).toBeVisible();

@@ -159,7 +159,7 @@ export const DEMO_CONTENT: DemoContent = {
     {
       key: 'wendt',
       displayName: 'Tobias Wendt',
-      roleTitle: 'Meister Fertigung',
+      roleTitle: 'Fertigungsleitung',
       loginName: 'tobias.wendt',
       unit: 'produktion',
       supervisor: 'brandt',
@@ -168,7 +168,7 @@ export const DEMO_CONTENT: DemoContent = {
     {
       key: 'petersen',
       displayName: 'Ralf Petersen',
-      roleTitle: 'Instandhalter',
+      roleTitle: 'Instandhaltung',
       loginName: 'ralf.petersen',
       unit: 'instandhaltung',
       supervisor: 'brandt',

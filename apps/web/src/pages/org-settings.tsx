@@ -44,11 +44,11 @@ function settingContent(code: SettingCode): ReactNode {
 }
 
 /**
- * Task_41: a setting of the company in a large popup over the canvas. The
- * address of the canvas stays; Escape, "Schließen" or a click beside it lead
- * back to the canvas as it was. The page of the setting stays as the way back.
+ * Task_41/Task_42: a large popup over the canvas. Escape, "Schließen" or a
+ * click beside it lead back to the canvas as it was; the canvas stays mounted
+ * behind it.
  */
-export function SettingsDialog(props: { code: SettingCode; onClose: () => void }) {
+export function CanvasDialog(props: { label: string; onClose: () => void; children: ReactNode }) {
   const { t } = useI18n();
   const close = useRef<HTMLButtonElement>(null);
   const onClose = useRef(props.onClose);
@@ -66,7 +66,6 @@ export function SettingsDialog(props: { code: SettingCode; onClose: () => void }
       before?.focus?.();
     };
   }, []);
-  const name = t(`org.company.${props.code}` as 'org.company.models');
   return (
     <div
       className="org-settings-backdrop"
@@ -74,12 +73,7 @@ export function SettingsDialog(props: { code: SettingCode; onClose: () => void }
         if (event.target === event.currentTarget) props.onClose();
       }}
     >
-      <div
-        className="org-settings-dialog"
-        role="dialog"
-        aria-modal="true"
-        aria-label={t('org.settings.dialog', { name })}
-      >
+      <div className="org-settings-dialog" role="dialog" aria-modal="true" aria-label={props.label}>
         <button
           ref={close}
           type="button"
@@ -89,9 +83,20 @@ export function SettingsDialog(props: { code: SettingCode; onClose: () => void }
           <X className="icon" aria-hidden="true" />
           {t('org.settings.close')}
         </button>
-        <div className="org-settings-body">{settingContent(props.code)}</div>
+        <div className="org-settings-body">{props.children}</div>
       </div>
     </div>
+  );
+}
+
+/** Task_41: a setting of the company over the canvas; the address of the canvas stays. */
+export function SettingsDialog(props: { code: SettingCode; onClose: () => void }) {
+  const { t } = useI18n();
+  const name = t(`org.company.${props.code}` as 'org.company.models');
+  return (
+    <CanvasDialog label={t('org.settings.dialog', { name })} onClose={props.onClose}>
+      {settingContent(props.code)}
+    </CanvasDialog>
   );
 }
 
