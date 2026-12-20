@@ -3,6 +3,7 @@ import type { OrgChartNodeView } from '@industryfour/core';
 import {
   layoutChart,
   moveTargets,
+  panToShow,
   visibleTree,
   type LayoutTree,
   type Placed,
@@ -130,5 +131,31 @@ describe('moveTargets', () => {
 
   it('leaves out direct subordinates: the line would change nothing', () => {
     expect(moveTargets(chart, 'a')).toEqual(['b']);
+  });
+});
+
+// Task_33: a node reached by keyboard that lies outside the visible part of the
+// canvas (or under the inspector) pans into view.
+describe('panToShow', () => {
+  const visible = { width: 600, height: 400, pad: 24 };
+  it('leaves the view alone when the box is visible', () => {
+    const view = { x: 10, y: 20, zoom: 1 };
+    expect(panToShow(view, { left: 100, top: 100, right: 200, bottom: 140 }, visible)).toBe(view);
+  });
+  it('pans left when the box lies beyond the right edge', () => {
+    const next = panToShow(
+      { x: 0, y: 0, zoom: 0.8 },
+      { left: 700, top: 50, right: 800, bottom: 90 },
+      visible,
+    );
+    expect(next).toEqual({ x: -224, y: 0, zoom: 0.8 });
+  });
+  it('pans right and down when the box lies above and left', () => {
+    const next = panToShow(
+      { x: 0, y: 0, zoom: 1 },
+      { left: -50, top: -30, right: 50, bottom: 10 },
+      visible,
+    );
+    expect(next).toEqual({ x: 74, y: 54, zoom: 1 });
   });
 });

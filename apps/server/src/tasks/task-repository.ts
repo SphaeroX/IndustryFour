@@ -21,8 +21,12 @@ import {
   type UnitNode,
 } from '@industryfour/core';
 import type { TenantScope } from '../db/database.ts';
-import { actorPermissions, actors, goals, tasks, taskTypes } from '../db/schema.ts';
-import { listGrants, listUnitNodes, scopeOfRow } from '../permissions/permission-repository.ts';
+import { actors, goals, tasks, taskTypes } from '../db/schema.ts';
+import {
+  listGrants,
+  listTenantGrants,
+  listUnitNodes,
+} from '../permissions/permission-repository.ts';
 import { visibleProjectIds } from '../projects/project-repository.ts';
 
 /** Read side of tasks, goals and task types (Task_07). Writes happen only in ./actions. */
@@ -119,24 +123,13 @@ async function actorFacts(scope: TenantScope): Promise<ActorFacts[]> {
 
 /** Actors that hold `task.work` covering their own place (they can take a task). */
 async function workers(scope: TenantScope, facts: readonly ActorFacts[], units: UnitNode[]) {
-  const rows = await scope.tx
-    .select({
-      actorId: actorPermissions.actorId,
-      scopeType: actorPermissions.scopeType,
-      scopeId: actorPermissions.scopeId,
-    })
-    .from(actorPermissions)
-    .where(
-      and(
-        eq(actorPermissions.tenantId, scope.tenantId),
-        eq(actorPermissions.permission, 'task.work'),
-      ),
-    );
+  // Task_33: rights of the role and special rights together.
+  const grants = await listTenantGrants(scope, 'task.work');
   const place = new Map(facts.map((actor) => [actor.id, unitLocation(actor.orgUnitId)]));
   const result = new Set<string>();
-  for (const row of rows) {
-    const location = place.get(row.actorId);
-    if (location && covers(units, scopeOfRow(row), location)) result.add(row.actorId);
+  for (const [actorId, own] of grants) {
+    const location = place.get(actorId);
+    if (location && own.some((grant) => covers(units, grant.scope, location))) result.add(actorId);
   }
   return result;
 }

@@ -29,6 +29,8 @@ import type {
   OrgChartView,
   OrgUnitView,
   OwnPermissionsView,
+  RolesView,
+  RoleScopeMode,
   Scope,
   SessionView,
   GoalView,
@@ -140,12 +142,11 @@ export const api = {
   getOwnPermissions: () => request<OwnPermissionsView>('GET', '/api/session/permissions'),
   getActorPermissions: (id: string) =>
     request<ActorPermissionsView>('GET', `/api/actors/${encodeURIComponent(id)}/permissions`),
-  grantPermission: (id: string, permission: string, scope: Scope) =>
-    request<unknown>(
-      'POST',
-      `/api/actors/${encodeURIComponent(id)}/permissions`,
-      changeInput(permission, scope),
-    ),
+  grantPermission: (id: string, permission: string, scope: Scope, reason?: string) =>
+    request<unknown>('POST', `/api/actors/${encodeURIComponent(id)}/permissions`, {
+      ...changeInput(permission, scope),
+      ...(reason ? { reason } : {}),
+    }),
   /** Tasks (Task_07): the inbox, one task, the form, and the steps of a task. */
   listTasks: () => request<TaskListView>('GET', '/api/tasks'),
   getTaskSummary: () => request<TaskSummaryView>('GET', '/api/tasks/summary'),
@@ -406,6 +407,17 @@ export const api = {
       `/api/actors/${encodeURIComponent(id)}/permissions/revoke`,
       changeInput(permission, scope),
     ),
+  /** Roles (Task_33): the roles of the company, new roles, their rights, the role of an actor. */
+  getRoles: () => request<RolesView>('GET', '/api/roles'),
+  createRole: (name: string) => request<RolesView>('POST', '/api/roles', { name }),
+  changeRole: (
+    id: string,
+    input: { change: 'add' | 'remove'; permission: string; scope: RoleScopeMode },
+  ) => request<RolesView>('POST', `/api/roles/${encodeURIComponent(id)}/entries`, input),
+  assignRole: (actorId: string, roleId: string) =>
+    request<ActorPermissionsView>('POST', `/api/actors/${encodeURIComponent(actorId)}/role`, {
+      roleId,
+    }),
 };
 
 function changeInput(permission: string, scope: Scope) {

@@ -38,6 +38,7 @@ import type {
   ApprovalReason,
   ApprovalState,
   PermissionLevel,
+  RoleScopeMode,
   ScopeType,
   StandingPeriod,
   TaskState,
@@ -82,6 +83,29 @@ export const actors = pgTable('actors', {
   createdSeq: bigint('created_seq', { mode: 'number' }).generatedAlwaysAsIdentity(),
   // Task_06 (0004_permissions.sql): template the actor started with; information only.
   roleTemplate: text('role_template'),
+  // Task_33 (0030_roles.sql): the one role of the actor; null counts as "Ohne Rolle".
+  roleId: uuid('role_id'),
+});
+
+/** Roles of a company (0030_roles.sql); start roles keep the code of their template. */
+export const roles = pgTable('roles', {
+  id: uuid('id').primaryKey(),
+  tenantId: uuid('tenant_id').notNull(),
+  code: text('code'),
+  name: text('name'),
+  isCeo: boolean('is_ceo').notNull().default(false),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull(),
+});
+
+/** Entries of a role (0030_roles.sql), resolved at the actor's place on every check. */
+export const rolePermissions = pgTable('role_permissions', {
+  id: uuid('id').primaryKey(),
+  tenantId: uuid('tenant_id').notNull(),
+  roleId: uuid('role_id').notNull(),
+  permission: text('permission').notNull(),
+  scopeMode: text('scope_mode').$type<RoleScopeMode>().notNull(),
+  level: text('level').$type<PermissionLevel>().notNull().default('full'),
+  humansOnly: boolean('humans_only').notNull().default(false),
 });
 
 /** Permissions of actors with their scope (0004_permissions.sql). */
@@ -96,6 +120,8 @@ export const actorPermissions = pgTable('actor_permissions', {
   grantedAt: timestamp('granted_at', { withTimezone: true }).notNull(),
   // Task_08 (0006_approvals.sql): "full" or "with_approval".
   level: text('level').$type<PermissionLevel>().notNull().default('full'),
+  // Task_33 (0030_roles.sql): why the special right was given.
+  reason: text('reason'),
 });
 
 /** Org units (departments, areas) as their own tree (0003_org_chart.sql). */

@@ -63,6 +63,7 @@ export const grantPermissionAction = defineAction({
       grantedBy: giver.id,
       grantedAt: ctx.clock.now(),
       level,
+      reason: input.reason ?? null,
     });
     const after = await listGrants(ctx.scope, target.id);
     await ctx.record({
@@ -74,6 +75,7 @@ export const grantPermissionAction = defineAction({
         before: before.map(grantKey),
         after: after.map(grantKey),
       },
+      ...(input.reason ? { details: { reason: input.reason } } : {}),
     });
     return { actorId: target.id };
   },

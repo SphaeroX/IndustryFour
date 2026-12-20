@@ -97,6 +97,7 @@ import {
   auditVisibility,
   ownPermissionsView,
   actorPermissionsView,
+  rolesView,
 } from './permissions/permission-views.ts';
 import { loadHolder } from './permissions/permission-repository.ts';
 import type { RouteAccess } from './permissions/route-access.ts';
@@ -1136,6 +1137,49 @@ export async function buildApp(options: AppOptions): Promise<App> {
     async (request, reply) => {
       const input = { ...bodyObject(request.body), actorId: request.params.id };
       const outcome = await runAction(catalog, request, reply, 'permission.revoke', input);
+      if (!outcome) return reply;
+      return inTenant(db, request, (scope) =>
+        actorPermissionsView(scope, authOf(request).actorId, request.params.id),
+      );
+    },
+  );
+
+  // Roles (Task_33): the roles of the company, new roles, their rights, the role of an actor.
+  app.get('/api/roles', anyone, async (request) =>
+    inTenant(db, request, (scope) => rolesView(scope, authOf(request).actorId)),
+  );
+
+  app.post('/api/roles', action('role.create'), async (request, reply) => {
+    const outcome = await runAction<{ roleId: string }>(
+      catalog,
+      request,
+      reply,
+      'role.create',
+      request.body,
+    );
+    if (!outcome) return reply;
+    return reply
+      .code(201)
+      .send(await inTenant(db, request, (scope) => rolesView(scope, authOf(request).actorId)));
+  });
+
+  app.post<{ Params: { id: string } }>(
+    '/api/roles/:id/entries',
+    action('role.update'),
+    async (request, reply) => {
+      const input = { ...bodyObject(request.body), roleId: request.params.id };
+      const outcome = await runAction(catalog, request, reply, 'role.update', input);
+      if (!outcome) return reply;
+      return inTenant(db, request, (scope) => rolesView(scope, authOf(request).actorId));
+    },
+  );
+
+  app.post<{ Params: { id: string } }>(
+    '/api/actors/:id/role',
+    action('actor.assign_role'),
+    async (request, reply) => {
+      const input = { ...bodyObject(request.body), actorId: request.params.id };
+      const outcome = await runAction(catalog, request, reply, 'actor.assign_role', input);
       if (!outcome) return reply;
       return inTenant(db, request, (scope) =>
         actorPermissionsView(scope, authOf(request).actorId, request.params.id),

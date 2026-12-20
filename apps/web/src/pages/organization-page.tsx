@@ -9,6 +9,8 @@ import {
   ChevronRight,
   CircleCheck,
   CircleMinus,
+  BadgeCheck,
+  Star,
   Hourglass,
   Info,
   LibraryBig,
@@ -54,15 +56,15 @@ import {
   type ActorPermissionsView,
   type ApprovalDetailView,
   type ActorView,
-  type FieldErrors,
   type OrgChartNodeView,
   type OrgChartView,
   type OrgUnitView,
   type OwnPermissionsView,
+  type RolesView,
   type RoleTemplateCode,
   type TenantView,
 } from '@industryfour/core';
-import { api, type ApiResult } from '../api/client.ts';
+import { api } from '../api/client.ts';
 import { Alert } from '../components/alert.tsx';
 import { ActorAvatar } from '../components/avatar.tsx';
 import { BudgetMeter } from '../components/budget-meter.tsx';
@@ -81,8 +83,10 @@ import {
   type PositionCounts,
 } from '../lib/org-chart.ts';
 import { OrgCanvas } from './org-canvas.tsx';
+import { CreateRolePanel, RoleDetail, roleLane, roleName } from './org-roles.tsx';
+import { FormPanel, useSave } from './org-forms.tsx';
 import {
-  grantableTemplates,
+  assignableRoles,
   mayActOn,
   mayOpenRights,
   scopeOfValue,
@@ -105,6 +109,8 @@ type Load =
       costs: ReadonlyMap<string, ActorCostView>;
       /** The month of those costs (YYYY-MM, company time zone). */
       period: string | null;
+      /** Task_33: the roles of the company (null: not loaded, the chart shows without). */
+      roles: RolesView | null;
     };
 
 /** Side panel next to the chart; without one it shows the selected position. */
@@ -118,7 +124,9 @@ type Panel =
   | { kind: 'rights'; actorId: string }
   | { kind: 'agent'; actorId: string }
   | { kind: 'catalog' }
-  | { kind: 'hire'; template: AgentTemplate; draft?: HireDraft };
+  | { kind: 'hire'; template: AgentTemplate; draft?: HireDraft }
+  /** Task_33: a new role. */
+  | { kind: 'role-create' };
 
 /** Entries of the hiring form, kept while the viewer creates a unit (B4). */
 interface HireDraft {
@@ -129,16 +137,6 @@ interface HireDraft {
   mission: string;
   budget: string;
   tools: string[];
-}
-
-type SaveError = 'forbidden' | 'unexpected' | null;
-
-/** Outcome of a save: field errors stay in the form, other failures show a notice. */
-function saveOutcome<T>(result: ApiResult<T>): { errors: FieldErrors<string>; failure: SaveError } {
-  if (result.ok) return { errors: {}, failure: null };
-  if (result.status === 422 && result.error.fields)
-    return { errors: result.error.fields, failure: null };
-  return { errors: {}, failure: result.status === 403 ? 'forbidden' : 'unexpected' };
 }
 
 /**
@@ -167,16 +165,19 @@ export function OrganizationPage() {
   const [pendingMove, setPendingMove] = useState<{ actorId: string; supervisorId: string } | null>(
     null,
   );
+  /** Task_33: a role node is selected (its rights and positions in the inspector). */
+  const [selectedRoleId, setSelectedRoleId] = useState<string | null>(null);
   const { state: session } = useSession();
   const viewerId = session.status === 'authenticated' ? session.session.actor.id : '';
   const detailRef = useRef<HTMLElement>(null);
   const focusPending = useRef(false);
 
   const reload = useCallback(async () => {
-    const [chart, actors, own] = await Promise.all([
+    const [chart, actors, own, roles] = await Promise.all([
       api.getOrgChart(),
       api.listActors(),
       api.getOwnPermissions(),
+      api.getRoles(),
     ]);
     if (!chart.ok || !actors.ok || !own.ok) return setLoad({ status: 'error' });
     // Budgets are extra: without the right or on a failure the chart shows without them.
@@ -191,6 +192,7 @@ export function OrganizationPage() {
         costs?.ok ? costs.data.actors.map((line) => [line.actorId, line] as const) : [],
       ),
       period: costs?.ok ? costs.data.period : null,
+      roles: roles.ok ? roles.data : null,
     });
   }, []);
 
@@ -213,6 +215,7 @@ export function OrganizationPage() {
     focusPending.current = true;
     setPanel(null);
     setCompanySelected(false);
+    setSelectedRoleId(null);
   }
 
   if (load.status === 'loading') return <LoadingState />;
@@ -236,7 +239,11 @@ export function OrganizationPage() {
     );
   }
 
-  const { chart, actors, own, costs, period } = load;
+  const { chart, actors, own, costs, period, roles } = load;
+  const roleOf = new Map(
+    (roles?.roles ?? []).flatMap((role) => role.memberIds.map((id) => [id, role] as const)),
+  );
+  const selectedRole = roles?.roles.find((role) => role.id === selectedRoleId);
   const { permissions } = chart;
   // Task_12: state of the agents, emergency stops and what the viewer may do.
   const agentsView: OrgChartAgentsView = chart.agents ?? {
@@ -308,6 +315,7 @@ export function OrganizationPage() {
       <PageHead sub={summaryText(t, countPositions(actors))}>
         {permissions.createOrgUnit ||
         permissions.createActor ||
+        roles?.mayManage ||
         (agentsView.permissions.stop && hasAgents && !companyStop) ? (
           <div className="page-actions">
             {permissions.createOrgUnit ? (
@@ -318,6 +326,21 @@ export function OrganizationPage() {
               >
                 <Users className="icon" aria-hidden="true" />
                 {t('org.action.createUnit')}
+              </button>
+            ) : null}
+            {roles?.mayManage ? (
+              <button
+                type="button"
+                className="btn btn-secondary"
+                onClick={() => {
+                  setSelectedRoleId(null);
+                  setCompanySelected(false);
+                  setPanel({ kind: 'role-create' });
+                  if (selectedId) navigate('/organization');
+                }}
+              >
+                <BadgeCheck className="icon" aria-hidden="true" />
+                {t('roles.create')}
               </button>
             ) : null}
             {permissions.createActor ? (
@@ -429,6 +452,7 @@ export function OrganizationPage() {
             onSelectCompany={() => {
               setPanel(null);
               setCompanySelected(true);
+              setSelectedRoleId(null);
               if (selectedId) navigate('/organization');
             }}
             card={(node) => (
@@ -440,6 +464,8 @@ export function OrganizationPage() {
                 units={chart.units}
                 selected={!companySelected && node.id === selectedId}
                 alone={node.id === root.id && empty}
+                role={roleOf.get(node.id) ? roleName(i18n, roleOf.get(node.id)!) : undefined}
+                specials={roles?.specials[node.id] ?? 0}
                 onSelect={selectPosition}
               />
             )}
@@ -462,13 +488,29 @@ export function OrganizationPage() {
             }
             onMove={(actorId, supervisorId) => setPendingMove({ actorId, supervisorId })}
             {...(empty && panel?.kind !== 'create' ? { empty: emptyCard() } : {})}
+            {...(roles
+              ? {
+                  extra: roleLane({
+                    view: roles,
+                    selectedRoleId,
+                    i18n,
+                    onSelect: (roleId) => {
+                      focusPending.current = true;
+                      setPanel(null);
+                      setCompanySelected(false);
+                      setSelectedRoleId(roleId);
+                      if (selectedId) navigate('/organization');
+                    },
+                  }),
+                }
+              : {})}
             inspector={
               pendingMove ? (
                 moveConfirm(pendingMove)
               ) : side ? (
                 <>
                   {side}
-                  {companySelected || selected ? (
+                  {companySelected || selected || selectedRole ? (
                     <button
                       type="button"
                       className="btn btn-ghost btn-sm btn-icon org-inspector-close"
@@ -476,6 +518,7 @@ export function OrganizationPage() {
                       onClick={() => {
                         setPanel(null);
                         setCompanySelected(false);
+                        setSelectedRoleId(null);
                         navigate('/organization');
                       }}
                     >
@@ -546,7 +589,11 @@ export function OrganizationPage() {
           actors={actors}
           units={chart.units}
           topId={panel.supervisorId ?? root?.id}
-          templatesFor={(orgUnitId) => grantableTemplates(own, viewerId, orgUnitId, chart.units)}
+          rolesFor={(orgUnitId) =>
+            assignableRoles(own, viewerId, roles?.roles ?? [], orgUnitId, chart.units).map(
+              (role) => ({ id: role.id, label: roleName(i18n, role) }),
+            )
+          }
           onCancel={close}
           onSaved={(id) => void saved(id)}
           onRequested={(approval) => {
@@ -554,6 +601,41 @@ export function OrganizationPage() {
             setRequested(approval);
           }}
           onCatalog={() => setPanel({ kind: 'catalog' })}
+        />
+      );
+    }
+    if (panel?.kind === 'role-create') {
+      return (
+        <CreateRolePanel
+          onCancel={close}
+          onSaved={(view, roleId) => {
+            setPanel(null);
+            setLoad((current) =>
+              current.status === 'ready' ? { ...current, roles: view } : current,
+            );
+            if (roleId) setSelectedRoleId(roleId);
+          }}
+        />
+      );
+    }
+    if (selectedRole && roles && !selectedId) {
+      return (
+        <RoleDetail
+          key={selectedRole.id}
+          role={selectedRole}
+          view={roles}
+          actors={actors}
+          panelRef={detailRef}
+          onChanged={(view) =>
+            setLoad((current) =>
+              current.status === 'ready' ? { ...current, roles: view } : current,
+            )
+          }
+          onSelectActor={(actorId) => {
+            setSelectedRoleId(null);
+            focusPending.current = true;
+            navigate(`/organization/${actorId}`);
+          }}
         />
       );
     }
@@ -647,8 +729,10 @@ export function OrganizationPage() {
           actor={selected}
           self={selected.id === viewerId}
           units={chart.units}
+          roles={roles?.roles ?? []}
           panelRef={detailRef}
           onClose={close}
+          onChanged={() => void reload()}
         />
       );
     }
@@ -851,12 +935,15 @@ interface PositionCardProps {
   alone?: boolean;
   /** Task_15: a time-limited helper shows when it ends. */
   helper?: HelperView | undefined;
+  /** Task_33: name of the position's role and its number of special rights. */
+  role?: string | undefined;
+  specials?: number;
   onSelect: () => void;
 }
 
 /** One position: a link that selects it. */
 function PositionCard(props: PositionCardProps) {
-  const { actor, cost, agent, units, selected, alone, helper, onSelect } = props;
+  const { actor, cost, agent, units, selected, alone, helper, role, specials, onSelect } = props;
   const { t } = useI18n();
   const dates = useDateFormats();
   const unit = unitName(units, actor.orgUnitId);
@@ -900,6 +987,18 @@ function PositionCard(props: PositionCardProps) {
           <span className="badge">
             <Hourglass className="icon" aria-hidden="true" />
             {t('org.helper.until', { time: dates.time(helper.expiresAt) })}
+          </span>
+        ) : null}
+        {role ? (
+          <span className="org-node-rolechip">
+            <BadgeCheck className="icon" aria-hidden="true" />
+            <span className="org-node-rolechip-text">{role}</span>
+            {specials ? (
+              <span className="org-node-specials">
+                <Star className="icon" aria-hidden="true" />+{specials}
+                <span className="sr-only">{t('org.node.specials', { count: specials })}</span>
+              </span>
+            ) : null}
           </span>
         ) : null}
       </span>
@@ -996,66 +1095,6 @@ function monthOf(period: string, language: string): string {
   );
 }
 
-function SaveFailure({ failure }: { failure: SaveError }) {
-  const { t } = useI18n();
-  if (!failure) return null;
-  return (
-    <Alert
-      kind="error"
-      title={t('org.saveError.title')}
-      body={t(failure === 'forbidden' ? 'org.saveError.forbidden' : 'org.saveError.body')}
-    />
-  );
-}
-
-interface FormPanelProps {
-  title: string;
-  /** Errors of the last submit: the form jumps to the first faulty field (B4). */
-  errors?: object | false;
-  submitLabel: string;
-  submitIcon?: ReactNode;
-  danger?: boolean;
-  busy: boolean;
-  failure: SaveError;
-  onSubmit: () => void;
-  onCancel: () => void;
-  children: ReactNode;
-}
-
-/** Side panel with a form (design "organigramm#anlegen"). */
-function FormPanel(props: FormPanelProps) {
-  const { t } = useI18n();
-  const formRef = useFirstErrorFocus(props.errors);
-  function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (!props.busy) props.onSubmit();
-  }
-  return (
-    <aside className="card detail" aria-labelledby="org-h-form">
-      <h2 className="card-title" id="org-h-form">
-        {props.title}
-      </h2>
-      <form className="stack" noValidate onSubmit={submit} ref={formRef}>
-        <SaveFailure failure={props.failure} />
-        {props.children}
-        <div className="detail-actions">
-          <button
-            type="submit"
-            className={props.danger ? 'btn btn-danger' : 'btn'}
-            aria-busy={props.busy || undefined}
-          >
-            {props.submitIcon}
-            {props.submitLabel}
-          </button>
-          <button type="button" className="btn btn-secondary" onClick={props.onCancel}>
-            {t('org.form.cancel')}
-          </button>
-        </div>
-      </form>
-    </aside>
-  );
-}
-
 function UnitOptions({ units }: { units: readonly OrgUnitView[] }) {
   return units.map((unit) => (
     <option key={unit.id} value={unit.id}>
@@ -1064,29 +1103,12 @@ function UnitOptions({ units }: { units: readonly OrgUnitView[] }) {
   ));
 }
 
-function useSave() {
-  const [busy, setBusy] = useState(false);
-  const [errors, setErrors] = useState<FieldErrors<string>>({});
-  const [failure, setFailure] = useState<SaveError>(null);
-  async function run<T>(call: () => Promise<ApiResult<T>>): Promise<T | undefined> {
-    setBusy(true);
-    setFailure(null);
-    const result = await call();
-    setBusy(false);
-    const outcome = saveOutcome(result);
-    setErrors(outcome.errors);
-    setFailure(outcome.failure);
-    return result.ok ? result.data : undefined;
-  }
-  return { busy, errors, failure, run };
-}
-
 interface CreateActorPanelProps {
   actors: readonly ActorView[];
   units: readonly OrgUnitView[];
   topId: string | undefined;
-  /** Role templates the viewer may give completely in this unit (Task_07). */
-  templatesFor: (orgUnitId: string | null) => RoleTemplateCode[];
+  /** Task_33: roles the viewer may give completely in this unit. */
+  rolesFor: (orgUnitId: string | null) => { id: string; label: string }[];
   onCancel: () => void;
   onSaved: (actorId: string) => void;
   onRequested: (approval: ApprovalDetailView) => void;
@@ -1109,7 +1131,7 @@ function CreateActorPanel(props: CreateActorPanelProps) {
     roleTemplate: '',
   });
   const human = form.kind === 'human';
-  const templates = props.templatesFor(form.orgUnitId || null);
+  const templates = props.rolesFor(form.orgUnitId || null);
 
   function bind(field: keyof typeof form) {
     return {
@@ -1119,18 +1141,19 @@ function CreateActorPanel(props: CreateActorPanelProps) {
       onChange: (event: { target: { value: string } }) =>
         setForm((current) => {
           const next = { ...current, [field]: event.target.value };
-          // A template the viewer may not give in the new unit is dropped.
-          const allowed: readonly string[] = props.templatesFor(next.orgUnitId || null);
+          // A role the viewer may not give in the new unit is dropped.
+          const allowed = props.rolesFor(next.orgUnitId || null).map((role) => role.id);
           return allowed.includes(next.roleTemplate) ? next : { ...next, roleTemplate: '' };
         }),
     };
   }
 
   async function submit() {
+    // Task_33: the select holds the id of a role (field roleId of actor.create).
     const input = Object.fromEntries(
-      Object.entries(form).filter(
-        ([field, value]) => value !== '' && (human || field !== 'password'),
-      ),
+      Object.entries(form)
+        .filter(([field, value]) => value !== '' && (human || field !== 'password'))
+        .map(([field, value]) => [field === 'roleTemplate' ? 'roleId' : field, value]),
     );
     const data = await run(() => api.createActor(input));
     if (!data) return;
@@ -1209,9 +1232,9 @@ function CreateActorPanel(props: CreateActorPanelProps) {
         {...bind('roleTemplate')}
       >
         <option value="">{t('org.create.roleTemplate.none')}</option>
-        {templates.map((code) => (
-          <option key={code} value={code}>
-            {t(`roleTitle.${code}`)}
+        {templates.map((role) => (
+          <option key={role.id} value={role.id}>
+            {role.label}
           </option>
         ))}
       </SelectField>
@@ -1433,8 +1456,12 @@ interface RightsPanelProps {
   /** The viewer's own rights: shown, never changed by himself. */
   self: boolean;
   units: readonly OrgUnitView[];
+  /** Task_33: the roles of the company (names, choices for another role). */
+  roles: readonly RolesView['roles'][number][];
   panelRef: RefObject<HTMLElement | null>;
   onClose: () => void;
+  /** After a change of the role: the chart shows the new role. */
+  onChanged: () => void;
 }
 
 /**
@@ -1442,12 +1469,16 @@ interface RightsPanelProps {
  * scope and origin, "Nehmen" where the delegation rule allows it, and a form to
  * give what the viewer may give. The server decides; the panel only offers.
  */
-function RightsPanel({ actor, self, units, panelRef, onClose }: RightsPanelProps) {
+function RightsPanel(props: RightsPanelProps) {
+  const { actor, self, units, roles, panelRef, onClose } = props;
   const i18n = useI18n();
   const { t } = i18n;
+  const dates = useDateFormats();
   const [load, setLoad] = useState<RightsLoad>({ status: 'loading' });
   const [permission, setPermission] = useState('');
   const [scope, setScope] = useState('');
+  const [reason, setReason] = useState('');
+  const [nextRole, setNextRole] = useState('');
   const { busy, errors, failure, run } = useSave();
   const giveRef = useFirstErrorFocus(errors);
 
@@ -1462,6 +1493,17 @@ function RightsPanel({ actor, self, units, panelRef, onClose }: RightsPanelProps
   }, [refresh]);
 
   const grantable = load.status === 'ready' ? load.view.grantable : [];
+  const assignable =
+    load.status === 'ready'
+      ? roles.filter((role) => load.view.assignableRoleIds.includes(role.id))
+      : [];
+  const ownRole = load.status === 'ready' ? load.view.role : null;
+  const ownRoleName = ownRole ? roleName(i18n, ownRole) : t('roles.none');
+  // The CEO role gives every right: listed as one line, not one per right.
+  const shownGrants =
+    load.status === 'ready'
+      ? load.view.grants.filter((grant) => !(ownRole?.isCeo && grant.origin === 'role'))
+      : [];
   const chosen = grantable.find((entry) => entry.permission === permission) ?? grantable[0];
   const scopes = chosen?.scopes ?? [];
   const chosenScope = scopes.find((entry) => scopeValue(entry) === scope) ?? scopes[0];
@@ -1474,13 +1516,34 @@ function RightsPanel({ actor, self, units, panelRef, onClose }: RightsPanelProps
   async function give(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (busy || !chosen || !chosenScope) return;
-    const done = await run(() => api.grantPermission(actor.id, chosen.permission, chosenScope));
-    if (done !== undefined) await refresh();
+    const done = await run(() =>
+      api.grantPermission(actor.id, chosen.permission, chosenScope, reason.trim() || undefined),
+    );
+    if (done !== undefined) {
+      setReason('');
+      await refresh();
+      props.onChanged();
+    }
+  }
+
+  async function assign(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const roleId = nextRole || assignable[0]?.id;
+    if (busy || !roleId) return;
+    const done = await run(() => api.assignRole(actor.id, roleId));
+    if (done !== undefined) {
+      setNextRole('');
+      await refresh();
+      props.onChanged();
+    }
   }
 
   async function take(name: string, value: Parameters<typeof scopeText>[0]) {
     const done = await run(() => api.revokePermission(actor.id, name, value));
-    if (done !== undefined) await refresh();
+    if (done !== undefined) {
+      await refresh();
+      props.onChanged();
+    }
   }
 
   return (
@@ -1510,26 +1573,57 @@ function RightsPanel({ actor, self, units, panelRef, onClose }: RightsPanelProps
       ) : null}
       {load.status === 'ready' ? (
         <>
-          {load.view.roleTemplate && i18n.has(`roleTitle.${load.view.roleTemplate}`) ? (
-            <p className="field-hint">
-              {t('rights.template', {
-                template: t(`roleTitle.${load.view.roleTemplate}` as 'roleTitle.ceo'),
-              })}
-            </p>
+          <p className="org-rights-role">
+            <BadgeCheck className="icon icon-sm" aria-hidden="true" />
+            {ownRole?.isCeo ? t('rights.role.ceo') : t('rights.role', { role: ownRoleName })}
+          </p>
+          {!self && assignable.length > 0 ? (
+            <form className="org-rights-assign" noValidate onSubmit={(event) => void assign(event)}>
+              <SelectField
+                id="rights-role"
+                label={t('rights.assign.label')}
+                value={nextRole || assignable[0]!.id}
+                disabled={busy}
+                onChange={(event) => setNextRole(event.target.value)}
+              >
+                {assignable.map((role) => (
+                  <option key={role.id} value={role.id}>
+                    {roleName(i18n, role)}
+                  </option>
+                ))}
+              </SelectField>
+              <button type="submit" className="btn btn-secondary" aria-busy={busy || undefined}>
+                {t('rights.assign.submit')}
+              </button>
+            </form>
           ) : null}
-          {load.view.grants.length === 0 ? (
+          {shownGrants.length === 0 && !ownRole?.isCeo ? (
             <p className="muted">{t('rights.none')}</p>
           ) : (
             <ul className="list">
-              {load.view.grants.map((grant) => (
-                <li className="list-item" key={`${grant.permission} ${scopeValue(grant.scope)}`}>
+              {shownGrants.map((grant) => (
+                <li
+                  className={`list-item${grant.origin === 'special' ? ' is-special' : ''}`}
+                  key={`${grant.origin} ${grant.permission} ${scopeValue(grant.scope)}`}
+                >
                   <span className="list-main">
-                    <span className="list-title">{permissionLabel(i18n, grant.permission)}</span>
+                    <span className="list-title">
+                      {grant.origin === 'special' ? (
+                        <Star className="icon icon-sm org-special-star" aria-hidden="true" />
+                      ) : null}
+                      {permissionLabel(i18n, grant.permission)}
+                    </span>
                     <span className="list-meta">
                       {scopeLabel(grant.scope)} ·{' '}
-                      {grant.grantedBy
-                        ? t('rights.grantedBy', { name: grant.grantedBy.displayName })
-                        : t('rights.grantedByTemplate')}
+                      {grant.origin === 'role'
+                        ? t('rights.fromRole', { role: ownRoleName })
+                        : grant.grantedBy
+                          ? t('rights.special.meta', {
+                              name: grant.grantedBy.displayName,
+                              date: dates.date(grant.grantedAt),
+                            })
+                          : t('rights.special')}
+                      {grant.reason ? ` · ${grant.reason}` : ''}
                     </span>
                   </span>
                   {grant.revocable ? (
@@ -1586,6 +1680,16 @@ function RightsPanel({ actor, self, units, panelRef, onClose }: RightsPanelProps
                   </option>
                 ))}
               </SelectField>
+              <TextField
+                id="rights-reason"
+                type="text"
+                label={t('rights.add.reason')}
+                autoComplete="off"
+                maxLength={200}
+                value={reason}
+                disabled={busy}
+                onChange={(event) => setReason(event.target.value)}
+              />
               <div className="detail-actions">
                 <button type="submit" className="btn" aria-busy={busy || undefined}>
                   <Plus className="icon" aria-hidden="true" />
@@ -2435,11 +2539,15 @@ function MoveConfirm({ actor, supervisor, onCancel, onSaved }: MoveConfirmProps)
           className="btn"
           disabled={busy}
           onClick={() =>
-            void run(() => api.moveActor(actor.id, { supervisorId: supervisor.id })).then(
-              (data) => {
-                if (data) onSaved();
-              },
-            )
+            // The area stays as it is (a missing orgUnitId would mean "no area").
+            void run(() =>
+              api.moveActor(actor.id, {
+                supervisorId: supervisor.id,
+                ...(actor.orgUnitId ? { orgUnitId: actor.orgUnitId } : {}),
+              }),
+            ).then((data) => {
+              if (data) onSaved();
+            })
           }
         >
           <Network className="icon" aria-hidden="true" />

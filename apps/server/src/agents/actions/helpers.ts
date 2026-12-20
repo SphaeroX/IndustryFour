@@ -1,6 +1,7 @@
 import { and, eq, isNull } from 'drizzle-orm';
 import { randomUUID } from 'node:crypto';
 import {
+  NO_ROLE_CODE,
   AGENT_LIMITS,
   checkHelperTools,
   createHelperInputSchema,
@@ -15,6 +16,7 @@ import { ActionDeniedError, defineAction, InvalidInputError } from '../../action
 import { insertActor, newAddress } from '../../actors/actions/create-actor.ts';
 import { actors, agentHelpers, agentProfiles } from '../../db/schema.ts';
 import {
+  findRoleByCode,
   actorLocation,
   findActorPlace,
   loadHolder,
@@ -98,6 +100,9 @@ export const createHelperAction = defineAction({
       supervisorId: creatorId,
       orgUnitId: creatorRow.orgUnitId,
       roleTemplate: null,
+      // Task_33: a helper has no role; what its creator hands on are special rights.
+      roleId: (await findRoleByCode(ctx.scope, NO_ROLE_CODE))!.id,
+      roleGrants: [],
       grants: grants.grants,
     });
     await ctx.scope.tx.insert(agentProfiles).values({

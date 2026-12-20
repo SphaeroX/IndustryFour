@@ -15,6 +15,8 @@ export const PERMISSIONS = [
   'permission.revoke',
   /** See the permissions of other actors. */
   'permission.read',
+  /** Task_33: create roles and change their entries (they act on every actor of the role). */
+  'role.manage',
   /** Read the audit trail (event log). */
   'audit.read',
   /** Change company settings; the action follows with the settings. */

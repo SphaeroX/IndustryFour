@@ -494,6 +494,17 @@ Umgesetzt nach dem abgenommenen Entwurf (Entwurf 1 für „+“ und Unterordnen 
 - **Seitenfeld:** 360px, über der Fläche rechts oben (`shadow-overlay`, Schließen `X` oben rechts); am Smartphone unter der Fläche. Beim Einpassen bleibt der Platz des Seitenfelds frei.
 - **Zoom:** Leiste unten links (−, Prozent, +, „Einpassen“ mit `Maximize`); eingepasst wird zwischen 60 % und 100 %.
 
+### Umsetzung Task_33: Rollen als Knoten und Sonderrechte
+
+Umgesetzt nach Entwurf 3 (`knoten.html#gesamt`). Die Bildvergleiche des Organigramms sind auf die neue Darstellung umgestellt (Vollmacht des Nutzers vom 20.12.2026).
+
+- **Rollen-Spalte:** rechts neben dem Organigramm, Kopf „Rollen“ (12px, 600, Großbuchstaben, `text-secondary`), darunter je Rolle eine Pille `.org-rolecard` (Höhe 32px, `radius-full`, `surface-raised`, `shadow-raised`) mit Symbol `BadgeCheck`, Name, Zahl der Stellen und bei festen Rollen (CEO, Ohne Rolle) ein Schloss. Gewählt: Akzentrand, `aria-pressed`. Reihenfolge: CEO, Startrollen in Vorlagenreihenfolge, eigene Rollen, „Ohne Rolle“ zuletzt.
+- **Linien:** von der gewählten Rolle gepunktet (`stroke-dasharray`) in `accent` zu jeder Stelle mit ihr.
+- **Stellenkarte:** zusätzlich die Rolle als Chip `.org-node-rolechip` (gleiche Maße wie `.badge`, eigene Klasse, damit das Zustandsabzeichen das einzige `.badge` bleibt) und bei Sonderrechten ein Stern mit „+n“ (`status-warning-fg`).
+- **Seitenfeld der Rolle:** Kopf mit Name und „Rolle · n Stellen“, Abschnitt „Rechte der Rolle“ (Liste mit „Entfernen“), Satz „Jede Änderung gilt sofort für n Stellen.“, Formular „Recht hinzufügen“ (Recht, Gilt für: Ganze Firma, Eigener Bereich der Stelle, Eigener Platz der Stelle), Liste „Stellen mit dieser Rolle“. CEO: „Alle Rechte, fest“; Ohne Rolle: Hinweis, dass sie leer bleibt; ohne `role.manage`: „Rollen ändert, wer Rollen verwalten darf.“
+- **Rechte einer Stelle:** Zeile „Rolle: <Name>“, Formular „Andere Rolle geben“ mit „Rolle geben“, je Recht die Herkunft („Aus der Rolle X“ oder „Sonderrecht · Gegeben von … am …“ mit Grund); Sonderrechte mit Stern und linkem Rand in `status-warning-fg`, nur sie haben „nehmen“. Beim Geben ein freiwilliges Feld „Grund“.
+- **Abweichungen vom Entwurf:** keine Bausteinleiste auf der Fläche; „Rolle anlegen“ steht im Seitenkopf neben „Bereich anlegen“ (auf dem Desktop lag ein „+“ in der Spalte unter dem Seitenfeld). Ein mit der Tastatur erreichter, verdeckter Knoten schiebt die Fläche ins Bild.
+
 ## Kontraste (gemessen, WCAG 2.1)
 
 Text mindestens 4,5:1, Bedienelemente, Fokusrahmen und Symbole mindestens 3:1. Alle Paare erfüllen AA in beiden Schemata.

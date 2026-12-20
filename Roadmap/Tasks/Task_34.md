@@ -71,6 +71,8 @@ Der Task gilt erst als fertig, wenn alle Punkte erfüllt und durch Tests oder ei
 
 Taskspezifische Informationen während der Arbeit hier festhalten. Taskübergreifendes gehört in `Roadmap/README.md`.
 
+- 20.12.2026 (aus Task_33): Rollen gibt es jetzt (`roles`, `role_permissions` mit Bereichsart `tenant`/`own_unit`/`own_place`). Eine Zugriffslinie ist ein Bündel von `role.update` (je Einzelrecht `change: 'add'|'remove'`); die Prüfung `checkRoleEdit` verlangt `role.manage` und das Recht selbst firmenweit. Sonderrechte laufen über `permission.grant` mit optionalem `reason`. `GET /api/roles` liefert Rollen mit Einträgen und Stellen. Die Fläche hat genau einen Einhängepunkt `extra` (`org-canvas.tsx`), den heute die Rollen-Spalte (`pages/org-roles.tsx`) belegt: Für die Spalte „Module und Daten“ wird daraus eine Liste. Auf dem Desktop liegt alles rechts vom Organigramm unter dem offenen Seitenfeld; Tastaturfokus schiebt die Fläche ins Bild (`panToShow`).
+
 ## Abschluss-Checkliste
 
 Reihenfolge und Details stehen in `AGENTS.md`, Abschnitt "Abschluss- und Archivierungs-Workflow".

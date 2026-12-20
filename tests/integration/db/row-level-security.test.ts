@@ -89,8 +89,10 @@ describe('row level security', () => {
       await client.query("select set_config('app.tenant_id', $1, true)", [firmA.session.tenant.id]);
       // Deliberately without a tenant filter: the database filters.
       const actors = await client.query<{ tenant_id: string }>('select tenant_id from actors');
+      // Task_33 (changed under the user's mandate of 20.12.2026): a new company's
+      // rights live in its roles; actor_permissions holds only special rights.
       const grants = await client.query<{ tenant_id: string }>(
-        'select tenant_id from actor_permissions',
+        'select tenant_id from role_permissions',
       );
       await client.query('commit');
       expect(actors.rowCount).toBeGreaterThan(0);

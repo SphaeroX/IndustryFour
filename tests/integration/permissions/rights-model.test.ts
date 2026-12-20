@@ -145,11 +145,21 @@ function newActor(supervisor: ActorView, orgUnit: OrgUnitView, extra: object = {
 describe('single permissions instead of roles', () => {
   it('a foreman without the hiring permission cannot create an actor, another foreman can', async () => {
     const { firm, halle1, meister1, meister2 } = await company();
-    const revoke = await post(firm.cookie, `/api/actors/${meister1.actor.id}/permissions/revoke`, {
+    // Task_33 (user's decision of 20.12.2026: roles are linked, special rights only add):
+    // a right of the role is not taken at one actor; Meister Eins gets the role
+    // "Ohne Rolle" and keeps his special rights, so he loses the hiring permission.
+    const none = (
+      await get<{ roles: { id: string; code: string | null }[] }>(firm.cookie, '/api/roles')
+    ).body.roles.find((role) => role.code === 'none')!;
+    const reassign = await post(firm.cookie, `/api/actors/${meister1.actor.id}/role`, {
+      roleId: none.id,
+    });
+    expect(reassign.status).toBe(200);
+    const revoke = await post(firm.cookie, `/api/actors/${meister2.actor.id}/permissions/revoke`, {
       permission: 'actor.create',
       ...inUnit(halle1),
     });
-    expect(revoke.status).toBe(200);
+    expect(revoke.status).toBe(422);
 
     const refused = await post(meister1.cookie, '/api/actors', newActor(meister1.actor, halle1));
     expect(refused).toEqual({ status: 403, body: { error: 'forbidden' } });

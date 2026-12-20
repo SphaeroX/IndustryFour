@@ -58,6 +58,7 @@ import { extendPlaceholderMapAction } from '../placeholders/actions/extend-place
 import { createOrgUnitAction } from '../org-units/actions/create-org-unit.ts';
 import { grantPermissionAction } from '../permissions/actions/grant-permission.ts';
 import { revokePermissionAction } from '../permissions/actions/revoke-permission.ts';
+import { ROLE_ACTIONS } from '../permissions/actions/role-actions.ts';
 import { createTenantAction } from '../tenants/actions/create-tenant.ts';
 import { createGoalAction } from '../goals/actions/create-goal.ts';
 import { assignTaskAction } from '../tasks/actions/assign-task.ts';
@@ -128,6 +129,8 @@ export function buildActionCatalog(
   catalog.register(createOrgUnitAction);
   catalog.register(grantPermissionAction);
   catalog.register(revokePermissionAction);
+  // Task_33: roles.
+  for (const action of ROLE_ACTIONS) catalog.register(action);
   catalog.register(createGoalAction);
   catalog.register(createTaskTypeAction);
   catalog.register(createTaskAction);

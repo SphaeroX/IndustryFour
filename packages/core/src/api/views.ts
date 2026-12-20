@@ -3,6 +3,7 @@ import type { FieldErrorCode } from '../validation/validation.ts';
 import type { OperatingMode } from '../tenants/operating-mode.ts';
 import type { ActorKind, ActorStatus } from '../actors/org-chart.ts';
 import type { Grant } from '../permissions/check.ts';
+import type { GrantOrigin, RoleEntry } from '../permissions/roles.ts';
 import type { Scope } from '../permissions/scope.ts';
 
 /** Shapes exchanged between server and web UI over the HTTP interface (JSON). */
@@ -18,6 +19,8 @@ export interface ActorView {
   supervisorId: string | null;
   /** Null: the actor belongs to no org unit (the company as a whole). */
   orgUnitId: string | null;
+  /** Task_33: the one role of the actor (the server always sends it); null: "Ohne Rolle". */
+  roleId?: string | null;
 }
 
 /** An org unit (department, area); units form their own tree. */
@@ -79,11 +82,41 @@ export interface OwnPermissionsView {
 
 /** One permission of an actor with its scope and origin. */
 export interface GrantView extends Grant {
-  /** Who gave it; null: with the role template at creation or the founding. */
+  /** Task_33: from the role (resolved at the actor's place) or a special right. */
+  origin: GrantOrigin;
+  /** Who gave the special right; null for rights of the role. */
   grantedBy: { id: string; displayName: string } | null;
   grantedAt: string;
-  /** Whether the viewer may take it away (delegation rule). */
+  /** Why the special right was given (optional). */
+  reason: string | null;
+  /** Whether the viewer may take it away (special rights only, delegation rule). */
   revocable: boolean;
+}
+
+/** Task_33: a role of the company (GET /api/roles). */
+export interface RoleView {
+  id: string;
+  /** Code of a start role ('ceo', 'none' or a template code); null for own roles. */
+  code: string | null;
+  /** Name of an own role; start roles are named by their code. */
+  name: string | null;
+  isCeo: boolean;
+  /** The CEO role and "Ohne Rolle" are never changed. */
+  fixed: boolean;
+  entries: RoleEntry[];
+  /** Active actors with this role. */
+  memberIds: string[];
+}
+
+/** GET /api/roles: the roles and what the viewer may do with them. */
+export interface RolesView {
+  roles: RoleView[];
+  /** Whether the viewer may create roles and change their entries (`role.manage`). */
+  mayManage: boolean;
+  /** Permissions the viewer may put into a role (held fully for the whole company). */
+  addable: string[];
+  /** Number of special rights per actor, only where the viewer may see the rights. */
+  specials: Record<string, number>;
 }
 
 /** GET /api/actors/:id/permissions: an actor's permissions, as the viewer may change them. */
@@ -91,6 +124,10 @@ export interface ActorPermissionsView {
   actorId: string;
   /** Template the actor started with (information only, never used for a decision). */
   roleTemplate: string | null;
+  /** Task_33: the role of the actor (null: "Ohne Rolle" before the migration). */
+  role: { id: string; code: string | null; name: string | null; isCeo: boolean } | null;
+  /** Roles the viewer may give this actor instead (delegation rule). */
+  assignableRoleIds: string[];
   grants: GrantView[];
   /** What the viewer may give this actor: per permission the scopes he could give. */
   grantable: { permission: string; scopes: Scope[] }[];

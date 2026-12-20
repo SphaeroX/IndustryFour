@@ -95,6 +95,8 @@ Der Task gilt erst als fertig, wenn alle Punkte erfüllt und durch Tests oder ei
 
 Taskspezifische Informationen während der Arbeit hier festhalten. Taskübergreifendes gehört in `Roadmap/README.md`.
 
+- 20.12.2026 (aus Task_33): „Zugriff der Rolle“ heißt seit Task_33: Rechte der Rolle am Ort der Stelle (`resolveRole`) plus Sonderrechte; wirksame Rechte liefert `listGrants`/`listTenantGrants` (`permission-repository.ts`), nie `actor_permissions` allein. Die Rolle CEO hat jedes Recht.
+
 ## Abschluss-Checkliste
 
 Reihenfolge und Details stehen in `AGENTS.md`, Abschnitt "Abschluss- und Archivierungs-Workflow".

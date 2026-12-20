@@ -51,7 +51,9 @@ test('the master user gives and takes rights, the foreman sees only his own', as
   await expect(
     grants.locator('.list-item').filter({ hasText: 'Aufgaben bearbeiten' }),
   ).toContainText('Bereich Halle 1');
-  await expect(grants).toContainText('Mit der Vorlage');
+  // Task_33 (changed under the user's mandate of 20.12.2026): rights now come from
+  // the linked role, not from a copied template; the origin reads accordingly.
+  await expect(grants).toContainText('Aus der Rolle Meister');
   await expect(
     grants.locator('.list-item').filter({ hasText: 'Interne Nachrichten senden' }),
   ).toContainText('Ganze Firma');

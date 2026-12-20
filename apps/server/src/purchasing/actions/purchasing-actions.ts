@@ -39,7 +39,7 @@ import {
 } from '../../db/schema.ts';
 import { recordInvoice } from '../../ledger/actions/ledger-actions.ts';
 import type { ToolContent } from '../../messages/actions/messages.ts';
-import { actorLocation } from '../../permissions/permission-repository.ts';
+import { actorLocation, listTenantGrants } from '../../permissions/permission-repository.ts';
 import {
   findInvoice,
   findOrder,
@@ -729,13 +729,13 @@ const INVOICE_EVENTS = [
 
 /** Humans who clarify flagged invoices: holders of `supplier_invoice.resolve`. */
 async function clarifiers(scope: TenantScope): Promise<string[]> {
+  // Task_33: rights of the role and special rights together.
+  const holders = await listTenantGrants(scope, 'supplier_invoice.resolve');
   const rows = await scope.tx.execute<{ id: string }>(sql`
-    select distinct a.id from actor_permissions p
-    join actors a on a.tenant_id = p.tenant_id and a.id = p.actor_id
-    where p.tenant_id = ${scope.tenantId} and p.permission = 'supplier_invoice.resolve'
-      and a.kind = 'human' and a.status = 'active'
+    select a.id from actors a
+    where a.tenant_id = ${scope.tenantId} and a.kind = 'human' and a.status = 'active'
     order by a.id`);
-  return rows.rows.map((row) => row.id);
+  return rows.rows.map((row) => row.id).filter((id) => holders.has(id));
 }
 
 /** The purchasing desk: agents that watch the stock get the supplier's mail. */

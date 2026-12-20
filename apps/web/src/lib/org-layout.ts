@@ -158,3 +158,37 @@ export function moveTargets(root: OrgChartNodeView, supervisorId: string): strin
   })(root, null);
   return targets;
 }
+
+export interface CanvasView {
+  x: number;
+  y: number;
+  zoom: number;
+}
+
+/** A box in canvas pixels; the visible part is `width` × `height` from the top left. */
+export interface ScreenBox {
+  left: number;
+  top: number;
+  right: number;
+  bottom: number;
+}
+
+/**
+ * Pans the view just enough that the box lies inside the visible part of the
+ * canvas, `pad` away from its edges. Returns the same view when it already does.
+ */
+export function panToShow(
+  view: CanvasView,
+  box: ScreenBox,
+  visible: { width: number; height: number; pad: number },
+): CanvasView {
+  const shift = (low: number, high: number, size: number): number => {
+    if (low < visible.pad) return visible.pad - low;
+    if (high > size - visible.pad) return Math.max(visible.pad - low, size - visible.pad - high);
+    return 0;
+  };
+  const dx = shift(box.left, box.right, visible.width);
+  const dy = shift(box.top, box.bottom, visible.height);
+  if (dx === 0 && dy === 0) return view;
+  return { x: view.x + dx, y: view.y + dy, zoom: view.zoom };
+}

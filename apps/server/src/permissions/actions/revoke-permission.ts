@@ -41,7 +41,15 @@ export const revokePermissionAction = defineAction({
     const units = await placeTree(ctx.scope);
     const decision = checkDelegation({ mode: 'revoke', actor: taker, target, grant, units });
     if (!decision.allowed) throw new ActionDeniedError(decision.reason);
-    if (!hasGrant(before, grant)) throw new InvalidInputError({ permission: 'not_found' });
+    // Task_33: only special rights are taken here; a right of the role changes with the role.
+    const special = before.filter((own) => own.origin === 'special');
+    if (!hasGrant(special, grant)) {
+      const fromRole = hasGrant(
+        before.filter((own) => own.origin === 'role'),
+        grant,
+      );
+      throw new InvalidInputError({ permission: fromRole ? 'from_role' : 'not_found' });
+    }
 
     await ctx.scope.tx
       .delete(actorPermissions)

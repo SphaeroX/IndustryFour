@@ -642,6 +642,33 @@ a.link { color: var(--accent-text); font-weight: 500; }
 .org-inspector .detail-head { padding-right: var(--space-6); }
 .org-settings-item { color: inherit; text-decoration: none; }
 .org-settings-icon { display: inline-grid; place-items: center; flex: none; width: 32px; height: 32px; border-radius: var(--radius-md); background: var(--accent-subtle); color: var(--accent); }
+/* Rollen als Knoten (Task_33, Entwurf knoten.html#gesamt): Spalte rechts vom Organigramm, gepunktete Linien von der gewählten Rolle zu ihren Stellen. */
+.org-rolelane-head { position: absolute; display: flex; align-items: center; justify-content: space-between; height: 32px; }
+.org-rolelane-title { font-size: 12px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--text-secondary); }
+.org-rolecard { display: flex; align-items: center; gap: var(--space-2); padding: 0 var(--space-3) 0 var(--space-4); font: inherit; font-size: 13px; font-weight: 600; text-align: left; color: inherit; background: var(--surface-raised); border: 1px solid var(--border-subtle); border-radius: var(--radius-full); box-shadow: var(--shadow-raised); cursor: pointer; }
+.org-rolecard:hover { border-color: var(--border-control); }
+.org-rolecard.is-fixed { border-color: var(--border-control); }
+.org-rolecard.is-selected { background: var(--surface-selected); border-color: var(--accent); }
+.org-rolecard:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+.org-rolecard > .icon { flex: none; color: var(--accent); }
+.org-rolecard-name { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.org-rolecard-count { font-size: 12px; font-weight: 500; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.org-rolecard-lock { flex: none; color: var(--text-muted); }
+.org-rolecard-avatar { display: inline-grid; place-items: center; flex: none; width: 40px; height: 40px; border-radius: var(--radius-md); background: var(--accent-subtle); color: var(--accent); }
+.org-rolelines { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; }
+.org-roleline { fill: none; stroke: var(--accent); stroke-width: 1.5; stroke-dasharray: 2 5; stroke-linecap: round; }
+/* Eigene Klasse statt .badge: das Zustandsabzeichen der Stelle bleibt das einzige .badge der Karte. */
+.org-node-rolechip { display: inline-flex; align-items: center; gap: var(--space-1); min-width: 0; max-width: 100%; padding: 2px var(--space-2) 2px 6px; border-radius: var(--radius-sm); font-size: 12px; font-weight: 600; line-height: 16px; white-space: nowrap; background: var(--status-neutral-bg); color: var(--status-neutral-fg); }
+.org-node-rolechip .icon { width: 14px; height: 14px; }
+.org-node-rolechip-text { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.org-node-specials { display: inline-flex; align-items: center; gap: 1px; margin-left: var(--space-1); color: var(--status-warning-fg); font-variant-numeric: tabular-nums; }
+.org-node .position > .row { flex-wrap: nowrap; min-width: 0; }
+.org-rights-role { display: flex; align-items: center; gap: var(--space-2); margin: 0; font-weight: 600; }
+.org-rights-role > .icon { color: var(--accent); }
+.org-rights-assign { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--space-2); }
+.org-rights-assign > .field { flex: 1 1 180px; }
+.list-item.is-special .list-title { display: inline-flex; align-items: center; gap: var(--space-1); }
+.org-special-star { color: var(--status-warning-fg); }
 .position { display: grid; gap: var(--space-2); padding: var(--space-3) var(--space-4); text-align: left; font: inherit; color: inherit; width: 100%; box-sizing: border-box; }
 .position[aria-current="true"] { background: var(--surface-selected); border-color: var(--accent); }
 .position-head { display: flex; align-items: center; gap: var(--space-3); min-width: 0; }

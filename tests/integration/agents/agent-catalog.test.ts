@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
   manualClock,
+  type ActorPermissionsView,
   type ActorView,
   type AgentCatalogView,
   type AgentDetailView,
@@ -92,15 +93,14 @@ async function actorNamed(cookie: string, name: string): Promise<ActorView | und
   return list.body.find((actor) => actor.displayName === name);
 }
 
-async function grantsOf(tenantId: string, actorId: string): Promise<string[]> {
-  return withOwnerConnection(async (client) => {
-    const rows = await client.query<{ permission: string; scope_type: string }>(
-      `select permission, scope_type from actor_permissions
-       where tenant_id = $1 and actor_id = $2 order by permission`,
-      [tenantId, actorId],
-    );
-    return rows.rows.map((row) => `${row.permission}:${row.scope_type}`);
-  });
+// Task_33 (changed under the user's mandate of 20.12.2026): role rights are no
+// longer copied into actor_permissions; the effective rights come from the API.
+async function grantsOf(cookie: string, actorId: string): Promise<string[]> {
+  const view = await api.get<ActorPermissionsView>(cookie, `/api/actors/${actorId}/permissions`);
+  expect(view.status, JSON.stringify(view.body)).toBe(200);
+  return view.body.grants
+    .map((grant) => `${grant.permission}:${grant.scope.type}`)
+    .sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
 }
 
 async function budgetOf(tenantId: string, actorId: string): Promise<number | null> {
@@ -157,7 +157,7 @@ describe('hiring from the catalog', () => {
     expect(await budgetOf(tenantId, agent.id)).toBe(template.budget.amountMinor * 10_000);
     // Task_25 (approved by the user on 18.12.2026): the template carries the rights
     // of offers to customers.
-    expect(await grantsOf(tenantId, agent.id)).toEqual([
+    expect(await grantsOf(firm.cookie, agent.id)).toEqual([
       'agent_memory.write:org_unit',
       'customer_request.read:org_unit',
       'knowledge.search:org_unit',
@@ -399,7 +399,7 @@ describe('the management consultant', () => {
     expect(reply.status, JSON.stringify(reply.body)).toBe(201);
     const consultant = reply.body.hiring.actorId!;
     // Reports and figures of the whole company.
-    expect(await grantsOf(tenantId, consultant)).toEqual([
+    expect(await grantsOf(firm.cookie, consultant)).toEqual([
       'audit.read:tenant',
       'cost.read:tenant',
       'knowledge.search:tenant',

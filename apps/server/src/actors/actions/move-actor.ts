@@ -1,8 +1,21 @@
 import { and, eq } from 'drizzle-orm';
-import { checkMove, moveActorInputSchema, type FieldErrorCode } from '@industryfour/core';
-import { defineAction, InvalidInputError } from '../../actions/catalog.ts';
+import {
+  checkMove,
+  checkTemplate,
+  hasGrant,
+  moveActorInputSchema,
+  resolveRole,
+  type FieldErrorCode,
+} from '@industryfour/core';
+import { ActionDeniedError, defineAction, InvalidInputError } from '../../actions/catalog.ts';
 import { actors } from '../../db/schema.ts';
-import { actorLocation, unitReference } from '../../permissions/permission-repository.ts';
+import {
+  actorLocation,
+  listUnitNodes,
+  loadHolder,
+  roleGrantsOf,
+  unitReference,
+} from '../../permissions/permission-repository.ts';
 import { listActors, listOrgUnits } from '../actor-repository.ts';
 
 /**
@@ -48,6 +61,18 @@ export const moveActorAction = defineAction({
 
     const supervisorId = input.supervisorId ?? actor.supervisorId;
     const orgUnitId = input.orgUnitId ?? null;
+    // Task_33: rights of the role follow the place. A new unit gives the role's
+    // rights there; only somebody who holds them himself moves an actor there.
+    if (orgUnitId !== actor.orgUnitId) {
+      const { role, grants: before } = await roleGrantsOf(ctx.scope, actor.id);
+      const after = role ? resolveRole(role, { kind: actor.kind, orgUnitId }) : [];
+      const gained = after.filter((grant) => !hasGrant(before, grant));
+      const mover = gained.length > 0 ? await loadHolder(ctx.scope, ctx.actor) : null;
+      if (mover) {
+        const decision = checkTemplate(mover, gained, await listUnitNodes(ctx.scope));
+        if (!decision.allowed) throw new ActionDeniedError(decision.reason);
+      }
+    }
     await ctx.scope.tx
       .update(actors)
       .set({ supervisorId, orgUnitId })

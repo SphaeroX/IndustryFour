@@ -19,6 +19,7 @@ import {
   type ChartLayout,
   type LayoutTree,
   type Placed,
+  panToShow,
 } from '../lib/org-layout.ts';
 
 /**
@@ -178,6 +179,34 @@ export function OrgCanvas(props: OrgCanvasProps) {
   }, [shape, fit]);
 
   const current = view ?? { x: PAD, y: PAD, zoom: 1 };
+
+  // A node reached with the keyboard pans into view, also out from under the inspector.
+  // A tap focuses too: panning under the finger would make the tap miss.
+  const pointing = useRef(false);
+  function showFocused(target: EventTarget) {
+    const canvas = canvasRef.current;
+    if (
+      !canvas ||
+      pointing.current ||
+      !(target instanceof HTMLElement) ||
+      target.closest('.org-inspector')
+    )
+      return;
+    // Focus may scroll the clipped canvas itself; the view does the panning.
+    canvas.scrollLeft = 0;
+    canvas.scrollTop = 0;
+    const frame = canvas.getBoundingClientRect();
+    const rect = target.getBoundingClientRect();
+    const reserved = props.inspector && canvas.clientWidth >= 900 ? INSPECTOR_WIDTH + PAD : 0;
+    const box = {
+      left: rect.left - frame.left,
+      top: rect.top - frame.top,
+      right: rect.right - frame.left,
+      bottom: rect.bottom - frame.top,
+    };
+    const visible = { width: canvas.clientWidth - reserved, height: canvas.clientHeight, pad: PAD };
+    setView((before) => panToShow(before ?? current, box, visible));
+  }
 
   function zoomBy(factor: number) {
     const canvas = canvasRef.current;
@@ -396,6 +425,10 @@ export function OrgCanvas(props: OrgCanvasProps) {
           zoomBy(event.deltaY < 0 ? 1.1 : 1 / 1.1);
         }}
         onKeyDown={onKeyDown}
+        onPointerDownCapture={() => (pointing.current = true)}
+        onPointerUpCapture={() => (pointing.current = false)}
+        onPointerCancelCapture={() => (pointing.current = false)}
+        onFocus={(event) => showFocused(event.target)}
       >
         <div
           className="org-world"

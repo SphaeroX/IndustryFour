@@ -41,7 +41,9 @@ export type FieldErrorCode =
   // Ventures (Task_24): a proposed price that does not cover the costs.
   | 'below_cost'
   // Offers (Task_25): a cover letter that names other numbers than the offer.
-  | 'mismatch';
+  | 'mismatch'
+  // Roles (Task_33): a right the actor has from its role, not as a special right.
+  | 'from_role';
 
 export type FieldErrors<Field extends string> = Partial<Record<Field, FieldErrorCode>>;
 
