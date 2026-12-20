@@ -16,6 +16,13 @@ import { roleLabelKey } from '../lib/rights.ts';
 import type { CanvasExtra } from './org-canvas.tsx';
 import { fieldErrorText } from './field-errors.ts';
 import { FormPanel, useSave } from './org-forms.tsx';
+import {
+  MODULE_LANE_HEIGHT,
+  MODULE_WIDTH,
+  ModuleLane,
+  type DragState,
+  type ModuleLaneProps,
+} from './org-modules.tsx';
 
 /**
  * Task_33: roles as nodes. A lane of role nodes right of the chart; the chosen
@@ -44,17 +51,35 @@ export interface RoleLaneProps {
   selectedRoleId: string | null;
   onSelect: (roleId: string) => void;
   i18n: T;
+  /** Task_34: the column of modules right of the roles, with the access lines. */
+  modules?: ModuleLaneProps & {
+    drag: DragState | null;
+    onStartDrag: (
+      roleId: string,
+      from: { x: number; y: number },
+      worldPoint: (x: number, y: number) => { x: number; y: number },
+    ) => void;
+    /** The point of a role pressed with the keyboard: the form without a module. */
+    onKeyLink: (roleId: string) => void;
+  };
 }
+
+/** Space between the role column and the module column (room for the labels). */
+const MODULE_LANE_GAP = 140;
 
 /** The lane of role nodes as an extra of the canvas. */
 export function roleLane(props: RoleLaneProps): CanvasExtra {
   const { view, i18n } = props;
   const roles = view.roles;
-  const height = LANE_HEAD + roles.length * (ROLE_HEIGHT + ROLE_GAP);
+  const modules = props.modules;
+  const height = Math.max(
+    LANE_HEAD + roles.length * (ROLE_HEIGHT + ROLE_GAP),
+    modules ? MODULE_LANE_HEIGHT : 0,
+  );
   return {
-    width: ROLE_WIDTH,
+    width: ROLE_WIDTH + (modules ? MODULE_LANE_GAP + MODULE_WIDTH : 0),
     height,
-    render(origin, chart) {
+    render(origin, chart, tools) {
       const selected = roles.find((role) => role.id === props.selectedRoleId);
       const yOf = (index: number) => origin.y + LANE_HEAD + index * (ROLE_HEIGHT + ROLE_GAP);
       const selectedIndex = selected ? roles.indexOf(selected) : -1;
@@ -77,8 +102,23 @@ export function roleLane(props: RoleLaneProps): CanvasExtra {
               ];
             })
           : [];
+      const anchors = {
+        role: (roleId: string) => {
+          const index = roles.findIndex((role) => role.id === roleId);
+          return index < 0 ? null : { x: origin.x + ROLE_WIDTH, y: yOf(index) + ROLE_HEIGHT / 2 };
+        },
+      };
       return (
         <>
+          {modules ? (
+            <ModuleLane
+              lane={modules}
+              origin={{ x: origin.x + ROLE_WIDTH + MODULE_LANE_GAP, y: origin.y }}
+              chart={chart}
+              anchors={anchors}
+              drag={modules.drag}
+            />
+          ) : null}
           {lines.length > 0 ? (
             <svg
               className="org-rolelines"
@@ -123,6 +163,35 @@ export function roleLane(props: RoleLaneProps): CanvasExtra {
               </button>
             );
           })}
+          {modules && view.mayManage
+            ? roles.map((role, index) =>
+                role.fixed ? null : (
+                  <button
+                    key={`port-${role.id}`}
+                    type="button"
+                    className="org-node org-port org-port-access"
+                    style={{
+                      left: origin.x + ROLE_WIDTH - 6,
+                      top: yOf(index) + ROLE_HEIGHT / 2 - 6,
+                    }}
+                    aria-label={i18n.t('access.port', { role: roleName(i18n, role) })}
+                    onPointerDown={(event) => {
+                      event.preventDefault();
+                      event.stopPropagation();
+                      modules.onStartDrag(
+                        role.id,
+                        { x: origin.x + ROLE_WIDTH, y: yOf(index) + ROLE_HEIGHT / 2 },
+                        tools.worldPoint,
+                      );
+                    }}
+                    onClick={(event) => {
+                      // A pointer is handled on release; a key opens the form.
+                      if (event.detail === 0) modules.onKeyLink(role.id);
+                    }}
+                  />
+                ),
+              )
+            : null}
         </>
       );
     },

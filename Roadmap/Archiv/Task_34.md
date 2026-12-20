@@ -60,8 +60,8 @@ Task-Testbefehl: `npx vitest run tests/unit/permissions/modules.test.ts && npx p
 
 Der Task gilt erst als fertig, wenn alle Punkte erfüllt und durch Tests oder einen konkreten Befehl belegt sind:
 
-- [ ] Alle unter „Tests“ genannten Fälle laufen grün.
-- [ ] Im Browser: der Rolle Mitarbeiter Zugriff auf Maschinen geben, einer Person ein Sonderrecht auf Lager, beides im Modul sehen und wieder nehmen.
+- [x] Alle unter „Tests“ genannten Fälle laufen grün.
+- [x] Im Browser: der Rolle Mitarbeiter Zugriff auf Maschinen geben, einer Person ein Sonderrecht auf Lager, beides im Modul sehen und wieder nehmen.
 
 ## Offene Fragen / Annahmen
 
@@ -77,18 +77,18 @@ Taskspezifische Informationen während der Arbeit hier festhalten. Taskübergrei
 
 Reihenfolge und Details stehen in `AGENTS.md`, Abschnitt "Abschluss- und Archivierungs-Workflow".
 
-- [ ] Falls vorhanden: "Research vorab" abgeschlossen und verlinkt
-- [ ] Alle Akzeptanzkriterien erfüllt, Tests liegen permanent in `tests/` und laufen grün
-- [ ] Abschnitt "Erkenntnisse für Folge-Agenten" unten ausgefüllt
-- [ ] Folge-Tasks und `Roadmap/README.md` geprüft und bei Bedarf angepasst
-- [ ] Datei ohne `RUN_` nach `Roadmap/Archiv/` verschoben
+- [x] Falls vorhanden: "Research vorab" abgeschlossen und verlinkt
+- [x] Alle Akzeptanzkriterien erfüllt, Tests liegen permanent in `tests/` und laufen grün
+- [x] Abschnitt "Erkenntnisse für Folge-Agenten" unten ausgefüllt
+- [x] Folge-Tasks und `Roadmap/README.md` geprüft und bei Bedarf angepasst
+- [x] Datei ohne `RUN_` nach `Roadmap/Archiv/` verschoben
 
 ## Erkenntnisse für Folge-Agenten
 
 Vor der Archivierung vom Agenten auszufüllen. Schreibe so, dass ein Agent, der diesen Task nie gesehen hat, davon bei späteren Tasks profitiert:
 
-- **Umgesetzt (und Abweichungen vom Plan):**
-- **Learnings & Stolpersteine:**
-- **Wichtige Entscheidungen und ihre Gründe:**
-- **Auswirkungen auf Folge-Tasks:**
-- **Hinweise zu Tests und Befehlen:**
+- **Umgesetzt (und Abweichungen vom Plan):** Modulkatalog mit Stufen (`packages/core/src/permissions/modules.ts`), Aktionen `role.set_access` und `actor.set_access` mit Routen `POST /api/roles/:id/access` und `POST /api/actors/:id/access`, Modulspalte mit Linien, Ziehen vom Punkt an der Rolle, Formular „Zugriff auf <Modul>“, Seitenfeld des Moduls (`apps/web/src/pages/org-modules.tsx`, Zuordnung in `apps/web/src/lib/module-access.ts`). Abweichungen: Sonderrecht-Linien zieht man nicht von der Person, sie entstehen im Seitenfeld des Moduls („Sonderrecht für“, „Weiter“); der Punkt an der Rolle öffnet per Tastatur dasselbe Formular mit Auswahl des Moduls; der Schalter „Alle Zugriffe“ steht im Kopf der Modulspalte.
+- **Learnings & Stolpersteine:** Auf dem Desktop lag die Modulspalte unter dem Seitenfeld; jetzt schiebt `revealExtra` (Schlüssel der Auswahl) in `org-canvas.tsx` die Fläche so, dass die Spalten neben dem Seitenfeld liegen. Mehrere Linien zum selben Modul brauchen gestapelte Beschriftungen. `actorPermissionsView` gab die Stufe `with_approval` nie weiter; behoben (die Ansicht zeigt jetzt `level`). Zwei Klassen gleichen Namens (`.org-rolelane-title`) brachen den Strict-Mode von Playwright: Modulspalte hat `.org-modulelane-title`.
+- **Wichtige Entscheidungen und ihre Gründe:** Eine Stufe ist nur ein Bündel, die Prüfung bleibt je Einzelrecht (Grundregel Rechte). Rechte, die zu keiner Stufe passen, heißen „Eigene Auswahl“ (`custom`) und bleiben unverändert, bis jemand eine Stufe setzt. Rechte mit großer Wirkung (`stock.correct`, `ledger.correct`, `offer.discount`, `actor.deactivate` …) sind `explicit` und stecken in keiner Stufe. Das Chat-Modul ist `knowledge.search`; „Personal“ umfasst `permission.read`, `actor.create`, `actor.move`. Bei Sonderrechten wird nur gegeben, was die Rolle noch nicht gibt.
+- **Auswirkungen auf Folge-Tasks:** Task_35: Das Modul „Personal“ ist die Grundlage für den Ausschluss von Personaldaten im Basis-Chat; das Chat-Modul ist `knowledge.search` und erscheint schon als Knoten in der Modulspalte (Chat- und Aufgaben-Knoten können daran anschließen). Task_36: `message.send` steckt in der Stufe „Bearbeiten“ des Postfachs, in Rollen immer `humansOnly`; eine Entscheidung für Agenten muss dort ansetzen. Task_37: Die Fläche nimmt weitere Spalten über `extra` (Liste) auf; `revealExtra` schiebt eine gewählte Spalte neben das Seitenfeld.
+- **Hinweise zu Tests und Befehlen:** `npx vitest run tests/unit/permissions/modules.test.ts tests/unit/web/module-access.test.ts`, `npx vitest run --project integration tests/integration/permissions/module-access.test.ts`, `npx playwright test tests/e2e/module-access.spec.ts`. Bildvergleiche des Organigramms nach jeder Änderung der Fläche neu erzeugen; die Bilder `org-chart-error-*` danach mit `git checkout` zurückholen (sie schlagen in diesem Container schon vorher fehl).

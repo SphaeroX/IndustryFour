@@ -96,6 +96,7 @@ Der Task gilt erst als fertig, wenn alle Punkte erfüllt und durch Tests oder ei
 Taskspezifische Informationen während der Arbeit hier festhalten. Taskübergreifendes gehört in `Roadmap/README.md`.
 
 - 20.12.2026 (aus Task_33): „Zugriff der Rolle“ heißt seit Task_33: Rechte der Rolle am Ort der Stelle (`resolveRole`) plus Sonderrechte; wirksame Rechte liefert `listGrants`/`listTenantGrants` (`permission-repository.ts`), nie `actor_permissions` allein. Die Rolle CEO hat jedes Recht.
+- 20.12.2026 (aus Task_34): Module gibt es jetzt (`MODULES` in `packages/core/src/permissions/modules.ts`). Das Chat-Modul ist `knowledge.search` und steht als Knoten in der Modulspalte; das Modul „Personal“ (`permission.read`, `actor.create`, `actor.move`) ist der Anhaltspunkt für Personaldaten, die der Basis-Chat nie zeigt. Zugriffe setzen nur `role.set_access`/`actor.set_access`.
 
 ## Abschluss-Checkliste
 

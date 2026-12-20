@@ -18,6 +18,7 @@ export * from './permissions/check.ts';
 export * from './permissions/role-templates.ts';
 export * from './permissions/roles.ts';
 export * from './permissions/role-input.ts';
+export * from './permissions/modules.ts';
 export * from './permissions/permission-input.ts';
 export * from './tasks/task-states.ts';
 export * from './tasks/assignment.ts';

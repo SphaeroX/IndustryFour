@@ -31,6 +31,8 @@ import type {
   OwnPermissionsView,
   RolesView,
   RoleScopeMode,
+  AccessLevel,
+  ModuleCode,
   Scope,
   SessionView,
   GoalView,
@@ -418,6 +420,22 @@ export const api = {
     request<ActorPermissionsView>('POST', `/api/actors/${encodeURIComponent(actorId)}/role`, {
       roleId,
     }),
+  /** Task_34: the level of a role on a module. */
+  setRoleAccess: (
+    id: string,
+    input: { module: ModuleCode; level: AccessLevel | 'none'; scope: RoleScopeMode },
+  ) => request<RolesView>('POST', `/api/roles/${encodeURIComponent(id)}/access`, input),
+  /** Task_34: the special access of one actor to a module. */
+  setActorAccess: (
+    actorId: string,
+    input: {
+      module: ModuleCode;
+      level: AccessLevel | 'none';
+      scopeType: 'tenant' | 'org_unit';
+      scopeId?: string;
+      reason?: string;
+    },
+  ) => request<RolesView>('POST', `/api/actors/${encodeURIComponent(actorId)}/access`, input),
 };
 
 function changeInput(permission: string, scope: Scope) {

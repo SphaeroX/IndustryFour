@@ -1174,6 +1174,29 @@ export async function buildApp(options: AppOptions): Promise<App> {
     },
   );
 
+  // Task_34: access to a module as a level, for a role or as a special right of one actor.
+  app.post<{ Params: { id: string } }>(
+    '/api/roles/:id/access',
+    action('role.set_access'),
+    async (request, reply) => {
+      const input = { ...bodyObject(request.body), roleId: request.params.id };
+      const outcome = await runAction(catalog, request, reply, 'role.set_access', input);
+      if (!outcome) return reply;
+      return inTenant(db, request, (scope) => rolesView(scope, authOf(request).actorId));
+    },
+  );
+
+  app.post<{ Params: { id: string } }>(
+    '/api/actors/:id/access',
+    action('actor.set_access'),
+    async (request, reply) => {
+      const input = { ...bodyObject(request.body), actorId: request.params.id };
+      const outcome = await runAction(catalog, request, reply, 'actor.set_access', input);
+      if (!outcome) return reply;
+      return inTenant(db, request, (scope) => rolesView(scope, authOf(request).actorId));
+    },
+  );
+
   app.post<{ Params: { id: string } }>(
     '/api/actors/:id/role',
     action('actor.assign_role'),

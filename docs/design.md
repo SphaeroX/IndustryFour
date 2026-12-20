@@ -505,6 +505,17 @@ Umgesetzt nach Entwurf 3 (`knoten.html#gesamt`). Die Bildvergleiche des Organigr
 - **Rechte einer Stelle:** Zeile „Rolle: <Name>“, Formular „Andere Rolle geben“ mit „Rolle geben“, je Recht die Herkunft („Aus der Rolle X“ oder „Sonderrecht · Gegeben von … am …“ mit Grund); Sonderrechte mit Stern und linkem Rand in `status-warning-fg`, nur sie haben „nehmen“. Beim Geben ein freiwilliges Feld „Grund“.
 - **Abweichungen vom Entwurf:** keine Bausteinleiste auf der Fläche; „Rolle anlegen“ steht im Seitenkopf neben „Bereich anlegen“ (auf dem Desktop lag ein „+“ in der Spalte unter dem Seitenfeld). Ein mit der Tastatur erreichter, verdeckter Knoten schiebt die Fläche ins Bild.
 
+### Umsetzung Task_34: Module und Zugriffe per Linie
+
+Umgesetzt nach Entwurf 3 (`knoten.html#zugriff`). Die Bildvergleiche des Organigramms sind auf die neue Spalte umgestellt (Vollmacht des Nutzers vom 20.12.2026).
+
+- **Modulspalte:** Kopf „Module und Daten“ (wie „Rollen“) mit Schalter „Alle Zugriffe“ / „Zugriffe der Auswahl“ (`btn-ghost btn-sm`, `aria-pressed`); darunter je Modul ein Knoten `.org-module` (240×52px, `radius-md`, Symbol 28px in `status-info-bg`/`status-info-fg`, Titel 13px/600, Unterzeile 12px `text-secondary`, Anschlusspunkt links eckig in `status-info-fg`). Verknüpft: `status-info-bg` mit `status-info-border`; gewählt `surface-selected` mit Akzentrand; Ziel beim Ziehen: Akzentrand mit `focus-ring`-Schatten. Symbole: `MessageSquare`, `ListChecks`, `Mail`, `FileText`, `Package`, `BookOpen`, `Cog`, `Folder`, `Users`.
+- **Linien:** Rolle → Modul 2px `status-info-fg`, Person → Modul 2px `status-warning-fg`, Rolle CEO 1,5px `text-muted` ohne Beschriftung; gezogene Linie gestrichelt in `accent`. Beschriftung vor dem Modul als Kästchen (10px/600, `surface-raised` mit Rand `status-info-border` bzw. `status-warning-border`), mehrere Linien zum selben Modul stapeln ihre Kästchen.
+- **Punkt an der Rolle:** rechts mittig, 12px, eckig, Rand `status-info-fg`, Zeiger Fadenkreuz; nur für änderbare Rollen und nur mit `role.manage`.
+- **Formular „Zugriff auf <Modul>“:** Unterzeile „für die Rolle X · gilt für n Stellen“ bzw. „Sonderrecht für <Name>“, Stufe als Optionsfelder (`check`) mit Erklärung je Modul, „Gültig für“ (Rolle: Ganze Firma, Eigener Bereich der Stelle, Eigener Platz der Stelle; Person: Bereich der Person oder Ganze Firma), aufklappbar „Einzelrechte (n)“, Hinweis „Du kannst nur geben, was du selbst hast. Geld und Personal entscheidet immer ein Mensch.“ (`hint-line`), bei Personen „Grund (freiwillig)“; „Zugriff geben“, „Abbrechen“.
+- **Seitenfeld des Moduls:** Kopf mit Symbol 32px, „Über Rollen“ (Rolle als Schaltfläche zur Rolle, Stufe · Geltung, „Nehmen“; CEO „Alle Rechte, fest“ mit Schloss), „Sonderrechte“ mit Stern (Person, Stufe · Geltung, „Nehmen“), darunter „Sonderrecht für“ mit Auswahl der Person und „Weiter“.
+- **Abweichungen vom Entwurf:** Sonderrecht-Linien zieht man nicht von der Person aus, sie entstehen im Seitenfeld des Moduls (die Stellenkarte hat unten schon den Punkt zum Unterordnen); der Schalter der Linien steht im Kopf der Modulspalte statt in einer Werkzeugleiste.
+
 ## Kontraste (gemessen, WCAG 2.1)
 
 Text mindestens 4,5:1, Bedienelemente, Fokusrahmen und Symbole mindestens 3:1. Alle Paare erfüllen AA in beiden Schemata.

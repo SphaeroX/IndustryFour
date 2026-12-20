@@ -73,7 +73,7 @@ export async function createStartRoles(ctx: ActionContext): Promise<string> {
   return ceoId;
 }
 
-async function membersOf(ctx: ActionContext, roleId: string): Promise<string[]> {
+export async function membersOf(ctx: ActionContext, roleId: string): Promise<string[]> {
   const rows = await ctx.scope.tx
     .select({ id: actors.id })
     .from(actors)
@@ -81,8 +81,9 @@ async function membersOf(ctx: ActionContext, roleId: string): Promise<string[]> 
   return rows.map((row) => row.id);
 }
 
-const entryKey = (entry: { permission: string; scope: string }) =>
-  `${entry.permission}:${entry.scope}`;
+/** `machine.read:own_unit` (with `:with_approval` when restricted): entries in events. */
+export const entryKey = (entry: { permission: string; scope: string; level?: string }) =>
+  `${entry.permission}:${entry.scope}${entry.level === 'with_approval' ? ':with_approval' : ''}`;
 
 /** Action "Rolle anlegen": a new, empty role of the company. */
 export const createRoleAction = defineAction({

@@ -117,6 +117,8 @@ export interface RolesView {
   addable: string[];
   /** Number of special rights per actor, only where the viewer may see the rights. */
   specials: Record<string, number>;
+  /** Task_34: the special rights themselves, for the same actors (lines to the modules). */
+  specialGrants: Record<string, Grant[]>;
 }
 
 /** GET /api/actors/:id/permissions: an actor's permissions, as the viewer may change them. */

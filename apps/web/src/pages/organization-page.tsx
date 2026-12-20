@@ -60,6 +60,7 @@ import {
   type OrgChartView,
   type OrgUnitView,
   type OwnPermissionsView,
+  type ModuleCode,
   type RolesView,
   type RoleTemplateCode,
   type TenantView,
@@ -84,6 +85,7 @@ import {
 } from '../lib/org-chart.ts';
 import { OrgCanvas } from './org-canvas.tsx';
 import { CreateRolePanel, RoleDetail, roleLane, roleName } from './org-roles.tsx';
+import { AccessPanel, ModuleDetail, useAccessDrag, type AccessTarget } from './org-modules.tsx';
 import { FormPanel, useSave } from './org-forms.tsx';
 import {
   assignableRoles,
@@ -126,7 +128,9 @@ type Panel =
   | { kind: 'catalog' }
   | { kind: 'hire'; template: AgentTemplate; draft?: HireDraft }
   /** Task_33: a new role. */
-  | { kind: 'role-create' };
+  | { kind: 'role-create' }
+  /** Task_34: "Zugriff auf <Modul>" for a role or as a special right of one actor. */
+  | { kind: 'access'; target: AccessTarget; module?: ModuleCode };
 
 /** Entries of the hiring form, kept while the viewer creates a unit (B4). */
 interface HireDraft {
@@ -167,6 +171,15 @@ export function OrganizationPage() {
   );
   /** Task_33: a role node is selected (its rights and positions in the inspector). */
   const [selectedRoleId, setSelectedRoleId] = useState<string | null>(null);
+  /** Task_34: a module node is selected (who has access in the inspector). */
+  const [selectedModule, setSelectedModule] = useState<ModuleCode | null>(null);
+  /** Task_34: "Alle Zugriffe" instead of only those of the selection. */
+  const [showAllAccess, setShowAllAccess] = useState(false);
+  const accessDrag = useAccessDrag((roleId, module) => {
+    focusPending.current = true;
+    setPendingMove(null);
+    setPanel({ kind: 'access', target: { kind: 'role', roleId }, ...(module ? { module } : {}) });
+  });
   const { state: session } = useSession();
   const viewerId = session.status === 'authenticated' ? session.session.actor.id : '';
   const detailRef = useRef<HTMLElement>(null);
@@ -498,19 +511,48 @@ export function OrganizationPage() {
                       focusPending.current = true;
                       setPanel(null);
                       setCompanySelected(false);
+                      setSelectedModule(null);
                       setSelectedRoleId(roleId);
                       if (selectedId) navigate('/organization');
+                    },
+                    modules: {
+                      view: roles,
+                      selection: {
+                        ...(selectedRoleId ? { roleId: selectedRoleId } : {}),
+                        ...(selectedId ? { actorId: selectedId } : {}),
+                        ...(selectedModule ? { module: selectedModule } : {}),
+                      },
+                      selectedModule,
+                      showAll: showAllAccess,
+                      onToggleAll: () => setShowAllAccess((value) => !value),
+                      onSelectModule: (module) => {
+                        focusPending.current = true;
+                        setPanel(null);
+                        setCompanySelected(false);
+                        setSelectedRoleId(null);
+                        setSelectedModule(module);
+                        if (selectedId) navigate('/organization');
+                      },
+                      onDrop: () => undefined,
+                      i18n,
+                      drag: accessDrag.drag,
+                      onStartDrag: accessDrag.start,
+                      onKeyLink: (roleId) => {
+                        focusPending.current = true;
+                        setPanel({ kind: 'access', target: { kind: 'role', roleId } });
+                      },
                     },
                   }),
                 }
               : {})}
+            revealExtra={selectedRoleId ?? selectedModule}
             inspector={
               pendingMove ? (
                 moveConfirm(pendingMove)
               ) : side ? (
                 <>
                   {side}
-                  {companySelected || selected || selectedRole ? (
+                  {companySelected || selected || selectedRole || selectedModule ? (
                     <button
                       type="button"
                       className="btn btn-ghost btn-sm btn-icon org-inspector-close"
@@ -519,6 +561,7 @@ export function OrganizationPage() {
                         setPanel(null);
                         setCompanySelected(false);
                         setSelectedRoleId(null);
+                        setSelectedModule(null);
                         navigate('/organization');
                       }}
                     >
@@ -614,6 +657,58 @@ export function OrganizationPage() {
               current.status === 'ready' ? { ...current, roles: view } : current,
             );
             if (roleId) setSelectedRoleId(roleId);
+          }}
+        />
+      );
+    }
+    if (panel?.kind === 'access' && roles) {
+      return (
+        <AccessPanel
+          key={`${JSON.stringify(panel.target)}-${panel.module ?? ''}`}
+          view={roles}
+          target={panel.target}
+          {...(panel.module ? { module: panel.module } : {})}
+          actors={actors}
+          units={chart.units}
+          onCancel={close}
+          onSaved={(view, module) => {
+            setPanel(null);
+            setLoad((current) =>
+              current.status === 'ready' ? { ...current, roles: view } : current,
+            );
+            // The module shows the access just given.
+            focusPending.current = true;
+            setSelectedRoleId(null);
+            setSelectedModule(module);
+            if (selectedId) navigate('/organization');
+          }}
+        />
+      );
+    }
+    if (selectedModule && roles && !selectedId) {
+      return (
+        <ModuleDetail
+          key={selectedModule}
+          module={selectedModule}
+          view={roles}
+          actors={actors}
+          units={chart.units}
+          panelRef={detailRef}
+          onChanged={(view) =>
+            setLoad((current) =>
+              current.status === 'ready' ? { ...current, roles: view } : current,
+            )
+          }
+          onGiveSpecial={(actorId) =>
+            setPanel({
+              kind: 'access',
+              target: { kind: 'actor', actorId },
+              module: selectedModule,
+            })
+          }
+          onSelectRole={(roleId) => {
+            setSelectedModule(null);
+            setSelectedRoleId(roleId);
           }}
         />
       );

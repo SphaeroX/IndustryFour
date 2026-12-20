@@ -55,7 +55,12 @@ export interface CompanyFacts {
 export interface CanvasExtra {
   width: number;
   height: number;
-  render: (origin: { x: number; y: number }, chart: ChartLayout) => ReactNode;
+  render: (
+    origin: { x: number; y: number },
+    chart: ChartLayout,
+    /** Task_34: a pointer position in world coordinates (lines drawn in a lane). */
+    tools: { worldPoint: (clientX: number, clientY: number) => { x: number; y: number } },
+  ) => ReactNode;
 }
 
 export interface OrgCanvasProps {
@@ -82,6 +87,11 @@ export interface OrgCanvasProps {
   extra?: CanvasExtra;
   /** Inspector over the canvas (desktop), below it on a phone. */
   inspector?: ReactNode;
+  /**
+   * Task_34: when this key changes to a value, the view pans so the extra lanes
+   * (roles, modules) lie beside the inspector, e.g. after choosing a role.
+   */
+  revealExtra?: string | null;
 }
 
 interface Drag {
@@ -179,6 +189,24 @@ export function OrgCanvas(props: OrgCanvasProps) {
   }, [shape, fit]);
 
   const current = view ?? { x: PAD, y: PAD, zoom: 1 };
+
+  // Task_34: show the lanes beside the inspector when the caller asks for it.
+  const revealed = useRef<string | null>(null);
+  useLayoutEffect(() => {
+    const key = props.revealExtra ?? null;
+    if (key === revealed.current) return;
+    revealed.current = key;
+    const canvas = canvasRef.current;
+    if (!key || !canvas || !props.extra) return;
+    const reserved = props.inspector && canvas.clientWidth >= 900 ? INSPECTOR_WIDTH + PAD : 0;
+    const width = canvas.clientWidth - reserved;
+    if (props.extra.width * current.zoom > width - PAD * 2) return;
+    const left = current.x + extraX * current.zoom;
+    const box = { left, right: left + props.extra.width * current.zoom, top: PAD, bottom: PAD };
+    setView((before) =>
+      panToShow(before ?? current, box, { width, height: canvas.clientHeight, pad: PAD }),
+    );
+  });
 
   // A node reached with the keyboard pans into view, also out from under the inspector.
   // A tap focuses too: panning under the finger would make the tap miss.
@@ -501,7 +529,7 @@ export function OrgCanvas(props: OrgCanvasProps) {
             </div>
           )}
           {props.ghostUnder === root.id ? ghost() : null}
-          {props.extra?.render({ x: extraX, y: 0 }, layout)}
+          {props.extra?.render({ x: extraX, y: 0 }, layout, { worldPoint })}
         </div>
         {drag && over ? (
           <div

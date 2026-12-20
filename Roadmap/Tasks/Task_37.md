@@ -72,6 +72,7 @@ Der Task gilt erst als fertig, wenn alle Punkte erfüllt und durch Tests oder ei
 ## Notizen zu diesem Task
 
 Taskspezifische Informationen während der Arbeit hier festhalten. Taskübergreifendes gehört in `Roadmap/README.md`.
+- 20.12.2026 (aus Task_34): Die Fläche nimmt rechts weitere Spalten über `extra` auf (`CanvasExtra.render(origin, chart, tools)`), `revealExtra` schiebt eine gewählte Spalte neben das Seitenfeld. Linien zwischen Knoten zeichnet die Modulspalte als SVG mit `data-line`; das Ziehen einer Linie macht `useAccessDrag` (`pages/org-modules.tsx`), wiederverwendbar für Ziel → Stelle.
 
 ## Abschluss-Checkliste
 

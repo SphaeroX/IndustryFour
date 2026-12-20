@@ -138,7 +138,7 @@ a.link { color: var(--accent-text); font-weight: 500; }
 .org-settings-icon { display: inline-grid; place-items: center; flex: none; width: 32px; height: 32px; border-radius: var(--radius-md); background: var(--accent-subtle); color: var(--accent); }
 /* Rollen als Knoten (Task_33, Entwurf knoten.html#gesamt): Spalte rechts vom Organigramm, gepunktete Linien von der gewählten Rolle zu ihren Stellen. */
 .org-rolelane-head { position: absolute; display: flex; align-items: center; justify-content: space-between; height: 32px; }
-.org-rolelane-title { font-size: 12px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--text-secondary); }
+.org-rolelane-title, .org-modulelane-title { font-size: 12px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--text-secondary); }
 .org-rolecard { display: flex; align-items: center; gap: var(--space-2); padding: 0 var(--space-3) 0 var(--space-4); font: inherit; font-size: 13px; font-weight: 600; text-align: left; color: inherit; background: var(--surface-raised); border: 1px solid var(--border-subtle); border-radius: var(--radius-full); box-shadow: var(--shadow-raised); cursor: pointer; }
 .org-rolecard:hover { border-color: var(--border-control); }
 .org-rolecard.is-fixed { border-color: var(--border-control); }
@@ -163,6 +163,42 @@ a.link { color: var(--accent-text); font-weight: 500; }
 .org-rights-assign > .field { flex: 1 1 180px; }
 .list-item.is-special .list-title { display: inline-flex; align-items: center; gap: var(--space-1); }
 .org-special-star { color: var(--status-warning-fg); }
+/* Module und Zugriffe per Linie (Task_34, Entwurf knoten.html#zugriff): Spalte rechts der Rollen; blaue Linien Rolle → Modul mit Stufe, orange Linien Person → Modul (Sonderrecht), feste graue Linien der Rolle CEO. */
+.org-module { display: flex; align-items: center; gap: var(--space-2); padding: 0 var(--space-3); font: inherit; text-align: left; color: inherit; background: var(--surface-raised); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); cursor: pointer; }
+.org-module:hover { border-color: var(--border-control); }
+.org-module.is-linked { border-color: var(--status-info-border); background: var(--status-info-bg); }
+.org-module.is-selected { background: var(--surface-selected); border-color: var(--accent); }
+.org-module.is-drop-target { border-color: var(--accent); box-shadow: 0 0 0 3px var(--focus-ring); }
+.org-module:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+.org-module-text { display: flex; flex-direction: column; min-width: 0; }
+.org-module-title { font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.org-module-sub { font-size: 12px; color: var(--text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.org-module-icon { flex: none; display: inline-grid; place-items: center; width: 32px; height: 32px; border-radius: var(--radius-md); background: var(--status-info-bg); color: var(--status-info-fg); }
+.org-module-icon-sm { width: 28px; height: 28px; }
+.org-module-icon-sm .icon { width: 16px; height: 16px; }
+.org-port-module { top: 50%; left: -6px; margin: -6px 0 0; border-radius: 3px; border-color: var(--status-info-fg); }
+.org-port-access { margin: 0; border-radius: 3px; border-color: var(--status-info-fg); cursor: crosshair; }
+.org-port-access:hover, .org-port-access:focus-visible { border-color: var(--accent); outline: none; box-shadow: 0 0 0 3px var(--focus-ring); }
+.org-accesslines { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; }
+.org-access { fill: none; stroke: var(--status-info-fg); stroke-width: 2; }
+.org-access.is-fixed { stroke: var(--text-muted); stroke-width: 1.5; }
+.org-access.is-preview { stroke: var(--accent); stroke-dasharray: 6 5; }
+.org-access-label rect { fill: var(--surface-raised); stroke: var(--status-info-border); }
+.org-access-label text { fill: var(--status-info-fg); font-size: 10px; font-weight: 600; font-family: inherit; }
+.org-special { fill: none; stroke: var(--status-warning-fg); stroke-width: 2; }
+.org-special-label rect { fill: var(--surface-raised); stroke: var(--status-warning-border); }
+.org-special-label text { fill: var(--status-warning-fg); font-size: 10px; font-weight: 600; font-family: inherit; }
+.org-access-toggle { font-size: 12px; }
+.org-access-level { align-items: baseline; flex-wrap: wrap; }
+.org-access-level .field-hint { flex-basis: 100%; margin-left: 24px; }
+.org-details summary { cursor: pointer; font-size: 13px; color: var(--text-secondary); }
+.org-rights { margin: var(--space-2) 0 0; padding-left: var(--space-5); font-size: 13px; }
+.org-access-list .list-item { padding: var(--space-2) var(--space-3); }
+.org-access-name { justify-content: flex-start; align-self: flex-start; padding-left: 0; padding-right: 0; font-weight: 600; }
+.org-special-title { display: flex; align-items: center; gap: var(--space-2); }
+.org-special-title .icon { width: 16px; height: 16px; color: var(--status-warning-fg); }
+.org-access-give { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--space-2); }
+.org-access-give > .field { flex: 1 1 180px; }
 .position { display: grid; gap: var(--space-2); padding: var(--space-3) var(--space-4); text-align: left; font: inherit; color: inherit; width: 100%; box-sizing: border-box; }
 .position[aria-current="true"] { background: var(--surface-selected); border-color: var(--accent); }
 .position-head { display: flex; align-items: center; gap: var(--space-3); min-width: 0; }

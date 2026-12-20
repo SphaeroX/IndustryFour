@@ -13,6 +13,7 @@ import {
   type OwnPermissionsView,
   type RolesView,
   unitLocation,
+  type Grant,
   type Scope,
 } from '@industryfour/core';
 import type { TenantScope } from '../db/database.ts';
@@ -142,6 +143,8 @@ export async function actorPermissionsView(
     grants: grants.map((grant) => ({
       permission: grant.permission,
       scope: grant.scope,
+      // Task_34: "Bearbeiten mit Freigabe" keeps its stage in the view.
+      ...(grant.level === 'with_approval' ? { level: grant.level } : {}),
       origin: grant.origin,
       grantedBy: grant.grantedBy
         ? { id: grant.grantedBy, displayName: names.get(grant.grantedBy) ?? '' }
@@ -174,17 +177,33 @@ export async function rolesView(scope: TenantScope, viewerId: string): Promise<R
     .from(actors)
     .where(eq(actors.tenantId, scope.tenantId));
   const rows = await scope.tx
-    .select({ actorId: actorPermissions.actorId })
+    .select({
+      actorId: actorPermissions.actorId,
+      permission: actorPermissions.permission,
+      scopeType: actorPermissions.scopeType,
+      scopeId: actorPermissions.scopeId,
+      level: actorPermissions.level,
+    })
     .from(actorPermissions)
     .where(eq(actorPermissions.tenantId, scope.tenantId));
   const specials: Record<string, number> = {};
+  const specialGrants: Record<string, Grant[]> = {};
   for (const person of people) {
-    const count = rows.filter((row) => row.actorId === person.id).length;
-    if (count === 0 || person.status !== 'active' || !viewer) continue;
+    const own = rows.filter((row) => row.actorId === person.id);
+    if (own.length === 0 || person.status !== 'active' || !viewer) continue;
     const visible =
       person.id === viewer.id ||
       checkPermission(viewer, 'permission.read', [unitLocation(person.orgUnitId)], units).allowed;
-    if (visible) specials[person.id] = count;
+    if (!visible) continue;
+    specials[person.id] = own.length;
+    // Task_34: the special rights themselves, for the lines to the modules.
+    specialGrants[person.id] = own.map((row) => ({
+      permission: row.permission,
+      scope: (row.scopeType === 'tenant' || !row.scopeId
+        ? { type: 'tenant' }
+        : { type: row.scopeType, id: row.scopeId }) as Scope,
+      ...(row.level === 'with_approval' ? { level: 'with_approval' as const } : {}),
+    }));
   }
   const mayManage =
     !!viewer && checkPermission(viewer, 'role.manage', [{ type: 'tenant' }], units).allowed;
@@ -208,5 +227,6 @@ export async function rolesView(scope: TenantScope, viewerId: string): Promise<R
           )
         : [],
     specials,
+    specialGrants,
   };
 }
