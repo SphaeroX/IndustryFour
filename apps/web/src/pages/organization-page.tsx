@@ -114,6 +114,15 @@ import { useDateFormats } from '../lib/use-dates.ts';
 import { useSession } from '../session/session.tsx';
 import { useCanvasArrangement } from './org-arrange.tsx';
 import { CanvasMenu } from './org-menu.tsx';
+import { SettingNodes, SettingsDialog } from './org-settings.tsx';
+import {
+  COMPANY_SETTINGS,
+  settingKey,
+  settingLinks,
+  settingOfPath,
+  visibleSettings,
+  type SettingCode,
+} from '../lib/company-settings.ts';
 import { moduleViewsOf, nextViewSpot, portSuggestions, viewKey } from '../lib/org-suggestions.ts';
 import { canvasMenuEntries, type MenuEntryId, type MenuTarget } from '../lib/canvas-menu.ts';
 import { fieldErrorText } from './field-errors.ts';
@@ -265,6 +274,8 @@ export function OrganizationPage() {
   const [menu, setMenu] = useState<OpenMenu | null>(null);
   /** Task_40: a line from a position ended on a role: the question before. */
   const [pendingRole, setPendingRole] = useState<{ actorId: string; roleId: string } | null>(null);
+  /** Task_41: the setting of the company open over the canvas. */
+  const [setting, setSetting] = useState<SettingCode | null>(null);
   /** Task_40: the agent catalog for the suggestions below a position (loaded once asked). */
   const [templates, setTemplates] = useState<AgentTemplate[] | null>(null);
   /** Task_40: a short note over the canvas (a goal moved, a cycle refused). */
@@ -375,6 +386,10 @@ export function OrganizationPage() {
   const goalsView = load.goals;
   const selectedGoal = goalsView?.goals.find((goal) => goal.id === selectedGoalId);
   const { permissions } = chart;
+  const settingsVisible = visibleSettings(own.grants);
+  const withBudget = new Set(
+    actors.filter((actor) => costs.get(actor.id)?.budget).map((actor) => actor.id),
+  );
   // Task_12: state of the agents, emergency stops and what the viewer may do.
   const agentsView: OrgChartAgentsView = chart.agents ?? {
     states: {},
@@ -516,7 +531,57 @@ export function OrganizationPage() {
 
   /** Task_39: the menu of a node or of the empty canvas. */
   function openNodeMenu(request: MenuRequest) {
+    // Task_41: a setting on the canvas: open it or take it away.
+    if (request.key?.startsWith('setting:')) {
+      const code = request.key.slice('setting:'.length) as SettingCode;
+      const key = request.key;
+      setMenu({
+        at: request.at,
+        title: t(`org.company.${code}` as 'org.company.models'),
+        entries: [
+          { id: 'open', label: t('canvas.menu.open') },
+          { id: 'remove', label: t('canvas.menu.fromCanvas') },
+        ],
+        onChoose: (id) => {
+          setMenu(null);
+          if (id === 'open') setSetting(code);
+          else arrangement.remove(key);
+        },
+      });
+      return;
+    }
     const target = menuTarget(request.key);
+    if (target.kind === 'company') {
+      // Task_41: the company also brings its settings to the canvas.
+      const onCanvas = new Set(arrangement.positions.keys());
+      const extra = settingsVisible
+        .filter((code) => !onCanvas.has(settingKey(code)))
+        .map((code) => ({
+          id: `setting:${code}`,
+          label: t('canvas.menu.toCanvas', {
+            name: t(`org.company.${code}` as 'org.company.models'),
+          }),
+        }));
+      setMenu({
+        at: request.at,
+        ...(request.above ? { above: true } : {}),
+        title: menuTitle(target) ?? t('canvas.menu.title'),
+        entries: [{ id: 'open', label: t('canvas.menu.open') }, ...extra],
+        onChoose: (id) => {
+          if (!id.startsWith('setting:')) return chooseMenu(id as MenuEntryId, request, target);
+          setMenu(null);
+          const code = id.slice('setting:'.length) as SettingCode;
+          const company = document.querySelector<HTMLElement>('[data-place="company"]');
+          const x =
+            (parseFloat(company?.style.left ?? '0') || 0) + (company?.offsetWidth ?? 0) + 48;
+          const y =
+            (parseFloat(company?.style.top ?? '0') || 0) +
+            COMPANY_SETTINGS.findIndex((entry) => entry.code === code) * 64;
+          arrangement.onPlace(settingKey(code), snapToGrid({ x, y }));
+        },
+      });
+      return;
+    }
     const entries = canvasMenuEntries(target, menuRights);
     // Nothing to offer (no rights to create here): no menu.
     if (entries.length === 0) return;
@@ -826,6 +891,16 @@ export function OrganizationPage() {
             {t('org.hint')}
           </p>
         ) : null}
+        {setting ? (
+          <SettingsDialog
+            code={setting}
+            onClose={() => {
+              setSetting(null);
+              // A setting may have changed what the canvas shows (budgets on the cards).
+              void reload();
+            }}
+          />
+        ) : null}
         {notice ? (
           <div
             className={`org-notice is-${notice.kind}`}
@@ -871,15 +946,25 @@ export function OrganizationPage() {
                 }
               : {})}
             overlay={(_origin, layout, tools) => (
-              <ModuleViews
-                positions={arrangement.positions}
-                actors={actors}
-                chart={layout}
-                place={tools.place}
-                onOpen={(actorId, module) =>
-                  setPanel({ kind: 'access', target: { kind: 'actor', actorId }, module })
-                }
-              />
+              <>
+                <SettingNodes
+                  positions={arrangement.positions}
+                  visible={settingsVisible}
+                  chart={layout}
+                  links={(code) => settingLinks(code, actors, withBudget)}
+                  place={tools.place}
+                  onOpen={setSetting}
+                />
+                <ModuleViews
+                  positions={arrangement.positions}
+                  actors={actors}
+                  chart={layout}
+                  place={tools.place}
+                  onOpen={(actorId, module) =>
+                    setPanel({ kind: 'access', target: { kind: 'actor', actorId }, module })
+                  }
+                />
+              </>
             )}
             menu={
               menu ? (
@@ -1378,6 +1463,7 @@ export function OrganizationPage() {
           counts={countPositions(actors)}
           own={own}
           panelRef={detailRef}
+          onOpenSetting={setSetting}
         />
       );
     }
@@ -3070,10 +3156,12 @@ interface CompanyDetailProps {
   counts: PositionCounts;
   own: OwnPermissionsView;
   panelRef: RefObject<HTMLElement | null>;
+  /** Task_41: a setting opens over the canvas; the link stays for a new tab. */
+  onOpenSetting: (code: SettingCode) => void;
 }
 
 /** Task_32: the company node: facts and the ways into the settings (knoten.html#unternehmen). */
-function CompanyDetail({ tenant, top, counts, own, panelRef }: CompanyDetailProps) {
+function CompanyDetail({ tenant, top, counts, own, panelRef, onOpenSetting }: CompanyDetailProps) {
   const { t } = useI18n();
   const has = (...permissions: string[]) =>
     own.grants.some((grant) => permissions.includes(grant.permission));
@@ -3150,7 +3238,25 @@ function CompanyDetail({ tenant, top, counts, own, panelRef }: CompanyDetailProp
           {entries
             .filter((entry) => entry.show)
             .map((entry) => (
-              <Link key={entry.to} to={entry.to} className="list-item org-settings-item">
+              <Link
+                key={entry.to}
+                to={entry.to}
+                className="list-item org-settings-item"
+                onClick={(event) => {
+                  const code = settingOfPath(entry.to);
+                  // A new tab or window keeps the page; a plain click opens over the canvas.
+                  if (
+                    !code ||
+                    event.metaKey ||
+                    event.ctrlKey ||
+                    event.shiftKey ||
+                    event.button !== 0
+                  )
+                    return;
+                  event.preventDefault();
+                  onOpenSetting(code);
+                }}
+              >
                 <span className="org-settings-icon">{entry.icon}</span>
                 <span className="list-main">
                   <span className="list-title">{entry.title}</span>

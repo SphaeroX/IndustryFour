@@ -272,6 +272,16 @@ a.link { color: var(--accent-text); font-weight: 500; }
 .org-goal.is-drop-target { border-color: var(--accent); box-shadow: 0 0 0 3px var(--focus-ring); }
 .org-notice { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); margin-bottom: var(--space-2); padding: var(--space-1) var(--space-1) var(--space-1) var(--space-3); border: 1px solid var(--status-info-border); background: var(--status-info-bg); border-radius: var(--radius-md); font-size: 14px; }
 .org-notice.is-error { border-color: var(--status-error-border); background: var(--status-error-bg); }
+/* Einstellungen über der Fläche (Task_41, ohne eigenen Entwurf): großes Popup über einem Schleier (scrim), Karte surface-overlay mit shadow-overlay, höchstens 1120px breit und 100vh − 48px hoch, darin der Inhalt der Einstellungsseite; „Schließen“ oben rechts. Einstellungen als Knoten wie Module (200×52), Linien punktiert in accent. */
+.org-settings-backdrop { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: var(--space-6); background: var(--scrim); }
+.org-settings-dialog { position: relative; width: min(1120px, 100%); max-height: calc(100vh - 48px); overflow: auto; background: var(--surface-overlay); border-radius: var(--radius-lg); box-shadow: var(--shadow-overlay); padding: var(--space-5) var(--space-6) var(--space-6); }
+.org-settings-close { position: sticky; top: 0; float: right; z-index: 1; }
+.org-settings-body > * { max-width: none; }
+.org-setting { position: absolute; display: flex; align-items: center; gap: var(--space-2); padding: 0 var(--space-3); font: inherit; text-align: left; color: inherit; background: var(--surface-raised); border: 1px solid var(--border-control); border-radius: var(--radius-md); cursor: pointer; }
+.org-setting:hover { border-color: var(--accent); }
+.org-settinglinks { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; }
+.org-settinglink { fill: none; stroke: var(--accent); stroke-width: 1.5; stroke-dasharray: 2 4; stroke-linecap: round; opacity: .7; }
+@container app (max-width: 767px) { .org-settings-backdrop { padding: 0; } .org-settings-dialog { max-height: 100vh; height: 100vh; border-radius: 0; padding: var(--space-4); } }
 .position { display: grid; gap: var(--space-2); padding: var(--space-3) var(--space-4); text-align: left; font: inherit; color: inherit; width: 100%; box-sizing: border-box; }
 .position[aria-current="true"] { background: var(--surface-selected); border-color: var(--accent); }
 .position-head { display: flex; align-items: center; gap: var(--space-3); min-width: 0; }

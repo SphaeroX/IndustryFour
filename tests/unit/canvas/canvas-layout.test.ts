@@ -67,4 +67,10 @@ describe('arrange input', () => {
     expect(ok({ key: 'view:4f1c2e9a-0000-4000-8000-000000000001.tasks', remove: true })).toBe(true);
     expect(ok({ remove: true })).toBe(false);
   });
+
+  it('Task_41: a setting of the company is a node setting:<code>', () => {
+    expect(ok({ key: 'setting:models', x: 8, y: 8 })).toBe(true);
+    expect(ok({ key: 'setting:models', remove: true })).toBe(true);
+    expect(ok({ key: 'setting:Models!', x: 8, y: 8 })).toBe(false);
+  });
 });

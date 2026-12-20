@@ -55,8 +55,8 @@ Task-Testbefehl: `npx playwright test tests/e2e/org-settings.spec.ts`
 
 Der Task gilt erst als fertig, wenn alle Punkte erfüllt und durch Tests oder einen konkreten Befehl belegt sind:
 
-- [ ] Alle unter „Tests“ genannten Fälle laufen grün.
-- [ ] Im Browser: im Organigramm auf das Unternehmen klicken, KI-Modelle öffnen, ein Budget ändern und die Simulation ansehen, ohne die Seite zu verlassen.
+- [x] Alle unter „Tests“ genannten Fälle laufen grün.
+- [x] Im Browser: im Organigramm auf das Unternehmen klicken, KI-Modelle öffnen, ein Budget ändern und die Simulation ansehen, ohne die Seite zu verlassen.
 
 ## Offene Fragen / Annahmen
 
@@ -66,22 +66,25 @@ Der Task gilt erst als fertig, wenn alle Punkte erfüllt und durch Tests oder ei
 
 Taskspezifische Informationen während der Arbeit hier festhalten. Taskübergreifendes gehört in `Roadmap/README.md`.
 
+- Angepasster bestehender Test (begründet, unter der Vollmacht des Nutzers vom 20.12.2026 und seinem Auftrag „Einstellungen des Unternehmens direkt in der Fläche“): `tests/e2e/org-chart-nodes.spec.ts`, „the company node leads to the settings“ erwartete, dass ein Klick die Seite öffnet. Das ist genau das Verhalten, das der Task ändert. Jetzt prüft der Schritt das Popup und die gleich bleibende Adresse; die Prüfung, dass jeder Eintrag auf seine Seite verweist (`href`), bleibt unverändert.
+- Läufe am 20.12.2026: Unit 120 Dateien / 1083 Tests grün; `org-settings.spec.ts` 5 grün (1 am Smartphone übersprungen); Einstellungsseiten (KI-Modelle, Kosten, Leitstand, Postfach, Freigaben) und Organigramm-Abläufe grün (der Leitstand-Test scheiterte einmal im großen Lauf unter Last und lief danach allein grün); Bildvergleich Organigramm nur die 8 bekannten Fälle; Integration Organisation 8 grün; Lint, Prettier und Typprüfung sauber.
+
 ## Abschluss-Checkliste
 
 Reihenfolge und Details stehen in `AGENTS.md`, Abschnitt "Abschluss- und Archivierungs-Workflow".
 
-- [ ] Falls vorhanden: "Research vorab" abgeschlossen und verlinkt
-- [ ] Alle Akzeptanzkriterien erfüllt, Tests liegen permanent in `tests/` und laufen grün
-- [ ] Abschnitt "Erkenntnisse für Folge-Agenten" unten ausgefüllt
-- [ ] Folge-Tasks und `Roadmap/README.md` geprüft und bei Bedarf angepasst
-- [ ] Datei ohne `RUN_` nach `Roadmap/Archiv/` verschoben
+- [x] Falls vorhanden: "Research vorab" abgeschlossen und verlinkt
+- [x] Alle Akzeptanzkriterien erfüllt, Tests liegen permanent in `tests/` und laufen grün
+- [x] Abschnitt "Erkenntnisse für Folge-Agenten" unten ausgefüllt
+- [x] Folge-Tasks und `Roadmap/README.md` geprüft und bei Bedarf angepasst
+- [x] Datei ohne `RUN_` nach `Roadmap/Archiv/` verschoben
 
 ## Erkenntnisse für Folge-Agenten
 
 Vor der Archivierung vom Agenten auszufüllen. Schreibe so, dass ein Agent, der diesen Task nie gesehen hat, davon bei späteren Tasks profitiert:
 
-- **Umgesetzt (und Abweichungen vom Plan):**
-- **Learnings & Stolpersteine:**
-- **Wichtige Entscheidungen und ihre Gründe:**
-- **Auswirkungen auf Folge-Tasks:**
-- **Hinweise zu Tests und Befehlen:**
+- **Umgesetzt (und Abweichungen vom Plan):** Ein einfacher Klick auf eine Einstellung im Unternehmensknoten öffnet sie als großes Popup über der Fläche (Adresse bleibt, Escape/„Schließen“/Klick daneben zurück, danach frische Daten der Fläche); Einstellungen kommen über das Menü des Unternehmens als Knoten `setting:<code>` mit Linien (KI-Modelle → aktive Agenten, Budgets → Stellen mit Budget) auf die Fläche. **Abweichung:** Die Seiten wurden nicht in kleinere Bausteine zerlegt; Baustein ist die Seitenkomponente selbst (samt Seitenkopf), so bleiben Seiten, Tests und Bildvergleiche unverändert und es gibt keinen zweiten Code-Pfad.
+- **Learnings & Stolpersteine:** „Freigaben“ und „Schließen“ gibt es mehrfach auf der Seite (Hauptnavigation, Seitenfeld): im Test immer im Bereich („Einstellungen“ bzw. Dialog) suchen. Der Leitstand-Test ist im großen parallelen Lauf zeitempfindlich.
+- **Wichtige Entscheidungen und ihre Gründe:** Links bleiben echte Links (neuer Tab, tiefe Links aus Freigaben); nur der einfache Klick wird abgefangen. Einstellungsknoten sind reine Anzeige wie Modul-Ansichten (Task_40) und liegen in der Anordnung, keine eigene Tabelle.
+- **Auswirkungen auf Folge-Tasks:** Task_42 kann Aufgaben, Freigaben und Chat mit demselben `SettingsDialog`-Muster als Popup öffnen (Seitenkomponente im Dialog).
+- **Hinweise zu Tests und Befehlen:** `npx playwright test tests/e2e/org-settings.spec.ts`; der Test „als Knoten“ läuft nur am Desktop (Rechtsklick).

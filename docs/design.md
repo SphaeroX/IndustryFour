@@ -572,6 +572,13 @@ Ohne eigenen Entwurf (Auftrag des Nutzers vom 20.12.2026); die Bildvergleiche de
 - **Ziel als Ziel einer Linie:** Fokusrand wie bei Stellen; danach eine schmale Hinweisleiste über der Fläche (Info: „<Ziel> hängt jetzt unter <Ziel>.“, Fehler: „Ein Ziel kann nicht unter eines seiner eigenen Unterziele.“), mit Schließen.
 - **Abweichung vom Task:** Der Zugriff auf ein Modul öffnet weiter das Formular im Seitenfeld (auf dem Desktop über der Fläche) statt eines Popups direkt an der Linie; Vorschläge bieten alle Vorlagen des Katalogs, ob der Bereich passt, prüft das Einstellen.
 
+### Umsetzung Task_41: Einstellungen über der Fläche
+
+Ohne eigenen Entwurf (Auftrag des Nutzers vom 20.12.2026); die Bildvergleiche des Organigramms und der Einstellungsseiten bleiben unverändert.
+
+- **Popup:** Schleier `scrim`, Karte `surface-overlay` mit `shadow-overlay` und `radius-lg`, höchstens 1120px breit, Höhe 100vh − 48px mit eigenem Scrollen; darin der Inhalt der Einstellungsseite mit ihrem Seitenkopf; Knopf „Schließen“ (sekundär, klein, `X`) oben rechts, bleibt beim Scrollen stehen. Unter 768px füllt das Popup den Bildschirm.
+- **Einstellung als Knoten:** 200×52 wie ein Modulknoten mit Symbol der Einstellung, Titel und Unterzeile des Unternehmensknotens; Linien punktiert (2/4) in `accent`, 70 % Deckkraft.
+
 ## Kontraste (gemessen, WCAG 2.1)
 
 Text mindestens 4,5:1, Bedienelemente, Fokusrahmen und Symbole mindestens 3:1. Alle Paare erfüllen AA in beiden Schemata.

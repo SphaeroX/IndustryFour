@@ -54,12 +54,14 @@ test('the company node leads to the settings', async ({ page }, testInfo) => {
   for (const [label] of targets) {
     await expect(settings.getByRole('link', { name: new RegExp(label) })).toBeVisible();
   }
-  // Every entry leads to its page (one check per width keeps the run short).
-  const [label, target] = targets[testInfo.project.name === 'mobile' ? 4 : 0]!;
+  // Task_41 (order of the user, 20.12.2026): a click opens the setting over the
+  // canvas instead of leaving it; the links still name their pages (below).
+  const [label] = targets[testInfo.project.name === 'mobile' ? 4 : 0]!;
   await settings.getByRole('link', { name: new RegExp(label) }).click();
-  await expect(page).toHaveURL(target);
-  await page.goBack();
-  await page.getByRole('button', { name: /Knotenwerk GmbH/ }).click();
+  const popup = page.getByRole('dialog', { name: `Einstellung: ${label}` });
+  await expect(popup).toBeVisible();
+  await expect(page).toHaveURL(/\/organization$/);
+  await popup.getByRole('button', { name: 'Schließen' }).click();
   const hrefs: Array<[string, string]> = [
     ['KI-Modelle', '/settings/models'],
     ['Budgets', '/costs'],

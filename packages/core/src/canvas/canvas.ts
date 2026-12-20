@@ -9,7 +9,7 @@ import { s, type Infer } from '../validation/schema.ts';
  */
 
 /** Task_40: `view` is a module view attached to a person (`view:<actor>.<module>`). */
-export const CANVAS_NODE_KINDS = ['actor', 'goal', 'role', 'module', 'view'] as const;
+export const CANVAS_NODE_KINDS = ['actor', 'goal', 'role', 'module', 'view', 'setting'] as const;
 export type CanvasNodeKind = (typeof CANVAS_NODE_KINDS)[number] | 'company';
 
 /** Raster the positions snap to, in canvas pixels. */
@@ -18,7 +18,7 @@ export const CANVAS_GRID = 8;
 export const CANVAS_MAX = 100_000;
 
 const KEY_PATTERN =
-  /^(company|(actor|goal|role|module):[A-Za-z0-9_.-]{1,64}|view:[A-Za-z0-9-]{1,64}\.[a-z_]{1,32})$/;
+  /^(company|(actor|goal|role|module):[A-Za-z0-9_.-]{1,64}|view:[A-Za-z0-9-]{1,64}\.[a-z_]{1,32}|setting:[a-z_]{1,32})$/;
 
 export function canvasNodeKey(kind: CanvasNodeKind, id?: string): string {
   return kind === 'company' ? 'company' : `${kind}:${id}`;
