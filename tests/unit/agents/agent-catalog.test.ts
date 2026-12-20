@@ -16,16 +16,24 @@ import {
 
 // Task_15: the agent catalog is read from template files with a checked format.
 
-const NINE = [
+// Task_43 (by order of the user, scenario from idea to sales): five templates
+// joined the nine standard agents: hr-lead, it, manufacturing, production-lead
+// and sales-lead (docs/research/Task_43-idee-bis-vertrieb.md, gap L1).
+const STANDARD = [
   'accounting',
   'consultant',
   'design-engineering',
+  'hr-lead',
+  'it',
   'maintenance',
+  'manufacturing',
   'market-research',
   'marketing',
   'process-engineering',
+  'production-lead',
   'project-lead',
   'sales',
+  'sales-lead',
 ];
 
 let temp: string | null = null;
@@ -42,10 +50,10 @@ async function folderWith(files: Record<string, string>, copy: string[] = []): P
 }
 
 describe('the template files of the catalog', () => {
-  it('are the nine standard agents, all valid, in German and English', async () => {
+  it('are the standard agents, all valid, in German and English', async () => {
     const catalog = await loadAgentCatalog();
     expect(catalog.problems).toEqual([]);
-    expect(catalog.templates.map((template) => template.code).sort()).toEqual(NINE);
+    expect(catalog.templates.map((template) => template.code).sort()).toEqual(STANDARD);
     for (const template of catalog.templates) {
       for (const field of ['name', 'summary', 'roleTitle', 'mission'] as const) {
         expect(template[field].de, `${template.code} ${field}`).not.toBe('');

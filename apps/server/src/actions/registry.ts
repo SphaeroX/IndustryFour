@@ -30,6 +30,7 @@ import {
 } from '../chat/actions/chat.ts';
 import { createHelperAction, endHelperAction } from '../agents/actions/helpers.ts';
 import { advanceHiringAction, fileHiringAction } from '../agent-catalog/actions/hiring.ts';
+import { requestHiringAction } from '../agent-catalog/actions/request-hiring.ts';
 import { readMessagesAction, sendMessageAction } from '../messages/actions/messages.ts';
 import { handOverTaskAction, viewTaskAction } from '../tasks/actions/agent-task-steps.ts';
 import { createApprovalDesk } from '../approvals/actions/approval-desk.ts';
@@ -104,9 +105,11 @@ export function buildActionCatalog(
   options: CatalogOptions & {
     /** Task_16: folder of the document types (default: apps/server/document-types). */
     documentTypesDir?: string;
+    /** Task_43: folder of the agent catalog (default: apps/server/agent-templates). */
+    agentTemplatesDir?: string;
   },
 ): ActionCatalog {
-  const { documentTypesDir, ...catalogOptions } = options;
+  const { documentTypesDir, agentTemplatesDir, ...catalogOptions } = options;
   // Task_08: the approval desk is always there; it is the only way to run an
   // action that needs a human decision.
   // Task_17: in a simulated company every action runs on the simulation clock.
@@ -200,6 +203,8 @@ export function buildActionCatalog(
   // Task_15: hiring from the agent catalog (bookkeeping; the hiring runs the normal actions).
   catalog.register(fileHiringAction);
   catalog.register(advanceHiringAction);
+  // Task_43: an agent proposes a hiring; a human decides, the catalog then hires.
+  catalog.register(requestHiringAction(agentTemplatesDir));
   // Task_16: project rooms and handoff documents.
   catalog.register(createProjectAction);
   catalog.register(addParticipantAction);

@@ -1,0 +1,61 @@
+{
+  "$schema": "./agent-template.schema.json",
+  "format": 1,
+  "code": "it",
+  "name": {
+    "de": "IT",
+    "en": "IT"
+  },
+  "summary": {
+    "de": "Kümmert sich um Software, Daten und Werkzeuge, die ein Projekt braucht.",
+    "en": "Takes care of the software, data and tools a project needs."
+  },
+  "roleTitle": {
+    "de": "IT",
+    "en": "IT"
+  },
+  "roleTemplate": "employee",
+  "permissions": [
+    {
+      "permission": "message.send",
+      "scope": "tenant"
+    },
+    {
+      "permission": "message.read",
+      "scope": "own_place"
+    },
+    {
+      "permission": "agent_memory.write",
+      "scope": "own_place"
+    }
+  ],
+  "tools": [
+    "task.view",
+    "task.accept",
+    "task.reject",
+    "task.start",
+    "task.document",
+    "task.complete",
+    "message.send",
+    "message.read",
+    "agent_memory.write",
+    "knowledge.search",
+    "knowledge.figure",
+    "project.view",
+    "project.post",
+    "document.read",
+    "document.create",
+    "document.write_version",
+    "document.submit"
+  ],
+  "mission": {
+    "de": "Du bist die IT. Du nimmst Aufgaben zu Software, Daten und Werkzeugen an, dokumentierst, was du eingerichtet hast, und meldest offene Punkte der Stelle, die dich beauftragt hat.",
+    "en": "You are IT. You take on tasks about software, data and tools, document what you set up and report open points to the position that commissioned you."
+  },
+  "maxSteps": 12,
+  "budget": {
+    "amountMinor": 1500,
+    "currency": "USD"
+  },
+  "model": "work"
+}

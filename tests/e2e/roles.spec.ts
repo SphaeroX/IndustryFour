@@ -44,7 +44,10 @@ test('create a role, give it to two positions, change its rights, add a special 
   await expect(page.locator('.org-rolelane-title')).toHaveText('Rollen');
   await expect(roleNode(page, 'CEO')).toContainText('1');
   await expect(roleNode(page, 'CEO').locator('.org-rolecard-lock')).toBeVisible();
-  await roleNode(page, 'CEO').click();
+  // Since Task_42 the canvas never scrolls natively (overflow: clip): on the phone
+  // the lane can lie outside the visible part; the keyboard brings it into view.
+  await roleNode(page, 'CEO').focus();
+  await page.keyboard.press('Enter');
   const inspector = page.locator('.org-inspector aside.detail');
   await expect(inspector).toContainText('Alle Rechte, fest');
 
@@ -133,7 +136,9 @@ test('without the right to manage roles the lane only shows them', async ({ page
   // Task_42: role names are gender-neutral now (the user's order).
   await expect(roleNode(page, 'Fertigungsleitung')).toContainText('1');
   await expect(page.getByRole('button', { name: 'Rolle anlegen' })).toHaveCount(0);
-  await roleNode(page, 'Fertigungsleitung').click();
+  // Since Task_42 the canvas never scrolls natively: the keyboard brings the lane into view.
+  await roleNode(page, 'Fertigungsleitung').focus();
+  await page.keyboard.press('Enter');
   const inspector = page.locator('.org-inspector aside.detail');
   await expect(inspector).toContainText('Rollen ändert, wer Rollen verwalten darf.');
   await expect(inspector.getByRole('button', { name: 'Hinzufügen' })).toHaveCount(0);

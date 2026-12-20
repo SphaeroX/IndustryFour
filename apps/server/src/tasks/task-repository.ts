@@ -7,6 +7,7 @@ import {
   isUnitWithin,
   nextRecipient,
   orderCandidates,
+  poolByRole,
   unitLocation,
   WORKLOAD_STATES,
   type ActorRefView,
@@ -196,25 +197,24 @@ export async function orderedCandidates(
   const units = await listUnitNodes(scope);
   const canWork = await workers(scope, facts, units);
   const load = await workloads(scope);
-  const role = pool.roleTitle?.trim().toLowerCase() ?? null;
-  const candidates: CandidateInfo[] = facts
-    .filter(
-      (actor) =>
-        actor.status === 'active' &&
-        actor.id !== creatorId &&
-        (!options.humansOnly || actor.kind === 'human') &&
-        canWork.has(actor.id) &&
-        (pool.orgUnitId === null ||
-          (actor.orgUnitId !== null && isUnitWithin(units, pool.orgUnitId, actor.orgUnitId))) &&
-        (role === null || actor.roleTitle.trim().toLowerCase() === role) &&
-        (pool.roleId === undefined || actor.roleId === pool.roleId),
-    )
-    .map((actor) => ({
-      id: actor.id,
-      kind: actor.kind,
-      workload: load.get(actor.id) ?? 0,
-      order: actor.order,
-    }));
+  const eligible = facts.filter(
+    (actor) =>
+      actor.status === 'active' &&
+      actor.id !== creatorId &&
+      (!options.humansOnly || actor.kind === 'human') &&
+      canWork.has(actor.id) &&
+      (pool.orgUnitId === null ||
+        (actor.orgUnitId !== null && isUnitWithin(units, pool.orgUnitId, actor.orgUnitId))) &&
+      (pool.roleId === undefined || actor.roleId === pool.roleId),
+  );
+  // Task_43: exact holders of the title first, else a lead holding it as a word.
+  const byRole = pool.roleTitle?.trim() ? poolByRole(eligible, pool.roleTitle) : eligible;
+  const candidates: CandidateInfo[] = byRole.map((actor) => ({
+    id: actor.id,
+    kind: actor.kind,
+    workload: load.get(actor.id) ?? 0,
+    order: actor.order,
+  }));
   return orderCandidates(pool.rule, candidates);
 }
 

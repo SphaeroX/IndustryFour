@@ -1586,6 +1586,10 @@ export const de = {
   'action.helper.end': 'Befristeten Helfer beenden',
   'action.agent_hiring.file': 'Einstellung aus dem Katalog vermerken',
   'action.agent_hiring.advance': 'Stand einer Einstellung vermerken',
+  'action.agent_hiring.request': 'Einstellung aus dem Katalog vorschlagen',
+  'event.text.agent_hiring.request_approved':
+    '{actor} hat einer vorgeschlagenen Einstellung zugestimmt',
+  'event.kind.agent_hiring.request_approved': 'Einstellung vorgeschlagen',
   'event.text.helper.created': '{actor} hat den befristeten Helfer {subject} erzeugt',
   'event.text.helper.ended': 'Der befristete Helfer {subject} wurde beendet',
   'event.kind.helper.created': 'Helfer erzeugt',

@@ -239,6 +239,7 @@ export async function buildApp(options: AppOptions): Promise<App> {
     connectors: outside,
     authorize: options.authorize ?? rightsAuthorizer,
     documentTypesDir: options.documentTypesDir,
+    agentTemplatesDir: options.agentTemplatesDir,
   });
   const app = Fastify({ logger: options.logger, exposeHeadRoutes: false });
 

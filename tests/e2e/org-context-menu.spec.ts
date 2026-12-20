@@ -84,7 +84,11 @@ test('right click creates a goal and an agent where it was clicked', async ({ pa
   await expect(menu(page)).toContainText('Hier anlegen');
   await menu(page).getByRole('menuitem', { name: 'KI-Agent einstellen' }).click();
   await expect(panel.getByRole('heading', { name: 'Agenten-Katalog' })).toBeVisible();
-  await panel.locator('.catalog-item', { hasText: 'Projektleitung' }).click();
+  // Task_43: the name exactly ("Projektleitung" also stands in another summary).
+  await panel
+    .locator('.catalog-item')
+    .filter({ has: page.locator('.position-name', { hasText: /^Projektleitung$/ }) })
+    .click();
   await panel.getByLabel('Name').fill('Projektleitung-Agent');
   await panel.getByLabel('Bereich').selectOption(unitId);
   await panel.getByRole('button', { name: 'Einstellen' }).click();

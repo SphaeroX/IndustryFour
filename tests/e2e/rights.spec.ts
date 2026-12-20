@@ -108,7 +108,11 @@ test('brings the details of a tapped position into view and focus', async ({ pag
     });
   }
   await page.goto('/organization');
-  await positionCard(page, 'Fünfter Agent').click();
+  // Since Task_42 the canvas never scrolls natively (overflow: clip): on the phone
+  // the fifth position can lie outside the visible part; the focus brings it into
+  // view, Enter opens it like a tap.
+  await positionCard(page, 'Fünfter Agent').focus();
+  await page.keyboard.press('Enter');
   const detail = page.locator('aside.detail');
   await expect(detail.getByRole('heading', { name: /Fünfter Agent/ })).toBeVisible();
   await expect(detail).toBeFocused();

@@ -132,6 +132,8 @@ export const SELECTABLE_AGENT_TOOLS = [
   'document.submit',
   // Task_36: preparing a hiring (always an approval of class "personnel").
   'actor.create',
+  // Task_43: proposing a hiring from the agent catalog (always an approval of a human).
+  'agent_hiring.request',
 ] as const;
 
 export interface ToolTraits {

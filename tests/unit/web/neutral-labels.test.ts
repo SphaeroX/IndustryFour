@@ -33,6 +33,9 @@ const FORBIDDEN = [
   'Buchhalter',
   'Marktforscher',
   'Manager',
+  // Task_43: "Leiter Produktion" / "Leiterin Vertrieb" are gendered too (neutral: "-leitung").
+  'Leiter',
+  'Leiterin',
 ];
 const PATTERN = new RegExp(`(?<![\\p{L}])(${FORBIDDEN.join('|')})(s|n|en|e)?(?![\\p{L}])`, 'u');
 

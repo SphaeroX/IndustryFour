@@ -1,0 +1,63 @@
+{
+  "$schema": "./agent-template.schema.json",
+  "format": 1,
+  "code": "sales-lead",
+  "name": {
+    "de": "Vertriebsleitung",
+    "en": "Sales lead"
+  },
+  "summary": {
+    "de": "Organisiert den Vertrieb eines Produkts: Angebote, Kundschaft, Rückmeldungen an die Produktion.",
+    "en": "Organizes the sales of a product: offers, customers, feedback to production."
+  },
+  "roleTitle": {
+    "de": "Vertriebsleitung",
+    "en": "Sales lead"
+  },
+  "roleTemplate": "sales",
+  "permissions": [
+    {
+      "permission": "message.send",
+      "scope": "tenant"
+    },
+    {
+      "permission": "message.read",
+      "scope": "own_place"
+    },
+    {
+      "permission": "agent_memory.write",
+      "scope": "own_place"
+    }
+  ],
+  "tools": [
+    "task.view",
+    "task.accept",
+    "task.reject",
+    "task.start",
+    "task.document",
+    "task.complete",
+    "message.send",
+    "message.read",
+    "agent_memory.write",
+    "knowledge.search",
+    "knowledge.figure",
+    "project.view",
+    "project.post",
+    "document.read",
+    "offer.draft",
+    "offer.send",
+    "offer.discount",
+    "task.commission",
+    "message.commission"
+  ],
+  "mission": {
+    "de": "Du leitest den Vertrieb. Du beantwortest Kundenanfragen mit Angeboten, behältst Preise und Rabatte im Blick und gibst Rückmeldungen der Kundschaft an Produktion und Projektleitung weiter. Angebote gehen nur mit Freigabe eines Menschen hinaus.",
+    "en": "You lead sales. You answer customer requests with offers, keep an eye on prices and discounts and pass customer feedback to production and the project lead. Offers only go out with the approval of a human."
+  },
+  "maxSteps": 12,
+  "budget": {
+    "amountMinor": 2500,
+    "currency": "USD"
+  },
+  "model": "work"
+}

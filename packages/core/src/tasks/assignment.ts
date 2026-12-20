@@ -99,3 +99,32 @@ export function nextRecipient(input: NextRecipientInput): Recipient | null {
 export function acceptDeadline(now: Date, hours: number | null): Date {
   return new Date(now.getTime() + (hours ?? DEFAULT_ACCEPT_HOURS) * 60 * 60 * 1000);
 }
+
+/**
+ * Task_43: how a position's title fits the title a task type asks for. Exact
+ * (ignoring case and spaces at the ends), or the wanted title as a whole word
+ * inside it ("Teamleitung Marktforschung" for "Marktforschung"), or not at all.
+ */
+export function roleMatch(roleTitle: string, wanted: string): 'exact' | 'word' | null {
+  const title = roleTitle.trim().toLowerCase();
+  const word = wanted.trim().toLowerCase();
+  if (!word) return null;
+  if (title === word) return 'exact';
+  const escaped = word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return new RegExp(`(?<![\\p{L}\\p{N}])${escaped}(?![\\p{L}\\p{N}])`, 'u').test(title)
+    ? 'word'
+    : null;
+}
+
+/**
+ * Task_43: the pool of a role title: the exact holders; only without any of
+ * them the positions holding the title as a whole word (the lead does it herself).
+ */
+export function poolByRole<T extends { roleTitle: string }>(
+  people: readonly T[],
+  wanted: string,
+): T[] {
+  const exact = people.filter((person) => roleMatch(person.roleTitle, wanted) === 'exact');
+  if (exact.length > 0) return exact;
+  return people.filter((person) => roleMatch(person.roleTitle, wanted) === 'word');
+}

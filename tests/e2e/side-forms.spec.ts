@@ -10,7 +10,11 @@ import { createTenantViaApi } from './support/tenants.ts';
 async function openHire(page: Page, template: string) {
   await page.goto('/organization');
   await page.locator('.empty').getByRole('button', { name: 'Agenten-Katalog ansehen' }).click();
-  await page.locator('.catalog-item', { hasText: template }).click();
+  // Task_43: the name exactly ("Vertrieb" is also part of "Vertriebsleitung").
+  await page
+    .locator('.catalog-item')
+    .filter({ has: page.locator('.position-name', { hasText: new RegExp(`^${template}$`) }) })
+    .click();
   await expect(page.getByRole('heading', { name: `${template} einstellen` })).toBeVisible();
 }
 

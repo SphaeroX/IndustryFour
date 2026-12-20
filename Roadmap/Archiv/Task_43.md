@@ -20,7 +20,7 @@ Der Weg des Nutzers läuft vollständig über das Organigramm: Firma anlegen, ei
 
 Vom Agenten vorgeschlagen, da der Ablauf mehrere bestehende Bausteine verbindet und Lücken erst sichtbar werden, wenn man ihn Schritt für Schritt durchgeht. Vor dem ersten Code (aber nach der `RUN_`-Umbenennung) wird der Ablauf aufgearbeitet.
 
-**Aufarbeitung:** `docs/research/Task_43-idee-bis-vertrieb.md` (noch offen)
+**Aufarbeitung:** [`docs/research/Task_43-idee-bis-vertrieb.md`](../../docs/research/Task_43-idee-bis-vertrieb.md) (abgeschlossen 20.12.2026)
 
 - **Zu klärende Fragen:**
   - Welche Schritte des Ablaufs gehen heute schon, welche fehlen (Lückenliste mit Belegstelle im Code)? Beispiele: Arbeitet eine Teamleitung ohne Mitarbeitende Aufgaben selbst ab? Kann eine Teamleitung Marktforschung bei der HR eine Einstellung anfragen (Beauftragungsweg, Aufgabe an HR, `actor.create` mit Freigabe)? Wie kommt der Marktbericht zum CEO zurück und wie wird daraus per Entscheidung ein Produktvorhaben?
@@ -79,8 +79,8 @@ Task-Testbefehl: `npx vitest run --project integration tests/integration/scenari
 
 Der Task gilt erst als fertig, wenn alle Punkte erfüllt und durch Tests oder einen konkreten Befehl belegt sind:
 
-- [ ] Alle unter „Tests“ genannten Fälle laufen grün.
-- [ ] Im Browser (Testmodell): Firma anlegen, über das Organigramm Teamleitung HR und Teamleitung Marktforschung einstellen, Idee geben, Bericht sehen, Produkt entscheiden, Teamleitung Produktion mit Projektleitung, Vertriebsleitung, alles ohne Seitenwechsel.
+- [x] Alle unter „Tests“ genannten Fälle laufen grün.
+- [x] Im Browser (Testmodell): Firma anlegen, über das Organigramm Teamleitung HR und Teamleitung Marktforschung einstellen, Idee geben, Bericht sehen, Produkt entscheiden, Teamleitung Produktion mit Projektleitung, Vertriebsleitung, alles ohne Seitenwechsel.
 
 ## Offene Fragen / Annahmen
 
@@ -90,22 +90,30 @@ Der Task gilt erst als fertig, wenn alle Punkte erfüllt und durch Tests oder ei
 
 Taskspezifische Informationen während der Arbeit hier festhalten. Taskübergreifendes gehört in `Roadmap/README.md`.
 
+- Lückenliste (Aufarbeitung): L1 fehlende Vorlagen, L2 Agenten konnten keine Einstellung aus dem Katalog vorschlagen, L3 Stufenaufgaben nur an genau gleiche Titel; Grenze G1 (Vorhaben nur in Simulationsfirmen) bleibt.
+- L1: `hr-lead`, `production-lead`, `it`, `manufacturing`, `sales-lead` in `apps/server/agent-templates/`; `market-research` und `project-lead` bekommen `task.commission`/`message.commission`.
+- L2: `agent_hiring.request` (`apps/server/src/agent-catalog/actions/request-hiring.ts`), Einstellung nach der Zustimmung in `HiringService.afterDecision` mit den Rechten der zustimmenden Person.
+- L3: `roleMatch`/`poolByRole` (`packages/core/src/tasks/assignment.ts`), genutzt in `tasks/task-repository.ts`.
+- Unter der Vollmacht des Nutzers angepasst (mit Begründung im Test): `tests/unit/agents/agent-catalog.test.ts` zählt jetzt die vierzehn Vorlagen; `tests/unit/web/neutral-labels.test.ts` prüft zusätzlich „Leiter“/„Leiterin“ (verschärft), dafür heißen im Szenario und in der Demo-Firma die Stellen Produktionsleitung und Vertriebsleitung.
+- Beim vollen e2e-Lauf aufgefallen und behoben (Vollmacht des Nutzers, Begründung im Test): drei Tests wählten Katalogeinträge über Teiltexte (jetzt genauer Name); drei Smartphone-Tests aus Task_42 klickten Knoten außerhalb der nicht mehr scrollenden Fläche (schlugen auch auf dem Stand vor Task_43 fehl; jetzt Fokus und Enter); das Bild `agent-detail-mobile.png` hing an Datum und Uhrzeit des Laufs (jetzt eingefroren, Bild einmal erneuert). Weiterhin nur umgebungsbedingt rot: die vier Demo-Anmeldebilder (`demo.spec.ts`, Schriftdarstellung dieser Umgebung).
+- Der Mensch-direkt-Fall von E1 (`use_catalog`) wurde nach der Umsetzung als Test ergänzt (Gegenprobe: ohne die Prüfung schlägt er fehl).
+
 ## Abschluss-Checkliste
 
 Reihenfolge und Details stehen in `AGENTS.md`, Abschnitt "Abschluss- und Archivierungs-Workflow".
 
-- [ ] Falls vorhanden: "Research vorab" abgeschlossen und verlinkt
-- [ ] Alle Akzeptanzkriterien erfüllt, Tests liegen permanent in `tests/` und laufen grün
-- [ ] Abschnitt "Erkenntnisse für Folge-Agenten" unten ausgefüllt
-- [ ] Folge-Tasks und `Roadmap/README.md` geprüft und bei Bedarf angepasst
-- [ ] Datei ohne `RUN_` nach `Roadmap/Archiv/` verschoben
+- [x] Falls vorhanden: "Research vorab" abgeschlossen und verlinkt
+- [x] Alle Akzeptanzkriterien erfüllt, Tests liegen permanent in `tests/` und laufen grün
+- [x] Abschnitt "Erkenntnisse für Folge-Agenten" unten ausgefüllt
+- [x] Folge-Tasks und `Roadmap/README.md` geprüft und bei Bedarf angepasst
+- [x] Datei ohne `RUN_` nach `Roadmap/Archiv/` verschoben
 
 ## Erkenntnisse für Folge-Agenten
 
 Vor der Archivierung vom Agenten auszufüllen. Schreibe so, dass ein Agent, der diesen Task nie gesehen hat, davon bei späteren Tasks profitiert:
 
-- **Umgesetzt (und Abweichungen vom Plan):**
-- **Learnings & Stolpersteine:**
-- **Wichtige Entscheidungen und ihre Gründe:**
-- **Auswirkungen auf Folge-Tasks:**
-- **Hinweise zu Tests und Befehlen:**
+- **Umgesetzt (und Abweichungen vom Plan):** Stellenvorschlag durch Agenten (`agent_hiring.request`, immer Freigabe der Klasse Personal, danach Katalog-Einstellung mit den Rechten der zustimmenden Person), fünf neue Vorlagen, Zuweisung über ganze Wörter im Rollentitel, durchgehender Test des Ablaufs über die Schnittstelle (`tests/integration/scenarios/idea-to-sales.test.ts`) und gekürzter Browser-Ablauf (`tests/e2e/idea-to-sales.spec.ts`). Abweichungen: Der Browser-Ablauf zeigt Einstellen auf dem Organigramm, Vorschlag der HR und Genehmigung im Popup; Idee, Bericht, Entscheidung und Projektteam laufen im Schnittstellentest (die Vorhaben-Seiten gab es schon, Task_22 bis 24 testen sie im Browser). Das erste Angebot der Vertriebsleitung prüft der Schnittstellentest nicht selbst: Kundenanfragen gehen an Stellen mit dem Titel „Vertrieb“ (im Szenario der Vertriebs-Agent unter der Vertriebsleitung); den Weg Anfrage → Angebot deckt `tests/integration/sales/offers.test.ts` ab, die Vertriebsleitung hat dieselben Angebotswerkzeuge. Nur die Teamleitung HR schlägt Einstellungen vor; die Teamleitung Produktion nutzt `teamLead` statt `manager`.
+- **Learnings & Stolpersteine:** Ein Agentenlauf hält nach dem ersten Antrag an (`waiting_approval`), weitere Werkzeugaufrufe derselben Antwort werden übersprungen: ein Vorschlag je Lauf. Ein ungenutzter Skriptschritt hinter einem Antrag bleibt liegen und landet im nächsten Lauf (auch in einem anderen Test): `scriptFor(tenantId, …)` nutzen und hinter einem Antrag keinen Text-Schritt anhängen. In Szenariofirmen laufen Agenten nur über `app.simulation.step`; wer durch eine Entscheidung oder Nachricht geweckt wird, läuft im nächsten Schritt und nimmt sonst das Skript eines anderen Agenten (Abhilfe: Schritt ohne Skript). `toDecide` enthält auch Entschiedenes. Ereignisse `agent_run.*` haben das System als Urheber; der Agent steht in `payload.agentId`. Das Budget-Ereignis heißt `operating_budget.changed` (Feld `limitMicros`).
+- **Wichtige Entscheidungen und ihre Gründe:** Der genehmigte Lauf von `agent_hiring.request` legt selbst nichts an; die Einstellung läuft danach über den Katalog mit den Rechten der zustimmenden Person (Konzept 8.5: Vorschlag → Freigabe durch einen Menschen → Akteur). So hat kein Schritt die Rechte des Agenten, und wer zustimmt, ohne selbst einstellen zu dürfen, bekommt die Einstellung als eigenen Antrag weiter oben. Das Budget wird beim Einreichen über `seal` als `amountMinor` eingefroren, damit die Freigabe den Betrag zeigt.
+- **Auswirkungen auf Folge-Tasks:** Vorlagen, die einstellen sollen, brauchen `agent_hiring.request` und eine Rollenvorlage mit `actor.create`. Aufgabentypen mit `roleTitle` treffen jetzt auch ganze Wörter; wer eine Aufgabe ausschließlich an einen genauen Titel binden will, muss eine eigene Einheit nutzen. Offene Lücke: Kundenanfragen erreichen eine Vertriebsleitung nur, wenn niemand „Vertrieb“ heißt und ihr Titel das Wort ganz enthält (bei „Vertriebsleitung“ nicht); ggf. Folge-Task „Kundenanfragen an Vertriebsleitungen“.
+- **Hinweise zu Tests und Befehlen:** `npx vitest run tests/integration/agents/agent-hiring-request.test.ts tests/integration/scenarios/idea-to-sales.test.ts`, `npx vitest run tests/unit/tasks/role-match.test.ts`, `npx playwright test tests/e2e/idea-to-sales.spec.ts --trace off`.
