@@ -1,4 +1,4 @@
-# Task_32: Organigramm als Knoten mit Verbindungslinien
+# Task_32: Knoten-Oberfläche: Unternehmen, Organigramm und Zugriffe als Knoten
 
 > ## ⚠️ PFLICHT – BEVOR DU IRGENDETWAS ANDERES TUST
 >
@@ -14,7 +14,8 @@ Das Organigramm wird zu einer Arbeitsfläche aus Knoten: Jede Stelle ist ein Kno
 - **Voraussetzung:** Version 1 abgeschlossen, Task_31 archiviert. Auftrag des Nutzers vom 20.12.2026: „Ich möchte, dass das Organigramm aus Nodes besteht und ich selbst welche hinzufügen und verknüpfen kann, z. B. einen Teamleiter einstellen und mir unterordnen und da drunter einen Projektleiter, damit es optisch besser wird.“
 - **Relevantes Vorwissen:** `docs/Konzept.md`, Abschnitt 5.1 (Akteur, Hierarchie); Task_05 (Akteure, Organigramm, Aktionen `actor.create`/`actor.move`/`actor.deactivate`, kein Kreis, menschliche Spitze), Task_06 (Rechte), Task_08 (Stelle besetzen unterhalb der Spitze erzeugt einen Antrag), Task_15 (Katalog, befristete Helfer).
 - **Andockpunkte:** Seite `apps/web/src/pages/organization-page.tsx`, Hilfen `apps/web/src/lib/org-chart.ts`, Baum-Schnittstelle `GET /api/org-chart` (`OrgChartNodeView`, Nachladen mit `?root=`), Aktion `actor.move` (ohne Freigabe), Formular „Stelle besetzen“.
-- **Design:** Entwurf in `docs/design/screens/organigramm.html`, Zustände `#knoten`, `#knoten-verbinden`, `#knoten-zuordnen`, `#knoten-anlegen` (Stile in `screens.css`, Abschnitt „Organigramm als Knoten“). **Erst nach ausdrücklicher Abnahme durch den Nutzer umsetzen** (Regel 6 in `Roadmap/AGENTS.md`).
+- **Erweiterung des Auftrags (Nutzer, 20.12.2026):** „Wir werden alles auf Nodes umstellen, das komplette Interface. Ganz oben das Unternehmen, da kann man die Einstellungen festlegen. Dann der CEO und alles darunter. Zu CEO, Teamleiter, Mitarbeiter usw. verknüpfen wir grafisch, ob sie das Chat-Modul mit der Datenbank benutzen können und auf welche Datenbankelemente sie Zugriff haben.“ Entwurf dazu: `docs/design/screens/knoten.html` (`#gesamt`, `#unternehmen`, `#zugriff`, `#modul`). Nach der Abnahme wird geprüft, ob der Task geteilt wird (etwa: Fläche und Hierarchie; Unternehmensknoten mit Einstellungen; Module und Zugriffe).
+- **Design:** Erster Entwurf (nur Organigramm) in `docs/design/screens/organigramm.html`, Zustände `#knoten`, `#knoten-verbinden`, `#knoten-zuordnen`, `#knoten-anlegen` (Stile in `screens.css`, Abschnitt „Organigramm als Knoten“). **Erst nach ausdrücklicher Abnahme durch den Nutzer umsetzen** (Regel 6 in `Roadmap/AGENTS.md`).
 
 ## Umfang
 
@@ -29,8 +30,13 @@ Das Organigramm wird zu einer Arbeitsfläche aus Knoten: Jede Stelle ist ein Kno
 - Ohne Bearbeitungsrecht: keine Punkte, kein „+“, kein Ziehen; Ansehen, Zoom und Verschieben der Ansicht bleiben.
 - Bedienbar ohne Maus (WCAG 2.1 AA): Knoten als Baum mit Pfeiltasten (`role="tree"`), „Verschieben“ bleibt als Weg ohne Ziehen.
 
+- **Erweiterung:** Die Knotenfläche wird die Hauptansicht (Fläche über die ganze Seite, Navigationsleiste schmal). Ganz oben der Unternehmensknoten; gewählt zeigt er die Einstellungen (Allgemein, KI-Modelle, Budgets, Freigaben, Postfach und Decision-KI, Simulation) als Einstiege in die vorhandenen Seiten.
+- **Erweiterung:** Module und Daten als eigene Knoten in einer Spalte rechts (Chat und Firmenwissen, Postfach, Aufträge und Angebote, Lager, Hauptbuch, Maschinen, Projekträume). Jedes Modul bündelt vorhandene Rechte (z. B. Lager = `stock.read`, `stock.move`, `goods_receipt.post`, `stock.correct`). Eine Linie vom rechten Punkt einer Stelle zu einem Modul gibt Zugriff (Stufe Ansehen, Bearbeiten, Bearbeiten mit Freigabe; Gültig für Bereich oder ganze Firma) über die vorhandene Aktion `permission.grant`; Entfernen über `permission.revoke`. Delegationsregel, `humansOnly` und Freigabepflichten bleiben unverändert.
+- **Erweiterung:** Zugriffslinien standardmäßig nur für die Auswahl; Schalter „Alle Zugriffe“. Ein gewähltes Modul zeigt, wer Zugriff hat.
+
 **Gehört nicht dazu:**
 
+- Neue Rechte oder ein neues Rechtemodell; Module sind nur eine Bündelung vorhandener Rechte.
 - Frei platzierbare Knoten, Linien, die nicht „berichtet an“ bedeuten (etwa fachliche Zuständigkeit), Bereiche als eigene Rahmen auf der Fläche.
 - Änderungen an Rechten, Freigaben oder dem Datenmodell.
 
@@ -74,12 +80,14 @@ Der Task gilt erst als fertig, wenn alle Punkte erfüllt und durch Tests oder ei
 
 ## Abnahme
 
-Entwurf vorgelegt am 20.12.2026 (`docs/design/screens/organigramm.html#knoten`, `#knoten-verbinden`, `#knoten-zuordnen`, `#knoten-anlegen`). Abnahme durch den Nutzer: **steht aus.**
+Entwurf 1 vorgelegt am 20.12.2026 (`docs/design/screens/organigramm.html#knoten`, `#knoten-verbinden`, `#knoten-zuordnen`, `#knoten-anlegen`). Entwurf 2 (ganze Oberfläche) vorgelegt am 20.12.2026 (`docs/design/screens/knoten.html#gesamt`, `#unternehmen`, `#zugriff`, `#modul`). Abnahme durch den Nutzer: **steht aus.**
 
 ## Offene Fragen / Annahmen
 
 - Annahme: Die Knoten werden automatisch angeordnet; freies Platzieren ist nicht gewünscht (würde gespeicherte Positionen je Firma brauchen).
 - Annahme: Eine gezogene Linie ändert nur den Vorgesetzten, nicht den Bereich.
+- Frage an die Abnahme: Werden Zugriffe je Person verknüpft oder je Rolle (CEO, Teamleiter, Mitarbeiter als Rollenvorlage, die dann für alle Stellen dieser Rolle gilt)? Der Entwurf zeigt je Person.
+- Frage an die Abnahme: Bleiben Chat, Aufgaben und Freigaben als Seiten in der schmalen Navigation, oder werden auch sie Knoten?
 - Frage an die Abnahme: Umstellung der bestehenden Bildvergleiche des Organigramms auf die neue Darstellung.
 
 ## Notizen zu diesem Task

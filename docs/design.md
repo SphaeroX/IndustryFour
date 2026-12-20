@@ -462,6 +462,15 @@ Vorgelegt am 20.12.2026, **noch nicht abgenommen**. Zustände `screens/organigra
 - **Linien:** rechtwinklig mit gerundeten Ecken, 2px `border-control`; beim Ziehen und als Vorschau gestrichelt in `accent`, die wegfallende Linie gepunktet in `text-disabled`. Ziel beim Ziehen: Akzentrand mit Fokusring, Hinweis am Zeiger (`surface-inverse`).
 - **Einzelheiten:** Seitenfeld 340px rechts über der Fläche (`shadow-overlay`, Schließen oben rechts), am Smartphone unter der Fläche; neue Haupt-Schaltfläche „Stelle darunter besetzen“. Bestätigung „Neu unterordnen?“ mit Stelle, Bisher, Künftig und „Unterordnen“/„Abbrechen“. Formular „Stelle unter <Name> besetzen“ mit vorausgewähltem „Berichtet an“; die neue Stelle als gestrichelter Vorschau-Knoten.
 
+### Entwurf 2 aus Task_32: Knoten-Oberfläche (zur Abnahme durch den Nutzer)
+
+Vorgelegt am 20.12.2026, **noch nicht abgenommen**. Datei `screens/knoten.html`, Zustände `#gesamt`, `#unternehmen`, `#zugriff`, `#modul`; Stile in `screens.css`, Abschnitt „Knoten-Oberfläche“, nur mit vorhandenen Token.
+
+- **Rahmen:** Navigationsleiste ab 1024px schmal (72px, nur Symbole, Namen für Screenreader), Fläche über die ganze Seite ohne Seitenkopf. Oben links Werkzeugleiste „Bausteine“ (Mensch, KI-Agent, Aus dem Katalog, Bereich; zum Ziehen auf die Fläche), unten Mitte Schalter für die Linien, unten links Zoom.
+- **Unternehmensknoten** ganz oben: 320 × 100px, Rand 2px `accent`, Avatar mit Symbol `Factory` auf `accent-subtle`, darunter „Einstellungen · n Stellen · n Module“. Gewählt: Seitenfeld mit Fakten und der Liste „Einstellungen“ (Einstiege in die vorhandenen Seiten).
+- **Module und Daten:** Spalte rechts in einem gestrichelten Rahmen (`surface-base`), Modulknoten 196 × 56px mit Symbol auf `status-info-bg`. Zugriffspunkte eckig in `status-info-fg` (rechts an jeder Stelle, links an jedem Modul).
+- **Zugriffslinien:** Kurven 2px `status-info-fg` mit Plakette der Stufe („Nutzen“, „Ansehen“, „Bearbeiten“); verknüpfte Module `status-info-bg`. Beim Ziehen gestrichelt `accent`, Ziel mit Fokusring. Formular „Zugriff auf <Modul>“ mit Stufe, Gültig für, aufklappbaren Einzelrechten und dem Hinweis zur Delegationsregel.
+
 ## Kontraste (gemessen, WCAG 2.1)
 
 Text mindestens 4,5:1, Bedienelemente, Fokusrahmen und Symbole mindestens 3:1. Alle Paare erfüllen AA in beiden Schemata.
