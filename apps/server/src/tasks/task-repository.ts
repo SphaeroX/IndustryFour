@@ -286,6 +286,26 @@ export async function listVisibleTasks(scope: TenantScope, actorId: string): Pro
     .orderBy(desc(tasks.createdSeq));
 }
 
+/** Task_37: the tasks of a goal the actor may see, open or closed, oldest first. */
+export async function listVisibleGoalTasks(
+  scope: TenantScope,
+  actorId: string,
+  goalId: string,
+): Promise<TaskRow[]> {
+  const visibility = await taskVisibility(scope, actorId);
+  return scope.tx
+    .select()
+    .from(tasks)
+    .where(
+      and(
+        eq(tasks.tenantId, scope.tenantId),
+        eq(tasks.goalId, goalId),
+        taskVisibilityFilter(actorId, visibility),
+      ),
+    )
+    .orderBy(asc(tasks.createdSeq));
+}
+
 /** Number of open tasks assigned to the actor (counter of the navigation). */
 export async function countOpenAssigned(scope: TenantScope, actorId: string): Promise<number> {
   const [row] = await scope.tx

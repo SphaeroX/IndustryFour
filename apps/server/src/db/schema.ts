@@ -42,6 +42,7 @@ import type {
   ScopeType,
   StandingPeriod,
   TaskState,
+  GoalState,
   RunEndReason,
   ChatAnswerCode,
   ChatSegment,
@@ -177,6 +178,19 @@ export const goals = pgTable('goals', {
   createdBy: uuid('created_by'),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull(),
   createdSeq: bigint('created_seq', { mode: 'number' }).generatedAlwaysAsIdentity(),
+  // Task_37 (0033_goals_tree.sql): the tree, a description and a state.
+  parentId: uuid('parent_id'),
+  description: text('description'),
+  state: text('state').$type<GoalState>().notNull().default('open'),
+});
+
+/** Positions responsible for a goal (0033_goals_tree.sql, Task_37). */
+export const goalOwners = pgTable('goal_owners', {
+  tenantId: uuid('tenant_id').notNull(),
+  goalId: uuid('goal_id').notNull(),
+  actorId: uuid('actor_id').notNull(),
+  assignedBy: uuid('assigned_by'),
+  assignedAt: timestamp('assigned_at', { withTimezone: true }).notNull(),
 });
 
 /** Task types with their assignment rule (0005_tasks.sql); `general` is built in. */

@@ -45,7 +45,9 @@ export type FieldErrorCode =
   // Offers (Task_25): a cover letter that names other numbers than the offer.
   | 'mismatch'
   // Roles (Task_33): a right the actor has from its role, not as a special right.
-  | 'from_role';
+  | 'from_role'
+  // Goals (Task_37): a goal dropped while sub-goals or tasks are still open.
+  | 'has_dependents';
 
 export type FieldErrors<Field extends string> = Partial<Record<Field, FieldErrorCode>>;
 

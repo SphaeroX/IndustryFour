@@ -535,6 +535,17 @@ Umgesetzt nach Entwurf 3 (`knoten.html#beauftragen`). Bildvergleiche des Organig
 - **Seitenfeld der Rolle:** nach den Rechten „Darf beauftragen“ (Zielrolle, darunter Stellen der Zielrolle oder „untereinander“ oder „Sonderweg für …“, „· Aufgaben, Nachrichten“, Entfernen), Hinweis zum Ziehen, Formular „Weg zur Rolle“ und „Gilt für“ (alle Stellen oder eine Person: Sonderweg); „Beauftragen“ (Aufgabe, Ziel, „Aufgabe geben“), wenn ein Weg des Betrachters zur Rolle führt; „Zuletzt“ mit Plaketten Angeboten, In Arbeit (`badge-info`), Wartet auf Freigabe (`badge-warning`), Erledigt (`badge-ok`), Gesendet, Beantwortet; Hinweis „Personal entscheidet immer ein Mensch …“.
 - **Abweichung:** Die Pfeile tragen keine Beschriftung (der Entwurf zeigt keine). Sonderwege werden nicht als Pfeil gezeichnet, nur im Seitenfeld genannt.
 
+### Umsetzung Task_37: Ziele als Knoten
+
+Ohne eigenen Entwurf (Vollmacht des Nutzers vom 20.12.2026), nach der Knotenfläche aus Task_32 bis Task_36. Bildvergleiche des Organigramms neu erzeugt.
+
+- **Spalte „Ziele“** links vom Organigramm: Kopf wie „Rollen“ mit „+“ („Ziel anlegen“, nur mit `goal.create`); ohne Ziele 160px breit mit „Noch keine Ziele.“, sonst 240px. Zielknoten 52px hoch, `radius-md`, linker Rand 3px `status-ok-fg`, Fahne (`Flag`) in `status-ok-fg`, Titel 13px/600, Unterzeile 12px `text-secondary` („1/2 erreicht · 1 verantwortlich“, ohne beides „Offen“). Unterziele 20px eingerückt, rechte Kanten bündig. Erreicht: `status-ok-bg`; verworfen: gedämpft (`text-muted`); gewählt: `surface-selected` mit Akzentrand.
+- **„+“** rechts neben jedem offenen Ziel („Unterziel zu <Ziel> anlegen“), **rechter Punkt** (12px, Rand `status-ok-fg`) zum Ziehen, nur mit `goal.assign`.
+- **Linien:** 2px `status-ok-fg`, gestrichelt (6/4), vom rechten Rand des Ziels zum linken Rand der Stelle; Vorschau beim Ziehen in `accent`. Gezeigt für das gewählte Ziel, sonst für die Ziele der gewählten Stelle.
+- **Seitenfeld des Ziels:** Kopf mit Fahne (`status-ok-bg`), Titel, „Unterziel von <Ziel>“ oder „Oberstes Ziel“, Plakette Offen (`badge-info`), Erreicht (`badge-ok`), Verworfen; Beschreibung; „Fortschritt“ als `.meter`; „Verantwortlich“ (Liste mit Lösen, Formular „Stelle verknüpfen“ und Hinweis zum Ziehen); „Unterziele“; „Aufgaben“ (nur sichtbare, mit Zustand und Zuständigem); Aktionen „Unterziel anlegen“, „Erreicht“, „Verwerfen“ (mit offenen Teilen erst Warnung „Ziel trotzdem verwerfen?“) oder „Wieder öffnen“.
+- **Seitenfeld der Stelle:** „Verantwortlich für“ mit ihren Zielen und deren Fortschritt.
+- **Formular „Ziel anlegen“ / „Unterziel zu <Ziel>“:** Felder „Ziel“ und „Beschreibung“, Schaltfläche „Anlegen“.
+
 ## Kontraste (gemessen, WCAG 2.1)
 
 Text mindestens 4,5:1, Bedienelemente, Fokusrahmen und Symbole mindestens 3:1. Alle Paare erfüllen AA in beiden Schemata.

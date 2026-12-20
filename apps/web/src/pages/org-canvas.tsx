@@ -34,6 +34,18 @@ import {
  */
 
 export const NODE_WIDTH = 220;
+
+/** Task_37: the chart moved right, to make room for a lane on its left. */
+function shiftLayout(layout: ChartLayout, by: number): ChartLayout {
+  if (by === 0) return layout;
+  const move = (placed: Placed): Placed => ({ ...placed, x: placed.x + by });
+  return {
+    ...layout,
+    nodes: new Map([...layout.nodes].map(([id, placed]) => [id, move(placed)])),
+    ...(layout.company ? { company: move(layout.company) } : {}),
+    width: layout.width + by,
+  };
+}
 const GAP_X = 24;
 const GAP_Y = 56;
 const COMPANY_HEIGHT = 76;
@@ -85,6 +97,10 @@ export interface OrgCanvasProps {
   /** Shown inside the canvas instead of the subordinates (empty chart). */
   empty?: ReactNode;
   extra?: CanvasExtra;
+  /** Task_37: a lane left of the chart (the goals); the chart moves right by its width. */
+  leading?: CanvasExtra;
+  /** Task_37: like `revealExtra`, for the lane left of the chart. */
+  revealLeading?: string | null;
   /** Inspector over the canvas (desktop), below it on a phone. */
   inspector?: ReactNode;
   /**
@@ -131,21 +147,26 @@ export function OrgCanvas(props: OrgCanvasProps) {
     })(shown);
   }, [root, collapsed, props.ghostUnder]);
 
+  const hasLeading = !!props.leading;
+  const leadWidth = props.leading ? props.leading.width + GAP_X * 3 : 0;
   const layout = useMemo(
     () =>
-      layoutChart(tree, {
-        nodeWidth: NODE_WIDTH,
-        gapX: GAP_X,
-        gapY: GAP_Y,
-        companyHeight: COMPANY_HEIGHT,
-        companyWidth: COMPANY_WIDTH,
-        height: (id) => heights.get(id) ?? DEFAULT_HEIGHT,
-      }),
-    [tree, heights],
+      shiftLayout(
+        layoutChart(tree, {
+          nodeWidth: NODE_WIDTH,
+          gapX: GAP_X,
+          gapY: GAP_Y,
+          companyHeight: COMPANY_HEIGHT,
+          companyWidth: COMPANY_WIDTH,
+          height: (id) => heights.get(id) ?? DEFAULT_HEIGHT,
+        }),
+        leadWidth,
+      ),
+    [tree, heights, leadWidth],
   );
   const extraX = layout.width + (props.extra ? GAP_X * 3 : 0);
   const worldWidth = props.extra ? extraX + props.extra.width : layout.width;
-  const worldHeight = Math.max(layout.height, props.extra?.height ?? 0);
+  const worldHeight = Math.max(layout.height, props.extra?.height ?? 0, props.leading?.height ?? 0);
 
   // Heights of the cards as drawn (budgets and states make them taller).
   useLayoutEffect(() => {
@@ -176,11 +197,17 @@ export function OrgCanvas(props: OrgCanvasProps) {
       worldWidth * zoom > width
         ? (canvas.clientWidth - reserved) / 2 - (company.x + company.width / 2) * zoom
         : x;
-    setView({ x: centred, y: PAD, zoom });
-  }, [worldWidth, worldHeight, layout.company, props.inspector]);
+    // Task_37: the lane left of the chart (the goals) comes into view as far as
+    // the company stays whole.
+    const leadingIn = Math.min(
+      PAD,
+      canvas.clientWidth - reserved - PAD - (company.x + company.width) * zoom,
+    );
+    setView({ x: hasLeading ? Math.max(centred, leadingIn) : centred, y: PAD, zoom });
+  }, [worldWidth, worldHeight, layout.company, props.inspector, hasLeading]);
 
   // Fit once the cards are measured and whenever the set of nodes changes.
-  const shape = `${layout.nodes.size}:${props.extra ? 1 : 0}`;
+  const shape = `${layout.nodes.size}:${props.extra ? 1 : 0}:${props.leading ? 1 : 0}`;
   const fitted = useRef<string | null>(null);
   useLayoutEffect(() => {
     if (fitted.current === shape) return;
@@ -203,6 +230,23 @@ export function OrgCanvas(props: OrgCanvasProps) {
     if (props.extra.width * current.zoom > width - PAD * 2) return;
     const left = current.x + extraX * current.zoom;
     const box = { left, right: left + props.extra.width * current.zoom, top: PAD, bottom: PAD };
+    setView((before) =>
+      panToShow(before ?? current, box, { width, height: canvas.clientHeight, pad: PAD }),
+    );
+  });
+
+  // Task_37: the same for the lane left of the chart.
+  const revealedLead = useRef<string | null>(null);
+  useLayoutEffect(() => {
+    const key = props.revealLeading ?? null;
+    if (key === revealedLead.current) return;
+    revealedLead.current = key;
+    const canvas = canvasRef.current;
+    if (!key || !canvas || !props.leading) return;
+    const reserved = props.inspector && canvas.clientWidth >= 900 ? INSPECTOR_WIDTH + PAD : 0;
+    const width = canvas.clientWidth - reserved;
+    const left = current.x;
+    const box = { left, right: left + props.leading.width * current.zoom, top: PAD, bottom: PAD };
     setView((before) =>
       panToShow(before ?? current, box, { width, height: canvas.clientHeight, pad: PAD }),
     );
@@ -529,6 +573,7 @@ export function OrgCanvas(props: OrgCanvasProps) {
             </div>
           )}
           {props.ghostUnder === root.id ? ghost() : null}
+          {props.leading?.render({ x: 0, y: 0 }, layout, { worldPoint })}
           {props.extra?.render({ x: extraX, y: 0 }, layout, { worldPoint })}
         </div>
         {drag && over ? (

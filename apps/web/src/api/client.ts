@@ -37,6 +37,8 @@ import type {
   Scope,
   SessionView,
   GoalView,
+  GoalDetailView,
+  GoalsView,
   TaskDetailView,
   TaskListView,
   TaskSetupView,
@@ -453,6 +455,29 @@ export const api = {
     goalId: string;
     description?: string;
   }) => request<{ id: string; assigneeId: string | null }>('POST', '/api/commissions/tasks', input),
+  // Task_37: the goal tree.
+  getGoals: () => request<GoalsView>('GET', '/api/goals'),
+  getGoal: (id: string) => request<GoalDetailView>('GET', `/api/goals/${encodeURIComponent(id)}`),
+  createSubGoal: (input: { title: string; parentId?: string; description?: string }) =>
+    request<GoalView>('POST', '/api/goals', input),
+  moveGoal: (id: string, parentId: string | null) =>
+    request<GoalsView>(
+      'POST',
+      `/api/goals/${encodeURIComponent(id)}/move`,
+      parentId ? { parentId } : {},
+    ),
+  setGoalState: (id: string, state: string, confirm?: boolean) =>
+    request<GoalsView>('POST', `/api/goals/${encodeURIComponent(id)}/state`, {
+      state,
+      ...(confirm ? { confirm } : {}),
+    }),
+  assignGoalOwner: (id: string, actorId: string) =>
+    request<GoalsView>('POST', `/api/goals/${encodeURIComponent(id)}/owners`, { actorId }),
+  unassignGoalOwner: (id: string, actorId: string) =>
+    request<GoalsView>(
+      'POST',
+      `/api/goals/${encodeURIComponent(id)}/owners/${encodeURIComponent(actorId)}/delete`,
+    ),
 };
 
 function changeInput(permission: string, scope: Scope) {

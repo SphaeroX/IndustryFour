@@ -110,6 +110,7 @@ import {
   listTaskTypes,
 } from './tasks/task-repository.ts';
 import { commissionsView } from './tasks/commission-repository.ts';
+import { goalDetailView, goalsView } from './goals/goal-repository.ts';
 import { taskDetailView, taskListView, taskSetupView } from './tasks/task-views.ts';
 import { createDemoTenant, type DemoTenant, type DemoTenantOptions } from './demo/demo-tenant.ts';
 import { DEMO_LABEL } from './demo/demo-content.ts';
@@ -948,6 +949,47 @@ export async function buildApp(options: AppOptions): Promise<App> {
     );
     return reply.code(201).send(setup.goals.find((goal) => goal.id === outcome.goalId));
   });
+
+  // Task_37: the goal tree with responsible positions.
+  app.get('/api/goals', anyone, async (request) =>
+    inTenant(db, request, (scope) => goalsView(scope, authOf(request).actorId)),
+  );
+
+  app.get<{ Params: { id: string } }>('/api/goals/:id', anyone, async (request, reply) => {
+    const view = await inTenant(db, request, (scope) =>
+      goalDetailView(scope, authOf(request).actorId, request.params.id),
+    );
+    return view ?? sendError(reply, 404, { error: 'not_found' });
+  });
+
+  const goalRoutes = [
+    ['move', 'goal.move'],
+    ['state', 'goal.set_state'],
+    ['owners', 'goal.assign_owner'],
+  ] as const;
+  for (const [path, name] of goalRoutes) {
+    app.post<{ Params: { id: string } }>(
+      `/api/goals/:id/${path}`,
+      action(name),
+      async (request, reply) => {
+        const input = { ...bodyObject(request.body), goalId: request.params.id };
+        const outcome = await runAction(catalog, request, reply, name, input);
+        if (!outcome) return reply;
+        return inTenant(db, request, (scope) => goalsView(scope, authOf(request).actorId));
+      },
+    );
+  }
+
+  app.post<{ Params: { id: string; actorId: string } }>(
+    '/api/goals/:id/owners/:actorId/delete',
+    action('goal.unassign_owner'),
+    async (request, reply) => {
+      const input = { goalId: request.params.id, actorId: request.params.actorId };
+      const outcome = await runAction(catalog, request, reply, 'goal.unassign_owner', input);
+      if (!outcome) return reply;
+      return inTenant(db, request, (scope) => goalsView(scope, authOf(request).actorId));
+    },
+  );
 
   app.post('/api/task-types', action('task_type.create'), async (request, reply) => {
     const outcome = await runAction<{ code: string }>(

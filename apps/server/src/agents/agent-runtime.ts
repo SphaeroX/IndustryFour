@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { openGoalsOf } from '../goals/goal-repository.ts';
 import { sql } from 'drizzle-orm';
 import {
   AGENT_LIMITS,
@@ -470,9 +471,11 @@ export function createAgentRuntime(options: AgentRuntimeOptions): AgentRuntime {
     const controller = new AbortController();
     active.set(run.id, { tenantId, agentId: run.agentId, controller });
     try {
-      const { agent, profile } = await withTenant(db, tenantId, async (scope) => ({
+      const { agent, profile, ownGoals } = await withTenant(db, tenantId, async (scope) => ({
         agent: await findActor(scope, run.agentId),
         profile: await findProfile(scope, run.agentId),
+        // Task_37: the open goals the agent is responsible for.
+        ownGoals: await openGoalsOf(scope, run.agentId),
       }));
       if (!agent || agent.status !== 'active') return await finish(run, 'agent_inactive');
       let steps = await withTenant(db, tenantId, (scope) => listSteps(scope, run.id));
@@ -489,7 +492,12 @@ export function createAgentRuntime(options: AgentRuntimeOptions): AgentRuntime {
       const instructions =
         `${PLATFORM_RULES}\n\nYour role: ${agent.roleTitle}. Your name: ${agent.displayName}.` +
         (profile.mission ? `\nYour mission: ${profile.mission}` : '') +
-        (profile.coreMemory ? `\nYour core memory:\n${profile.coreMemory}` : '');
+        (profile.coreMemory ? `\nYour core memory:\n${profile.coreMemory}` : '') +
+        (ownGoals.length > 0
+          ? `\nGoals you are responsible for:\n${ownGoals
+              .map((goal) => `- ${goal.title}${goal.description ? `: ${goal.description}` : ''}`)
+              .join('\n')}`
+          : '');
       const tools = toolsFor(profile.tools);
 
       for (;;) {

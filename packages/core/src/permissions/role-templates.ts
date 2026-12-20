@@ -57,6 +57,7 @@ export const ROLE_TEMPLATES = {
     'task.cancel',
     'task_type.create',
     'goal.create',
+    'goal.assign',
     'approval.decide',
     'approval_rule.create',
     'standing_approval.create',
@@ -140,6 +141,8 @@ export const ROLE_TEMPLATES = {
     'production_order.create',
     'machine_fault.report',
     'machine_maintenance.request',
+    // Task_37: heads of a unit link the positions of the unit to goals.
+    'goal.assign',
   ).concat(HUMAN_MESSAGES),
   teamLead: inOwnUnit(
     'actor.create',

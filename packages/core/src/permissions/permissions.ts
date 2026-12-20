@@ -31,8 +31,10 @@ export const PERMISSIONS = [
   'task.cancel',
   /** Add task types with their assignment rule (data, not code). */
   'task_type.create',
-  /** Add company goals that tasks refer to. */
+  /** Add company goals that tasks refer to; Task_37: also move and close them. */
   'goal.create',
+  /** Task_37: link the positions responsible for a goal, at their place. */
+  'goal.assign',
   /**
    * Decide approval requests (Task_08) of actors at its place: approve, reject,
    * ask for a revision. Humans only (enforced by the database).

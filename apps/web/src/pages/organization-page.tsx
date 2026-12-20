@@ -46,6 +46,7 @@ import {
   ROLE_TITLE_SUGGESTIONS,
   roleTemplateNeedsUnit,
   type ActorCostView,
+  type GoalsView,
   type AgentCatalogView,
   type AgentDetailView,
   type AgentTemplate,
@@ -85,6 +86,7 @@ import {
   type PositionCounts,
 } from '../lib/org-chart.ts';
 import { OrgCanvas } from './org-canvas.tsx';
+import { CreateGoalPanel, GoalDetail, GoalDuties, goalLane, useGoalDrag } from './org-goals.tsx';
 import { CreateRolePanel, RoleDetail, roleLane, roleName } from './org-roles.tsx';
 import { ChatDetail, ChatPanel, OwnTasks } from './org-chat.tsx';
 import { AccessPanel, ModuleDetail, useAccessDrag, type AccessTarget } from './org-modules.tsx';
@@ -120,6 +122,8 @@ type Load =
       openTasks: number | null;
       /** Task_36: the commission paths of the company. */
       paths: CommissionPathView[];
+      /** Task_37: the goal tree (null: not loaded, the chart shows without). */
+      goals: GoalsView | null;
     };
 
 /** Side panel next to the chart; without one it shows the selected position. */
@@ -137,7 +141,9 @@ type Panel =
   /** Task_33: a new role. */
   | { kind: 'role-create' }
   /** Task_34: "Zugriff auf <Modul>" for a role or as a special right of one actor. */
-  | { kind: 'access'; target: AccessTarget; module?: ModuleCode };
+  | { kind: 'access'; target: AccessTarget; module?: ModuleCode }
+  /** Task_37: a goal, or a sub-goal below `parentId`. */
+  | { kind: 'goal-create'; parentId: string | null };
 
 /** Entries of the hiring form, kept while the viewer creates a unit (B4). */
 interface HireDraft {
@@ -182,6 +188,8 @@ export function OrganizationPage() {
   const [selectedModule, setSelectedModule] = useState<ModuleCode | null>(null);
   /** Task_35: the chat itself open in the side panel (from the node "Chat"). */
   const [chatOpen, setChatOpen] = useState(false);
+  /** Task_37: a goal node is selected (its owners, sub-goals and tasks in the inspector). */
+  const [selectedGoalId, setSelectedGoalId] = useState<string | null>(null);
   /** Task_34: "Alle Zugriffe" instead of only those of the selection. */
   const [showAllAccess, setShowAllAccess] = useState(false);
   const accessDrag = useAccessDrag((roleId, module) => {
@@ -202,6 +210,18 @@ export function OrganizationPage() {
       if (reply.ok) setPaths(reply.data.paths);
     });
   });
+  /** Task_37: a line drawn from a goal to a position links it as responsible. */
+  const goalDrag = useGoalDrag((goalId, actorId) => {
+    focusPending.current = true;
+    setPanel(null);
+    selectGoal(goalId);
+    if (!actorId) return;
+    void api.assignGoalOwner(goalId, actorId).then((reply) => {
+      if (reply.ok) setGoals(reply.data);
+    });
+  });
+  const setGoals = (goals: GoalsView) =>
+    setLoad((current) => (current.status === 'ready' ? { ...current, goals } : current));
   const setPaths = (paths: CommissionPathView[]) =>
     setLoad((current) => (current.status === 'ready' ? { ...current, paths } : current));
   const { state: session } = useSession();
@@ -210,13 +230,14 @@ export function OrganizationPage() {
   const focusPending = useRef(false);
 
   const reload = useCallback(async () => {
-    const [chart, actors, own, roles, summary, commissions] = await Promise.all([
+    const [chart, actors, own, roles, summary, commissions, goals] = await Promise.all([
       api.getOrgChart(),
       api.listActors(),
       api.getOwnPermissions(),
       api.getRoles(),
       api.getTaskSummary(),
       api.getCommissions(),
+      api.getGoals(),
     ]);
     if (!chart.ok || !actors.ok || !own.ok) return setLoad({ status: 'error' });
     // Budgets are extra: without the right or on a failure the chart shows without them.
@@ -234,6 +255,7 @@ export function OrganizationPage() {
       roles: roles.ok ? roles.data : null,
       openTasks: summary.ok ? summary.data.open : null,
       paths: commissions.ok ? commissions.data.paths : [],
+      goals: goals.ok ? goals.data : null,
     });
   }, []);
 
@@ -257,6 +279,18 @@ export function OrganizationPage() {
     setPanel(null);
     setCompanySelected(false);
     setSelectedRoleId(null);
+    setSelectedGoalId(null);
+  }
+
+  /** Task_37: a goal node chosen (from the lane, a list or a drawn line). */
+  function selectGoal(goalId: string) {
+    focusPending.current = true;
+    setCompanySelected(false);
+    setSelectedRoleId(null);
+    setSelectedModule(null);
+    setChatOpen(false);
+    setSelectedGoalId(goalId);
+    if (selectedId) navigate('/organization');
   }
 
   if (load.status === 'loading') return <LoadingState />;
@@ -285,6 +319,8 @@ export function OrganizationPage() {
     (roles?.roles ?? []).flatMap((role) => role.memberIds.map((id) => [id, role] as const)),
   );
   const selectedRole = roles?.roles.find((role) => role.id === selectedRoleId);
+  const goalsView = load.goals;
+  const selectedGoal = goalsView?.goals.find((goal) => goal.id === selectedGoalId);
   const { permissions } = chart;
   // Task_12: state of the agents, emergency stops and what the viewer may do.
   const agentsView: OrgChartAgentsView = chart.agents ?? {
@@ -494,6 +530,7 @@ export function OrganizationPage() {
               setPanel(null);
               setCompanySelected(true);
               setSelectedRoleId(null);
+              setSelectedGoalId(null);
               if (selectedId) navigate('/organization');
             }}
             card={(node) => (
@@ -529,9 +566,9 @@ export function OrganizationPage() {
             }
             onMove={(actorId, supervisorId) => setPendingMove({ actorId, supervisorId })}
             {...(empty && panel?.kind !== 'create' ? { empty: emptyCard() } : {})}
-            {...(roles
-              ? {
-                  extra: roleLane({
+            {...(() => {
+              const rolesExtra = roles
+                ? roleLane({
                     view: roles,
                     selectedRoleId,
                     i18n,
@@ -540,6 +577,7 @@ export function OrganizationPage() {
                       setPanel(null);
                       setCompanySelected(false);
                       setSelectedModule(null);
+                      setSelectedGoalId(null);
                       setSelectedRoleId(roleId);
                       if (selectedId) navigate('/organization');
                     },
@@ -564,6 +602,7 @@ export function OrganizationPage() {
                         setPanel(null);
                         setCompanySelected(false);
                         setSelectedRoleId(null);
+                        setSelectedGoalId(null);
                         setChatOpen(false);
                         setSelectedModule(module);
                         if (selectedId) navigate('/organization');
@@ -577,17 +616,45 @@ export function OrganizationPage() {
                         setPanel({ kind: 'access', target: { kind: 'role', roleId } });
                       },
                     },
-                  }),
-                }
-              : {})}
+                  })
+                : null;
+              const goals = load.status === 'ready' ? load.goals : null;
+              const goalsExtra = goals
+                ? goalLane({
+                    view: goals,
+                    selectedGoalId,
+                    selectedActorId: selectedId ?? null,
+                    i18n,
+                    onSelect: (goalId) => {
+                      setPanel(null);
+                      selectGoal(goalId);
+                    },
+                    onAdd: (parentId) => {
+                      focusPending.current = true;
+                      setCompanySelected(false);
+                      setSelectedRoleId(null);
+                      setSelectedModule(null);
+                      setPanel({ kind: 'goal-create', parentId });
+                      if (selectedId) navigate('/organization');
+                    },
+                    drag: goalDrag.drag,
+                    onStartDrag: goalDrag.start,
+                  })
+                : null;
+              return {
+                ...(rolesExtra ? { extra: rolesExtra } : {}),
+                ...(goalsExtra ? { leading: goalsExtra } : {}),
+              };
+            })()}
             revealExtra={selectedRoleId ?? selectedModule}
+            revealLeading={selectedGoalId}
             inspector={
               pendingMove ? (
                 moveConfirm(pendingMove)
               ) : side ? (
                 <>
                   {side}
-                  {companySelected || selected || selectedRole || selectedModule ? (
+                  {companySelected || selected || selectedRole || selectedModule || selectedGoal ? (
                     <button
                       type="button"
                       className="btn btn-ghost btn-sm btn-icon org-inspector-close"
@@ -597,6 +664,7 @@ export function OrganizationPage() {
                         setCompanySelected(false);
                         setSelectedRoleId(null);
                         setSelectedModule(null);
+                        setSelectedGoalId(null);
                         setChatOpen(false);
                         navigate('/organization');
                       }}
@@ -717,6 +785,44 @@ export function OrganizationPage() {
             setSelectedRoleId(null);
             setSelectedModule(module);
             if (selectedId) navigate('/organization');
+          }}
+        />
+      );
+    }
+    if (panel?.kind === 'goal-create' && goalsView) {
+      const parent = goalsView.goals.find((goal) => goal.id === panel.parentId) ?? null;
+      return (
+        <CreateGoalPanel
+          key={panel.parentId ?? 'top'}
+          parent={parent}
+          onCancel={close}
+          onSaved={(view, goalId) => {
+            setPanel(null);
+            setGoals(view);
+            selectGoal(goalId);
+          }}
+        />
+      );
+    }
+    if (selectedGoal && goalsView && !selectedId) {
+      return (
+        <GoalDetail
+          key={selectedGoal.id}
+          goal={selectedGoal}
+          view={goalsView}
+          actors={actors}
+          mayAssignTo={(actor) => mayActOn(own, viewerId, 'goal.assign', actor, chart.units)}
+          panelRef={detailRef}
+          onChanged={setGoals}
+          onSelectGoal={selectGoal}
+          onSelectActor={(actorId) => {
+            setSelectedGoalId(null);
+            focusPending.current = true;
+            navigate(`/organization/${actorId}`);
+          }}
+          onAddSub={() => {
+            focusPending.current = true;
+            setPanel({ kind: 'goal-create', parentId: selectedGoal.id });
           }}
         />
       );
@@ -950,6 +1056,9 @@ export function OrganizationPage() {
         units={chart.units}
         panelRef={detailRef}
       >
+        {goalsView ? (
+          <GoalDuties view={goalsView} actorId={selected.id} onSelectGoal={selectGoal} />
+        ) : null}
         {agentsView.helpers[selected.id] ? (
           <HelperFacts helper={agentsView.helpers[selected.id]!} actors={actors} />
         ) : null}
