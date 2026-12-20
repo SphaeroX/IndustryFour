@@ -193,6 +193,16 @@ export const goalOwners = pgTable('goal_owners', {
   assignedAt: timestamp('assigned_at', { withTimezone: true }).notNull(),
 });
 
+/** Shared arrangement of the canvas (0034_canvas_layout.sql, Task_38). */
+export const canvasPositions = pgTable('canvas_positions', {
+  tenantId: uuid('tenant_id').notNull(),
+  nodeKey: text('node_key').notNull(),
+  x: integer('x').notNull(),
+  y: integer('y').notNull(),
+  movedBy: uuid('moved_by'),
+  movedAt: timestamp('moved_at', { withTimezone: true }).notNull(),
+});
+
 /** Task types with their assignment rule (0005_tasks.sql); `general` is built in. */
 export const taskTypes = pgTable('task_types', {
   tenantId: uuid('tenant_id').notNull(),

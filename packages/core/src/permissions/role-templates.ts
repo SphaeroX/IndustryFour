@@ -58,6 +58,8 @@ export const ROLE_TEMPLATES = {
     'task_type.create',
     'goal.create',
     'goal.assign',
+    // Task_38: the shared arrangement of the canvas.
+    'canvas.arrange',
     'approval.decide',
     'approval_rule.create',
     'standing_approval.create',

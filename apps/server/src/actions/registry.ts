@@ -64,6 +64,7 @@ import { COMMISSION_ACTIONS } from '../tasks/actions/commission-actions.ts';
 import { createTenantAction } from '../tenants/actions/create-tenant.ts';
 import { createGoalAction } from '../goals/actions/create-goal.ts';
 import { GOAL_ACTIONS } from '../goals/actions/goal-actions.ts';
+import { arrangeCanvasAction } from '../canvas/actions/arrange-canvas.ts';
 import { assignTaskAction } from '../tasks/actions/assign-task.ts';
 import { cancelTaskAction } from '../tasks/actions/cancel-task.ts';
 import { createTaskAction } from '../tasks/actions/create-task.ts';
@@ -139,6 +140,7 @@ export function buildActionCatalog(
   for (const action of COMMISSION_ACTIONS) catalog.register(action);
   catalog.register(createGoalAction);
   for (const action of GOAL_ACTIONS) catalog.register(action);
+  catalog.register(arrangeCanvasAction);
   catalog.register(createTaskTypeAction);
   catalog.register(createTaskAction);
   catalog.register(assignTaskAction);

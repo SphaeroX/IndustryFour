@@ -12,6 +12,7 @@ import { api } from '../api/client.ts';
 import { SelectField, TextAreaField, TextField } from '../components/fields.tsx';
 import { useI18n, type I18n } from '../i18n/i18n.tsx';
 import type { CanvasExtra } from './org-canvas.tsx';
+import { goalLink } from '../lib/org-layout.ts';
 import { fieldErrorText } from './field-errors.ts';
 import { FormPanel, SaveFailure, useSave } from './org-forms.tsx';
 
@@ -87,11 +88,34 @@ export function goalLane(props: GoalLaneProps): CanvasExtra {
     height,
     render(origin, chart, tools) {
       const yOf = (index: number) => origin.y + LANE_HEAD + index * (GOAL_HEIGHT + GOAL_GAP);
-      const xOf = (depth: number) => origin.x + depth * GOAL_INDENT;
+      // Task_38: every goal stands at its stored place, else in the column (indented by depth).
+      const boxes = goals.map((goal, index) => {
+        const width = GOAL_WIDTH - goal.depth * GOAL_INDENT;
+        const at = tools.place(`goal:${goal.id}`, origin.x + goal.depth * GOAL_INDENT, yOf(index));
+        return { x: at.x, y: at.y, width, right: at.x + width };
+      });
+      const boxOf = new Map(goals.map((goal, index) => [goal.id, boxes[index]!]));
       // Lines start at the right edge of a goal (the chart lies right of the lane).
       const lineFrom = (index: number) => ({
-        x: origin.x + GOAL_WIDTH,
-        y: yOf(index) + GOAL_HEIGHT / 2,
+        x: boxes[index]!.right,
+        y: boxes[index]!.y + GOAL_HEIGHT / 2,
+      });
+      // Task_38: a sub-goal hangs at its goal by a line.
+      const links = goals.flatMap((goal) => {
+        const parent = goal.parentId ? boxOf.get(goal.parentId) : undefined;
+        const child = boxOf.get(goal.id)!;
+        if (!parent) return [];
+        return [
+          <path
+            key={`${goal.parentId}>${goal.id}`}
+            className="org-goallink"
+            data-line={`${goal.parentId}>${goal.id}`}
+            d={goalLink(
+              { x: parent.x + 10, y: parent.y + GOAL_HEIGHT },
+              { x: child.x, y: child.y + GOAL_HEIGHT / 2 },
+            )}
+          />,
+        ];
       });
       // Lines of the selected goal, or of the goals of the selected position.
       const pairs = goals.flatMap((goal, index) =>
@@ -122,6 +146,17 @@ export function goalLane(props: GoalLaneProps): CanvasExtra {
       const drawing = props.drag;
       return (
         <>
+          {links.length > 0 ? (
+            <svg
+              className="org-goallinks"
+              width={Math.max(chart.width, origin.x + GOAL_WIDTH)}
+              height={Math.max(chart.height, height)}
+              aria-hidden="true"
+              focusable="false"
+            >
+              {links}
+            </svg>
+          ) : null}
           {lines.length > 0 || drawing ? (
             <svg
               className="org-goallines"
@@ -164,8 +199,7 @@ export function goalLane(props: GoalLaneProps): CanvasExtra {
             </p>
           ) : null}
           {goals.map((goal, index) => {
-            const left = xOf(goal.depth);
-            const width = GOAL_WIDTH - goal.depth * GOAL_INDENT;
+            const { x: left, y: top, width } = boxes[index]!;
             return (
               <button
                 key={goal.id}
@@ -175,7 +209,8 @@ export function goalLane(props: GoalLaneProps): CanvasExtra {
                 }`}
                 data-goal-id={goal.id}
                 data-depth={goal.depth}
-                style={{ left, top: yOf(index), width, height: GOAL_HEIGHT }}
+                data-place={`goal:${goal.id}`}
+                style={{ left, top, width, height: GOAL_HEIGHT }}
                 aria-pressed={goal.id === props.selectedGoalId}
                 onClick={() => props.onSelect(goal.id)}
               >
@@ -195,8 +230,8 @@ export function goalLane(props: GoalLaneProps): CanvasExtra {
                     type="button"
                     className="org-node org-goal-add btn btn-ghost btn-sm btn-icon"
                     style={{
-                      left: origin.x + GOAL_WIDTH + 12,
-                      top: yOf(index) + GOAL_HEIGHT / 2 - 14,
+                      left: boxes[index]!.right + 12,
+                      top: boxes[index]!.y + GOAL_HEIGHT / 2 - 14,
                     }}
                     aria-label={i18n.t('goals.addSub', { goal: goal.title })}
                     onClick={() => props.onAdd(goal.id)}
@@ -214,8 +249,8 @@ export function goalLane(props: GoalLaneProps): CanvasExtra {
                     type="button"
                     className="org-node org-port org-port-goal"
                     style={{
-                      left: origin.x + GOAL_WIDTH - 6,
-                      top: yOf(index) + GOAL_HEIGHT / 2 - 6,
+                      left: boxes[index]!.right - 6,
+                      top: boxes[index]!.y + GOAL_HEIGHT / 2 - 6,
                     }}
                     aria-label={i18n.t('goals.port', { goal: goal.title })}
                     onPointerDown={(event) => {

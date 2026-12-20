@@ -546,6 +546,14 @@ Ohne eigenen Entwurf (Vollmacht des Nutzers vom 20.12.2026), nach der Knotenflä
 - **Seitenfeld der Stelle:** „Verantwortlich für“ mit ihren Zielen und deren Fortschritt.
 - **Formular „Ziel anlegen“ / „Unterziel zu <Ziel>“:** Felder „Ziel“ und „Beschreibung“, Schaltfläche „Anlegen“.
 
+### Umsetzung Task_38: Freie Anordnung
+
+Ohne eigenen Entwurf (Auftrag des Nutzers vom 20.12.2026: „Ich würde das Ganze dann auch direkt alles bauen“), nach der Knotenfläche aus Task_32 bis Task_37. Ohne gespeicherte Positionen sieht die Fläche aus wie zuvor (Bildvergleiche unverändert).
+
+- **Verschieben:** jeder Knoten (Unternehmen, Stelle, Ziel, Rolle, Modul) am Körper ziehen; Punkte, „+“ und Auf-/Zuklappen behalten ihre Bedeutung. Raster 8px. Der gezogene Knoten bekommt `shadow-raised`, Deckkraft 0,92, Zeiger „grabbing“. Smartphone: langes Drücken (450ms), sonst verschiebt der Finger die Fläche. Tastatur: Alt+Pfeil um 16px.
+- **Linien folgen:** Unterstellung wie bisher mit Knick, liegt der Untergebene nicht darunter eine Kurve; Unterziele hängen mit einer feinen Linie (1,5px `status-ok-fg`, Deckkraft 0,6) an ihrem Ziel.
+- **Knöpfe neben dem Zoom:** „Anordnen“ (nur mit Recht und gespeicherten Positionen; fragt „Alle Knoten für alle neu anordnen?“ mit „Neu anordnen“ / „Abbrechen“) und „Gemeinsame Anordnung“ (nur mit eigener Ansicht).
+
 ## Kontraste (gemessen, WCAG 2.1)
 
 Text mindestens 4,5:1, Bedienelemente, Fokusrahmen und Symbole mindestens 3:1. Alle Paare erfüllen AA in beiden Schemata.

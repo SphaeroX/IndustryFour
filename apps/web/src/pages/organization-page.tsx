@@ -102,6 +102,7 @@ import {
 } from '../lib/rights.ts';
 import { useDateFormats } from '../lib/use-dates.ts';
 import { useSession } from '../session/session.tsx';
+import { useCanvasArrangement } from './org-arrange.tsx';
 import { fieldErrorText } from './field-errors.ts';
 
 type Load =
@@ -226,6 +227,10 @@ export function OrganizationPage() {
     setLoad((current) => (current.status === 'ready' ? { ...current, paths } : current));
   const { state: session } = useSession();
   const viewerId = session.status === 'authenticated' ? session.session.actor.id : '';
+  const arrangement = useCanvasArrangement(
+    session.status === 'authenticated' ? session.session.tenant.id : '',
+    viewerId,
+  );
   const detailRef = useRef<HTMLElement>(null);
   const focusPending = useRef(false);
 
@@ -525,6 +530,9 @@ export function OrganizationPage() {
               }),
               meta: t('org.company.meta', { count: countPositions(actors).positions }),
             }}
+            positions={arrangement.positions}
+            onPlace={arrangement.onPlace}
+            arrangeTools={arrangement.tools}
             companySelected={companySelected}
             onSelectCompany={() => {
               setPanel(null);

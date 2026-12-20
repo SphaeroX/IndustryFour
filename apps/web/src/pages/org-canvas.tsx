@@ -1,6 +1,7 @@
 import { ChevronDown, ChevronRight, Factory, Maximize, Minus, Plus, Settings } from 'lucide-react';
 import {
   useCallback,
+  useEffect,
   useLayoutEffect,
   useMemo,
   useRef,
@@ -9,10 +10,12 @@ import {
   type PointerEvent as ReactPointerEvent,
   type ReactNode,
 } from 'react';
-import type { OrgChartNodeView } from '@industryfour/core';
+import { snapToGrid, type CanvasPoint, type OrgChartNodeView } from '@industryfour/core';
 import { useI18n } from '../i18n/i18n.tsx';
 import {
+  applyPositions,
   COMPANY_NODE,
+  edgePath,
   layoutChart,
   moveTargets,
   visibleTree,
@@ -71,7 +74,15 @@ export interface CanvasExtra {
     origin: { x: number; y: number },
     chart: ChartLayout,
     /** Task_34: a pointer position in world coordinates (lines drawn in a lane). */
-    tools: { worldPoint: (clientX: number, clientY: number) => { x: number; y: number } },
+    tools: {
+      worldPoint: (clientX: number, clientY: number) => { x: number; y: number };
+      /**
+       * Task_38: where a node of the lane stands: its stored (or dragged)
+       * position, else the automatic one given. The element of the node
+       * carries `data-place={key}` and is then moved by dragging.
+       */
+      place: (key: string, x: number, y: number) => CanvasPoint;
+    },
   ) => ReactNode;
 }
 
@@ -108,7 +119,34 @@ export interface OrgCanvasProps {
    * (roles, modules) lie beside the inspector, e.g. after choosing a role.
    */
   revealExtra?: string | null;
+  /** Task_38: stored positions of nodes (shared arrangement with the own view on top). */
+  positions?: ReadonlyMap<string, CanvasPoint>;
+  /** Task_38: a node was dragged (or moved with Alt+arrow) to a place on the grid. */
+  onPlace?: (key: string, point: CanvasPoint) => void;
+  /** Task_38: buttons beside the zoom ("Anordnen", "Gemeinsame Anordnung"). */
+  arrangeTools?: ReactNode;
 }
+
+interface Moving {
+  key: string;
+  /** Pointer and node where the press started. */
+  clientX: number;
+  clientY: number;
+  startX: number;
+  startY: number;
+  pointerId: number;
+  touch: boolean;
+  /** The node follows the pointer (a mouse moved, or a finger held long enough). */
+  active: boolean;
+  x: number;
+  y: number;
+}
+
+/** Elements inside a node that keep their own meaning on press (no moving there). */
+const NO_MOVE = '.org-port, .org-toggle, .org-node-add, .org-goal-add, input, select, textarea';
+const MOVE_THRESHOLD = 4;
+const LONG_PRESS = 450;
+const KEY_STEP = 16;
 
 interface Drag {
   from: string;
@@ -127,6 +165,21 @@ export function OrgCanvas(props: OrgCanvasProps) {
   const [view, setView] = useState<{ x: number; y: number; zoom: number } | null>(null);
   const [drag, setDrag] = useState<Drag | null>(null);
   const pan = useRef<{ x: number; y: number; vx: number; vy: number } | null>(null);
+  const [moving, setMoving] = useState<Moving | null>(null);
+  const movingRef = useRef<Moving | null>(null);
+  movingRef.current = moving;
+  const holdTimer = useRef<number | null>(null);
+  const suppressClick = useRef(false);
+
+  const positions = useMemo(() => {
+    const base = props.positions ?? new Map<string, CanvasPoint>();
+    if (!moving?.active) return base;
+    return new Map(base).set(moving.key, { x: moving.x, y: moving.y });
+  }, [props.positions, moving]);
+  const place = useCallback(
+    (key: string, x: number, y: number): CanvasPoint => positions.get(key) ?? { x, y },
+    [positions],
+  );
 
   const byId = useMemo(() => {
     const map = new Map<string, OrgChartNodeView>();
@@ -151,22 +204,47 @@ export function OrgCanvas(props: OrgCanvasProps) {
   const leadWidth = props.leading ? props.leading.width + GAP_X * 3 : 0;
   const layout = useMemo(
     () =>
-      shiftLayout(
-        layoutChart(tree, {
-          nodeWidth: NODE_WIDTH,
-          gapX: GAP_X,
-          gapY: GAP_Y,
-          companyHeight: COMPANY_HEIGHT,
-          companyWidth: COMPANY_WIDTH,
-          height: (id) => heights.get(id) ?? DEFAULT_HEIGHT,
-        }),
-        leadWidth,
+      applyPositions(
+        shiftLayout(
+          layoutChart(tree, {
+            nodeWidth: NODE_WIDTH,
+            gapX: GAP_X,
+            gapY: GAP_Y,
+            companyHeight: COMPANY_HEIGHT,
+            companyWidth: COMPANY_WIDTH,
+            height: (id) => heights.get(id) ?? DEFAULT_HEIGHT,
+          }),
+          leadWidth,
+        ),
+        positions,
       ),
-    [tree, heights, leadWidth],
+    [tree, heights, leadWidth, positions],
   );
   const extraX = layout.width + (props.extra ? GAP_X * 3 : 0);
-  const worldWidth = props.extra ? extraX + props.extra.width : layout.width;
-  const worldHeight = Math.max(layout.height, props.extra?.height ?? 0, props.leading?.height ?? 0);
+  // Task_38: nodes of the lanes placed further out make the world larger.
+  // A finger holding a node moves it; the page must not scroll meanwhile.
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const stop = (event: TouchEvent) => {
+      if (movingRef.current?.active) event.preventDefault();
+    };
+    canvas.addEventListener('touchmove', stop, { passive: false });
+    return () => canvas.removeEventListener('touchmove', stop);
+  }, []);
+
+  const placedRight = Math.max(0, ...[...positions.values()].map((point) => point.x + 320));
+  const placedBottom = Math.max(0, ...[...positions.values()].map((point) => point.y + 160));
+  const worldWidth = Math.max(
+    props.extra ? extraX + props.extra.width : layout.width,
+    positions.size ? placedRight : 0,
+  );
+  const worldHeight = Math.max(
+    layout.height,
+    props.extra?.height ?? 0,
+    props.leading?.height ?? 0,
+    positions.size ? placedBottom : 0,
+  );
 
   // Heights of the cards as drawn (budgets and states make them taller).
   useLayoutEffect(() => {
@@ -216,6 +294,7 @@ export function OrgCanvas(props: OrgCanvasProps) {
   }, [shape, fit]);
 
   const current = view ?? { x: PAD, y: PAD, zoom: 1 };
+  const currentView = current;
 
   // Task_34: show the lanes beside the inspector when the caller asks for it.
   const revealed = useRef<string | null>(null);
@@ -295,9 +374,87 @@ export function OrgCanvas(props: OrgCanvasProps) {
 
   // --- Pan: drag on the empty canvas.
   function onCanvasDown(event: ReactPointerEvent<HTMLDivElement>) {
-    if ((event.target as Element).closest('.org-node, .org-zoom, button, a')) return;
+    const target = event.target as Element;
+    const node = props.onPlace ? target.closest<HTMLElement>('[data-place]') : null;
+    if (node && !target.closest(NO_MOVE) && event.button === 0) {
+      startMoving(event, node);
+      return;
+    }
+    if (target.closest('.org-node, .org-zoom, button, a')) return;
     pan.current = { x: event.clientX, y: event.clientY, vx: current.x, vy: current.y };
     event.currentTarget.setPointerCapture?.(event.pointerId);
+  }
+
+  // --- Task_38: moving a node. A mouse moves it after a few pixels; a finger
+  // first holds it (long press), else it pans the canvas as before.
+  function startMoving(event: ReactPointerEvent<HTMLDivElement>, node: HTMLElement) {
+    const startX = parseFloat(node.style.left) || 0;
+    const startY = parseFloat(node.style.top) || 0;
+    const touch = event.pointerType === 'touch';
+    const next: Moving = {
+      key: node.dataset.place!,
+      clientX: event.clientX,
+      clientY: event.clientY,
+      startX,
+      startY,
+      pointerId: event.pointerId,
+      touch,
+      active: false,
+      x: startX,
+      y: startY,
+    };
+    setMoving(next);
+    if (touch) {
+      const canvas = event.currentTarget;
+      holdTimer.current = window.setTimeout(() => {
+        holdTimer.current = null;
+        const current = movingRef.current;
+        if (!current) return;
+        canvas.setPointerCapture?.(current.pointerId);
+        setMoving({ ...current, active: true });
+      }, LONG_PRESS);
+    }
+  }
+
+  function cancelHold() {
+    if (holdTimer.current !== null) window.clearTimeout(holdTimer.current);
+    holdTimer.current = null;
+  }
+
+  function moveNode(event: ReactPointerEvent<HTMLDivElement>, current: Moving) {
+    const dx = event.clientX - current.clientX;
+    const dy = event.clientY - current.clientY;
+    if (!current.active) {
+      if (Math.hypot(dx, dy) < MOVE_THRESHOLD) return;
+      if (current.touch) {
+        // Moved before the long press: the finger pans the canvas.
+        cancelHold();
+        setMoving(null);
+        pan.current = {
+          x: current.clientX,
+          y: current.clientY,
+          vx: currentView.x,
+          vy: currentView.y,
+        };
+        return;
+      }
+      event.currentTarget.setPointerCapture?.(event.pointerId);
+    }
+    setMoving({
+      ...current,
+      active: true,
+      x: Math.max(0, current.startX + dx / currentView.zoom),
+      y: Math.max(0, current.startY + dy / currentView.zoom),
+    });
+  }
+
+  function endMoving() {
+    cancelHold();
+    const current = movingRef.current;
+    setMoving(null);
+    if (!current?.active) return;
+    suppressClick.current = true;
+    props.onPlace?.(current.key, snapToGrid({ x: current.x, y: current.y }));
   }
 
   // --- Drawing a line from the point below a position.
@@ -318,6 +475,10 @@ export function OrgCanvas(props: OrgCanvasProps) {
   }
 
   function onMovePointer(event: ReactPointerEvent<HTMLDivElement>) {
+    if (movingRef.current) {
+      moveNode(event, movingRef.current);
+      return;
+    }
     if (pan.current) {
       const start = pan.current;
       setView({
@@ -339,6 +500,7 @@ export function OrgCanvas(props: OrgCanvasProps) {
 
   function onUp() {
     pan.current = null;
+    if (movingRef.current) endMoving();
     if (!drag) return;
     const { from, over } = drag;
     setDrag(null);
@@ -347,6 +509,26 @@ export function OrgCanvas(props: OrgCanvasProps) {
 
   // --- Keyboard: arrows move through the tree, Enter opens (the link).
   function onKeyDown(event: KeyboardEvent<HTMLDivElement>) {
+    // Task_38: Alt+arrow moves the focused node on the grid.
+    const arrows: Record<string, [number, number]> = {
+      ArrowLeft: [-KEY_STEP, 0],
+      ArrowRight: [KEY_STEP, 0],
+      ArrowUp: [0, -KEY_STEP],
+      ArrowDown: [0, KEY_STEP],
+    };
+    const placeable = (event.target as Element).closest<HTMLElement>('[data-place]');
+    if (event.altKey && props.onPlace && placeable && event.key in arrows) {
+      event.preventDefault();
+      const [dx, dy] = arrows[event.key]!;
+      props.onPlace(
+        placeable.dataset.place!,
+        snapToGrid({
+          x: (parseFloat(placeable.style.left) || 0) + dx,
+          y: (parseFloat(placeable.style.top) || 0) + dy,
+        }),
+      );
+      return;
+    }
     const card = (event.target as Element).closest<HTMLElement>('[data-node]');
     if (!card) return;
     const id = card.dataset.node!;
@@ -378,8 +560,9 @@ export function OrgCanvas(props: OrgCanvasProps) {
     const placed = layout.nodes.get(id);
     return placed ? (
       <div
-        className="org-node"
+        className={`org-node${moving?.active && moving.key === `actor:${id}` ? ' is-moving' : ''}`}
         data-node={id}
+        data-place={props.onPlace ? `actor:${id}` : undefined}
         style={{ left: placed.x, top: placed.y, width: NODE_WIDTH }}
         ref={(element) => {
           if (element) boxes.current.set(id, element);
@@ -485,12 +668,28 @@ export function OrgCanvas(props: OrgCanvasProps) {
   return (
     <div className="org-stage">
       <div
-        className={`org-canvas${drag ? ' is-drawing' : ''}`}
+        className={`org-canvas${drag ? ' is-drawing' : ''}${moving?.active ? ' is-moving' : ''}`}
         ref={canvasRef}
         onPointerDown={onCanvasDown}
         onPointerMove={onMovePointer}
         onPointerUp={onUp}
         onPointerLeave={() => (pan.current = null)}
+        onPointerCancel={() => {
+          cancelHold();
+          setMoving(null);
+          pan.current = null;
+        }}
+        onDragStart={(event) => {
+          // Links in nodes are moved by the canvas, never dragged by the browser.
+          if (props.onPlace) event.preventDefault();
+        }}
+        onClickCapture={(event) => {
+          // The release after moving a node is no click on it.
+          if (!suppressClick.current) return;
+          suppressClick.current = false;
+          event.preventDefault();
+          event.stopPropagation();
+        }}
         onWheel={(event) => {
           if (!event.ctrlKey && !event.metaKey) return;
           event.preventDefault();
@@ -526,7 +725,7 @@ export function OrgCanvas(props: OrgCanvasProps) {
                 <path
                   key={`${edge.from}-${edge.to}`}
                   className={`org-edge${active ? ' is-active' : ''}${edge.to === GHOST ? ' is-preview' : ''}`}
-                  d={elbow(from, to)}
+                  d={edgePath(from, to)}
                 />
               );
             })}
@@ -539,7 +738,10 @@ export function OrgCanvas(props: OrgCanvasProps) {
           </svg>
           <button
             type="button"
-            className={`org-node org-company${props.companySelected ? ' is-selected' : ''}`}
+            className={`org-node org-company${props.companySelected ? ' is-selected' : ''}${
+              moving?.active && moving.key === COMPANY_NODE ? ' is-moving' : ''
+            }`}
+            data-place={props.onPlace ? COMPANY_NODE : undefined}
             style={{
               left: company.x,
               top: company.y,
@@ -573,8 +775,8 @@ export function OrgCanvas(props: OrgCanvasProps) {
             </div>
           )}
           {props.ghostUnder === root.id ? ghost() : null}
-          {props.leading?.render({ x: 0, y: 0 }, layout, { worldPoint })}
-          {props.extra?.render({ x: extraX, y: 0 }, layout, { worldPoint })}
+          {props.leading?.render({ x: 0, y: 0 }, layout, { worldPoint, place })}
+          {props.extra?.render({ x: extraX, y: 0 }, layout, { worldPoint, place })}
         </div>
         {drag && over ? (
           <div
@@ -612,6 +814,7 @@ export function OrgCanvas(props: OrgCanvasProps) {
             <Maximize className="icon" aria-hidden="true" />
             {t('org.zoom.fit')}
           </button>
+          {props.arrangeTools}
         </div>
       </div>
       {props.inspector ? <div className="org-inspector">{props.inspector}</div> : null}
@@ -631,24 +834,4 @@ function inside(point: { x: number; y: number }, box: Placed) {
     point.y >= box.y &&
     point.y <= box.y + box.height
   );
-}
-
-/** Line from the bottom of a node to the top of its subordinate, with a bend halfway. */
-function elbow(from: Placed, to: Placed): string {
-  const x1 = from.x + from.width / 2;
-  const y1 = from.y + from.height;
-  const x2 = to.x + to.width / 2;
-  const y2 = to.y;
-  const mid = y1 + (y2 - y1) / 2;
-  if (x1 === x2) return `M ${x1} ${y1} V ${y2}`;
-  const r = Math.min(8, Math.abs(x2 - x1) / 2, (y2 - y1) / 2);
-  const dir = x2 > x1 ? 1 : -1;
-  return [
-    `M ${x1} ${y1}`,
-    `V ${mid - r}`,
-    `Q ${x1} ${mid} ${x1 + dir * r} ${mid}`,
-    `H ${x2 - dir * r}`,
-    `Q ${x2} ${mid} ${x2} ${mid + r}`,
-    `V ${y2}`,
-  ].join(' ');
 }

@@ -94,14 +94,19 @@ export function roleLane(props: RoleLaneProps): CanvasExtra {
     render(origin, chart, tools) {
       const selected = roles.find((role) => role.id === props.selectedRoleId);
       const yOf = (index: number) => origin.y + LANE_HEAD + index * (ROLE_HEIGHT + ROLE_GAP);
+      // Task_38: every role stands at its stored place, else in the column.
+      const boxes = roles.map((role, index) =>
+        tools.place(`role:${role.id}`, origin.x, yOf(index)),
+      );
+      const box = (index: number) => boxes[index]!;
       const selectedIndex = selected ? roles.indexOf(selected) : -1;
       const lines =
         selected && selectedIndex >= 0
           ? selected.memberIds.flatMap((id) => {
               const node = chart.nodes.get(id);
               if (!node) return [];
-              const fromX = origin.x;
-              const fromY = yOf(selectedIndex) + ROLE_HEIGHT / 2;
+              const fromX = box(selectedIndex).x;
+              const fromY = box(selectedIndex).y + ROLE_HEIGHT / 2;
               const toX = node.x + node.width;
               const toY = node.y + node.height / 2;
               const mid = (fromX + toX) / 2;
@@ -117,7 +122,7 @@ export function roleLane(props: RoleLaneProps): CanvasExtra {
       const commissions = props.commissions;
       const leftPoint = (roleId: string) => {
         const index = roles.findIndex((role) => role.id === roleId);
-        return index < 0 ? null : { x: origin.x, y: yOf(index) + ROLE_HEIGHT / 2 };
+        return index < 0 ? null : { x: box(index).x, y: box(index).y + ROLE_HEIGHT / 2 };
       };
       const arrows = commissions
         ? commissionArrows(commissions.paths, leftPoint, props.selectedRoleId)
@@ -126,7 +131,9 @@ export function roleLane(props: RoleLaneProps): CanvasExtra {
       const anchors = {
         role: (roleId: string) => {
           const index = roles.findIndex((role) => role.id === roleId);
-          return index < 0 ? null : { x: origin.x + ROLE_WIDTH, y: yOf(index) + ROLE_HEIGHT / 2 };
+          return index < 0
+            ? null
+            : { x: box(index).x + ROLE_WIDTH, y: box(index).y + ROLE_HEIGHT / 2 };
         },
       };
       return (
@@ -137,6 +144,7 @@ export function roleLane(props: RoleLaneProps): CanvasExtra {
               origin={{ x: origin.x + ROLE_WIDTH + MODULE_LANE_GAP, y: origin.y }}
               chart={chart}
               anchors={anchors}
+              place={tools.place}
               drag={modules.drag}
             />
           ) : null}
@@ -186,7 +194,13 @@ export function roleLane(props: RoleLaneProps): CanvasExtra {
                   role.id === props.selectedRoleId ? ' is-selected' : ''
                 }${drawing?.over === role.id ? ' is-drop-target' : ''}`}
                 data-role-id={role.id}
-                style={{ left: origin.x, top: yOf(index), width: ROLE_WIDTH, height: ROLE_HEIGHT }}
+                data-place={`role:${role.id}`}
+                style={{
+                  left: box(index).x,
+                  top: box(index).y,
+                  width: ROLE_WIDTH,
+                  height: ROLE_HEIGHT,
+                }}
                 aria-pressed={role.id === props.selectedRoleId}
                 data-role={role.code ?? role.id}
                 onClick={() => props.onSelect(role.id)}
@@ -210,14 +224,14 @@ export function roleLane(props: RoleLaneProps): CanvasExtra {
                     key={`commission-${role.id}`}
                     type="button"
                     className="org-node org-port org-port-commission"
-                    style={{ left: origin.x - 6, top: yOf(index) + ROLE_HEIGHT / 2 - 6 }}
+                    style={{ left: box(index).x - 6, top: box(index).y + ROLE_HEIGHT / 2 - 6 }}
                     aria-label={i18n.t('commission.port', { role: roleName(i18n, role) })}
                     onPointerDown={(event) => {
                       event.preventDefault();
                       event.stopPropagation();
                       commissions.onStartDrag(
                         role.id,
-                        { x: origin.x, y: yOf(index) + ROLE_HEIGHT / 2 },
+                        { x: box(index).x, y: box(index).y + ROLE_HEIGHT / 2 },
                         tools.worldPoint,
                       );
                     }}
@@ -237,8 +251,8 @@ export function roleLane(props: RoleLaneProps): CanvasExtra {
                     type="button"
                     className="org-node org-port org-port-access"
                     style={{
-                      left: origin.x + ROLE_WIDTH - 6,
-                      top: yOf(index) + ROLE_HEIGHT / 2 - 6,
+                      left: box(index).x + ROLE_WIDTH - 6,
+                      top: box(index).y + ROLE_HEIGHT / 2 - 6,
                     }}
                     aria-label={i18n.t('access.port', { role: roleName(i18n, role) })}
                     onPointerDown={(event) => {
@@ -246,7 +260,7 @@ export function roleLane(props: RoleLaneProps): CanvasExtra {
                       event.stopPropagation();
                       modules.onStartDrag(
                         role.id,
-                        { x: origin.x + ROLE_WIDTH, y: yOf(index) + ROLE_HEIGHT / 2 },
+                        { x: box(index).x + ROLE_WIDTH, y: box(index).y + ROLE_HEIGHT / 2 },
                         tools.worldPoint,
                       );
                     }}

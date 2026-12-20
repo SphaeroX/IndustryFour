@@ -39,6 +39,8 @@ import type {
   GoalView,
   GoalDetailView,
   GoalsView,
+  CanvasLayoutView,
+  ArrangeCanvasInput,
   TaskDetailView,
   TaskListView,
   TaskSetupView,
@@ -457,6 +459,10 @@ export const api = {
   }) => request<{ id: string; assigneeId: string | null }>('POST', '/api/commissions/tasks', input),
   // Task_37: the goal tree.
   getGoals: () => request<GoalsView>('GET', '/api/goals'),
+  // Task_38: the shared arrangement of the canvas.
+  getCanvas: () => request<CanvasLayoutView>('GET', '/api/canvas'),
+  arrangeCanvas: (input: ArrangeCanvasInput) =>
+    request<CanvasLayoutView>('POST', '/api/canvas', input),
   getGoal: (id: string) => request<GoalDetailView>('GET', `/api/goals/${encodeURIComponent(id)}`),
   createSubGoal: (input: { title: string; parentId?: string; description?: string }) =>
     request<GoalView>('POST', '/api/goals', input),

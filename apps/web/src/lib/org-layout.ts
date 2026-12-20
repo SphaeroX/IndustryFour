@@ -192,3 +192,69 @@ export function panToShow(
   if (dx === 0 && dy === 0) return view;
   return { x: view.x + dx, y: view.y + dy, zoom: view.zoom };
 }
+
+/**
+ * Task_38: stored positions (key `actor:<id>`, `company`) override the
+ * automatic places of the chart. The hierarchy (the lines) stays as it is;
+ * positions of nodes that are not shown are ignored.
+ */
+export function applyPositions(
+  layout: ChartLayout,
+  positions: ReadonlyMap<string, { x: number; y: number }>,
+): ChartLayout {
+  if (positions.size === 0) return layout;
+  let changed = false;
+  const nodes = new Map<string, Placed>();
+  for (const [id, placed] of layout.nodes) {
+    const point = positions.get(`actor:${id}`);
+    if (point) changed = true;
+    nodes.set(id, point ? { ...placed, x: point.x, y: point.y } : placed);
+  }
+  const point = positions.get(COMPANY_NODE);
+  const company =
+    layout.company && point ? { ...layout.company, x: point.x, y: point.y } : layout.company;
+  if (!changed && company === layout.company) return layout;
+  const all = [...nodes.values(), ...(company ? [company] : [])];
+  return {
+    ...layout,
+    nodes,
+    ...(company ? { company } : {}),
+    width: Math.max(layout.width, ...all.map((node) => node.x + node.width)),
+    height: Math.max(layout.height, ...all.map((node) => node.y + node.height)),
+  };
+}
+
+/**
+ * Task_38: the line from a supervisor to a subordinate. Below it: from the
+ * bottom middle to the top middle with a bend halfway (as Task_32); placed
+ * freely elsewhere: a curve between the same two points.
+ */
+export function edgePath(from: Placed, to: Placed): string {
+  const x1 = from.x + from.width / 2;
+  const y1 = from.y + from.height;
+  const x2 = to.x + to.width / 2;
+  const y2 = to.y;
+  if (y2 - y1 >= 16) {
+    const mid = y1 + (y2 - y1) / 2;
+    if (x1 === x2) return `M ${x1} ${y1} V ${y2}`;
+    const r = Math.min(8, Math.abs(x2 - x1) / 2, (y2 - y1) / 2);
+    const dir = x2 > x1 ? 1 : -1;
+    return [
+      `M ${x1} ${y1}`,
+      `V ${mid - r}`,
+      `Q ${x1} ${mid} ${x1 + dir * r} ${mid}`,
+      `H ${x2 - dir * r}`,
+      `Q ${x2} ${mid} ${x2} ${mid + r}`,
+      `V ${y2}`,
+    ].join(' ');
+  }
+  const bend = Math.max(40, Math.abs(y2 - y1) / 2);
+  return `M ${x1} ${y1} C ${x1} ${y1 + bend}, ${x2} ${y2 - bend}, ${x2} ${y2}`;
+}
+
+/** Task_38: line from a goal (point at its bottom left) to a sub-goal (middle of its left edge). */
+export function goalLink(from: { x: number; y: number }, to: { x: number; y: number }): string {
+  if (to.y > from.y && to.x >= from.x) return `M ${from.x} ${from.y} V ${to.y} H ${to.x}`;
+  const bend = Math.max(30, Math.abs(to.y - from.y) / 2);
+  return `M ${from.x} ${from.y} C ${from.x} ${from.y + bend}, ${to.x - bend} ${to.y}, ${to.x} ${to.y}`;
+}

@@ -62,8 +62,8 @@ Task-Testbefehl: `npx vitest run tests/unit/web/org-placement.test.ts && npx vit
 
 Der Task gilt erst als fertig, wenn alle Punkte erfüllt und durch Tests oder einen konkreten Befehl belegt sind:
 
-- [ ] Alle unter „Tests“ genannten Fälle laufen grün.
-- [ ] Im Browser: CEO verschiebt die Stelle einer Teamleitung und ein Ziel frei, lädt neu, alles steht noch dort; eine Mitarbeiterin ohne Recht sieht diese Anordnung und ordnet sich ihre eigene.
+- [x] Alle unter „Tests“ genannten Fälle laufen grün.
+- [x] Im Browser: CEO verschiebt die Stelle einer Teamleitung und ein Ziel frei, lädt neu, alles steht noch dort; eine Mitarbeiterin ohne Recht sieht diese Anordnung und ordnet sich ihre eigene.
 
 ## Offene Fragen / Annahmen
 
@@ -73,22 +73,25 @@ Der Task gilt erst als fertig, wenn alle Punkte erfüllt und durch Tests oder ei
 
 Taskspezifische Informationen während der Arbeit hier festhalten. Taskübergreifendes gehört in `Roadmap/README.md`.
 
+- Kein „Research vorab“ in diesem Task. Recht: neues Einzelrecht `canvas.arrange` statt `actor.move`, weil das Anordnen firmenweit wirkt und `actor.move` je Bereich gilt; die Rolle CEO hat es automatisch.
+- Belege: `npx vitest run tests/unit` (1064 grün), `tests/integration/organization/canvas-layout.test.ts` (5 grün), `tests/e2e/org-free-layout.spec.ts` (Desktop und Smartphone grün), Organigramm-Abläufe (41 grün), Integrationssuite ohne Jahreslauf 63 Dateien / 592 Tests grün (der Jahreslauf berührt nichts dieses Tasks und lief nicht), Bildvergleiche des Organigramms unverändert (nur die 8 bekannten `org-chart-error`-Bilder des Container-Browsers).
+
 ## Abschluss-Checkliste
 
 Reihenfolge und Details stehen in `AGENTS.md`, Abschnitt "Abschluss- und Archivierungs-Workflow".
 
-- [ ] Falls vorhanden: "Research vorab" abgeschlossen und verlinkt
-- [ ] Alle Akzeptanzkriterien erfüllt, Tests liegen permanent in `tests/` und laufen grün
-- [ ] Abschnitt "Erkenntnisse für Folge-Agenten" unten ausgefüllt
-- [ ] Folge-Tasks und `Roadmap/README.md` geprüft und bei Bedarf angepasst
-- [ ] Datei ohne `RUN_` nach `Roadmap/Archiv/` verschoben
+- [x] Falls vorhanden: "Research vorab" abgeschlossen und verlinkt
+- [x] Alle Akzeptanzkriterien erfüllt, Tests liegen permanent in `tests/` und laufen grün
+- [x] Abschnitt "Erkenntnisse für Folge-Agenten" unten ausgefüllt
+- [x] Folge-Tasks und `Roadmap/README.md` geprüft und bei Bedarf angepasst
+- [x] Datei ohne `RUN_` nach `Roadmap/Archiv/` verschoben
 
 ## Erkenntnisse für Folge-Agenten
 
 Vor der Archivierung vom Agenten auszufüllen. Schreibe so, dass ein Agent, der diesen Task nie gesehen hat, davon bei späteren Tasks profitiert:
 
-- **Umgesetzt (und Abweichungen vom Plan):**
-- **Learnings & Stolpersteine:**
-- **Wichtige Entscheidungen und ihre Gründe:**
-- **Auswirkungen auf Folge-Tasks:**
-- **Hinweise zu Tests und Befehlen:**
+- **Umgesetzt (und Abweichungen vom Plan):** Gemeinsame Anordnung (`canvas_positions`, Aktion `canvas.arrange`, Ereignis `canvas.arranged`, `GET/POST /api/canvas`), alle Knoten am Körper verschiebbar (Maus, langes Drücken, Alt+Pfeil), Raster 8px, Linien folgen, Unterziele hängen per Linie am Ziel, Knöpfe „Anordnen“ und „Gemeinsame Anordnung“. **Abweichungen:** Die eigene Ansicht liegt im Browser (je Firma und Person) statt in einer Tabelle, weil der Architekturtest `write-paths` Schreibzugriffe nur in Aktionen erlaubt und eine Ansicht keine Geschäftsdaten sind; sie gilt damit je Gerät. Zoom und Ausschnitt werden nicht gemerkt („Einpassen“ wie bisher; als Hinweis an Task_42). Die Köpfe der Spalten („Ziele“, „Rollen“, „Module“) bleiben an ihrem Platz, nur die Knoten wandern.
+- **Learnings & Stolpersteine:** Pointer-Capture erst setzen, wenn wirklich gezogen wird, sonst wird der Klick auf die Karte zum Klick auf die Fläche. Links in Knoten würden vom Browser als Link gezogen: `onDragStart` verhindert das. Auf dem Smartphone (touch-action `pan-y`) braucht es einen nicht-passiven `touchmove`, der während des Ziehens das Scrollen stoppt. SVG-Ebenen der Spalten haben feste Breiten; mit `overflow: visible` reichen Linien zu weit gezogenen Knoten.
+- **Wichtige Entscheidungen und ihre Gründe:** Gespeichert wird je Knoten mit absoluter Position, nicht als Verschiebung, damit Änderungen der automatischen Anordnung nichts verrutschen lassen. Ein Knoten ohne Position bleibt automatisch (neue Stellen erscheinen also am gewohnten Platz). Wer `canvas.arrange` hat, schreibt immer in die gemeinsame Anordnung und verliert dabei die eigene Position dieses Knotens.
+- **Auswirkungen auf Folge-Tasks:** Task_39 legt Knoten am Ort des Rechtsklicks an: nach dem Anlegen `onPlace(key, Punkt)` des neuen Knotens aufrufen (`useCanvasArrangement`). Task_40 (Modul-Ansichten an Personen) braucht eine neue Knotenart in `CANVAS_NODE_KINDS` und im Schlüsselmuster. Task_42: Zoom/Ausschnitt je Person merken, falls gewünscht.
+- **Hinweise zu Tests und Befehlen:** Ziehen im Browser-Test mit `page.mouse` (down, move mit `steps`, up) am Körper; Ergebnis in `style.left/top`, das POST an `/api/canvas` mit `waitForResponse` abwarten. Erwartete Werte auf das Raster runden.

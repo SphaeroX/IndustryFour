@@ -246,6 +246,14 @@ a.link { color: var(--accent-text); font-weight: 500; }
 .org-goal-avatar { background: var(--status-ok-bg); color: var(--status-ok-fg); }
 .org-goal-link { padding-inline: 0; justify-content: flex-start; font-weight: 600; }
 .org-goal-duty-icon { flex: none; color: var(--status-ok-fg); }
+/* Freie Anordnung (Task_38, ohne eigenen Entwurf, Auftrag des Nutzers „direkt bauen“): jeder Knoten wird am Körper gezogen (Maus nach 4px, Finger nach langem Drücken), rastet auf 8px ein; der gezogene Knoten hebt sich mit Schatten ab; Linien folgen und dürfen über die Spalten hinaus reichen; Unterziele hängen mit einer feinen Linie an ihrem Ziel; „Anordnen“ und „Gemeinsame Anordnung“ stehen neben dem Zoom. */
+.org-world svg { overflow: visible; }
+.org-canvas.is-moving, .org-canvas.is-moving * { cursor: grabbing; }
+.org-node.is-moving { z-index: 5; box-shadow: var(--shadow-raised); opacity: .92; }
+.org-goallinks { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; }
+.org-goallink { fill: none; stroke: var(--status-ok-fg); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; opacity: .6; }
+.org-arrange-ask { display: inline-flex; align-items: center; gap: var(--space-2); }
+.org-arrange-ask-text { font-size: 13px; padding-inline: var(--space-1); }
 .position { display: grid; gap: var(--space-2); padding: var(--space-3) var(--space-4); text-align: left; font: inherit; color: inherit; width: 100%; box-sizing: border-box; }
 .position[aria-current="true"] { background: var(--surface-selected); border-color: var(--accent); }
 .position-head { display: flex; align-items: center; gap: var(--space-3); min-width: 0; }

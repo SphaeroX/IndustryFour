@@ -35,6 +35,8 @@ export const PERMISSIONS = [
   'goal.create',
   /** Task_37: link the positions responsible for a goal, at their place. */
   'goal.assign',
+  /** Task_38: change the shared arrangement of the org chart canvas (company-wide). */
+  'canvas.arrange',
   /**
    * Decide approval requests (Task_08) of actors at its place: approve, reject,
    * ask for a revision. Humans only (enforced by the database).

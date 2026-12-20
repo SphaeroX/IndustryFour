@@ -111,6 +111,7 @@ import {
 } from './tasks/task-repository.ts';
 import { commissionsView } from './tasks/commission-repository.ts';
 import { goalDetailView, goalsView } from './goals/goal-repository.ts';
+import { canvasLayoutView } from './canvas/canvas-repository.ts';
 import { taskDetailView, taskListView, taskSetupView } from './tasks/task-views.ts';
 import { createDemoTenant, type DemoTenant, type DemoTenantOptions } from './demo/demo-tenant.ts';
 import { DEMO_LABEL } from './demo/demo-content.ts';
@@ -948,6 +949,17 @@ export async function buildApp(options: AppOptions): Promise<App> {
       taskSetupView(scope, authOf(request).actorId),
     );
     return reply.code(201).send(setup.goals.find((goal) => goal.id === outcome.goalId));
+  });
+
+  // Task_38: the shared arrangement of the canvas (the own view lies in the browser).
+  app.get('/api/canvas', anyone, async (request) =>
+    inTenant(db, request, (scope) => canvasLayoutView(scope, authOf(request).actorId)),
+  );
+
+  app.post('/api/canvas', action('canvas.arrange'), async (request, reply) => {
+    const outcome = await runAction(catalog, request, reply, 'canvas.arrange', request.body);
+    if (!outcome) return reply;
+    return inTenant(db, request, (scope) => canvasLayoutView(scope, authOf(request).actorId));
   });
 
   // Task_37: the goal tree with responsible positions.

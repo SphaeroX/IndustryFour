@@ -126,14 +126,18 @@ export function ModuleLane(props: {
   chart: ChartLayout;
   anchors: LineAnchors;
   drag: DragState | null;
+  /** Task_38: the stored place of a module node, else the one given. */
+  place: (key: string, x: number, y: number) => { x: number; y: number };
 }) {
   const { lane, origin, chart, anchors, drag } = props;
+  const at = (module: ModuleCode) =>
+    props.place(`module:${module}`, origin.x, moduleY(origin, module));
   const { i18n, view } = lane;
   // Task_35: the chat is the base chat of every role; its fixed lines are drawn apart.
   const lines = accessLines(view, lane.selection, lane.showAll).filter(
     (line) => line.module !== 'chat',
   );
-  const chatEnd = { x: origin.x, y: moduleY(origin, 'chat') + MODULE_HEIGHT / 2 };
+  const chatEnd = { x: at('chat').x, y: at('chat').y + MODULE_HEIGHT / 2 };
   const baseLines = view.roles.flatMap((role) => {
     const start = anchors.role(role.id);
     if (!start) return [];
@@ -158,7 +162,7 @@ export function ModuleLane(props: {
       if (node) start = { x: node.x + node.width, y: node.y + node.height / 2 };
     }
     if (!start) return;
-    const end = { x: origin.x, y: moduleY(origin, line.module) + MODULE_HEIGHT / 2 };
+    const end = { x: at(line.module).x, y: at(line.module).y + MODULE_HEIGHT / 2 };
     const mid = (start.x + end.x) / 2;
     const special = line.from.kind === 'actor';
     const kind = special ? 'org-special' : `org-access${line.fixed ? ' is-fixed' : ''}`;
@@ -238,10 +242,11 @@ export function ModuleLane(props: {
             type="button"
             className={classes.join(' ')}
             data-module={module}
+            data-place={`module:${module}`}
             aria-pressed={lane.selectedModule === module}
             style={{
-              left: origin.x,
-              top: moduleY(origin, module),
+              left: at(module).x,
+              top: at(module).y,
               width: MODULE_WIDTH,
               height: MODULE_HEIGHT,
             }}
