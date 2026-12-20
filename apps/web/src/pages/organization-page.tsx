@@ -60,6 +60,7 @@ import {
   type OrgChartView,
   type OrgUnitView,
   type OwnPermissionsView,
+  type CommissionPathView,
   type ModuleCode,
   type RolesView,
   type RoleTemplateCode,
@@ -87,6 +88,7 @@ import { OrgCanvas } from './org-canvas.tsx';
 import { CreateRolePanel, RoleDetail, roleLane, roleName } from './org-roles.tsx';
 import { ChatDetail, ChatPanel, OwnTasks } from './org-chat.tsx';
 import { AccessPanel, ModuleDetail, useAccessDrag, type AccessTarget } from './org-modules.tsx';
+import { CommissionSection, useCommissionDrag } from './org-commissions.tsx';
 import { FormPanel, useSave } from './org-forms.tsx';
 import {
   assignableRoles,
@@ -116,6 +118,8 @@ type Load =
       roles: RolesView | null;
       /** Task_35: open tasks of the viewer, shown at the node "Aufgaben". */
       openTasks: number | null;
+      /** Task_36: the commission paths of the company. */
+      paths: CommissionPathView[];
     };
 
 /** Side panel next to the chart; without one it shows the selected position. */
@@ -187,18 +191,32 @@ export function OrganizationPage() {
     setPendingMove(null);
     setPanel({ kind: 'access', target: { kind: 'role', roleId }, ...(module ? { module } : {}) });
   });
+  /** Task_36: a commission path drawn from the left point of a role to a role. */
+  const commissionDrag = useCommissionDrag((fromRoleId, toRoleId) => {
+    focusPending.current = true;
+    setPanel(null);
+    setSelectedModule(null);
+    setSelectedRoleId(fromRoleId);
+    if (!toRoleId) return;
+    void api.createCommissionPath({ fromRoleId, toRoleId }).then((reply) => {
+      if (reply.ok) setPaths(reply.data.paths);
+    });
+  });
+  const setPaths = (paths: CommissionPathView[]) =>
+    setLoad((current) => (current.status === 'ready' ? { ...current, paths } : current));
   const { state: session } = useSession();
   const viewerId = session.status === 'authenticated' ? session.session.actor.id : '';
   const detailRef = useRef<HTMLElement>(null);
   const focusPending = useRef(false);
 
   const reload = useCallback(async () => {
-    const [chart, actors, own, roles, summary] = await Promise.all([
+    const [chart, actors, own, roles, summary, commissions] = await Promise.all([
       api.getOrgChart(),
       api.listActors(),
       api.getOwnPermissions(),
       api.getRoles(),
       api.getTaskSummary(),
+      api.getCommissions(),
     ]);
     if (!chart.ok || !actors.ok || !own.ok) return setLoad({ status: 'error' });
     // Budgets are extra: without the right or on a failure the chart shows without them.
@@ -215,6 +233,7 @@ export function OrganizationPage() {
       period: costs?.ok ? costs.data.period : null,
       roles: roles.ok ? roles.data : null,
       openTasks: summary.ok ? summary.data.open : null,
+      paths: commissions.ok ? commissions.data.paths : [],
     });
   }, []);
 
@@ -524,6 +543,11 @@ export function OrganizationPage() {
                       setSelectedRoleId(roleId);
                       if (selectedId) navigate('/organization');
                     },
+                    commissions: {
+                      paths: load.status === 'ready' ? load.paths : [],
+                      drag: commissionDrag.drag,
+                      onStartDrag: commissionDrag.start,
+                    },
                     modules: {
                       view: roles,
                       selection: {
@@ -765,6 +789,20 @@ export function OrganizationPage() {
             focusPending.current = true;
             navigate(`/organization/${actorId}`);
           }}
+          commissions={
+            <CommissionSection
+              role={selectedRole}
+              roles={roles}
+              actors={actors}
+              paths={load.status === 'ready' ? load.paths : []}
+              viewer={{
+                id: viewerId,
+                roleId: roleOf.get(viewerId)?.id ?? null,
+                isCeo: roleOf.get(viewerId)?.isCeo ?? false,
+              }}
+              onPaths={(view) => setPaths(view.paths)}
+            />
+          }
         />
       );
     }

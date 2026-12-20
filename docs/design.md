@@ -526,6 +526,15 @@ Umgesetzt nach Entwurf 3 (`knoten.html#chat`, `#chat-offen`). Bildvergleiche des
 - **Knoten „Aufgaben“:** Unterzeile „n offen“ (eigene offene Aufgaben); im Seitenfeld oben „Meine Aufgaben“ mit Links und „Alle Aufgaben“, darunter wie bei jedem Modul, wer Zugriff hat.
 - **Abweichung:** Chat und Aufgaben bleiben in der Navigation (der abgenommene Entwurf zeigt sie dort weiterhin; der Task-Text wollte sie entfernen). Keine Einstellung „Basis-Chat“ am Unternehmen: Die Regel ist fest (Aufarbeitung, Abschnitt 5).
 
+### Umsetzung Task_36: Beauftragungswege
+
+Umgesetzt nach Entwurf 3 (`knoten.html#beauftragen`). Bildvergleiche des Organigramms neu erzeugt (Vollmacht des Nutzers vom 20.12.2026).
+
+- **Pfeile:** 2px `actor-agent-fg` mit Pfeilspitze, vom linken Rand einer Rolle zum linken Rand der Zielrolle, nach links ausgebogen; „untereinander“ als Schleife an derselben Rolle. Ohne Auswahl alle Wege, mit Auswahl einer Rolle nur deren Wege.
+- **Ziehen:** linker Punkt der Rolle (12px, Rand `actor-agent-fg`, nur für wer Rollen verwaltet); gestrichelte Vorschau; die Zielrolle hebt sich wie ein Modul hervor. Loslassen verknüpft den Weg sofort.
+- **Seitenfeld der Rolle:** nach den Rechten „Darf beauftragen“ (Zielrolle, darunter Stellen der Zielrolle oder „untereinander“ oder „Sonderweg für …“, „· Aufgaben, Nachrichten“, Entfernen), Hinweis zum Ziehen, Formular „Weg zur Rolle“ und „Gilt für“ (alle Stellen oder eine Person: Sonderweg); „Beauftragen“ (Aufgabe, Ziel, „Aufgabe geben“), wenn ein Weg des Betrachters zur Rolle führt; „Zuletzt“ mit Plaketten Angeboten, In Arbeit (`badge-info`), Wartet auf Freigabe (`badge-warning`), Erledigt (`badge-ok`), Gesendet, Beantwortet; Hinweis „Personal entscheidet immer ein Mensch …“.
+- **Abweichung:** Die Pfeile tragen keine Beschriftung (der Entwurf zeigt keine). Sonderwege werden nicht als Pfeil gezeichnet, nur im Seitenfeld genannt.
+
 ## Kontraste (gemessen, WCAG 2.1)
 
 Text mindestens 4,5:1, Bedienelemente, Fokusrahmen und Symbole mindestens 3:1. Alle Paare erfüllen AA in beiden Schemata.

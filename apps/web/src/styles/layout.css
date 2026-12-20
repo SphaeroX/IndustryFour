@@ -216,6 +216,14 @@ a.link { color: var(--accent-text); font-weight: 500; }
 .org-chat-panel { display: flex; flex-direction: column; gap: var(--space-3); }
 .org-chat-messages { display: flex; flex-direction: column; gap: var(--space-3); max-height: 300px; overflow: auto; }
 .org-chat-panel .chat-compose { padding: 0; border-top: 0; }
+/* Beauftragungswege (Task_36, Entwurf knoten.html#beauftragen): lila Pfeile (actor-agent-fg) links an der Rollenspalte, Schleife „untereinander“; linker Punkt der Rolle zum Ziehen; Ziel beim Ziehen wie ein Modul hervorgehoben. */
+.org-commissionlines { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; }
+.org-commission { fill: none; stroke: var(--actor-agent-fg); stroke-width: 2; }
+.org-commission.is-preview { stroke-dasharray: 5 4; }
+.org-commission-head { fill: var(--actor-agent-fg); }
+.org-port-commission { margin: 0; border-color: var(--actor-agent-fg); cursor: crosshair; }
+.org-port-commission:hover, .org-port-commission:focus-visible { border-color: var(--accent); outline: none; box-shadow: 0 0 0 3px var(--focus-ring); }
+.org-rolecard.is-drop-target { border-color: var(--accent); box-shadow: 0 0 0 3px var(--focus-ring); }
 .position { display: grid; gap: var(--space-2); padding: var(--space-3) var(--space-4); text-align: left; font: inherit; color: inherit; width: 100%; box-sizing: border-box; }
 .position[aria-current="true"] { background: var(--surface-selected); border-color: var(--accent); }
 .position-head { display: flex; align-items: center; gap: var(--space-3); min-width: 0; }

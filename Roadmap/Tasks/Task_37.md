@@ -73,6 +73,7 @@ Der Task gilt erst als fertig, wenn alle Punkte erfüllt und durch Tests oder ei
 
 Taskspezifische Informationen während der Arbeit hier festhalten. Taskübergreifendes gehört in `Roadmap/README.md`.
 - 20.12.2026 (aus Task_34): Die Fläche nimmt rechts weitere Spalten über `extra` auf (`CanvasExtra.render(origin, chart, tools)`), `revealExtra` schiebt eine gewählte Spalte neben das Seitenfeld. Linien zwischen Knoten zeichnet die Modulspalte als SVG mit `data-line`; das Ziehen einer Linie macht `useAccessDrag` (`pages/org-modules.tsx`), wiederverwendbar für Ziel → Stelle.
+- 20.12.2026 (aus Task_36): Ein zweites Ziehen zwischen Knoten gibt es als `useCommissionDrag` (`pages/org-commissions.tsx`): Ziel ist ein Element mit `data-role-id`; für Ziel → Stelle ein eigenes Datenattribut nehmen. Ziele kennt bisher `goals` (nur Titel, Task_07); Aufgaben über einen Beauftragungsweg verlangen ein Ziel (`task.commission`), Unterziele müssen dort auswählbar bleiben.
 
 ## Abschluss-Checkliste
 

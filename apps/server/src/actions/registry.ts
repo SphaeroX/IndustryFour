@@ -60,6 +60,7 @@ import { grantPermissionAction } from '../permissions/actions/grant-permission.t
 import { revokePermissionAction } from '../permissions/actions/revoke-permission.ts';
 import { ROLE_ACTIONS } from '../permissions/actions/role-actions.ts';
 import { MODULE_ACCESS_ACTIONS } from '../permissions/actions/module-access-actions.ts';
+import { COMMISSION_ACTIONS } from '../tasks/actions/commission-actions.ts';
 import { createTenantAction } from '../tenants/actions/create-tenant.ts';
 import { createGoalAction } from '../goals/actions/create-goal.ts';
 import { assignTaskAction } from '../tasks/actions/assign-task.ts';
@@ -133,6 +134,8 @@ export function buildActionCatalog(
   // Task_33: roles.
   for (const action of ROLE_ACTIONS) catalog.register(action);
   for (const action of MODULE_ACCESS_ACTIONS) catalog.register(action);
+  // Task_36: commission paths and commissioning along them.
+  for (const action of COMMISSION_ACTIONS) catalog.register(action);
   catalog.register(createGoalAction);
   catalog.register(createTaskTypeAction);
   catalog.register(createTaskAction);

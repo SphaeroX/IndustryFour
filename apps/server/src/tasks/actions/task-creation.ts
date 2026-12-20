@@ -1,11 +1,13 @@
 import { randomUUID } from 'node:crypto';
 import {
+  chainTooDeep,
+  commissionChainDepth,
   GENERAL_TASK_TYPE,
   nextRecipient,
   type CreateTaskInput,
   type FieldErrorCode,
 } from '@industryfour/core';
-import { InvalidInputError, type ActionContext } from '../../actions/catalog.ts';
+import { ActionDeniedError, InvalidInputError, type ActionContext } from '../../actions/catalog.ts';
 import { listOrgUnits } from '../../actors/actor-repository.ts';
 import { tasks } from '../../db/schema.ts';
 import { findProject } from '../../projects/project-repository.ts';
@@ -17,7 +19,16 @@ import { chainMembers, findTaskType, listGoals, orderedCandidates } from '../tas
  * into a task. Both run the same checks: type, goal, place and somebody who can
  * take it. The calling action records `task.created` and asks for `task.assign`.
  */
-export async function insertTask(ctx: ActionContext, input: CreateTaskInput): Promise<string> {
+export async function insertTask(
+  ctx: ActionContext,
+  input: CreateTaskInput,
+  /** Task_36: a task along a commission path goes to the holders of the role. */
+  commission?: { toRoleId: string },
+): Promise<string> {
+  // Task_36: a task an agent gives during a run is one link longer than the
+  // chain that woke the run; agents that keep commissioning each other end here.
+  const chainDepth = commissionChainDepth(ctx.actor.kind, ctx.run);
+  if (chainTooDeep(chainDepth)) throw new ActionDeniedError('chain_too_deep');
   const errors: Record<string, FieldErrorCode> = {};
   const typeCode = input.typeCode ?? GENERAL_TASK_TYPE;
   const type = await findTaskType(ctx.scope, typeCode);
@@ -56,11 +67,16 @@ export async function insertTask(ctx: ActionContext, input: CreateTaskInput): Pr
           ctx.scope,
           {
             rule: type.rule,
-            orgUnitId: type.orgUnitId ?? orgUnitId,
-            roleTitle: type.roleTitle,
+            orgUnitId: commission ? null : (type.orgUnitId ?? orgUnitId),
+            roleTitle: commission ? null : type.roleTitle,
+            ...(commission ? { roleId: commission.toRoleId } : {}),
           },
           creatorId,
         );
+  // Task_36: nobody of the role can take it: refuse instead of going up the line.
+  if (commission && candidateIds.length === 0) {
+    throw new InvalidInputError({ toRoleId: 'no_candidate' });
+  }
   // Nobody at all who could take it: refuse instead of leaving an orphan.
   if (!nextRecipient({ candidateIds, askedIds: [], creatorId, members })) {
     throw new InvalidInputError({ assigneeId: 'no_candidate' });
@@ -88,6 +104,8 @@ export async function insertTask(ctx: ActionContext, input: CreateTaskInput): Pr
     documentation: null,
     createdAt: now,
     updatedAt: now,
+    commissionRoleId: commission?.toRoleId ?? null,
+    chainDepth,
   });
   await ctx.record({
     name: 'task.created',
@@ -101,6 +119,8 @@ export async function insertTask(ctx: ActionContext, input: CreateTaskInput): Pr
       orgUnitId,
       direct: input.assigneeId !== undefined,
       dueOn: input.dueOn ?? null,
+      ...(commission ? { commissionRoleId: commission.toRoleId } : {}),
+      ...(chainDepth > 0 ? { chainDepth } : {}),
     },
     details: {
       title: input.title,

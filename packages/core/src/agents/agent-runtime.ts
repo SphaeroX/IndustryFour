@@ -46,7 +46,8 @@ export const AGENT_FORBIDDEN_TOOLS = [
   'approval_rule.create',
   'standing_approval.create',
   'standing_approval.revoke',
-  'actor.create',
+  // Task_36: `actor.create` is no longer here: an HR agent prepares a hiring,
+  // which always ends in an approval of class "personnel" for a human.
   'actor.deactivate',
   'actor.move',
   'tenant.update',
@@ -76,6 +77,9 @@ export const DEFAULT_AGENT_TOOLS = [
   'message.send',
   'message.read',
   'agent_memory.write',
+  // Task_36: tasks and messages to another role, only along a commission path.
+  'task.commission',
+  'message.commission',
 ] as const;
 
 /**
@@ -126,6 +130,8 @@ export const SELECTABLE_AGENT_TOOLS = [
   'document.create',
   'document.write_version',
   'document.submit',
+  // Task_36: preparing a hiring (always an approval of class "personnel").
+  'actor.create',
 ] as const;
 
 export interface ToolTraits {

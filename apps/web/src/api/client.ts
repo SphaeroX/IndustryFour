@@ -30,6 +30,7 @@ import type {
   OrgUnitView,
   OwnPermissionsView,
   RolesView,
+  CommissionsView,
   RoleScopeMode,
   AccessLevel,
   ModuleCode,
@@ -436,6 +437,22 @@ export const api = {
       reason?: string;
     },
   ) => request<RolesView>('POST', `/api/actors/${encodeURIComponent(actorId)}/access`, input),
+  /** Task_36: commission paths between roles; tasks and messages along them. */
+  getCommissions: (roleId?: string) =>
+    request<CommissionsView>(
+      'GET',
+      `/api/commissions${roleId ? `?roleId=${encodeURIComponent(roleId)}` : ''}`,
+    ),
+  createCommissionPath: (input: { fromRoleId?: string; fromActorId?: string; toRoleId: string }) =>
+    request<CommissionsView>('POST', '/api/commission-paths', input),
+  deleteCommissionPath: (id: string) =>
+    request<CommissionsView>('POST', `/api/commission-paths/${encodeURIComponent(id)}/delete`),
+  commissionTask: (input: {
+    toRoleId: string;
+    title: string;
+    goalId: string;
+    description?: string;
+  }) => request<{ id: string; assigneeId: string | null }>('POST', '/api/commissions/tasks', input),
 };
 
 function changeInput(permission: string, scope: Scope) {

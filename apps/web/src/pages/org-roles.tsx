@@ -1,8 +1,9 @@
-import { useState, type FormEvent, type RefObject } from 'react';
+import { useState, type FormEvent, type ReactNode, type RefObject } from 'react';
 import { BadgeCheck, Lock, Plus, X } from 'lucide-react';
 import {
   ROLE_SCOPE_MODES,
   type ActorView,
+  type CommissionPathView,
   type RoleScopeMode,
   type RoleView,
   type RolesView,
@@ -14,6 +15,7 @@ import { useI18n, type I18n } from '../i18n/i18n.tsx';
 import { plural } from '../lib/org-chart.ts';
 import { roleLabelKey } from '../lib/rights.ts';
 import type { CanvasExtra } from './org-canvas.tsx';
+import { CommissionMarker, commissionArrows, type CommissionDrag } from './org-commissions.tsx';
 import { fieldErrorText } from './field-errors.ts';
 import { FormPanel, useSave } from './org-forms.tsx';
 import {
@@ -62,6 +64,16 @@ export interface RoleLaneProps {
     /** The point of a role pressed with the keyboard: the form without a module. */
     onKeyLink: (roleId: string) => void;
   };
+  /** Task_36: commission paths as arrows on the left; the left point draws a new one. */
+  commissions?: {
+    paths: readonly CommissionPathView[];
+    drag: CommissionDrag | null;
+    onStartDrag: (
+      roleId: string,
+      from: { x: number; y: number },
+      worldPoint: (x: number, y: number) => { x: number; y: number },
+    ) => void;
+  };
 }
 
 /** Space between the role column and the module column (room for the labels). */
@@ -102,6 +114,15 @@ export function roleLane(props: RoleLaneProps): CanvasExtra {
               ];
             })
           : [];
+      const commissions = props.commissions;
+      const leftPoint = (roleId: string) => {
+        const index = roles.findIndex((role) => role.id === roleId);
+        return index < 0 ? null : { x: origin.x, y: yOf(index) + ROLE_HEIGHT / 2 };
+      };
+      const arrows = commissions
+        ? commissionArrows(commissions.paths, leftPoint, props.selectedRoleId)
+        : [];
+      const drawing = commissions?.drag ?? null;
       const anchors = {
         role: (roleId: string) => {
           const index = roles.findIndex((role) => role.id === roleId);
@@ -118,6 +139,24 @@ export function roleLane(props: RoleLaneProps): CanvasExtra {
               anchors={anchors}
               drag={modules.drag}
             />
+          ) : null}
+          {arrows.length > 0 || drawing ? (
+            <svg
+              className="org-commissionlines"
+              width={origin.x + ROLE_WIDTH}
+              height={Math.max(chart.height, height)}
+              aria-hidden="true"
+              focusable="false"
+            >
+              <CommissionMarker />
+              {arrows}
+              {drawing ? (
+                <path
+                  className="org-commission is-preview"
+                  d={`M ${drawing.from.x} ${drawing.from.y} L ${drawing.to.x} ${drawing.to.y}`}
+                />
+              ) : null}
+            </svg>
           ) : null}
           {lines.length > 0 ? (
             <svg
@@ -145,7 +184,8 @@ export function roleLane(props: RoleLaneProps): CanvasExtra {
                 type="button"
                 className={`org-node org-rolecard${role.fixed ? ' is-fixed' : ''}${
                   role.id === props.selectedRoleId ? ' is-selected' : ''
-                }`}
+                }${drawing?.over === role.id ? ' is-drop-target' : ''}`}
+                data-role-id={role.id}
                 style={{ left: origin.x, top: yOf(index), width: ROLE_WIDTH, height: ROLE_HEIGHT }}
                 aria-pressed={role.id === props.selectedRoleId}
                 data-role={role.code ?? role.id}
@@ -163,6 +203,32 @@ export function roleLane(props: RoleLaneProps): CanvasExtra {
               </button>
             );
           })}
+          {commissions && view.mayManage
+            ? roles.map((role, index) =>
+                role.fixed ? null : (
+                  <button
+                    key={`commission-${role.id}`}
+                    type="button"
+                    className="org-node org-port org-port-commission"
+                    style={{ left: origin.x - 6, top: yOf(index) + ROLE_HEIGHT / 2 - 6 }}
+                    aria-label={i18n.t('commission.port', { role: roleName(i18n, role) })}
+                    onPointerDown={(event) => {
+                      event.preventDefault();
+                      event.stopPropagation();
+                      commissions.onStartDrag(
+                        role.id,
+                        { x: origin.x, y: yOf(index) + ROLE_HEIGHT / 2 },
+                        tools.worldPoint,
+                      );
+                    }}
+                    onClick={(event) => {
+                      // A key selects the role: its side panel links paths by form.
+                      if (event.detail === 0) props.onSelect(role.id);
+                    }}
+                  />
+                ),
+              )
+            : null}
           {modules && view.mayManage
             ? roles.map((role, index) =>
                 role.fixed ? null : (
@@ -205,6 +271,8 @@ export interface RoleDetailProps {
   panelRef: RefObject<HTMLElement | null>;
   onChanged: (view: RolesView) => void;
   onSelectActor: (actorId: string) => void;
+  /** Task_36: "Darf beauftragen" and "Zuletzt" (paths and commissions of the role). */
+  commissions?: ReactNode;
 }
 
 /** Inspector of a role: its rights (add, remove), its positions. */
@@ -215,6 +283,7 @@ export function RoleDetail({
   panelRef,
   onChanged,
   onSelectActor,
+  commissions,
 }: RoleDetailProps) {
   const i18n = useI18n();
   const { t } = i18n;
@@ -365,6 +434,7 @@ export function RoleDetail({
       ) : !view.mayManage && !role.fixed ? (
         <p className="field-hint">{t('roles.detail.readOnly')}</p>
       ) : null}
+      {commissions}
       <section className="stack" aria-labelledby="org-h-role-members">
         <h3 className="section-title" id="org-h-role-members">
           {t('roles.detail.members')}

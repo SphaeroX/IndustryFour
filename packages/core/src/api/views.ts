@@ -159,6 +159,9 @@ export interface ApiError {
 
 /** Refusals whose reason the API names (Task_16): they say what to do instead. */
 export const EXPLAINED_DENIALS = [
+  // Task_36: no commission path leads to the role; a chain of agents at its limit.
+  'no_commission_path',
+  'chain_too_deep',
   'own_document',
   'room_reply_limit',
   // Task_17: why the simulation clock does not start or step.

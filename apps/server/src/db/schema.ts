@@ -214,6 +214,20 @@ export const tasks = pgTable('tasks', {
   createdAt: timestamp('created_at', { withTimezone: true }).notNull(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull(),
   createdSeq: bigint('created_seq', { mode: 'number' }).generatedAlwaysAsIdentity(),
+  // Task_36 (0032_commissions.sql): the role a commissioned task went to; the chain of agents.
+  commissionRoleId: uuid('commission_role_id'),
+  chainDepth: integer('chain_depth').notNull().default(0),
+});
+
+/** Commission paths from a role or one person to a role (0032_commissions.sql, Task_36). */
+export const commissionPaths = pgTable('commission_paths', {
+  id: uuid('id').primaryKey(),
+  tenantId: uuid('tenant_id').notNull(),
+  fromRoleId: uuid('from_role_id'),
+  fromActorId: uuid('from_actor_id'),
+  toRoleId: uuid('to_role_id').notNull(),
+  createdBy: uuid('created_by'),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull(),
 });
 
 const ts = (name: string) => timestamp(name, { withTimezone: true });
@@ -491,6 +505,8 @@ export const messages = pgTable('messages', {
   chainDepth: integer('chain_depth').notNull(),
   sentAt: ts('sent_at').notNull(),
   readAt: ts('read_at'),
+  // Task_36 (0032_commissions.sql): the role a message along a commission path went to.
+  commissionRoleId: uuid('commission_role_id'),
   createdSeq: bigint('created_seq', { mode: 'number' }).generatedAlwaysAsIdentity(),
 });
 

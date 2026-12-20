@@ -60,13 +60,13 @@ Task-Testbefehl: `npx vitest run tests/unit/tasks && npx vitest run --project in
 
 Der Task gilt erst als fertig, wenn alle Punkte erfüllt und durch Tests oder einen konkreten Befehl belegt sind:
 
-- [ ] Alle unter „Tests“ genannten Fälle laufen grün.
-- [ ] Im Browser: Weg Teamleiter → HR verknüpfen, Aufgabe an HR geben, im Seitenfeld unter „Zuletzt“ sehen.
-- [ ] Die neu gefasste Entscheidung zu Nachrichten von Agenten steht in `Roadmap/README.md`.
+- [x] Alle unter „Tests“ genannten Fälle laufen grün.
+- [x] Im Browser: Weg Teamleiter → HR verknüpfen, Aufgabe an HR geben, im Seitenfeld unter „Zuletzt“ sehen.
+- [x] Die neu gefasste Entscheidung zu Nachrichten von Agenten steht in `Roadmap/README.md`.
 
 ## Offene Fragen / Annahmen
 
-- Offen: Dürfen Agenten künftig über Beauftragungswege Nachrichten senden? Der Auftrag des Nutzers spricht dafür („dass sie untereinander auch kommunizieren, die Agenten“); die Entscheidung vom 09.12.2026 wird in Schritt 1 neu gefasst.
+- Entschieden am 20.12.2026 (Vollmacht des Nutzers): ja, entlang eines Wegs, nie nach außen; siehe `Roadmap/README.md`. Ursprünglich offen: Dürfen Agenten künftig über Beauftragungswege Nachrichten senden? Der Auftrag des Nutzers spricht dafür („dass sie untereinander auch kommunizieren, die Agenten“); die Entscheidung vom 09.12.2026 wird in Schritt 1 neu gefasst.
 
 ## Notizen zu diesem Task
 
@@ -79,18 +79,18 @@ Taskspezifische Informationen während der Arbeit hier festhalten. Taskübergrei
 
 Reihenfolge und Details stehen in `AGENTS.md`, Abschnitt "Abschluss- und Archivierungs-Workflow".
 
-- [ ] Falls vorhanden: "Research vorab" abgeschlossen und verlinkt
-- [ ] Alle Akzeptanzkriterien erfüllt, Tests liegen permanent in `tests/` und laufen grün
-- [ ] Abschnitt "Erkenntnisse für Folge-Agenten" unten ausgefüllt
-- [ ] Folge-Tasks und `Roadmap/README.md` geprüft und bei Bedarf angepasst
-- [ ] Datei ohne `RUN_` nach `Roadmap/Archiv/` verschoben
+- [x] Falls vorhanden: "Research vorab" abgeschlossen und verlinkt
+- [x] Alle Akzeptanzkriterien erfüllt, Tests liegen permanent in `tests/` und laufen grün
+- [x] Abschnitt "Erkenntnisse für Folge-Agenten" unten ausgefüllt
+- [x] Folge-Tasks und `Roadmap/README.md` geprüft und bei Bedarf angepasst
+- [x] Datei ohne `RUN_` nach `Roadmap/Archiv/` verschoben
 
 ## Erkenntnisse für Folge-Agenten
 
 Vor der Archivierung vom Agenten auszufüllen. Schreibe so, dass ein Agent, der diesen Task nie gesehen hat, davon bei späteren Tasks profitiert:
 
-- **Umgesetzt (und Abweichungen vom Plan):**
-- **Learnings & Stolpersteine:**
-- **Wichtige Entscheidungen und ihre Gründe:**
-- **Auswirkungen auf Folge-Tasks:**
-- **Hinweise zu Tests und Befehlen:**
+- **Umgesetzt (und Abweichungen vom Plan):** Tabelle `commission_paths` (Weg einer Rolle oder Sonderweg einer Person) mit Aktionen und Ereignissen; `task.commission` und `message.commission` entlang eines Wegs, geprüft in `rightsAuthorizer` über die nicht vergebbare Berechtigung `commission.give`; Agenten dürfen zusätzlich `message.send` an eine Stelle der Zielrolle. Kettentiefe auch für Aufgaben (`tasks.chain_depth`). Lila Pfeile links an der Rollenspalte, Ziehen vom linken Punkt, Seitenfeld der Rolle mit „Darf beauftragen“, „Beauftragen“, „Zuletzt“. Aufarbeitung: `docs/research/Task_36-beauftragungswege.md` (kein „Research vorab“ im Task, trotzdem angelegt). Abweichungen: Sonderwege nur im Seitenfeld, nicht als Pfeil; Pfeile ohne Beschriftung.
+- **Learnings & Stolpersteine:** `catalog.check()` läuft ohne Eingabe (vor einer Route und im Test „Berater-Agent kann keine ändernde Aktion“): Ohne Zielrolle erlaubt der Check `commission.give` nur mit irgendeinem Weg; die Routen für Aufträge stehen deshalb auf `anyone` und prüfen erst im Lauf, damit die Antwort `no_commission_path` nennt. Die Überschrift „Aufgabe an <Rolle> geben“ hätte den Rollen-Test (Überschrift mit dem Rollennamen) doppeldeutig gemacht: Überschrift heißt „Beauftragen“.
+- **Wichtige Entscheidungen und ihre Gründe:** Neu gefasste Entscheidung zu Nachrichten von Agenten in `Roadmap/README.md` (Statuszeile und Regel „Beauftragungswege“). `actor.create` ist kein verbotenes Werkzeug mehr: Die Aktion endet für Agenten immer in einer Freigabe der Klasse `personnel`, für die es keine Dauerfreigabe gibt; so bereitet ein HR-Agent vor und ein Mensch entscheidet. Kann niemand der Zielrolle eine Aufgabe annehmen, wird sie abgelehnt statt an der Rolle vorbei zu laufen.
+- **Auswirkungen auf Folge-Tasks:** Task_37 (Ziele): `task.commission` verlangt ein Ziel; Unterziele müssen dort auswählbar sein. `useCommissionDrag` zeigt ein zweites Ziehen zwischen Knoten.
+- **Hinweise zu Tests und Befehlen:** Task-Testbefehl wie oben; die Agenten-Tests nutzen das Testmodell mit `model.script` und `app.agents.tick`. Rollen aus Vorlagen (`roleTemplate: 'teamLead' | 'hr' | 'marketing' | 'projectManager'`) geben die nötigen Rechte; `teamLead` braucht einen Bereich. Bildvergleiche des Organigramms nach Änderungen an der Rollenspalte neu erzeugen (Verfahren wie in Task_34/35).

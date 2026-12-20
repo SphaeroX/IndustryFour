@@ -101,6 +101,7 @@ interface ActorFacts {
   status: string;
   supervisorId: string | null;
   orgUnitId: string | null;
+  roleId: string | null;
   order: number;
 }
 
@@ -114,6 +115,7 @@ async function actorFacts(scope: TenantScope): Promise<ActorFacts[]> {
       status: actors.status,
       supervisorId: actors.supervisorId,
       orgUnitId: actors.orgUnitId,
+      roleId: actors.roleId,
       order: sql<number>`${actors.createdSeq}::int`,
     })
     .from(actors)
@@ -179,7 +181,13 @@ async function workloads(scope: TenantScope): Promise<Map<string, number>> {
  */
 export async function orderedCandidates(
   scope: TenantScope,
-  pool: { rule: TaskTypeView['rule']; orgUnitId: string | null; roleTitle: string | null },
+  pool: {
+    rule: TaskTypeView['rule'];
+    orgUnitId: string | null;
+    roleTitle: string | null;
+    /** Task_36: only holders of this role (a task along a commission path). */
+    roleId?: string;
+  },
   creatorId: string | null,
   /** Task_14: only humans (a message the decision AI could not sort goes to a human). */
   options: { humansOnly?: boolean } = {},
@@ -198,7 +206,8 @@ export async function orderedCandidates(
         canWork.has(actor.id) &&
         (pool.orgUnitId === null ||
           (actor.orgUnitId !== null && isUnitWithin(units, pool.orgUnitId, actor.orgUnitId))) &&
-        (role === null || actor.roleTitle.trim().toLowerCase() === role),
+        (role === null || actor.roleTitle.trim().toLowerCase() === role) &&
+        (pool.roleId === undefined || actor.roleId === pool.roleId),
     )
     .map((actor) => ({
       id: actor.id,

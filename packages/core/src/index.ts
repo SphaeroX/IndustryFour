@@ -24,6 +24,7 @@ export * from './tasks/task-states.ts';
 export * from './tasks/assignment.ts';
 export * from './tasks/task-input.ts';
 export * from './tasks/task-views.ts';
+export * from './tasks/commissions.ts';
 export * from './money/money.ts';
 export * from './approvals/approval-states.ts';
 export * from './approvals/escalation.ts';

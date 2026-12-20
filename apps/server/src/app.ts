@@ -103,7 +103,13 @@ import { loadHolder } from './permissions/permission-repository.ts';
 import type { RouteAccess } from './permissions/route-access.ts';
 import { startInboxSweep } from './inbox/inbox-sweep.ts';
 import { startDeadlineSweep } from './tasks/deadline-sweep.ts';
-import { countOpenAssigned, listGoals, listTaskTypes } from './tasks/task-repository.ts';
+import {
+  countOpenAssigned,
+  findTaskRow,
+  listGoals,
+  listTaskTypes,
+} from './tasks/task-repository.ts';
+import { commissionsView } from './tasks/commission-repository.ts';
 import { taskDetailView, taskListView, taskSetupView } from './tasks/task-views.ts';
 import { createDemoTenant, type DemoTenant, type DemoTenantOptions } from './demo/demo-tenant.ts';
 import { DEMO_LABEL } from './demo/demo-content.ts';
@@ -1209,6 +1215,72 @@ export async function buildApp(options: AppOptions): Promise<App> {
       );
     },
   );
+
+  // Task_36: commission paths between roles; tasks and messages along them.
+  app.get<{ Querystring: { roleId?: string } }>('/api/commissions', anyone, async (request) =>
+    inTenant(db, request, (scope) =>
+      commissionsView(scope, authOf(request).actorId, request.query.roleId ?? null),
+    ),
+  );
+
+  app.post('/api/commission-paths', action('commission_path.create'), async (request, reply) => {
+    const outcome = await runAction(
+      catalog,
+      request,
+      reply,
+      'commission_path.create',
+      request.body,
+    );
+    if (!outcome) return reply;
+    return reply
+      .code(201)
+      .send(
+        await inTenant(db, request, (scope) =>
+          commissionsView(scope, authOf(request).actorId, null),
+        ),
+      );
+  });
+
+  app.post<{ Params: { id: string } }>(
+    '/api/commission-paths/:id/delete',
+    action('commission_path.delete'),
+    async (request, reply) => {
+      const outcome = await runAction(catalog, request, reply, 'commission_path.delete', {
+        pathId: request.params.id,
+      });
+      if (!outcome) return reply;
+      return inTenant(db, request, (scope) =>
+        commissionsView(scope, authOf(request).actorId, null),
+      );
+    },
+  );
+
+  // The run checks the path to the target role and says why it refuses
+  // (`no_commission_path`); a check before the input would only say "forbidden".
+  app.post('/api/commissions/tasks', anyone, async (request, reply) => {
+    const outcome = await runAction<{ taskId: string }>(
+      catalog,
+      request,
+      reply,
+      'task.commission',
+      request.body,
+    );
+    if (!outcome) return reply;
+    const task = await inTenant(db, request, (scope) => findTaskRow(scope, outcome.taskId));
+    return reply.code(201).send({ id: outcome.taskId, assigneeId: task?.assigneeId ?? null });
+  });
+
+  app.post('/api/commissions/messages', anyone, async (request, reply) => {
+    const outcome = await runAction<{ messageId: string; recipientId: string }>(
+      catalog,
+      request,
+      reply,
+      'message.commission',
+      request.body,
+    );
+    if (!outcome) return reply;
+    return reply.code(201).send({ messageId: outcome.messageId, recipientId: outcome.recipientId });
+  });
 
   // Approvals (Task_08): the inbox, the three outcomes, resubmitting, standing approvals.
   app.get('/api/approvals', anyone, async (request) =>

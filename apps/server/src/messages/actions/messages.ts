@@ -1,6 +1,11 @@
 import { randomUUID } from 'node:crypto';
 import { AGENT_LIMITS, s, sendMessageInputSchema, type DataClass } from '@industryfour/core';
-import { ActionDeniedError, defineAction, InvalidInputError } from '../../actions/catalog.ts';
+import {
+  ActionDeniedError,
+  defineAction,
+  InvalidInputError,
+  type ActionContext,
+} from '../../actions/catalog.ts';
 import { inboxOf } from '../../agents/agent-repository.ts';
 import { messagesOfTask } from '../../inbox/inbox-repository.ts';
 import { findTaskRow } from '../../tasks/task-repository.ts';
@@ -34,40 +39,60 @@ export const sendMessageAction = defineAction({
   external: false,
   approval: 'none',
   async handler(ctx, input) {
-    const recipient = await findActorPlace(ctx.scope, input.recipientId);
-    if (!recipient || !recipient.active) throw new InvalidInputError({ recipientId: 'not_found' });
-    const chainDepth = ctx.actor.kind === 'agent' && ctx.run ? ctx.run.chainDepth + 1 : 0;
-    if (chainDepth > AGENT_LIMITS.maxChainDepth) throw new ActionDeniedError('chain_too_deep');
-    const id = randomUUID();
-    await ctx.scope.tx.insert(messages).values({
-      tenantId: ctx.scope.tenantId,
-      id,
-      senderId: ctx.actor.kind === 'system' ? null : ctx.actor.id,
-      recipientId: input.recipientId,
-      taskId: input.taskId ?? null,
-      body: input.body,
-      origin: 'internal',
-      chainDepth,
-      sentAt: ctx.clock.now(),
-    });
-    await ctx.record({
-      subject: { type: 'message', id },
-      dataClass: 'internal',
-      payload: { messageId: id, recipientId: input.recipientId, chainDepth },
-      details: { body: input.body },
-    });
-    if (recipient.kind === 'agent') {
-      ctx.followUp('agent.wake', {
-        agentId: input.recipientId,
-        reason: 'message',
-        messageId: id,
-        chainDepth,
-        ...(input.taskId ? { taskId: input.taskId } : {}),
-      });
-    }
-    return { messageId: id, chainDepth };
+    return deliverMessage(ctx, input);
   },
 });
+
+/**
+ * Stores an internal message and wakes an agent recipient (shared by
+ * `message.send` and, Task_36, `message.commission`). A message an agent
+ * sends during a run is one link longer than the chain that woke it.
+ */
+export async function deliverMessage(
+  ctx: ActionContext,
+  input: { recipientId: string; body: string; taskId?: string | undefined },
+  commission?: { toRoleId: string },
+): Promise<{ messageId: string; chainDepth: number }> {
+  const recipient = await findActorPlace(ctx.scope, input.recipientId);
+  if (!recipient || !recipient.active) throw new InvalidInputError({ recipientId: 'not_found' });
+  const chainDepth = ctx.actor.kind === 'agent' && ctx.run ? ctx.run.chainDepth + 1 : 0;
+  if (chainDepth > AGENT_LIMITS.maxChainDepth) throw new ActionDeniedError('chain_too_deep');
+  const id = randomUUID();
+  await ctx.scope.tx.insert(messages).values({
+    tenantId: ctx.scope.tenantId,
+    id,
+    senderId: ctx.actor.kind === 'system' ? null : ctx.actor.id,
+    recipientId: input.recipientId,
+    taskId: input.taskId ?? null,
+    body: input.body,
+    origin: 'internal',
+    chainDepth,
+    sentAt: ctx.clock.now(),
+    commissionRoleId: commission?.toRoleId ?? null,
+  });
+  await ctx.record({
+    name: 'message.sent',
+    subject: { type: 'message', id },
+    dataClass: 'internal',
+    payload: {
+      messageId: id,
+      recipientId: input.recipientId,
+      chainDepth,
+      ...(commission ? { commissionRoleId: commission.toRoleId } : {}),
+    },
+    details: { body: input.body },
+  });
+  if (recipient.kind === 'agent') {
+    ctx.followUp('agent.wake', {
+      agentId: input.recipientId,
+      reason: 'message',
+      messageId: id,
+      chainDepth,
+      ...(input.taskId ? { taskId: input.taskId } : {}),
+    });
+  }
+  return { messageId: id, chainDepth };
+}
 
 export const readMessagesAction = defineAction({
   name: 'message.read',
