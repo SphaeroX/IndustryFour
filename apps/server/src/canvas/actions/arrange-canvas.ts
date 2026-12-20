@@ -1,4 +1,4 @@
-import { eq } from 'drizzle-orm';
+import { and, eq } from 'drizzle-orm';
 import { arrangeCanvasInputSchema } from '@industryfour/core';
 import { defineAction } from '../../actions/catalog.ts';
 import { canvasPositions } from '../../db/schema.ts';
@@ -10,8 +10,9 @@ import { canvasPositions } from '../../db/schema.ts';
 export const arrangeCanvasAction = defineAction({
   name: 'canvas.arrange',
   description:
-    'Places a node of the shared org chart canvas (company, position, goal, role, module) at x/y, ' +
-    'or with clear: true goes back to the automatic arrangement. Changes no hierarchy.',
+    'Places a node of the shared org chart canvas (company, position, goal, role, module, module ' +
+    'view of a person) at x/y, removes one (remove: true) or with clear: true goes back to the ' +
+    'automatic arrangement. Changes no hierarchy and no rights.',
   input: arrangeCanvasInputSchema,
   permission: 'canvas.arrange',
   events: ['canvas.arranged'],
@@ -22,6 +23,12 @@ export const arrangeCanvasAction = defineAction({
     const tenantId = ctx.scope.tenantId;
     if (input.clear) {
       await ctx.scope.tx.delete(canvasPositions).where(eq(canvasPositions.tenantId, tenantId));
+    } else if (input.remove) {
+      await ctx.scope.tx
+        .delete(canvasPositions)
+        .where(
+          and(eq(canvasPositions.tenantId, tenantId), eq(canvasPositions.nodeKey, input.key!)),
+        );
     } else {
       const values = {
         x: input.x!,
@@ -40,7 +47,11 @@ export const arrangeCanvasAction = defineAction({
     await ctx.record({
       subject: { type: 'tenant', id: tenantId },
       dataClass: 'internal',
-      payload: input.clear ? { clear: true } : { key: input.key!, x: input.x!, y: input.y! },
+      payload: input.clear
+        ? { clear: true }
+        : input.remove
+          ? { key: input.key!, remove: true }
+          : { key: input.key!, x: input.x!, y: input.y! },
     });
     return {};
   },

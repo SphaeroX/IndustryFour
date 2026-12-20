@@ -40,6 +40,8 @@ export interface GoalDrag {
   to: { x: number; y: number };
   /** The position under the pointer. */
   over: string | null;
+  /** Task_40: the goal under the pointer (the line makes it the parent). */
+  overGoal?: string | null;
 }
 
 export interface GoalLaneProps {
@@ -206,7 +208,7 @@ export function goalLane(props: GoalLaneProps): CanvasExtra {
                 type="button"
                 className={`org-node org-goal is-${goal.state}${
                   goal.id === props.selectedGoalId ? ' is-selected' : ''
-                }`}
+                }${props.drag?.overGoal === goal.id ? ' is-drop-target' : ''}`}
                 data-goal-id={goal.id}
                 data-depth={goal.depth}
                 data-place={`goal:${goal.id}`}
@@ -277,11 +279,17 @@ export function goalLane(props: GoalLaneProps): CanvasExtra {
  * a goal, release over a position (`data-node`). A click without moving selects
  * the goal (the keyboard way: its side panel links by form).
  */
-export function useGoalDrag(onDrop: (goalId: string, actorId: string | null) => void) {
+export function useGoalDrag(
+  onDrop: (goalId: string, actorId: string | null) => void,
+  /** Task_40: the line ended on another goal: it becomes the parent. */
+  onGoal?: (goalId: string, parentId: string) => void,
+) {
   const [drag, setDrag] = useState<GoalDrag | null>(null);
   const moved = useRef(false);
   const dropRef = useRef(onDrop);
   dropRef.current = onDrop;
+  const goalRef = useRef(onGoal);
+  goalRef.current = onGoal;
   const toWorld = useRef<((x: number, y: number) => { x: number; y: number }) | null>(null);
 
   useEffect(() => {
@@ -291,17 +299,27 @@ export function useGoalDrag(onDrop: (goalId: string, actorId: string | null) => 
         .elementFromPoint(event.clientX, event.clientY)
         ?.closest('[data-node]')
         ?.getAttribute('data-node') ?? null;
+    const goalAt = (event: PointerEvent) => {
+      const found = document
+        .elementFromPoint(event.clientX, event.clientY)
+        ?.closest('[data-goal-id]')
+        ?.getAttribute('data-goal-id');
+      return found && found !== drag.goalId && goalRef.current ? found : null;
+    };
     const move = (event: PointerEvent) => {
       moved.current = true;
       const point = toWorld.current!(event.clientX, event.clientY);
       const over = overAt(event);
-      setDrag((current) => (current ? { ...current, to: point, over } : current));
+      const overGoal = goalAt(event);
+      setDrag((current) => (current ? { ...current, to: point, over, overGoal } : current));
     };
     const up = (event: PointerEvent) => {
       const over = overAt(event);
+      const overGoal = goalAt(event);
       const goalId = drag.goalId;
       setDrag(null);
-      if (over && moved.current) dropRef.current(goalId, over);
+      if (overGoal && moved.current) goalRef.current!(goalId, overGoal);
+      else if (over && moved.current) dropRef.current(goalId, over);
       else if (!moved.current) dropRef.current(goalId, null);
     };
     window.addEventListener('pointermove', move);

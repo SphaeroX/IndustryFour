@@ -60,8 +60,8 @@ Task-Testbefehl: `npx vitest run tests/unit/web/org-suggestions.test.ts && npx v
 
 Der Task gilt erst als fertig, wenn alle Punkte erfüllt und durch Tests oder einen konkreten Befehl belegt sind:
 
-- [ ] Alle unter „Tests“ genannten Fälle laufen grün.
-- [ ] Im Browser: am offenen Punkt unter dem CEO eine vorgeschlagene Agenten-Vorlage wählen; einer Teamleitung per Linie die Rolle geben; an einer Person die Ansicht „Aufgaben“ anhängen und per Linie mit Einzelrechten verknüpfen.
+- [x] Alle unter „Tests“ genannten Fälle laufen grün.
+- [x] Im Browser: am offenen Punkt unter dem CEO eine vorgeschlagene Agenten-Vorlage wählen; einer Teamleitung per Linie die Rolle geben; an einer Person die Ansicht „Aufgaben“ anhängen und per Linie mit Einzelrechten verknüpfen.
 
 ## Offene Fragen / Annahmen
 
@@ -71,22 +71,25 @@ Der Task gilt erst als fertig, wenn alle Punkte erfüllt und durch Tests oder ei
 
 Taskspezifische Informationen während der Arbeit hier festhalten. Taskübergreifendes gehört in `Roadmap/README.md`.
 
+- Fälle der Testliste und wo sie belegt sind: Vorschläge ohne Kette darüber und ohne inaktive Stellen (`tests/unit/web/org-suggestions.test.ts`); Rolle per Linie mit Rückfrage und bisheriger Rolle (`tests/e2e/org-linking.spec.ts`; Ereignis mit Urheber der Aktion `actor.assign_role` seit Task_33 in `tests/integration/permissions/roles.test.ts`); Ziel unter Ziel (`org-linking.spec.ts`; Zyklus abgelehnt in `tests/integration/goals/goals.test.ts`); zwei Ansichten an einer Person, Sonderrecht nur für diese Person, Ansichten nur in der eigenen Firma (`tests/integration/organization/module-views.test.ts`); Delegationsregel unverändert (`tests/integration/permissions/module-access.test.ts`).
+- Läufe am 20.12.2026: Unit 119 Dateien / 1078 Tests grün; Integration Organisation und Ziele 15 grün; Organigramm-Abläufe im Browser 39 grün (Mobile-Fälle mit Linien übersprungen); Bildvergleich Organigramm nur die 8 bekannten `org-chart-error`-Fälle; Lint und Typprüfung sauber.
+
 ## Abschluss-Checkliste
 
 Reihenfolge und Details stehen in `AGENTS.md`, Abschnitt "Abschluss- und Archivierungs-Workflow".
 
-- [ ] Falls vorhanden: "Research vorab" abgeschlossen und verlinkt
-- [ ] Alle Akzeptanzkriterien erfüllt, Tests liegen permanent in `tests/` und laufen grün
-- [ ] Abschnitt "Erkenntnisse für Folge-Agenten" unten ausgefüllt
-- [ ] Folge-Tasks und `Roadmap/README.md` geprüft und bei Bedarf angepasst
-- [ ] Datei ohne `RUN_` nach `Roadmap/Archiv/` verschoben
+- [x] Falls vorhanden: "Research vorab" abgeschlossen und verlinkt
+- [x] Alle Akzeptanzkriterien erfüllt, Tests liegen permanent in `tests/` und laufen grün
+- [x] Abschnitt "Erkenntnisse für Folge-Agenten" unten ausgefüllt
+- [x] Folge-Tasks und `Roadmap/README.md` geprüft und bei Bedarf angepasst
+- [x] Datei ohne `RUN_` nach `Roadmap/Archiv/` verschoben
 
 ## Erkenntnisse für Folge-Agenten
 
 Vor der Archivierung vom Agenten auszufüllen. Schreibe so, dass ein Agent, der diesen Task nie gesehen hat, davon bei späteren Tasks profitiert:
 
-- **Umgesetzt (und Abweichungen vom Plan):**
-- **Learnings & Stolpersteine:**
-- **Wichtige Entscheidungen und ihre Gründe:**
-- **Auswirkungen auf Folge-Tasks:**
-- **Hinweise zu Tests und Befehlen:**
+- **Umgesetzt (und Abweichungen vom Plan):** Klick auf den offenen Punkt unter einer Stelle zeigt Vorschläge (Neue Person, alle Agenten-Vorlagen, Stellen zum Unterordnen); Linie Stelle → Rolle mit Rückfrage „Rolle geben?“; Linie Ziel → Ziel hängt um (Hinweisleiste über der Fläche); Modul-Ansichten an Personen über das Menü der Stelle, gespeichert als Knoten `view:<Stelle>.<Modul>` der Anordnung, Klick öffnet „Zugriff auf <Modul>“ der Person, Menü der Ansicht: Zugriff einstellen, Ansicht entfernen. **Abweichungen:** keine eigene Migration für Ansichten (sie sind Positionen der Anordnung aus Task_38, Aktion `canvas.arrange` mit neuer Option `remove`); der Zugriff öffnet im Seitenfeld statt in einem Popup an der Linie (Task_42 bringt die Popups); die Vorschläge bieten alle Vorlagen, den Bereich prüft das Einstellen; die Linie geht nur Stelle → Rolle, nicht umgekehrt.
+- **Learnings & Stolpersteine:** Der Punkt unter einer Stelle darf ohne Rechte nicht erscheinen (Test „without the right there are no points“): `onPortClick` nur mit `actor.create` oder `actor.move` übergeben. `CanvasMenu` ist jetzt allgemein (`{ id, label }`), die Seite beschriftet; i18n-Schlüssel ohne Bindestrich (`remove_view`).
+- **Wichtige Entscheidungen und ihre Gründe:** Ansichten sind reine Anzeige (Annahme des Tasks) und liegen deshalb dort, wo auch Positionen liegen: gemeinsam mit `canvas.arrange`, sonst in der eigenen Ansicht. Rechte bleiben ausschließlich in Rollen und Sonderrechten. Jede Verknüpfung fragt vor dem Schreiben (Rolle, Unterordnen) oder ist ohne Folgen rückgängig (Ziel umhängen).
+- **Auswirkungen auf Folge-Tasks:** Task_42 kann die Rückfragen (Unterordnen, Rolle) und das Zugriffsformular als Popup an der Linie zeigen; `OpenMenu` der Seite nimmt beliebige Einträge. Task_43 kann am offenen Punkt der CEO-Stelle die Teamleitungen per Vorlage einstellen.
+- **Hinweise zu Tests und Befehlen:** `tests/e2e/org-linking.spec.ts` läuft nur am Desktop (Linien mit der Maus); Linien zieht der Test mit `page.mouse` von `.org-port-out` (Stelle) bzw. dem Punkt des Ziels („Verantwortliche Stelle für … ziehen“) zur Mitte des Ziels.

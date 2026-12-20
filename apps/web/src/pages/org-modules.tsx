@@ -22,6 +22,7 @@ import {
   ROLE_SCOPE_MODES,
   type AccessLevel,
   type ActorView,
+  type CanvasPoint,
   type ModuleCode,
   type OrgUnitView,
   type RoleScopeMode,
@@ -33,6 +34,7 @@ import { api } from '../api/client.ts';
 import { SelectField, TextField } from '../components/fields.tsx';
 import { useI18n, type I18n } from '../i18n/i18n.tsx';
 import type { ChartLayout } from '../lib/org-layout.ts';
+import { moduleViewsOf } from '../lib/org-suggestions.ts';
 import {
   accessLines,
   moduleHolders,
@@ -675,4 +677,81 @@ export function ModuleDetail(props: ModuleDetailProps) {
       </section>
     </aside>
   );
+}
+
+/** Task_40: size of a module view next to a person. */
+export const VIEW_WIDTH = 176;
+export const VIEW_HEIGHT = 44;
+
+/**
+ * Task_40: module views hang at a person (each exactly one module, several
+ * per person). They are nodes of the arrangement (`view:<actor>.<module>`):
+ * a dashed line from the person's right edge, a click opens the access popup
+ * of the person for this module. A view of a person not shown is not drawn.
+ */
+export function ModuleViews(props: {
+  positions: ReadonlyMap<string, CanvasPoint>;
+  actors: readonly { id: string; displayName: string }[];
+  chart: ChartLayout;
+  place: (key: string, x: number, y: number) => CanvasPoint;
+  onOpen: (actorId: string, module: ModuleCode) => void;
+}) {
+  const i18n = useI18n();
+  const shown = new Set(props.chart.nodes.keys());
+  const views = moduleViewsOf(props.positions, shown);
+  if (views.length === 0) return null;
+  const items = views.map((view) => {
+    const at = props.place(view.key, view.x, view.y);
+    const person = props.chart.nodes.get(view.actorId)!;
+    return { ...view, at, person };
+  });
+  return (
+    <>
+      <svg className="org-viewlinks" aria-hidden="true">
+        {items.map((item) => (
+          <path
+            key={item.key}
+            className="org-viewlink"
+            d={sideLink(
+              { x: item.person.x + item.person.width, y: item.person.y + item.person.height / 2 },
+              { x: item.at.x, y: item.at.y + VIEW_HEIGHT / 2 },
+            )}
+          />
+        ))}
+      </svg>
+      {items.map((item) => {
+        const Icon = MODULE_ICONS[item.module];
+        const name = props.actors.find((actor) => actor.id === item.actorId)?.displayName ?? '';
+        return (
+          <button
+            key={item.key}
+            type="button"
+            className="org-node org-view"
+            data-place={item.key}
+            data-view={item.key}
+            style={{ left: item.at.x, top: item.at.y, width: VIEW_WIDTH, height: VIEW_HEIGHT }}
+            aria-label={i18n.t('canvas.view.label', {
+              module: moduleName(i18n, item.module),
+              name,
+            })}
+            onClick={() => props.onOpen(item.actorId, item.module)}
+          >
+            <span className="org-module-icon org-module-icon-sm" aria-hidden="true">
+              <Icon className="icon" />
+            </span>
+            <span className="org-module-text">
+              <span className="org-module-title">{moduleName(i18n, item.module)}</span>
+              <span className="org-view-of">{i18n.t('canvas.view.of', { name })}</span>
+            </span>
+          </button>
+        );
+      })}
+    </>
+  );
+}
+
+/** Task_40: a soft curve from the right edge of a person to the left edge of a view. */
+export function sideLink(from: { x: number; y: number }, to: { x: number; y: number }): string {
+  const bend = Math.max(24, Math.abs(to.x - from.x) / 2);
+  return `M ${from.x} ${from.y} C ${from.x + bend} ${from.y}, ${to.x - bend} ${to.y}, ${to.x} ${to.y}`;
 }

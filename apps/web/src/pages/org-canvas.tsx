@@ -133,6 +133,12 @@ export interface OrgCanvasProps {
   onMenu?: (request: MenuRequest) => void;
   /** Task_39: the open menu, drawn over the canvas. */
   menu?: ReactNode;
+  /** Task_40: the point below a position was clicked (not dragged): suggestions. */
+  onPortClick?: (actorId: string, request: MenuRequest) => void;
+  /** Task_40: a line from the point below a position ended on a role card. */
+  onLinkRole?: (actorId: string, roleId: string) => void;
+  /** Task_40: nodes drawn over the chart (module views at persons), in world pixels. */
+  overlay?: CanvasExtra['render'];
 }
 
 export interface MenuRequest {
@@ -170,6 +176,12 @@ interface Drag {
   x: number;
   y: number;
   over: string | null;
+  /** Task_40: the pointer has moved (else the press was a click on the point). */
+  moved: boolean;
+  clientX: number;
+  clientY: number;
+  /** Task_40: a role card under the pointer (a line to it gives the position the role). */
+  overRole: { id: string; name: string } | null;
 }
 
 export function OrgCanvas(props: OrgCanvasProps) {
@@ -519,7 +531,16 @@ export function OrgCanvas(props: OrgCanvasProps) {
     event.stopPropagation();
     const allowed = moveTargets(root, from).filter((id) => props.mayMove?.(id));
     const point = worldPoint(event.clientX, event.clientY);
-    setDrag({ from, targets: new Set(allowed), ...point, over: null });
+    setDrag({
+      from,
+      targets: new Set(allowed),
+      ...point,
+      over: null,
+      moved: false,
+      clientX: event.clientX,
+      clientY: event.clientY,
+      overRole: null,
+    });
   }
 
   function onMovePointer(event: ReactPointerEvent<HTMLDivElement>) {
@@ -549,7 +570,21 @@ export function OrgCanvas(props: OrgCanvasProps) {
       const box = layout.nodes.get(id);
       if (box && inside(point, box)) over = id;
     }
-    setDrag({ ...drag, ...point, over });
+    const moved =
+      drag.moved ||
+      Math.hypot(event.clientX - drag.clientX, event.clientY - drag.clientY) >= MOVE_THRESHOLD;
+    const card = props.onLinkRole
+      ? document
+          .elementFromPoint(event.clientX, event.clientY)
+          ?.closest<HTMLElement>('[data-role-id]')
+      : null;
+    const overRole = card
+      ? {
+          id: card.dataset.roleId!,
+          name: card.querySelector('.org-rolecard-name')?.textContent ?? '',
+        }
+      : null;
+    setDrag({ ...drag, ...point, over, moved, overRole });
   }
 
   function onUp() {
@@ -557,9 +592,29 @@ export function OrgCanvas(props: OrgCanvasProps) {
     cancelMenuHold();
     if (movingRef.current) endMoving();
     if (!drag) return;
-    const { from, over } = drag;
+    const { from, over, moved, overRole } = drag;
     setDrag(null);
     if (over) props.onMove(over, from);
+    else if (overRole) props.onLinkRole?.(from, overRole.id);
+    else if (!moved) {
+      const port = boxes.current.get(from)?.querySelector('.org-port-out');
+      const rect = port?.getBoundingClientRect();
+      if (rect) portClicked(from, rect);
+    }
+  }
+
+  /** Task_40: suggestions below the point of a position. */
+  function portClicked(actorId: string, rect: DOMRect) {
+    const stage = stageRef.current;
+    if (!props.onPortClick || !stage) return;
+    const frame = stage.getBoundingClientRect();
+    const clientX = rect.left + rect.width / 2;
+    const clientY = rect.bottom + 6;
+    props.onPortClick(actorId, {
+      key: `actor:${actorId}`,
+      world: worldPoint(clientX, clientY),
+      at: { x: clientX - frame.left - 20, y: clientY - frame.top },
+    });
   }
 
   // --- Keyboard: arrows move through the tree, Enter opens (the link).
@@ -649,13 +704,19 @@ export function OrgCanvas(props: OrgCanvasProps) {
       <>
         {node.id !== root.id ? <span className="org-port org-port-in" aria-hidden="true" /> : null}
         <div className={`org-node-card${target ? ' is-drop-target' : ''}`}>{props.card(node)}</div>
-        {props.mayMove ? (
+        {props.mayMove || props.onPortClick ? (
           <button
             type="button"
             className="org-port org-port-out"
             aria-label={t('org.node.line', { name: node.displayName })}
             title={t('org.node.line', { name: node.displayName })}
+            aria-haspopup={props.onPortClick ? 'menu' : undefined}
             onPointerDown={(event) => startLine(event, node.id)}
+            onClick={(event) => {
+              // A key opens the suggestions; a pointer is handled on release.
+              if (event.detail === 0)
+                portClicked(node.id, event.currentTarget.getBoundingClientRect());
+            }}
           />
         ) : null}
         {node.childCount > 0 ? (
@@ -853,7 +914,20 @@ export function OrgCanvas(props: OrgCanvasProps) {
           {props.ghostUnder === root.id ? ghost() : null}
           {props.leading?.render({ x: 0, y: 0 }, layout, { worldPoint, place })}
           {props.extra?.render({ x: extraX, y: 0 }, layout, { worldPoint, place })}
+          {props.overlay?.({ x: 0, y: 0 }, layout, { worldPoint, place })}
         </div>
+        {drag && !over && drag.overRole ? (
+          <div
+            className="org-drag-tip"
+            role="status"
+            style={{
+              left: drag.x * current.zoom + current.x + 14,
+              top: drag.y * current.zoom + current.y + 14,
+            }}
+          >
+            {t('org.node.roleTip', { role: drag.overRole.name })}
+          </div>
+        ) : null}
         {drag && over ? (
           <div
             className="org-drag-tip"

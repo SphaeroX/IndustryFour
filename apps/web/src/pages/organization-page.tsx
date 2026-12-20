@@ -67,6 +67,7 @@ import {
   type RoleTemplateCode,
   type TenantView,
   type CanvasPoint,
+  MODULE_CODES,
   snapToGrid,
 } from '@industryfour/core';
 import { api } from '../api/client.ts';
@@ -87,7 +88,7 @@ import {
   summaryText,
   type PositionCounts,
 } from '../lib/org-chart.ts';
-import { OrgCanvas } from './org-canvas.tsx';
+import { OrgCanvas, type MenuRequest } from './org-canvas.tsx';
 import { CreateGoalPanel, GoalDetail, GoalDuties, goalLane, useGoalDrag } from './org-goals.tsx';
 import { CreateRolePanel, RoleDetail, roleLane, roleName } from './org-roles.tsx';
 import { ChatDetail, ChatPanel, OwnTasks } from './org-chat.tsx';
@@ -95,6 +96,7 @@ import {
   AccessPanel,
   ModuleDetail,
   moduleName,
+  ModuleViews,
   useAccessDrag,
   type AccessTarget,
 } from './org-modules.tsx';
@@ -112,7 +114,7 @@ import { useDateFormats } from '../lib/use-dates.ts';
 import { useSession } from '../session/session.tsx';
 import { useCanvasArrangement } from './org-arrange.tsx';
 import { CanvasMenu } from './org-menu.tsx';
-import type { MenuRequest } from './org-canvas.tsx';
+import { moduleViewsOf, nextViewSpot, portSuggestions, viewKey } from '../lib/org-suggestions.ts';
 import { canvasMenuEntries, type MenuEntryId, type MenuTarget } from '../lib/canvas-menu.ts';
 import { fieldErrorText } from './field-errors.ts';
 
@@ -149,7 +151,8 @@ type Panel =
   | { kind: 'rights'; actorId: string }
   | { kind: 'agent'; actorId: string }
   | { kind: 'catalog' }
-  | { kind: 'hire'; template: AgentTemplate; draft?: HireDraft }
+  /** Task_40: from the point below a position, the agent reports to it. */
+  | { kind: 'hire'; template: AgentTemplate; draft?: HireDraft; supervisorId?: string }
   /** Task_33: a new role. */
   | { kind: 'role-create' }
   /** Task_34: "Zugriff auf <Modul>" for a role or as a special right of one actor. */
@@ -223,15 +226,35 @@ export function OrganizationPage() {
     });
   });
   /** Task_37: a line drawn from a goal to a position links it as responsible. */
-  const goalDrag = useGoalDrag((goalId, actorId) => {
-    focusPending.current = true;
-    setPanel(null);
-    selectGoal(goalId);
-    if (!actorId) return;
-    void api.assignGoalOwner(goalId, actorId).then((reply) => {
-      if (reply.ok) setGoals(reply.data);
-    });
-  });
+  const goalDrag = useGoalDrag(
+    (goalId, actorId) => {
+      focusPending.current = true;
+      setPanel(null);
+      selectGoal(goalId);
+      if (!actorId) return;
+      void api.assignGoalOwner(goalId, actorId).then((reply) => {
+        if (reply.ok) setGoals(reply.data);
+      });
+    },
+    (goalId, parentId) => {
+      // Task_40: a line from a goal to another goal makes it a sub-goal there.
+      setPanel(null);
+      void api.moveGoal(goalId, parentId).then((reply) => {
+        if (reply.ok) {
+          setGoals(reply.data);
+          const title = (id: string) =>
+            reply.data.goals.find((goal) => goal.id === id)?.title ?? '';
+          setNotice({
+            kind: 'info',
+            text: t('canvas.goal.moved', { goal: title(goalId), parent: title(parentId) }),
+          });
+        } else {
+          const cycle = JSON.stringify(reply.error).includes('creates_cycle');
+          setNotice({ kind: 'error', text: t(cycle ? 'canvas.goal.cycle' : 'org.saveError.body') });
+        }
+      });
+    },
+  );
   const setGoals = (goals: GoalsView) =>
     setLoad((current) => (current.status === 'ready' ? { ...current, goals } : current));
   const setPaths = (paths: CommissionPathView[]) =>
@@ -239,7 +262,13 @@ export function OrganizationPage() {
   const { state: session } = useSession();
   const viewerId = session.status === 'authenticated' ? session.session.actor.id : '';
   /** Task_39: the open context menu of the canvas. */
-  const [menu, setMenu] = useState<(MenuRequest & { target: MenuTarget }) | null>(null);
+  const [menu, setMenu] = useState<OpenMenu | null>(null);
+  /** Task_40: a line from a position ended on a role: the question before. */
+  const [pendingRole, setPendingRole] = useState<{ actorId: string; roleId: string } | null>(null);
+  /** Task_40: the agent catalog for the suggestions below a position (loaded once asked). */
+  const [templates, setTemplates] = useState<AgentTemplate[] | null>(null);
+  /** Task_40: a short note over the canvas (a goal moved, a cycle refused). */
+  const [notice, setNotice] = useState<{ kind: 'info' | 'error'; text: string } | null>(null);
   /** Task_39: where a node created from the menu is placed once it exists. */
   const placeAt = useRef<CanvasPoint | null>(null);
   // A form closed without a new node (cancelled, or a request for approval) forgets the point.
@@ -439,8 +468,10 @@ export function OrganizationPage() {
           permissions.deactivateActor &&
           mayActOn(own, viewerId, 'actor.deactivate', actor, chart.units),
         rights: !!actor && mayOpenRights(own, viewerId, actor, chart.units),
+        view: !!actor && active,
       };
     }
+    if (kind === 'view') return { kind: 'view', id, arrange: arrangement.mayArrange };
     if (kind === 'goal') {
       const goal = goalsView?.goals.find((candidate) => candidate.id === id);
       return { kind: 'goal', id, open: goal?.state === 'open' };
@@ -470,16 +501,116 @@ export function OrganizationPage() {
       }
       case 'module':
         return moduleName(i18n, target.id as ModuleCode);
+      case 'view': {
+        const [actorId = '', module = ''] = target.id.split('.');
+        const actor = actors.find((candidate) => candidate.id === actorId);
+        return t('canvas.view.label', {
+          module: moduleName(i18n, module as ModuleCode),
+          name: actor?.displayName ?? '',
+        });
+      }
       default:
         return null;
     }
   }
 
-  function chooseMenu(entry: MenuEntryId) {
-    const current = menu;
+  /** Task_39: the menu of a node or of the empty canvas. */
+  function openNodeMenu(request: MenuRequest) {
+    const target = menuTarget(request.key);
+    const entries = canvasMenuEntries(target, menuRights);
+    // Nothing to offer (no rights to create here): no menu.
+    if (entries.length === 0) return;
+    setMenu({
+      at: request.at,
+      ...(request.above ? { above: true } : {}),
+      title:
+        target.kind === 'canvas'
+          ? t('canvas.menu.title')
+          : (menuTitle(target) ?? t('canvas.menu.title')),
+      entries: entries.map((entry) => ({
+        id: entry.id,
+        label: t(`canvas.menu.${entry.id.replace(/-/g, '_')}` as 'canvas.menu.open'),
+      })),
+      onChoose: (id) => chooseMenu(id as MenuEntryId, request, target),
+    });
+  }
+
+  /** Task_40: suggestions at the open point below a position. */
+  async function openSuggestions(supervisorId: string, request: MenuRequest) {
+    const supervisor = actors.find((actor) => actor.id === supervisorId);
+    if (!supervisor || !root) return;
+    let catalog = templates;
+    if (!catalog && permissions.createActor) {
+      const reply = await api.getAgentCatalog();
+      catalog = reply.ok ? reply.data.templates : [];
+      setTemplates(catalog);
+    }
+    const lang = i18n.language.startsWith('de') ? 'de' : 'en';
+    const found = portSuggestions(root, supervisorId, {
+      mayMove: (actorId) => {
+        const target = actors.find((actor) => actor.id === actorId);
+        return (
+          !!target &&
+          permissions.moveActor &&
+          mayActOn(own, viewerId, 'actor.move', target, chart.units)
+        );
+      },
+      templates: (catalog ?? []).map((template) => template.code),
+      mayCreate: permissions.createActor,
+    });
+    const entries = [
+      ...(found.newPerson ? [{ id: 'person', label: t('canvas.suggest.person') }] : []),
+      ...found.templates.map((code) => ({
+        id: `tpl:${code}`,
+        label: t('canvas.suggest.template', {
+          name: catalog!.find((template) => template.code === code)!.name[lang],
+        }),
+      })),
+      ...found.positions.map((actorId) => ({
+        id: `pos:${actorId}`,
+        label: t('canvas.suggest.position', {
+          name: actors.find((actor) => actor.id === actorId)?.displayName ?? '',
+        }),
+      })),
+    ];
+    if (entries.length === 0) return;
+    setMenu({
+      at: request.at,
+      title: t('canvas.suggest.title', { name: supervisor.displayName }),
+      entries,
+      onChoose: (id) => {
+        setMenu(null);
+        if (id === 'person') {
+          selectPosition();
+          navigate(`/organization/${supervisorId}`);
+          setPanel({ kind: 'create', supervisorId });
+        } else if (id.startsWith('tpl:')) {
+          const template = catalog!.find((candidate) => candidate.code === id.slice(4));
+          if (template) setPanel({ kind: 'hire', template, supervisorId });
+        } else if (id.startsWith('pos:')) {
+          setPendingMove({ actorId: id.slice(4), supervisorId });
+        }
+      },
+    });
+  }
+
+  /** Task_40: a module view next to a person (in the shared arrangement or the own view). */
+  function attachView(actorId: string, module: ModuleCode) {
+    const node = document.querySelector<HTMLElement>(`[data-place="actor:${CSS.escape(actorId)}"]`);
+    if (!node) return;
+    const box = {
+      id: actorId,
+      x: parseFloat(node.style.left) || 0,
+      y: parseFloat(node.style.top) || 0,
+      width: node.offsetWidth,
+      height: node.offsetHeight,
+    };
+    const existing = moduleViewsOf(arrangement.positions, new Set([actorId])).length;
+    arrangement.onPlace(viewKey(actorId, module), nextViewSpot(box, existing));
+  }
+
+  function chooseMenu(entry: MenuEntryId, current: MenuRequest, target: MenuTarget) {
     setMenu(null);
-    if (!current) return;
-    const { target } = current;
     const create = (next: Panel) => {
       placeAt.current = current.world;
       setCompanySelected(false);
@@ -522,6 +653,39 @@ export function OrganizationPage() {
         return target.kind === 'actor'
           ? onActor({ kind: 'rights', actorId: target.id })
           : undefined;
+      case 'view': {
+        if (target.kind !== 'actor') return;
+        const actor = actors.find((candidate) => candidate.id === target.id);
+        const taken = new Set(
+          moduleViewsOf(arrangement.positions, new Set([target.id])).map((view) => view.module),
+        );
+        setMenu({
+          at: current.at,
+          title: t('canvas.menu.viewTitle', { name: actor?.displayName ?? '' }),
+          entries: MODULE_CODES.filter((module) => !taken.has(module)).map((module) => ({
+            id: module,
+            label: moduleName(i18n, module),
+          })),
+          onChoose: (module) => {
+            setMenu(null);
+            attachView(target.id, module as ModuleCode);
+          },
+        });
+        return;
+      }
+      case 'access': {
+        if (target.kind !== 'view') return;
+        const [actorId = '', module = ''] = target.id.split('.');
+        setPanel({
+          kind: 'access',
+          target: { kind: 'actor', actorId },
+          module: module as ModuleCode,
+        });
+        return;
+      }
+      case 'remove-view':
+        if (current.key) arrangement.remove(current.key);
+        return;
       case 'open': {
         // The same as a click on the node.
         const node = document.querySelector<HTMLElement>(
@@ -662,6 +826,22 @@ export function OrganizationPage() {
             {t('org.hint')}
           </p>
         ) : null}
+        {notice ? (
+          <div
+            className={`org-notice is-${notice.kind}`}
+            role={notice.kind === 'error' ? 'alert' : 'status'}
+          >
+            <span>{notice.text}</span>
+            <button
+              type="button"
+              className="btn btn-ghost btn-sm btn-icon"
+              aria-label={t('org.inspector.close')}
+              onClick={() => setNotice(null)}
+            >
+              <X className="icon" aria-hidden="true" />
+            </button>
+          </div>
+        ) : null}
         {root ? (
           <OrgCanvas
             root={root}
@@ -677,23 +857,38 @@ export function OrganizationPage() {
               }),
               meta: t('org.company.meta', { count: countPositions(actors).positions }),
             }}
-            onMenu={(request) => {
-              const target = menuTarget(request.key);
-              // Nothing to offer (no rights to create here): no menu.
-              if (canvasMenuEntries(target, menuRights).length > 0) setMenu({ ...request, target });
-            }}
+            onMenu={openNodeMenu}
+            {...(permissions.createActor || mayMoveAny
+              ? {
+                  onPortClick: (actorId: string, request: MenuRequest) =>
+                    void openSuggestions(actorId, request),
+                }
+              : {})}
+            {...(own.grants.some((grant) => grant.permission === 'permission.grant')
+              ? {
+                  onLinkRole: (actorId: string, roleId: string) =>
+                    setPendingRole({ actorId, roleId }),
+                }
+              : {})}
+            overlay={(_origin, layout, tools) => (
+              <ModuleViews
+                positions={arrangement.positions}
+                actors={actors}
+                chart={layout}
+                place={tools.place}
+                onOpen={(actorId, module) =>
+                  setPanel({ kind: 'access', target: { kind: 'actor', actorId }, module })
+                }
+              />
+            )}
             menu={
               menu ? (
                 <CanvasMenu
                   at={menu.at}
                   {...(menu.above ? { above: true } : {})}
-                  title={
-                    menu.target.kind === 'canvas'
-                      ? t('canvas.menu.title')
-                      : (menuTitle(menu.target) ?? t('canvas.menu.title'))
-                  }
-                  entries={canvasMenuEntries(menu.target, menuRights)}
-                  onChoose={chooseMenu}
+                  title={menu.title}
+                  entries={menu.entries}
+                  onChoose={menu.onChoose}
                   onClose={() => setMenu(null)}
                 />
               ) : null
@@ -827,6 +1022,8 @@ export function OrganizationPage() {
             inspector={
               pendingMove ? (
                 moveConfirm(pendingMove)
+              ) : pendingRole ? (
+                roleConfirm(pendingRole)
               ) : side ? (
                 <>
                   {side}
@@ -898,6 +1095,27 @@ export function OrganizationPage() {
         onSaved={() => {
           setPendingMove(null);
           void saved(actor.id);
+        }}
+      />
+    );
+  }
+
+  /** Task_40: "Rolle geben?" after a line from a position ended on a role. */
+  function roleConfirm(link: { actorId: string; roleId: string }) {
+    const actor = actors.find((candidate) => candidate.id === link.actorId);
+    const role = roles?.roles.find((candidate) => candidate.id === link.roleId);
+    if (!actor || !role) return null;
+    const before = roles?.roles.find((candidate) => candidate.memberIds.includes(actor.id));
+    return (
+      <RoleConfirm
+        actor={actor}
+        roleName={roleName(i18n, role)}
+        before={before ? roleName(i18n, before) : t('canvas.role.none')}
+        roleId={role.id}
+        onCancel={() => setPendingRole(null)}
+        onSaved={() => {
+          setPendingRole(null);
+          void reload();
         }}
       />
     );
@@ -1105,6 +1323,7 @@ export function OrganizationPage() {
           key={panel.template.code}
           template={panel.template}
           draft={panel.draft}
+          {...(panel.supervisorId ? { supervisorId: panel.supervisorId } : {})}
           onCreateUnit={(draft) =>
             setPanel({ kind: 'unit', returnTo: { template: panel.template, draft } })
           }
@@ -2604,6 +2823,8 @@ interface HirePanelProps {
   /** Entries kept from before a detour to "Bereich anlegen" (B4). */
   draft?: HireDraft;
   onCreateUnit: (draft: HireDraft) => void;
+  /** Task_40: the position it reports to (default: the viewer). */
+  supervisorId?: string;
 }
 
 /**
@@ -2621,6 +2842,7 @@ function HirePanel({
   onFiled,
   draft,
   onCreateUnit,
+  supervisorId: presetSupervisor,
 }: HirePanelProps) {
   const i18n = useI18n();
   const { t, language } = i18n;
@@ -2637,7 +2859,7 @@ function HirePanel({
     return {
       displayName: '',
       roleTitle: template.roleTitle[lang],
-      supervisorId: viewer?.id ?? '',
+      supervisorId: presetSupervisor ?? viewer?.id ?? '',
       orgUnitId: viewer?.orgUnitId ?? (needsUnit && units.length === 1 ? units[0]!.id : ''),
       mission: template.mission[lang],
       budget: new Intl.NumberFormat(language, {
@@ -2939,6 +3161,82 @@ function CompanyDetail({ tenant, top, counts, own, panelRef }: CompanyDetailProp
             ))}
         </div>
       </nav>
+    </aside>
+  );
+}
+
+/** Task_40: an open menu: of a node, of the canvas, the suggestions or the modules of a view. */
+interface OpenMenu {
+  at: { x: number; y: number };
+  above?: boolean;
+  title: string;
+  entries: { id: string; label: string }[];
+  onChoose: (id: string) => void;
+}
+
+interface RoleConfirmProps {
+  actor: ActorView;
+  roleName: string;
+  before: string;
+  roleId: string;
+  onCancel: () => void;
+  onSaved: () => void;
+}
+
+/** Task_40: a line from a position to a role: the question, then actor.assign_role. */
+function RoleConfirm({
+  actor,
+  roleName: name,
+  before,
+  roleId,
+  onCancel,
+  onSaved,
+}: RoleConfirmProps) {
+  const { t } = useI18n();
+  const { busy, errors, failure, run } = useSave();
+  const refused = failure ?? (Object.keys(errors).length ? 'refused' : null);
+  const confirm = useRef<HTMLButtonElement>(null);
+  useEffect(() => confirm.current?.focus(), []);
+  return (
+    <aside
+      className="card detail"
+      role="dialog"
+      aria-modal="false"
+      aria-labelledby="org-h-role-confirm"
+      onKeyDown={(event) => {
+        if (event.key === 'Escape') onCancel();
+      }}
+    >
+      <h2 className="card-title" id="org-h-role-confirm">
+        {t('canvas.role.title')}
+      </h2>
+      <p>{t('canvas.role.body', { name: actor.displayName, role: name, before })}</p>
+      {refused ? (
+        <Alert
+          kind="error"
+          title={t('org.saveError.title')}
+          body={t(refused === 'forbidden' ? 'org.saveError.forbidden' : 'org.saveError.body')}
+        />
+      ) : null}
+      <div className="detail-actions">
+        <button
+          ref={confirm}
+          type="button"
+          className="btn"
+          disabled={busy}
+          onClick={() =>
+            void run(() => api.assignRole(actor.id, roleId)).then((data) => {
+              if (data !== undefined) onSaved();
+            })
+          }
+        >
+          <BadgeCheck className="icon" aria-hidden="true" />
+          {t('canvas.role.confirm')}
+        </button>
+        <button type="button" className="btn btn-secondary" disabled={busy} onClick={onCancel}>
+          {t('org.moveConfirm.cancel')}
+        </button>
+      </div>
     </aside>
   );
 }

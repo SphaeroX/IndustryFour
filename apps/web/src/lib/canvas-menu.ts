@@ -21,10 +21,14 @@ export type MenuTarget =
       move: boolean;
       deactivate: boolean;
       rights: boolean;
+      /** Task_40: may attach a module view (always in the own view at least). */
+      view?: boolean;
     }
   | { kind: 'goal'; id: string; open: boolean }
   | { kind: 'role'; id: string }
-  | { kind: 'module'; id: string };
+  | { kind: 'module'; id: string }
+  /** Task_40: a module view attached to a person. */
+  | { kind: 'view'; id: string; arrange: boolean };
 
 export type MenuEntryId =
   | 'hire-human'
@@ -37,7 +41,10 @@ export type MenuEntryId =
   | 'move'
   | 'deactivate'
   | 'rights'
-  | 'sub-goal';
+  | 'sub-goal'
+  | 'view'
+  | 'access'
+  | 'remove-view';
 
 export interface MenuEntry {
   id: MenuEntryId;
@@ -62,6 +69,11 @@ export function canvasMenuEntries(target: MenuTarget, rights: CanvasRights): Men
       add('move', target.move);
       add('deactivate', target.deactivate);
       add('rights', target.rights);
+      add('view', target.view ?? false);
+      break;
+    case 'view':
+      add('access');
+      add('remove-view');
       break;
     case 'goal':
       add('open');

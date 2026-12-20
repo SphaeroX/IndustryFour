@@ -562,6 +562,16 @@ Ohne eigenen Entwurf (Auftrag des Nutzers vom 20.12.2026). Bildvergleiche des Or
 - **Knopf „Neu“** (sekundär, klein, `Plus`) in der Zoomleiste hinter „Einpassen“; öffnet das Menü nach oben.
 - **Abweichung vom Task:** Angelegt wird weiter im Seitenfeld (das auf dem Desktop über der Fläche liegt) statt in einem eigenen Popup, damit es nur ein Formular je Sache gibt; die Karte „Noch keine weiteren Stellen“ bleibt als erster Schritt einer neuen Firma.
 
+### Umsetzung Task_40: Verknüpfen überall
+
+Ohne eigenen Entwurf (Auftrag des Nutzers vom 20.12.2026); die Bildvergleiche des Organigramms bleiben unverändert.
+
+- **Vorschläge:** dasselbe Menü wie Task_39, Kopf „Unter <Name>“, Einträge „Neue Person“, „KI-Agent: <Vorlage>“, „<Name> unterordnen“.
+- **Rolle geben?:** Karte wie „Neu unterordnen?“ im Seitenfeld, Text „<Name> bekommt die Rolle <Rolle>. Bisher: <Rolle>. Eine Stelle hat genau eine Rolle.“, Knöpfe „Rolle geben“ (`BadgeCheck`) und „Abbrechen“. Beim Ziehen über einer Rolle der Hinweis „Rolle <Rolle> geben“.
+- **Modul-Ansicht:** 176×44, wie ein Modulknoten, Rand gestrichelt `border-control`, Zeile 2 „Ansicht von <Name>“ 12px `text-secondary`; Linie von der Person gestrichelt (4/4) in `border-control`.
+- **Ziel als Ziel einer Linie:** Fokusrand wie bei Stellen; danach eine schmale Hinweisleiste über der Fläche (Info: „<Ziel> hängt jetzt unter <Ziel>.“, Fehler: „Ein Ziel kann nicht unter eines seiner eigenen Unterziele.“), mit Schließen.
+- **Abweichung vom Task:** Der Zugriff auf ein Modul öffnet weiter das Formular im Seitenfeld (auf dem Desktop über der Fläche) statt eines Popups direkt an der Linie; Vorschläge bieten alle Vorlagen des Katalogs, ob der Bereich passt, prüft das Einstellen.
+
 ## Kontraste (gemessen, WCAG 2.1)
 
 Text mindestens 4,5:1, Bedienelemente, Fokusrahmen und Symbole mindestens 3:1. Alle Paare erfüllen AA in beiden Schemata.

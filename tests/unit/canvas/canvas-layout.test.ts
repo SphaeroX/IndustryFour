@@ -61,4 +61,10 @@ describe('arrange input', () => {
   it('clearing alone is allowed (back to the automatic arrangement)', () => {
     expect(ok({ clear: true })).toBe(true);
   });
+
+  it('Task_40: a module view of a person is a node; removing one needs only its key', () => {
+    expect(ok({ key: 'view:4f1c2e9a-0000-4000-8000-000000000001.tasks', x: 8, y: 8 })).toBe(true);
+    expect(ok({ key: 'view:4f1c2e9a-0000-4000-8000-000000000001.tasks', remove: true })).toBe(true);
+    expect(ok({ remove: true })).toBe(false);
+  });
 });

@@ -263,6 +263,15 @@ a.link { color: var(--accent-text); font-weight: 500; }
 .org-menu-item { display: flex; align-items: center; min-height: 32px; padding: 0 var(--space-2); border: 0; border-radius: var(--radius-sm); background: transparent; font: inherit; font-size: 14px; color: var(--text-primary); text-align: left; cursor: pointer; }
 .org-menu-item:hover, .org-menu-item:focus-visible { background: var(--surface-hover); outline: none; }
 .org-menu-empty { margin: 0; padding: var(--space-2); font-size: 13px; }
+/* Verknüpfen überall (Task_40, ohne eigenen Entwurf): Modul-Ansichten hängen rechts an einer Person, Karte wie ein Modul (176×44, Rand gestrichelt), Linie gestrichelt in border-control; ein Ziel als Ziel einer Linie bekommt den Fokusrand; Hinweise über der Fläche als schmale Leiste. */
+.org-view { position: absolute; display: flex; align-items: center; gap: var(--space-2); padding: 0 var(--space-3); font: inherit; text-align: left; color: inherit; background: var(--surface-raised); border: 1px dashed var(--border-control); border-radius: var(--radius-md); cursor: pointer; }
+.org-view:hover { border-color: var(--accent); }
+.org-view-of { display: block; font-size: 12px; color: var(--text-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.org-viewlinks { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; }
+.org-viewlink { fill: none; stroke: var(--border-control); stroke-width: 1.5; stroke-dasharray: 4 4; }
+.org-goal.is-drop-target { border-color: var(--accent); box-shadow: 0 0 0 3px var(--focus-ring); }
+.org-notice { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); margin-bottom: var(--space-2); padding: var(--space-1) var(--space-1) var(--space-1) var(--space-3); border: 1px solid var(--status-info-border); background: var(--status-info-bg); border-radius: var(--radius-md); font-size: 14px; }
+.org-notice.is-error { border-color: var(--status-error-border); background: var(--status-error-bg); }
 .position { display: grid; gap: var(--space-2); padding: var(--space-3) var(--space-4); text-align: left; font: inherit; color: inherit; width: 100%; box-sizing: border-box; }
 .position[aria-current="true"] { background: var(--surface-selected); border-color: var(--accent); }
 .position-head { display: flex; align-items: center; gap: var(--space-3); min-width: 0; }

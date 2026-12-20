@@ -8,7 +8,8 @@ import { s, type Infer } from '../validation/schema.ts';
  * person may keep an own view in the browser. Moving a node never changes the hierarchy.
  */
 
-export const CANVAS_NODE_KINDS = ['actor', 'goal', 'role', 'module'] as const;
+/** Task_40: `view` is a module view attached to a person (`view:<actor>.<module>`). */
+export const CANVAS_NODE_KINDS = ['actor', 'goal', 'role', 'module', 'view'] as const;
 export type CanvasNodeKind = (typeof CANVAS_NODE_KINDS)[number] | 'company';
 
 /** Raster the positions snap to, in canvas pixels. */
@@ -16,7 +17,8 @@ export const CANVAS_GRID = 8;
 /** Largest coordinate (keeps stored values sane). */
 export const CANVAS_MAX = 100_000;
 
-const KEY_PATTERN = /^(company|(actor|goal|role|module):[A-Za-z0-9_.-]{1,64})$/;
+const KEY_PATTERN =
+  /^(company|(actor|goal|role|module):[A-Za-z0-9_.-]{1,64}|view:[A-Za-z0-9-]{1,64}\.[a-z_]{1,32})$/;
 
 export function canvasNodeKey(kind: CanvasNodeKind, id?: string): string {
   return kind === 'company' ? 'company' : `${kind}:${id}`;
@@ -57,10 +59,14 @@ export const arrangeCanvasInputSchema = s.object(
     clear: s.optional(
       s.boolean({ description: 'true: forget all positions (automatic arrangement)' }),
     ),
+    remove: s.optional(
+      s.boolean({ description: 'true: forget the position of `key` (a module view goes away)' }),
+    ),
   },
   {
     rules(value) {
       if (value.clear) return {};
+      if (value.remove) return value.key === undefined ? { key: 'required' as const } : {};
       return {
         ...(value.key === undefined ? { key: 'required' as const } : {}),
         ...(value.x === undefined ? { x: 'required' as const } : {}),

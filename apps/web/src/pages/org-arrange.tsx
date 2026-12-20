@@ -62,6 +62,27 @@ export function useCanvasArrangement(tenantId: string, actorId: string) {
     [layout.mayArrange, own, saveOwn, load],
   );
 
+  /** Task_40: takes a node out (a module view): shared with the right, else from the own view. */
+  const remove = useCallback(
+    (key: string) => {
+      if (key in own) {
+        saveOwn(Object.fromEntries(Object.entries(own).filter(([other]) => other !== key)));
+      }
+      if (!layout.mayArrange || !(key in layout.shared)) return;
+      setLayout((current) => ({
+        ...current,
+        shared: Object.fromEntries(
+          Object.entries(current.shared).filter(([other]) => other !== key),
+        ),
+      }));
+      void api.arrangeCanvas({ key, remove: true }).then((reply) => {
+        if (reply.ok) setLayout(reply.data);
+        else void load();
+      });
+    },
+    [layout.mayArrange, layout.shared, own, saveOwn, load],
+  );
+
   const arrangeAll = useCallback(() => {
     setAsking(false);
     setLayout((current) => ({ ...current, shared: {} }));
@@ -108,5 +129,5 @@ export function useCanvasArrangement(tenantId: string, actorId: string) {
       </>
     );
   }
-  return { positions, onPlace, tools, mayArrange: layout.mayArrange };
+  return { positions, onPlace, remove, tools, mayArrange: layout.mayArrange };
 }

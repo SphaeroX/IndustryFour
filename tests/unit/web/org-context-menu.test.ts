@@ -79,6 +79,32 @@ describe('menu on a node', () => {
   });
 });
 
+describe('Task_40: module views', () => {
+  it('a position offers "Modul-Ansicht anhängen" when allowed', () => {
+    const ids = canvasMenuEntries(
+      {
+        kind: 'actor',
+        id: 'a1',
+        addBelow: false,
+        move: false,
+        deactivate: false,
+        rights: false,
+        view: true,
+      },
+      NONE,
+    ).map((entry) => entry.id);
+    expect(ids).toEqual(['open', 'view']);
+  });
+
+  it('a view offers its access and removing it', () => {
+    expect(
+      canvasMenuEntries({ kind: 'view', id: 'a1.tasks', arrange: true }, NONE).map(
+        (entry) => entry.id,
+      ),
+    ).toEqual(['access', 'remove-view']);
+  });
+});
+
 describe('search in the menu', () => {
   it('keeps the entries whose label contains the text, case ignored', () => {
     const entries = [

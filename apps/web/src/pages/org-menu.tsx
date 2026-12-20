@@ -1,7 +1,7 @@
 import { Search } from 'lucide-react';
-import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
+import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { useI18n } from '../i18n/i18n.tsx';
-import { filterMenu, type MenuEntry, type MenuEntryId } from '../lib/canvas-menu.ts';
+import { filterMenu } from '../lib/canvas-menu.ts';
 
 /**
  * Task_39: the context menu of the canvas. Opens where it was asked for (the
@@ -15,8 +15,9 @@ export interface CanvasMenuProps {
   /** Opens upwards from `at` (asked for from the bar at the bottom of the canvas). */
   above?: boolean;
   title: string;
-  entries: readonly MenuEntry[];
-  onChoose: (id: MenuEntryId) => void;
+  /** Entries with their label (Task_40: also suggestions and modules). */
+  entries: readonly { id: string; label: string }[];
+  onChoose: (id: string) => void;
   onClose: () => void;
 }
 
@@ -25,14 +26,7 @@ export function CanvasMenu({ at, above, title, entries, onChoose, onClose }: Can
   const [text, setText] = useState('');
   const ref = useRef<HTMLDivElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
-  const labelled = useMemo(
-    () =>
-      entries.map((entry) => ({
-        ...entry,
-        label: t(`canvas.menu.${entry.id.replace(/-/g, '_')}` as 'canvas.menu.open'),
-      })),
-    [entries, t],
-  );
+  const labelled = entries;
   const shown = filterMenu(labelled, text);
   const searchable = labelled.length > 3;
 
