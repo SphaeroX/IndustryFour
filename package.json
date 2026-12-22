@@ -13,6 +13,7 @@
     "packages/*"
   ],
   "scripts": {
+    "prepare": "git config core.hooksPath .githooks",
     "dev": "node scripts/dev.ts",
     "start:server": "node --env-file-if-exists=.env apps/server/src/main.ts",
     "build:web": "vite build --config apps/web/vite.config.ts",

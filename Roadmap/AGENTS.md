@@ -43,13 +43,18 @@ Im Zweifel: Würde ein Agent bei einem *anderen* Task davon profitieren? Dann in
 
 ## 5. Testing-Pflicht
 
-Ist ein Task fertig programmiert, muss alles zwingend durch Testing bestätigt werden. Die dafür erstellten Tests liegen **permanent** im Hauptverzeichnis unter `tests/` und bauen dort eine dauerhafte Testing-Suite auf. Sie werden nie in `Roadmap/` abgelegt und beim Archivieren eines Tasks nie gelöscht.
+Ist ein Task fertig programmiert, muss er zwingend durch Testing bestätigt werden. Die dafür erstellten Tests liegen **permanent** im Hauptverzeichnis unter `tests/` und bauen dort eine dauerhafte Testing-Suite auf. Sie werden nie in `Roadmap/` abgelegt und beim Archivieren eines Tasks nie gelöscht.
 
 Testing-Suite ist Vitest (Fachlogik, Server) und Playwright (Abläufe im Browser, Bildvergleich mit dem Design). Die exakten Befehle, die Ordner unter `tests/` und die Fertig-Kriterien stehen in `docs/testing.md`.
 
+Es gibt zwei Teststufen mit festen Auslösern:
+
+- **Task-Tests (nach jedem Task):** Ausgeführt werden nur die Tests, die dieser Task geschrieben oder geändert hat, mit dem gezielten Befehl aus dem Abschnitt "Tests" der Task-Datei (Zeile "Task-Testbefehl:"), dazu Lint und Format für die geänderten Dateien. Sind sie grün, gilt das Testing des Tasks als bestanden. Die komplette Suite wird nach einem Task **nicht** gestartet. Beispiele: `npx vitest run tests/unit/ledger`, `npx vitest run tests/integration/purchasing/purchasing.test.ts`, `npx playwright test tests/e2e/ledger.spec.ts`.
+- **Gesamt-Suite (nur vor Push, Merge, Release und am Ende der Roadmap):** Erst vor einem `git push`, vor einem Merge in `main`, vor einem Release und wenn die Roadmap abgeschlossen ist, läuft die komplette Testing-Suite samt vollem Lint (`npm run lint`, `npm run format:check`, `npm run typecheck`, `npm test`, `npm run test:e2e`; automatisch durch `.githooks/pre-push`). Ist sie rot, wird nicht gepusht, gemergt oder released. Die Regression wird zuerst behoben: mit einem Test, der den Fehler reproduziert, und einer Korrektur der Implementierung. Ist die Korrektur komplex, wird sie als neuer Task angelegt (Regel der Root-`AGENTS.md`).
+
 Ausnahme: Design-Tasks (`Typ: Design-Abnahme`) schreiben keinen Code; bei ihnen ersetzt die ausdrückliche Abnahme durch den Nutzer das Testing (Abschnitt 6).
 
-Schlägt das Testing fehl, wird der Task nicht archiviert: Er bleibt als `RUN_Task_NN.md` in `Roadmap/Tasks/`, bis die Tests bestehen. Bestehende Tests werden nicht abgeschwächt oder gelöscht, um Grün zu erreichen; der Fehler liegt in der Implementierung.
+Schlagen die Task-Tests fehl, wird der Task nicht archiviert: Er bleibt als `RUN_Task_NN.md` in `Roadmap/Tasks/`, bis die Tests bestehen. Bestehende Tests werden nicht abgeschwächt oder gelöscht, um Grün zu erreichen; der Fehler liegt in der Implementierung.
 
 ## 6. Design-Abnahme
 
@@ -62,7 +67,7 @@ Dieses Projekt hat eine Benutzeroberfläche. Das Design wird vor dem ersten UI-C
 
 ## 7. Abschluss- und Archivierungs-Workflow
 
-War das Testing erfolgreich (bei Design-Tasks: liegt die ausdrückliche Abnahme des Nutzers vor), passieren vor dem Verschieben ins Archiv noch genau drei Dinge, in dieser Reihenfolge:
+Waren die Task-Tests erfolgreich (bei Design-Tasks: liegt die ausdrückliche Abnahme des Nutzers vor), passieren vor dem Verschieben ins Archiv noch genau drei Dinge, in dieser Reihenfolge:
 
 1. **Erkenntnisse dokumentieren.** Schreibe wichtige Erkenntnisse, Learnings und Details unten in die aktuelle Task-Datei, in den Abschnitt "Erkenntnisse für Folge-Agenten". Nachfolgende Agenten profitieren davon bei späteren Tasks.
 2. **Folge-Tasks prüfen und anpassen.** Wenn vorne etwas fertig wird, ändert sich hinten oft etwas. Prüfe, ob sich für die darauffolgenden Tasks (`Task_02`, `Task_03` usw.) etwas geändert hat, und passe sie bei Bedarf an. Aktualisiere ebenso die `Roadmap/README.md`: den aktuellen Status und alle neuen taskübergreifenden Erkenntnisse.
@@ -72,7 +77,7 @@ War das Testing erfolgreich (bei Design-Tasks: liegt die ausdrückliche Abnahme 
    Roadmap/Tasks/RUN_Task_01.md  →  Roadmap/Archiv/Task_01.md
    ```
 
-Danach kann der nächste Task begonnen werden (Abschnitt 3). Liegt in `Roadmap/Tasks/` kein Task mehr, ist die Roadmap abgeschlossen: Setze den Status in der `Roadmap/README.md` entsprechend und melde das dem Nutzer.
+Danach kann der nächste Task begonnen werden (Abschnitt 3). Liegt in `Roadmap/Tasks/` kein Task mehr, ist die Roadmap abgeschlossen: Führe die Gesamt-Suite aus (Abschnitt 5), setze den Status in der `Roadmap/README.md` entsprechend und melde das dem Nutzer samt Ergebnis der Gesamt-Suite.
 
 ## 8. Zusammenspiel mit dem restlichen Projekt
 

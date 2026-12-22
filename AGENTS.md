@@ -7,7 +7,7 @@ Quelloffene Web-Plattform für Fertigungsbetriebe, in der Menschen und KI-Agente
 1. **Test-Driven Development ist Pflicht.** Immer zuerst einen fehlschlagenden Test mit Vitest (Abläufe im Browser: Playwright) schreiben, dann den minimalen Code, dann refaktorieren (Red, Green, Refactor). Kein Produktivcode ohne vorher fehlschlagenden Test. Bugfixes beginnen mit einem Test, der den Fehler reproduziert.
    - Bestehende Tests nie ändern, löschen oder abschwächen, um Grün zu erreichen. Schlägt ein Test fehl, wird die Implementierung korrigiert. Ist der Test selbst falsch, begründen und Freigabe einholen.
    - Reparaturbudget: höchstens 3 Versuche pro fehlschlagendem Test, danach anhalten und berichten (welche Tests, was versucht, Vermutung zur Ursache).
-   - Führe zuerst die Tests aus, die zur Änderung gehören (Befehle in `docs/testing.md`); die komplette Suite nur bei Änderungen an gemeinsam genutztem Code und vor dem Archivieren eines Tasks.
+   - **Zwei Teststufen.** Nach einer Aufgabe bzw. einem Task nur die Tests ausführen, die zu dieser Änderung gehören (gezielter Befehl, siehe `docs/testing.md`), nie die komplette Suite – auch nicht vor dem Archivieren eines Tasks. Die **Gesamt-Suite** läuft nur vor `git push`, vor einem Merge in `main`, vor einem Release und am Ende der Roadmap; der `pre-push`-Hook (`.githooks/pre-push`) erzwingt das. Ist sie rot, wird nicht gepusht, sondern die Regression zuerst behoben.
    - Tests liegen ausschließlich in `tests/` im Hauptverzeichnis und sprechen nie einen echten Modellanbieter an.
 2. **Dokumentation aktuell halten.** Ändert sich Tech-Stack, Architektur, Konventionen, Code-Style oder Testing, aktualisiere sofort im selben Arbeitsschritt die passende Datei in `docs/`. Eine Aufgabe ist erst erledigt, wenn `docs/` stimmt.
 3. **Nur `npm`, nur aus dem Hauptverzeichnis.** Kein anderer Paketmanager, keine globalen Installationen. Node.js ab Version 26 (`engines` in `package.json`). Das Lockfile wird eingecheckt.
@@ -24,11 +24,12 @@ Die Arbeit an Roadmap-Tasks richtet sich nach [Roadmap/AGENTS.md](Roadmap/AGENTS
 
 ```bash
 npm install                 # Abhängigkeiten installieren
-npm test                    # alle Vitest-Tests
-npx vitest run tests/unit/<bereich>/<thema>.test.ts -t "<Name des Tests>"   # ein einzelner Test
+npx vitest run tests/unit/<bereich>/<thema>.test.ts   # Task-Tests: eine Datei (nach jeder Aufgabe)
+npx vitest run tests/unit/<bereich>/<thema>.test.ts -t "<Name des Tests>"   # Task-Tests: ein einzelner Test
+npm test                    # Gesamt-Suite: alle Vitest-Tests (nur vor Push/Merge/Release)
 npm run db:up               # PostgreSQL starten (Docker Desktop muss laufen)
 npm run test:integration    # Tests mit Datenbank
-npm run test:e2e            # Abläufe im Browser (einmalig vorher: npx playwright install chromium)
+npm run test:e2e            # Gesamt-Suite: Abläufe im Browser (einmalig vorher: npx playwright install chromium); gezielt: npx playwright test tests/e2e/<ablauf>.spec.ts
 npm run typecheck           # Typprüfung
 npm run lint                # ESLint
 npm run format              # Prettier
