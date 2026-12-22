@@ -166,6 +166,8 @@ export function CommissionSection(props: CommissionSectionProps) {
   const { busy, errors, failure, run } = useSave();
   const [view, setView] = useState<CommissionsView | null>(null);
   const [goals, setGoals] = useState<GoalView[]>([]);
+  // Until the goals are answered the form has none to send (the select fills late).
+  const [goalsAnswered, setGoalsAnswered] = useState(false);
   const [target, setTarget] = useState('');
   const [onlyFor, setOnlyFor] = useState('');
   const [title, setTitle] = useState('');
@@ -189,7 +191,9 @@ export function CommissionSection(props: CommissionSectionProps) {
     if (!mayGive) return;
     let live = true;
     void api.getTaskSetup().then((reply) => {
-      if (live && reply.ok) setGoals(reply.data.goals);
+      if (!live) return;
+      if (reply.ok) setGoals(reply.data.goals);
+      setGoalsAnswered(true);
     });
     return () => {
       live = false;
@@ -379,7 +383,12 @@ export function CommissionSection(props: CommissionSectionProps) {
             </p>
           ) : null}
           <div className="detail-actions">
-            <button type="submit" className="btn" aria-busy={busy || undefined}>
+            <button
+              type="submit"
+              className="btn"
+              disabled={!goalsAnswered}
+              aria-busy={busy || undefined}
+            >
               <Send className="icon" aria-hidden="true" />
               {t('commission.give.submit')}
             </button>

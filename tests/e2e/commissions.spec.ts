@@ -96,3 +96,36 @@ test('links Teamleiter → HR, gives HR a task and sees it under "Zuletzt"', asy
   await expect(recent.locator('.badge')).toHaveText('Angeboten');
   await expect(detail).toContainText('Personal entscheidet immer ein Mensch');
 });
+
+test('"Aufgabe geben" waits for the goals instead of sending without one', async ({ page }) => {
+  await createTenantViaApi(page.request);
+  const unit = await page.request.post('/api/org-units', { data: { name: 'Entwicklung' } });
+  await createActor(page.request, {
+    kind: 'agent',
+    displayName: 'HR-Agent',
+    roleTitle: 'Personal',
+    orgUnitId: ((await unit.json()) as { id: string }).id,
+    roleTemplate: 'hr',
+  });
+  const goal = await page.request.post('/api/goals', { data: { title: 'Team ausbauen' } });
+  expect(goal.status()).toBe(201);
+
+  // The goals of the form arrive late, as on a busy server.
+  let release = () => {};
+  const held = new Promise<void>((resolve) => (release = resolve));
+  await page.route('**/api/tasks/setup', async (route) => {
+    await held;
+    await route.continue();
+  });
+
+  await page.goto('/organization');
+  await press(page, roleCard(page, 'HR und Personalplanung'));
+  const detail = page.locator('aside.detail');
+  await detail.getByLabel('Aufgabe', { exact: true }).fill('Stellenprofil entwerfen');
+  const give = detail.getByRole('button', { name: 'Aufgabe geben' });
+  await expect(give).toBeDisabled();
+
+  release();
+  await give.click();
+  await expect(detail.getByRole('status')).toContainText('Aufgabe gegeben');
+});
