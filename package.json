@@ -29,7 +29,7 @@
     "format:check": "prettier --check .",
     "licenses": "node tools/licenses/cli.ts",
     "design:sync": "node tools/design/sync-cli.ts",
-    "db:up": "docker compose up -d --wait db",
+    "db:up": "node --env-file-if-exists=.env scripts/db-up.ts",
     "db:down": "docker compose down",
     "db:migrate": "node --env-file-if-exists=.env apps/server/src/db/migrate-cli.ts",
     "audit:verify": "node --env-file-if-exists=.env tools/audit/cli.ts"
