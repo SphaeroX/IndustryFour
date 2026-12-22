@@ -1,5 +1,4 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
-import { eq } from 'drizzle-orm';
 import type {
   ProductDetailView,
   VentureDetailView,
@@ -8,7 +7,7 @@ import type {
 } from '@industryfour/core';
 import type { ActionCatalog } from '../actions/catalog.ts';
 import type { TenantScope } from '../db/database.ts';
-import { marketProductKinds } from '../db/schema.ts';
+import { productKindChoices } from '../market/product-kinds.ts';
 import { findVisibleProject } from '../projects/project-repository.ts';
 import {
   loadStageModel,
@@ -60,10 +59,7 @@ export function registerVentureRoutes(app: FastifyInstance, ctx: VentureRouteCon
     const stageModel = await model();
     return inRequest(request, async (scope) => {
       const actor = actorOf(request);
-      const kinds = await scope.tx
-        .select({ key: marketProductKinds.key, name: marketProductKinds.name })
-        .from(marketProductKinds)
-        .where(eq(marketProductKinds.tenantId, scope.tenantId));
+      const kinds = await productKindChoices(scope);
       return {
         modelName: stageModel.name,
         ventures: await ventureSummaries(scope, stageModel, actor),

@@ -3,8 +3,7 @@ import type { MachinesPageView, MachineView } from '@industryfour/core';
 import type { ActionCatalog } from '../actions/catalog.ts';
 import { tenantTimeZone } from '../costs/cost-repository.ts';
 import type { TenantScope } from '../db/database.ts';
-import { marketProductKinds } from '../db/schema.ts';
-import { eq } from 'drizzle-orm';
+import { productKindChoices } from '../market/product-kinds.ts';
 import { machineTiles, machineView, orderViews, visibleMachines } from './production-repository.ts';
 
 /**
@@ -51,10 +50,7 @@ export function registerProductionRoutes(app: FastifyInstance, ctx: ProductionRo
       const tiles = await machineTiles(scope, actor, await ctx.now(scope), zone);
       const may = async (name: string) =>
         list.length > 0 && (await catalog.check(scope, { actor }, name)).allowed;
-      const kinds = await scope.tx
-        .select({ key: marketProductKinds.key, name: marketProductKinds.name })
-        .from(marketProductKinds)
-        .where(eq(marketProductKinds.tenantId, scope.tenantId));
+      const kinds = await productKindChoices(scope);
       return {
         machines: tiles.machines?.machines ?? [],
         productKinds: kinds,
