@@ -18,8 +18,9 @@ export const DEMO_URL = `http://127.0.0.1:${DEMO_WEB_PORT}`;
 
 export default defineConfig({
   testDir: './tests/e2e',
-  // Screenshots of design and app share one file per state, theme and width.
-  snapshotPathTemplate: '{testDir}/__screenshots__/{testFileName}/{arg}{ext}',
+  // Screenshots of design and app share one file per state, theme and width,
+  // kept apart per operating system (fonts render differently on Linux and Windows).
+  snapshotPathTemplate: '{testDir}/__screenshots__/{platform}/{testFileName}/{arg}{ext}',
   fullyParallel: true,
   use: {
     baseURL: `http://127.0.0.1:${WEB_PORT}`,

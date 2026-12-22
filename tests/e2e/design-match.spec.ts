@@ -328,7 +328,7 @@ SCREENS.push(
     },
     act: async (page) => {
       await expect(page.locator('article.decision .stream .event')).toHaveCount(2);
-      await expect(page.locator('.nav-item .count')).toHaveCount(1);
+      // Since Task_42 the navigation carries no counters (they sit at the "Arbeit" toolbar of the org chart).
     },
     hide: TASK_VOLATILE,
   },
@@ -370,7 +370,7 @@ SCREENS.push(
     prepare: decideAPosition,
     act: async (page) => {
       await expect(page.locator('article.decision .stream .event')).toHaveCount(1);
-      await expect(page.locator('.nav-item .count').first()).toHaveText('1');
+      // Since Task_42 the navigation carries no counters (they sit at the "Arbeit" toolbar of the org chart).
     },
     // Deadline and times depend on when the test runs.
     hide: `${TASK_VOLATILE}, .decision-meta > span:not(.actor)`,
