@@ -57,6 +57,27 @@ test('after logging in the app shows the org chart; the navigation is short', as
   await expect(popup(page, 'Übersicht')).toHaveCount(0);
 });
 
+test('Escape closes the popup from the moment it appears', async ({ page }) => {
+  await createTenantViaApi(page.request);
+  await page.goto('/organization');
+  await expect(page.locator('.org-company')).toBeVisible();
+
+  // Escape in the very moment the popup is in the page, as fast as it gets.
+  await page.evaluate(() => {
+    const observer = new MutationObserver(() => {
+      if (!document.querySelector('.org-settings-dialog')) return;
+      observer.disconnect();
+      document.documentElement.dataset.escapePressed = 'yes';
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', cancelable: true }));
+    });
+    observer.observe(document.body, { childList: true, subtree: true });
+  });
+  await work(page).getByRole('button', { name: 'Übersicht' }).click();
+  await expect(page.locator('html')).toHaveAttribute('data-escape-pressed', 'yes');
+  await expect(popup(page, 'Übersicht')).toHaveCount(0);
+  await expect(page).toHaveURL(/\/organization$/);
+});
+
 test('accept a task, decide an approval and ask the chat over the canvas', async ({ page }) => {
   const petra = await createTenantViaApi(page.request);
   const unit = await created<{ id: string }>(page.request, '/api/org-units', { name: 'Vertrieb' });

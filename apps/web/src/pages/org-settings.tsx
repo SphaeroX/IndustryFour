@@ -7,7 +7,7 @@ import {
   X,
   type LucideIcon,
 } from 'lucide-react';
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, type ReactNode } from 'react';
 import type { CanvasPoint } from '@industryfour/core';
 import { useI18n } from '../i18n/i18n.tsx';
 import type { ChartLayout } from '../lib/org-layout.ts';
@@ -53,18 +53,19 @@ export function CanvasDialog(props: { label: string; onClose: () => void; childr
   const close = useRef<HTMLButtonElement>(null);
   const onClose = useRef(props.onClose);
   onClose.current = props.onClose;
-  useEffect(() => {
-    const before = document.activeElement as HTMLElement | null;
-    close.current?.focus();
+  // Listens with the first drawing: a later effect would miss a quick Escape.
+  useLayoutEffect(() => {
     const key = (event: KeyboardEvent) => {
       // A menu or a field inside handles its own Escape first.
       if (event.key === 'Escape' && !event.defaultPrevented) onClose.current();
     };
     window.addEventListener('keydown', key);
-    return () => {
-      window.removeEventListener('keydown', key);
-      before?.focus?.();
-    };
+    return () => window.removeEventListener('keydown', key);
+  }, []);
+  useEffect(() => {
+    const before = document.activeElement as HTMLElement | null;
+    close.current?.focus();
+    return () => before?.focus?.();
   }, []);
   return (
     <div
