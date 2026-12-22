@@ -97,10 +97,15 @@ test('a setting comes to the canvas as a node with lines to the agents', async (
   await expect(node).toHaveCount(1);
   await expect(node).toContainText('KI-Modelle');
   await expect(page.locator('.org-settinglink')).toHaveCount(2);
-  const layout = (await (await page.request.get('/api/canvas')).json()) as {
-    shared: Record<string, unknown>;
-  };
-  expect(Object.keys(layout.shared)).toContain('setting:models');
+  // The node shows at once, the server has it a moment later.
+  await expect
+    .poll(async () => {
+      const layout = (await (await page.request.get('/api/canvas')).json()) as {
+        shared: Record<string, unknown>;
+      };
+      return Object.keys(layout.shared);
+    })
+    .toContain('setting:models');
   // A click opens the setting.
   await node.click();
   await expect(settings(page).getByRole('heading', { level: 1, name: 'KI-Modelle' })).toBeVisible();
